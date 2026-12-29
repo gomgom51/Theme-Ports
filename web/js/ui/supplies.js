@@ -16,6 +16,7 @@ import { crewHint, justWarn } from './risk.js';
 import { crewPic } from './intel.js';
 import { concealEl } from './shiproles.js';
 import { coverLine } from './cover.js';
+import { restText } from './seaorder.js';
 import { darkSong } from './dark.js';
 
 const ICON = SUPPLY_LOAD.icon;
@@ -66,7 +67,7 @@ export async function supplyDialog(app, shipId) {
       coverLine(company, { dark: true }),
       concealEl(ship, cargoSteps(state, ship), { navy: true }),
       justWarn(company),
-      h('p.warn-text', `☠ Infamie +${SUPPLY_LOAD.infamy} : confiance et vertu plafonnées à ${cap(0)}/100. Au rendez-vous, le cap moral perd ${MOVE} points, comptés dans votre traction.`),
+      h('p.warn-text', [h('span', `☠ Infamie +${SUPPLY_LOAD.infamy} : confiance et vertu plafonnées à ${cap(0)}/100. Au rendez-vous, le cap moral perd ${MOVE} points, comptés dans votre traction.`), ' ', h('span', restText(state, -1))]),
       h('p.hint', `Une livraison tous les ${SUPPLY.every} jours au plus. Elle compte comme une affaire noire dans ce pays.`),
     ])]);
   };

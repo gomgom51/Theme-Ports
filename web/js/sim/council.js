@@ -6,12 +6,12 @@
 // Séance d'urgence (choix du propriétaire 2026-12-09) : quand l'ordre tombe sous ORDER.low[0] (Eaux troubles) et qu'aucune
 // mesure n'est annoncée ni en cours, le conseil se réunit tout de suite, hors de son tour de l'année : la meilleure
 // réputation à COUNCIL.urgent ou plus, hors liste noire, sans haut fait exigé, choisit une mesure comme d'habitude. Une
-// fois par chute (`fall`) : toute séance tenue sous 40 compte, et il faut que l'ordre revienne au repos (60) pour la suivante.
+// fois par chute (`fall`) : toute séance tenue sous 40 compte, et il faut que l'ordre revienne à son point neutre (60 au plus) pour la suivante.
 // Les règles elles-mêmes se lisent dans sim/order.js (councilOn, charterK), là où chaque règle se calcule.
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { news } from './core.js';
 import { deedCount } from './honours.js';
-import { moveOrder, orderOf, familyOn, familyEnd, COUNCIL, ORDER } from './order.js';
+import { moveOrder, orderOf, restOf, familyOn, familyEnd, COUNCIL, ORDER } from './order.js';
 import { VICTORY_INFO, victoryOn } from './victory.js';
 
 const D = HOURS_PER_DAY;
@@ -118,7 +118,7 @@ function aiMeasure(state, company) {
 // Chaque jour : début et fin de la mesure, puis, le siège libre, la mesure de l'année ou celle de la séance d'urgence.
 export function councilDaily(state, notes) {
   const C = councilState(state), m = C.m;
-  if (orderOf(state) >= ORDER.rest) C.fall = false; // l'ordre revenu au repos : la prochaine chute aura sa séance d'urgence
+  if (orderOf(state) >= Math.min(ORDER.rest, restOf(state))) C.fall = false; // l'ordre revenu à son point neutre, à 60 au plus : la prochaine chute aura sa séance d'urgence
   if (m) {
     if (!m.begun && bought(state)) { // la mesure annoncée tombe (la séance a compté pour l'année)
       news(state, `Des délégués achetés font tomber la mesure annoncée du conseil maritime, « ${MEASURES[m.id].name} ».`, { kind: 'event' });

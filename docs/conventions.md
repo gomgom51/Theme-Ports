@@ -201,7 +201,8 @@ Read the bullet for what you are changing before you start; a change to one of t
 - Moral compass (`ui/seaorder.js`, `ui/moralcompass.js`, owner's pick 2026-12-24): a turning compass band behind glass on a paper card. Any scale
   the player reads shows its real points: he could not tell « what value is each bar ». The name is printed; the value and the cause of its moves are on a
   white flipping tile like the ribbon's money (owner, 2026-12-29), the effects on small drums like its news (owner, 2026-12-27: « the new news box design needs to be
-  applied to the moral compass boxes too », before, « the value of the moral compass could be a white drum »). Purple and gold say the side it
+  applied to the moral compass boxes too », before, « the value of the moral compass could be a white drum »). At rest the card is one small line, the whole one
+  opens over the map when pointed at (owner, 2026-12-29: what is only sometimes useful takes little room). Teal wedge = its neutral point. Purple and gold say the side it
   moves to; green and red paper only the effects (good or bad for you). Drawing rules: [10](mechanics/10-world-events.md).
 - Logo (`web/js/ui/brand.js`, owner's choice): the sunset-anchor seal crowning a sea-chart plaque, name in Stardos Stencil
   (`web/fonts/`, OFL), tagline "Your fleet awaits, Captain" in English in both languages. One master anchor (`anchorShapes`)

@@ -16,7 +16,7 @@ import { CHARITY } from './dark.js';
 import { SEIZURE, SANCTION, FINE_SHARE, sanctionFine } from './shady.js';
 import { CHEST } from './chest.js';
 import { MAFIA } from './mafia.js';
-import { ORDER, orderOf } from './order.js';
+import { ORDER, orderOf, restOf } from './order.js';
 import { GUARDS, PIRACY } from './piracy.js';
 import { NAVY } from './navy.js';
 import { SUPPLY } from './supplies.js';
@@ -81,7 +81,7 @@ function today(state, c) {
     emptyK: trips.empty || null, emptyN: trips.n, emptyCost: money(trips.cost), idle: idle && isIdle(idle.s) && idle.days > 0 ? idle.s.name : null, idleD: idle?.days, idleDay: idle && money(idleDay(state, idle.s)),
     lateK: lateRuns(state, c) || null, nearDeed: near ? DEEDS[near.d].name : null, nearHave: near?.p.text,
     rep: Math.floor(Math.min(S.confidence, S.virtue)), trust: Math.floor(S.confidence), virtue: Math.floor(S.virtue), lowNote: NOTE_NAMES[lowNote(c)],
-    infamy: Math.round(infamyTotal(c)), infCap: Math.round(repCap(c)), compass: Math.round(orderOf(state)), embFine: money(sanctionFine(c, { value: 0 })),
+    infamy: Math.round(infamyTotal(c)), infCap: Math.round(repCap(c)), compass: Math.round(orderOf(state)), rest: restOf(state), embFine: money(sanctionFine(c, { value: 0 })),
   };
 }
 /** Tout ce que les textes de la bibliothèque demandent ; sans partie, les règles seules (tools/advisor-lines.mjs). */

@@ -2,8 +2,10 @@
 // combined/refined with the number 2 ») : la bande d'un compas de marine qui tourne derrière une vitre, devant une grande aiguille.
 // L'échelle est la vraie : un trait tous les 5 points, un chiffre tous les 10, chaque palier large de ses points (EDGES). Le pied
 // de l'aiguille est sur la valeur exacte ; elle penche vers où le mois l'emmène. L'étoile d'argent est à 10 (la victoire de la
-// flotte fantôme), l'étoile d'or à 100 ; hors de la vitre, elles attendent dans les deux montants. Les règles sont dans
-// sim/order.js, la carte autour (plaques, survols, clic) dans ui/seaorder.js.
+// flotte fantôme), l'étoile d'or à 100 ; hors de la vitre, elles attendent dans les deux montants. Le coin sarcelle au pied de
+// l'échelle est le point neutre, où le compas revient seul (ORDER.neutral, choix du propriétaire 2026-12-29). smallCompass : le
+// même, en petit, autour de l'aiguille (la carte repliée, son choix du même jour). Les règles sont dans sim/order.js, la carte
+// autour (plaques, survols, clic) dans ui/seaorder.js.
 import { ORDER, orderBand } from '../sim/order.js';
 import { hash } from './pixel.js';
 import { STAR, STAR_COL } from './mafiastar.js';
@@ -20,7 +22,7 @@ const TOP = 6, FOOT = 10;   // la vitre au-dessus et au-dessous de la bande
 const STOPS = [17, 83];     // près des bouts, la bande s'arrête et l'aiguille marche
 const LEAN = 15;            // degrés : l'aiguille du côté où le mois va
 const EDGES = [0, ORDER.low[1], ORDER.low[0], ORDER.high[0], ORDER.high[1], 100]; // les cinq paliers (orderBand)
-const INK = '#1c2a33', PALE = '#f8f3ff', CREAM = '#fbf6e8', STEEL = '#3d4f59';
+const INK = '#1c2a33', PALE = '#f8f3ff', CREAM = '#fbf6e8', STEEL = '#3d4f59', TEAL = '#0f8a92';
 const CLOTH = [['#25123f', '#3a2166'], ['#5e3a93', '#8d68c2'], ['#a9a2b8', '#d2cdd2'], ['#ece6da', '#faf6ec'], ['#f1d993', '#d9ac4e']]; // ombres, marbre, or
 const VEIN = ['', '', '82,88,104', '150,116,60', '140,88,14'];
 const POINT = ['#5a3a8a', '#8a5cc4', '#7d8a92', '#fbf6e8', '#e6b23d']; // la pointe de l'aiguille, à la couleur du palier
@@ -132,12 +134,13 @@ function curve(x, tall) {
 }
 
 // ---------- Le compas ----------
-// frame(now, S) à chaque image. S : v (la valeur), from (le 1er du mois), names (les cinq paliers, traduits), win (l'étoile
-// d'argent, null sans cette victoire), dark (mode sombre). Rend la place des deux étoiles (unités), ou null si rien n'est redessiné.
+// frame(now, S) à chaque image. S : v (la valeur), from (le 1er du mois), rest (le point neutre), names (les cinq paliers, traduits),
+// win (l'étoile d'argent, null sans cette victoire), dark (mode sombre). Rend la place des deux étoiles et du pied de l'aiguille
+// (unités), ou null si rien n'est redessiné.
 export function moralCompass(cv) {
   const g = cv.getContext('2d'), faded = new Map(); // ce qui paraît ou s'efface : 0 à 1
   let tapes = null, tapeKey = '', still = '', last = 0, inked = false;
-  let turn = null, speed = 0, foot = 0, lean = 0; // la bande (en points), sa vitesse, le pied de l'aiguille, son penchant
+  let turn = null, speed = 0, foot = 0, lean = 0, home = null; // la bande (en points), sa vitesse, le pied de l'aiguille, son penchant, le point neutre
   Promise.all([document.fonts.load(NAME(30)), document.fonts.load(FIGURE)]).then(() => { inked = true; }, () => {});
 
   // Une valeur qui va de 0 à 1 selon ce qu'on veut voir, en douceur (ease : la part du chemin faite à cette image).
@@ -200,6 +203,13 @@ export function moralCompass(cv) {
         g.fillStyle = '#fff8e8'; g.fillRect(x - 1.5 * c, TOP + y, 3 * c, 5);
       }
     }
+    // Le point neutre : un coin au pied de l'échelle ; l'aiguille se pose dessus quand le compas y est revenu.
+    if (Math.abs(angle(home)) < 1.45) {
+      const x = X(home), [, c, y, hh] = curve(x, tall), low = y + hh - 1, mark = shape([x - 14 * c, low], [x, low - 17], [x + 14 * c, low]);
+      g.strokeStyle = CREAM; g.lineWidth = 5; g.stroke(mark);
+      g.fillStyle = TEAL; g.fill(mark);
+      g.strokeStyle = INK; g.lineWidth = 1.6; g.stroke(mark);
+    }
     const shade = g.createLinearGradient(POST, 0, WIDE - POST, 0);
     for (const [p, a] of ROUND) shade.addColorStop(p, S.dark ? `rgba(10,18,30,${a})` : `rgba(58,52,62,${a * 0.66})`);
     g.fillStyle = shade; g.fillRect(0, 0, WIDE, high);
@@ -216,33 +226,59 @@ export function moralCompass(cv) {
     };
     const silver = ride('silver', S.win ?? 0, POST / 2 - 1, false), gold = ride('gold', 100, WIDE - POST / 2 + 1, true);
     needle(g, tip, high - 3, lean + (calm ? 0 : clamp(speed * 0.12, -8, 8) + Math.sin(t * 2.1) * 0.7), band);
-    return { silver, gold };
+    return { silver, gold, foot: WIDE / 2 + Math.sin(clamp((foot - turn) * PX / R, -Math.PI / 2, Math.PI / 2)) * R }; // le pied, sans le flottement
   }
 
   return {
-    // Une partie qui s'ouvre : la bande est tout de suite à sa place.
-    jump() { turn = null; still = ''; faded.clear(); },
+    // Une partie ou la carte qui s'ouvre : la bande est tout de suite à sa place ; at : elle part de cette valeur et tourne jusqu'à celle du jour.
+    jump(at = null) {
+      turn = at === null ? null : clamp(at, ...STOPS);
+      foot = at ?? 0; speed = lean = 0; still = ''; faded.clear();
+    },
     frame(now, S) {
       const k = cv.width / WIDE, tall = cv.height / k - TOP - FOOT, calm = !animationsOn();
       const q = Math.min(2.5, k), key = `${q}|${tall}|${S.win}`;
       if (key !== tapeKey) { const base = printed(q, tall, S.win); tapes = [base, hatched(base, q, tall)]; tapeKey = key; still = ''; last = 0; }
-      const goal = clamp(S.v, ...STOPS), sig = `${S.v}|${S.from}|${S.names}|${S.dark}|${inked}`;
+      const goal = clamp(S.v, ...STOPS), sig = `${S.v}|${S.from}|${S.rest}|${S.names}|${S.dark}|${inked}`;
+      home ??= S.rest;
       if (turn === null || calm) {
         if (calm && sig === still) return null; // animations coupées : redessinée quand elle change
-        turn = goal; foot = S.v; speed = 0; lean = headingOf(S) * LEAN; last = now; still = sig;
+        turn = goal; foot = S.v; home = S.rest; speed = 0; lean = headingOf(S) * LEAN; last = now; still = sig;
         return draw(S, 0, now / 1000, calm);
       }
       still = '';
-      const rest = Math.abs(goal - turn) < 0.02 && Math.abs(speed) < 0.02 && Math.abs(foot - S.v) < 0.02 && Math.abs(lean - headingOf(S) * LEAN) < 0.1;
+      const rest = Math.abs(goal - turn) < 0.02 && Math.abs(speed) < 0.02 && Math.abs(foot - S.v) < 0.02 && Math.abs(lean - headingOf(S) * LEAN) < 0.1 && Math.abs(home - S.rest) < 0.02;
       if (rest && now - last < 100) return null; // au repos, elle flotte de deux pixels par seconde : dix images par seconde suffisent
       const dt = clamp((now - last) / 1000, 0, 0.1);
       last = now;
       for (let i = 0; i < 3; i++) { speed += ((goal - turn) * 10 - speed * 5.2) * dt / 3; turn += speed * dt / 3; } // un ressort dans l'huile
       foot += (S.v + (turn - goal) - foot) * (1 - Math.exp(-dt * 9));
       lean += (headingOf(S) * LEAN - lean) * (1 - Math.exp(-dt * 4));
+      home += (S.rest - home) * (1 - Math.exp(-dt * 3));
       return draw(S, dt, now / 1000, false);
     },
   };
 }
 // Où va le mois : −1 vers l'étoile d'argent, 1 vers l'étoile d'or, 0 tant qu'il n'a pas bougé d'un vingtième de point.
 export const headingOf = ({ v, from }) => (Math.abs(v - from) < 0.05 ? 0 : Math.sign(v - from));
+
+// ---------- En petit ----------
+// La bande autour de l'aiguille, sans le nom des paliers (écrit à côté) ni les montants : le même dessin, réduit et découpé.
+const SMALL = { k: 0.465, tall: 100, sill: 8 }; // px par unité ; unités : la hauteur du compas entier, son bord du bas qu'on ne voit pas
+const NONE = ['', '', '', '', ''];
+export function smallCompass(cv) {
+  const all = document.createElement('canvas'), compass = moralCompass(all), g = cv.getContext('2d');
+  return {
+    jump: compass.jump,
+    // q : pixels de l'écran par px de l'interface ; cv est déjà à sa taille.
+    frame(now, S, q) {
+      const k = SMALL.k * q, w = Math.round(WIDE * k), tall = Math.round(SMALL.tall * k);
+      if (all.width !== w || all.height !== tall) { all.width = w; all.height = tall; }
+      const at = compass.frame(now, { ...S, names: NONE });
+      if (!at) return;
+      const x = clamp(at.foot * k - cv.width / 2, (POST + 2) * k, (WIDE - POST - 2) * k - cv.width), y = (SMALL.tall - SMALL.sill) * k - cv.height;
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.drawImage(all, Math.round(x), Math.round(y), cv.width, cv.height, 0, 0, cv.width, cv.height);
+    },
+  };
+}
