@@ -271,9 +271,9 @@ equipage-<spécialité>.mp3  un point d'équipage est attribué (bouton « Forme
                                          moteur, puis un choc)
             equipage-parleurs.mp3        un chat qui ronronne (« cat is purring », freesound_community, n° 27823 ; de 2,58 à 5,2 s, un
                                          ronron entier ; prise très faible, montée d'environ 22 dB, crêtes limitées)
-            equipage-briscards.mp3       une pipe qu'on allume, 3,5 s, montée aux repères de l'auteur : l'allumette (de 7,24 à 7,97 s)
+            equipage-briscards.mp3       une pipe qu'on allume, 4 s, montée aux repères de l'auteur : l'allumette (de 7,24 à 7,97 s)
                                          et deux bouffées (de 8,86 à 10 s) de « zundholz und pfeife anstecken »
-                                         (freesound_community, n° 27770), puis le premier souffle (de 0,13 à 1,8 s) de
+                                         (freesound_community, n° 27770), une demi-seconde de silence, puis le premier souffle (de 0,13 à 1,8 s) de
                                          « blowing_smoke_3 » (freesound_community, n° 40489). Les trois ramenés à des volumes
                                          voisins (+16, +12 et -8 dB, crêtes limitées). Pas joué quand le point fait paraître le
                                          film du capitaine, qui a son son
