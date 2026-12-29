@@ -1,15 +1,16 @@
 // Fenêtre d'encaissement d'un contrat livré.
-import { CLIENTS, STYLE_LABEL, stars } from '../data/clients.js';
+import { CLIENTS, STYLE_LABEL, STYLE_SAY, stars } from '../data/clients.js';
 import { GOODS } from '../data/goods.js';
 import { portName } from '../sim/core.js';
-import { resolution, collect, paymentBase, arbitrationOdds, DEFER_DAYS, foulPlay } from '../sim/payments.js';
+import { resolution, collect, paymentBase, arbitrationOdds, foulPlay } from '../sim/payments.js';
 import { seesFoulPlay } from '../sim/perks.js';
 import { rank, talkMaster } from '../sim/crew.js';
 import { oddsWords, crewHint } from './risk.js';
-import { h, money, num1, numMax2, tonnes, date, dialog, dropToasts, chance } from './dom.js';
+import { h, money, num1, numMax2, tonnes, date, dialog, dropToasts, chance, tips } from './dom.js';
 import { artForShip } from './shipart.js';
 import { gradeEl } from './grade.js';
 import { logoBadge } from './logos.js';
+import { signBad } from './tile.js';
 import { clientRel, relationOf, paymentRisk, gratitudeChance, reportClient, LOYAL, RESERVE_LOYALTY, DENOUNCE_HIT, DENOUNCE_REP, denounceK, denouncedLately, GRUDGE_DAYS } from '../sim/clients.js';
 import { familyOn, familyEnd } from '../sim/order.js';
 import { cashQuip } from './eggs.js';
@@ -57,20 +58,23 @@ export function foulLine(state, company, c) {
   return k ? h('div.card-sub.warn-text', { title: 'Haut fait « Lanceur d\'alerte » : vos informateurs savent ce que ce chargeur prépare à l\'encaissement. Sans cette ligne, il paiera sans mauvais tour.' }, FOUL_TEXT[k]) : null;
 }
 
-// Les risques à l'encaissement, chiffrés, avant d'accepter le contrat. Sur la carte, seulement quand l'impayé
-// (la seule grosse perte) atteint 1 % : le reste se lit dans les étoiles et le tempérament, chiffré au survol.
+// L'impayé, seule grosse perte à l'encaissement, écrit avant d'accepter le contrat dès qu'il atteint 1 % (règle n° 1) ; le litige et le
+// retard de paiement au survol du chargeur (choix du propriétaire, 2026-12-29).
 const PAY_RISK_SHOWN = 0.01;
-export function riskLine(state, company, clientId, pay) {
+export function unpaidSign(state, company, clientId, pay) {
   if (!CLIENTS[clientId]) return null;
   const r = paymentRisk(state, company, clientId);
   if (r.bankrupt < PAY_RISK_SHOWN) return null;
-  return h('div.card-sub.pay-risk', [
-    'À l\'encaissement : ',
-    h('span', { class: r.bankrupt >= 0.02 ? 'neg' : '', title: 'Le chargeur fait faillite : vous ne touchez que 20 à 50 % du fret.' },
-      r.bankrupt >= 0.005 ? `impayé ${chance(r.bankrupt)} (perte de ${money(pay * 0.5)} à ${money(pay * 0.8)})` : `impayé ${chance(r.bankrupt)}`),
-    ' · ', h('span', { title: 'Retenue abusive : le chargeur prétexte l\'état de la marchandise pour retenir 5 à 20 % du fret ; vous pouvez porter l\'affaire en arbitrage.' }, `litige ${chance(r.dispute)}`),
-    ' · ', h('span', { title: `Le chargeur paie ${DEFER_DAYS[0]} à ${DEFER_DAYS[1]} jours plus tard.` }, `retard de paiement ${chance(r.defer)}`),
-  ]);
+  return signBad('⚠', `impayé ${chance(r.bankrupt)} (perte de ${money(pay * 0.5)} à ${money(pay * 0.8)})`, 'Le chargeur fait faillite : vous ne touchez que 20 à 50 % du fret.');
+}
+// Le chargeur d'un contrat : son nom, sur la couleur de son tempérament (« put the name of the companies […] and let us hover on their names
+// to know if there's an issue », 2026-12-29). Au survol : ce qu'on sait de lui, sa fiabilité, ses risques chiffrés.
+const SHIPPER_TONE = { ponctuel: 'ok', lent: 'wary', pinailleur: 'wary', fragile: 'bad' };
+export function shipperChip(state, company, clientId, ship) {
+  const C = CLIENTS[clientId];
+  if (!C) return null;
+  const loyal = relationOf(company, clientId).loyalty >= LOYAL;
+  return h('span.shipper', { class: loyal ? 'ok loyal' : SHIPPER_TONE[C.style], title: tips([loyal ? `${C.name}, votre partenaire fidèle` : STYLE_SAY[C.style](C.name), `Fiabilité ${Math.round(clientRel(state, clientId))}/100`, riskSummary(state, company, clientId, ship)]) }, C.name);
 }
 
 // Après un mauvais procédé : dénoncer ou rester discret. Les deux issues sont détaillées.

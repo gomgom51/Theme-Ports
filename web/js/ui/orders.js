@@ -44,9 +44,9 @@ function holdTag(ship) {
     [label, h('span', G.icon), h('b', tonnes(c.qty))]);
 }
 
-// La rangée de l'état et de la cargaison (lead : la pastille d'état, panel-ship-head.js ; « À bord : … » au bout), puis la
+// La rangée de la cargaison (lead : la pastille d'état, panel-ship-head.js, quand il y en a une ; tail : ce qui suit), puis la
 // rangée « Ordres » quand une puce est gagnée : joueur à la barre, ligne régulière, capitaine à la barre (conditions au survol).
-export function ordersRow(app, ship, lead = null) {
+export function ordersRow(app, ship, lead = null, tail = []) {
   const { state } = app;
   if (ship.status === 'laidup') return null;
   const o = ship.orders;
@@ -57,7 +57,7 @@ export function ordersRow(app, ship, lead = null) {
   // « Ordres » ; l'onglet Équipage dit comment gagner la ligne régulière et le capitaine.
   const lineOpen = kind === 'line' || !lineNo, capOpen = kind === 'captain' || !capNo;
   const box = h('div.orders', [
-    h('div.chips.orders-row', [lead, holdTag(ship)]),
+    h('div.chips.orders-row', [lead, holdTag(ship), ...tail]),
     lineOpen || capOpen ? h('div.chips.orders-row', [
       h('span.orders-label', 'Ordres :'),
       chip('main', 'Joueur à la barre', 'Vous donnez vous-même chaque ordre.', () => { if (o) takeBackFlow(app, ship); }),

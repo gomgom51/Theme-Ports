@@ -7,9 +7,9 @@ import { NAVY, navyDone, navyName, navyOp } from '../sim/navy.js';
 import { contractK, hasDeed, PERKS } from '../sim/perks.js';
 import { PROSPECT } from '../sim/prospect.js';
 import { CLIENTS } from '../data/clients.js';
-import { isCleanGood, OIL_GOODS, USEFUL_GOODS } from '../data/goods.js';
-import { date, h, pctOf, tonnes } from './dom.js';
-import { but, pro } from './tile.js';
+import { dirtyGood, isCleanGood, OIL_GOODS, USEFUL_GOODS } from '../data/goods.js';
+import { date, h, pctOf, tips, tonnes } from './dom.js';
+import { sign, signBad } from './tile.js';
 
 export function reservedTip(c) {
   const until = date(c.reservedUntil, true);
@@ -25,11 +25,16 @@ export function navyTip(state, company) {
 
 // Livrée à l'heure, cette cargaison fait monter la vertu (sim/game.js deliverContract).
 const usefulCargo = (c) => USEFUL_GOODS.includes(c.good) || (c.golden && isCleanGood(c.good));
-// La ligne de la vertu d'un contrat (ou du pétrole en négoce) : le cœur à côté du mot, comme sur les opportunités (demandes du propriétaire,
-// 2026-12-23 : « on the virtue line, where the word is » ; « a green broken heart »). 💚 elle monte, 💔 (dessiné en vert) elle
-// baisse ; null pour les autres cargaisons.
-export const virtueLine = (c) => (OIL_GOODS.includes(c.good) ? but('Pétrole : votre vertu 💔 baisse un peu', virtueTip(c))
-  : usefulCargo(c) ? pro('Marchandise utile : votre vertu 💚 monte un peu', virtueTip(c)) : null);
+// La vertu d'un contrat (ou du pétrole en négoce), en signe : 💚 ▲ elle monte, 💔 ▼ elle baisse (choix du propriétaire, 2026-12-29 ; « a green
+// broken heart », 2026-12-23) ; la phrase au survol. null pour les autres cargaisons.
+export const virtueSign = (c) => (OIL_GOODS.includes(c.good) ? signBad('💔', '▼', 'Pétrole : votre vertu baisse un peu.', virtueTip(c))
+  : usefulCargo(c) ? sign('💚', '▲', 'Marchandise utile : votre vertu monte un peu.', virtueTip(c)) : null);
+// Cargaison polluante : une étiquette, avec la vertu que coûte le pétrole (« polluting » et « your virtue drops a little » = une seule).
+export function dirtyTag(c) {
+  if (!dirtyGood(c.good)) return null;
+  const oil = OIL_GOODS.includes(c.good), spill = 'En cas de naufrage ou d\'échouement, risque de marée noire (coût de nettoyage, couvert par l\'assurance si le navire est en état).';
+  return h('span.tag.warn', { title: oil ? tips([spill, virtueTip(c)]) : spill }, oil ? '☣ polluant · 💔 ▼' : '☣ polluant');
+}
 const imageTip = (c) => (CLIENTS[c.client]?.image ? `${CLIENTS[c.client].name} soigne son image : son fret suit votre vertu, de −${Math.round(IMAGE_PAY.down * 100)} % à vertu 0 à +${Math.round(IMAGE_PAY.up * 100)} % à vertu 100. Compris dans le prix affiché, fixé à la signature.` : null);
 // Au survol de cette ligne : pourquoi la marchandise change la vertu, et le chargeur soucieux de son image.
 function virtueTip(c) {

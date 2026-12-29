@@ -142,7 +142,7 @@ export const hasOffersTab = (state, ship) => offersHere(state, ship).length > 0 
 export function offersLink(app, ship) {
   const n = ship.contraband ? 0 : offersHere(app.state, ship).length;
   return n ? h('button.services-link', { type: 'button', title: 'Un petit colis à cacher à bord, payé en liquide à la livraison.', onclick: () => app.openTab('discret') }, [
-    h('span.services-icon', SKILLS.contrebande.icon), h('b.grow', 'Offres discrètes disponibles ici'), n > 1 ? h('span.services-count', String(n)) : null, h('span.services-go', '→'),
+    h('span.services-icon', SKILLS.contrebande.icon), h('b', 'Offres discrètes'), n > 1 ? h('span.services-count', String(n)) : null,
   ]) : null;
 }
 

@@ -547,7 +547,7 @@ export const SUBJECTS = {
   contracts: {
     ch: 'work', name: 'Choisir un contrat',
     facts: [
-      'La paie est fixée quand vous signez. Chaque carte montre ce que vous gardez, et les jours de marge.',
+      'La paie est fixée quand vous signez. Chaque carte montre ce que vous gagnez par jour, et la date limite.',
       (x) => `Les meilleurs contrats demandent de la confiance, de 40 à 75. Vous en avez ${x.trust}.`,
       'Les contrats dorés paient presque le double, et ne se voient qu\'au port.',
     ],

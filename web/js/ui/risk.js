@@ -18,6 +18,7 @@ import { PARCEL_HOLD } from '../sim/shady.js';
 import { jobLines } from './seajobs.js';
 import { reefsOn, reefName } from '../sim/reefs.js';
 import { reefRisk } from './reefs.js';
+import { signBad } from './tile.js';
 
 // « Le Juste » (choix du propriétaire 2026-12-09) : ce geste le coûterait, avec sa vertu ; dit avant chaque décision qui le fait perdre.
 // Colis et cargaison noire voyagent ensemble (choix du propriétaire 2026-12-09) : la douane fouille chacun à part, et un
@@ -67,7 +68,7 @@ export function riskLines(state, ship, { seaDays = null, to = null, route = null
   // 1. L'assurance : un fait contractuel, toujours connu (formule choisie au Bureau).
   const company = state.companies[ship.owner];
   const plan = planOf(company);
-  if (short) out.push(insuranceShort(prof, plan));
+  if (short) { if (plan.rate === 0 || !prof.insured || !plan.pi) out.push(insuranceShort(prof, plan)); } // assuré : rien à dire (choix du propriétaire, 2026-12-29)
   else if (plan.rate === 0) out.push(h('div.risk-line.warn-text', '✖ Sans assurance (votre choix, au Bureau) : un naufrage, une réclamation ou une pollution serait entièrement à vos frais.'));
   else if (!prof.insured) out.push(h('div.risk-line.neg', `✖ Non assuré — sous ${SEAWORTHY} % d'état au départ, l'assureur ne couvre rien. Un naufrage ou une réclamation serait entièrement à vos frais.`));
   else if (!plan.pi) out.push(h('div.risk-line', [h('span.warn-text', '◐ Coque seule'), ` — la coque est remboursée à ${Math.round(plan.hull * 100)} %, mais réclamations des chargeurs et pollution sont à vos frais (tant que l'état au départ reste d'au moins ${SEAWORTHY} %).`]));
@@ -84,7 +85,7 @@ export function riskLines(state, ship, { seaDays = null, to = null, route = null
     else out.push(h(`div.risk-line${w.insured && !fragile ? '' : '.neg'}`, [h('span', '☣ Cargaison polluante.'), ' ', fragile ? h('span', fragile) : null, fragile ? ' ' : null, h('span', cost)]));
   }
   // 2. L'avis de l'équipage sur les dangers.
-  if (short) {
+  if (short && !prof.level) { /* faible : rien à dire (choix du propriétaire, 2026-12-29) */ } else if (short) {
     const lv = { class: LEVEL_CLASS[prof.level] };
     if (crew.info === 0) out.push(h('div.risk-line', { title: 'L\'avis du capitaine. Un équipage plus expérimenté saurait le chiffrer.' }, ['🧭 Risque d\'incident : ', h('b', lv, prof.label)]));
     else if (crew.info === 1) out.push(h('div.risk-line', { title: `Vos officiers estiment ${dec(Math.max(0.1, prof.incidentsPerYear * 0.7), 1)} à ${dec(prof.incidentsPerYear * 1.4, 1)} incidents par an.` }, ['🧭 Risque de naufrage : ', h('b', lv, range(prof.sinkPerYear)), ' par an']));
@@ -135,12 +136,14 @@ export function riskLines(state, ship, { seaDays = null, to = null, route = null
     if (hl) out.push(hl);
     const cl = certLine(ship, to);
     if (cl) out.push(cl);
-  } else if (ship.condition < threshold && holdingDefects(ship, holdSerious(state)).length) {
-    const full = `⚠ Sous ${threshold} %, les ports exigeants (Europe, Amérique du Nord, Japon, Corée, Australie, Singapour) inspectent ce navire, et l'immobilisent pour ses avaries 🏛 (carnet d'avaries).`;
-    out.push(short ? h('div.risk-line.warn-text', { title: full }, `⚠ Sous ${threshold} % avec une avarie 🏛 : immobilisé s'il est inspecté`) : h('div.risk-line.warn-text', full));
-  }
+  } else if (!short && held(state, ship)) out.push(h('div.risk-line.warn-text', heldText(threshold)));
   return out;
 }
+
+// Un port exigeant l'immobiliserait : sous le seuil de son âge, avec une avarie 🏛 au carnet. Dit sous la barre d'état (panel-ship-head.js).
+const held = (state, ship) => ship.condition < inspectionThreshold(ageYears(state, ship)) && holdingDefects(ship, holdSerious(state)).length > 0;
+const heldText = (threshold) => `⚠ Sous ${threshold} %, les ports exigeants (Europe, Amérique du Nord, Japon, Corée, Australie, Singapour) inspectent ce navire, et l'immobilisent pour ses avaries 🏛 (carnet d'avaries).`;
+export const portRiskEl = (state, ship) => (held(state, ship) ? h('span.g-cap.bad', { title: heldText(inspectionThreshold(ageYears(state, ship))) }, '🏛 risque au port') : null);
 
 // L'assurance en quelques mots (en-tête de la fiche) ; la phrase complète au survol.
 function insuranceShort(prof, plan) {
@@ -160,10 +163,10 @@ export function hullLine(ship, to) {
 
 // Côte fragile (sim/pollution.js) : ce que coûterait une marée noire à l'approche, dit avant le contrat et le départ.
 const fragileText = (port) => `Côte fragile à ${PORTS[port].name} : une marée noire y coûterait ${FRAGILE.virtue} points de vertu, et la ville fermerait son port ${Math.round(FRAGILE.banDays / 30.4)} mois à vos pétroliers sans coque renforcée.`;
-export function fragileLine(contract) {
-  const port = isPolluting(contract.good) ? [contract.from, contract.to].find(isFragile) : null;
-  return port ? h('div.risk-line.warn-text', fragileText(port)) : null;
-}
+// Au port de départ : une fois au-dessus des contrats, pas sur chaque cargaison (choix du propriétaire, 2026-12-29). goods : ce qu'ils portent.
+export const fragileLine = (port, goods) => (isFragile(port) && goods.some(isPolluting) ? h('div.risk-line.warn-text', fragileText(port)) : null);
+// À l'arrivée : un signe sur le contrat.
+export const fragileSign = (c) => (isPolluting(c.good) && isFragile(c.to) ? signBad('☣', 'côte fragile', fragileText(c.to)) : null);
 
 // Faux certificat de visite (sim/survey.js) vers un port exigeant : risque d'être découvert, dit avant le contrat et le départ.
 export function certLine(ship, to) {

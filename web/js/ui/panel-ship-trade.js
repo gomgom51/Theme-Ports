@@ -26,7 +26,7 @@ import { respectLine, respectReason } from './lowrespect.js';
 import { gangCutLine, partnerLine, partnerReason, partnerTag } from './mafia.js';
 import { stat } from './panel-kit.js';
 import { EMBARGO_TAG, embargoFilter, embargoOk, embargoRisk, pirateReason, pressRoute, shortCash, tripCash, tripEstimate } from './panel-ship-kit.js';
-import { gradeTag, virtueLine } from './panel-ship-tags.js';
+import { gradeTag, virtueSign } from './panel-ship-tags.js';
 import { piracyLine } from './piracy.js';
 import { routeChip } from './route.js';
 import { receivedTip, saleReceipt, saleReceiptOn } from './salereceipt.js';
@@ -321,7 +321,7 @@ function tradeSlider(app, ship, g, full, dests) {
   const zones = `linear-gradient(90deg, var(--good) 0 ${a}%, var(--warn) ${a}% ${b}%, var(--navy-2) ${b}% ${c}%, var(--line) ${c}% 100%)`;
   const input = h('input.range.trade-range', { type: 'range', min: 100, max: full, step: 100, value: q, 'aria-label': 'Quantité à acheter' });
   input.style.setProperty('--zones', zones);
-  const qtyOut = h('b'), costOut = h('span.muted'), route = h('div'), whys = h('div'), sum = h('div.price'), forQty = h('div.keep'), day = h('div.keep-day'), why = h('div');
+  const qtyOut = h('b'), costOut = h('span.muted'), route = h('div'), whys = h('div'), sum = h('div.price'), forQty = h('div.keep'), day = h('div.per-day'), why = h('div'); // le bénéfice par jour en grand, comme sur un contrat
   const buyBtn = h('button.btn.pay.small', { onclick: () => { memo[key] = q; buyDialog(app, ship, g, q, dests.map((d) => atQty(d, q)).sort((x, y) => y.net - x.net)); } }, payText('Acheter'));
   const show = () => {
     const c0 = cost(q), d = best(q), up = Math.round((d.unit / (c0 / q) - 1) * 100), sea = Math.round(d.est.totalDays);
@@ -337,11 +337,11 @@ function tradeSlider(app, ship, g, full, dests) {
       short ? risk('⛽', short) : null,
       respectReason(company, ship.port, d.p),
       partnerReason(state, company, d.p),
-      oil ? virtueLine({ good: g }) : null,
+      oil ? { ...virtueSign({ good: g }), text: '▼', title: 'Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).' } : null,
     ], oil ? 4 : 3) || '');
     sum.className = `price ${d.after >= 0 ? 'pos' : 'neg'}`; sum.textContent = money(d.after, true);
     forQty.replaceChildren(h('span', d.after === d.net ? {} : { title: shortTip() }, d.after === d.net ? (d.net >= 0 ? 'de bénéfice estimé' : 'de perte estimée') : d.after >= 0 ? 'de bénéfice estimé, prêt payé' : 'de perte estimée, prêt payé'));
-    day.textContent = `${money(d.after / Math.max(1, d.est.totalDays), true)}/j`;
+    day.className = `per-day ${d.after >= 0 ? 'pos' : 'neg'}`; day.replaceChildren(h('b', money(d.after / Math.max(1, d.est.totalDays), true)), h('span', '/j'));
     buyBtn.disabled = q > bankMax;
     why.replaceChildren(q > bankMax ? lockEl(purse != null ? `La caisse de ce navire : ${money(Math.max(0, purse))}, ${tonnes(cashMax)} au plus` : `Il manque ${money(c0 - cost(bankMax >= 100 ? bankMax : 100))} : au plus ${tonnes(bankMax)} avec vos moyens`) : '');
   };
@@ -352,7 +352,7 @@ function tradeSlider(app, ship, g, full, dests) {
   show();
   // Plein d'abord (choix du propriétaire 2026-12-21) : le plein ici, puis le curseur sur ce que la caisse paie encore comptant.
   const refuel = refuelChip(app, ship, (left) => maxWhere((x) => cost(x) <= Math.min(left, box)), full, (v) => { memo[key] = clampQ(v); });
-  return h('div.trade-tile', [h('div.card-main', [route, whys]), h('div.card-side', [sum, forQty, day, buyBtn]), h('div.trade-qty', [
+  return h('div.trade-tile', [h('div.card-main', [route, whys]), h('div.card-side', [day, sum, forQty, buyBtn]), h('div.trade-qty', [
     h('div.trade-qty-head', [h('span', 'Quantité :'), ' ', qtyOut, ' ', costOut]),
     input,
     h('div.trade-zones', [
