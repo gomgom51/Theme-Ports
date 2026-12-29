@@ -214,7 +214,7 @@ export function computeAlerts(state, ctx, companyId) {
       { panel: 'office' }, [`Faillite le ${day}`, `dette ${money(company.debt)} · limite ${money(credit)}`]);
   }
   const owed = company.debt + cargoLoans(state, companyId); // un seul plafond pour les deux (core.js creditRoom)
-  if (company.debt > 0 && owed > credit * 0.85) {
+  if (company.debt > 0 && owed > credit * BANK.near) {
     add('watch', '💳', `Emprunts à ${pct((owed / Math.max(1, credit)) * 100)} de votre plafond de crédit, prêts sur cargaison compris : la banque ne prêtera bientôt plus.`, { panel: 'office' }, ['Crédit', `${pct((owed / Math.max(1, credit)) * 100)} du plafond utilisé`]);
   }
   // Prêteur de l'ombre : quota de colis avant l'échéance (règle n° 1).

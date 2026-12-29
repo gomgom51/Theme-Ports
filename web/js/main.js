@@ -694,8 +694,12 @@ $('#hud-quote').addEventListener('pointerout', (e) => {
   if (q.dataset.tip && !q.hasAttribute('title')) q.title = q.dataset.tip;
   delete q.dataset.tip;
 });
-$('#hud-rep').addEventListener('click', openStanding);
-$('#hud-rep').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openStanding(e); } });
+// Ce qui est emprunté ouvre l'onglet Argent (emprunter, rembourser).
+const openMoney = (e) => { e.stopPropagation(); app.open('office', null, 'finances'); };
+for (const [id, go] of [['#hud-rep', openStanding], ['#hud-debt', openMoney]]) {
+  $(id).addEventListener('click', go);
+  $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(e); } });
+}
 $('#hud-menu').addEventListener('click', () => gameMenu(app)); // menu ☰ : ui/gamemenu.js
 document.querySelectorAll('[data-panel]').forEach((b) => b.addEventListener('click', () => {
   const type = b.dataset.panel;

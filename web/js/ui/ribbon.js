@@ -1,11 +1,11 @@
 // La barre du haut (choix du propriétaire, 2026-12-24) : un ruban blanc sur le temps qui passe. Ici, l'argent, la date et le
 // navire sélectionné, sur leurs tambours (ui/drum.js, son choix du 2026-12-27). Autour : la réputation (main.js), la touche 📰 et
 // les nouvelles (ui/worldnow.js), la plume et son papier (ui/hudpen.js), la promesse (ui/pact.js), les touches du temps (ui/timekeys.js).
-import { money, num, num1 } from './dom.js';
+import { h, money, num, num1, tips } from './dom.js';
 import { isSail } from '../sim/tech.js';
 import { counter, drum, sumWheels, numberWheels, unroll } from './drum.js';
 import { etaOf } from './panel-ship.js';
-import { cargoLoans, shipById, portName } from '../sim/core.js';
+import { BANK, cargoLoans, creditLimit, creditRoom, interestRate, shipById, portName } from '../sim/core.js';
 import { fuelToFinish } from '../sim/actions.js';
 import { formatDate, formatDay, dateOf, HOURS_PER_DAY } from '../sim/util.js';
 import { PORTS } from '../data/ports.js';
@@ -69,15 +69,31 @@ function paintSum(cash, big, quiet = false) {
   return sum.set(sumWheels(text), { up, big, quiet, bad: cash < 0 });
 }
 
-// Sous le nom, imprimé : ce qui est emprunté (banque et prêts sur cargaison) ; la ligne s'enroule sans dette.
+// Sous le nom, imprimé : ce qui est emprunté (banque et prêts sur cargaison), puis une barre qui se remplit jusqu'au plafond de
+// crédit et ce qu'on peut encore emprunter (choix du propriétaire, 2026-12-29). Orange dès BANK.near du plafond, comme dans les
+// Alertes ; rouge quand la banque ne prête plus. Le détail au survol, un clic ouvre Bureau → Argent (main.js). Sans dette, rien.
 function paintDebt(s, c, quiet) {
-  const el = document.getElementById('hud-debt'), loans = cargoLoans(s, c.id), owed = c.debt + loans, key = `${money(owed)}|${money(c.debt)}`;
-  if (owed >= 1000 && el.dataset.key !== key) {
-    el.dataset.key = key;
-    document.getElementById('hud-owed').textContent = tr(money(owed));
-    el.title = `Banque : ${money(c.debt)} · prêts sur cargaison : ${money(loans)}`;
+  const el = document.getElementById('hud-debt'), loans = cargoLoans(s, c.id), owed = c.debt + loans, on = owed >= 1000;
+  if (on) {
+    const limit = creditLimit(s, c), room = creditRoom(s, c), used = Math.min(1, owed / Math.max(1, limit)), none = room < 10000; // la banque prête par 10 000 $
+    const left = tr(money(room)), key = [money(owed), money(c.debt), money(limit), left, getLang()].join('|');
+    if (el.dataset.key !== key) {
+      el.dataset.key = key;
+      el.classList.toggle('near', !none && used >= BANK.near);
+      el.classList.toggle('none', none);
+      const [before, after = ''] = none ? [tr('plus rien')] : tr(`reste ${money(room)}`).split(left);
+      el.replaceChildren(
+        h('span', [`${tr('emprunté')} `, h('b', tr(money(owed)))]),
+        h('span.hud-credit', [h('i', { style: `--used:${(used * 100).toFixed(1)}%` }), h('span', none ? before : [before, h('b', left), after])]));
+      el.title = tips([
+        c.debt >= 1000 ? `Banque : ${money(c.debt)}, intérêts ${money((c.debt * interestRate(c)) / 12)} par mois` : null,
+        loans ? `Prêts sur cargaison : ${money(loans)}, rendus à la vente` : null,
+        `Plafond : ${money(limit)}, selon flotte et confiance`,
+        'Cliquer pour emprunter ou rembourser',
+      ]);
+    }
   }
-  unroll(el, owed >= 1000, quiet);
+  unroll(el, on, quiet);
 }
 
 // La date, sur les mêmes roues que l'argent (choix du propriétaire, 2026-12-27 : « i would reuse white drums for the date ») : le

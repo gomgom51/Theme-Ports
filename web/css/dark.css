@@ -52,6 +52,7 @@
 /* La réputation : ce qui dépasse l'étoile s'efface dans le bleu nuit au lieu de briller plus que le reste. */
 #hud-trust { --seg: #4a90bb; --pale: #2c4d69; }
 #hud-virtue { --seg: #4bb06c; --pale: #28533f; }
+.hud-debt { --used-c: #6d95bd; --track: #2c4159; }
 .rep-tip { border-color: var(--line-2); }
 .rep-tip-col.trust .rep-tip-head { background: #274766; }
 .rep-tip-col.virtue .rep-tip-head { background: #245043; }

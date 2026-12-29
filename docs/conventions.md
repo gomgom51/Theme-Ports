@@ -181,7 +181,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   for the date », their neighbours peeking at the edges); one drum of one or two lines for a news item, the promise, the selected ship. The
   paper says what it means for the player: green pays, red costs, cream good to know, blue your own ship; ink stays dark on all of them. One
   piece of information = one drum: icon, words, arrows and days turn together, so they are never split. The money is the biggest thing on
-  the left, the debt under the name is plain print. The reputation zone is not on drums: it is printed, two named bars and the star at the
+  the left, the debt under the name is plain print, with a thin bar up to the credit limit and what is left to
+  borrow (his pick 2026-12-29). The reputation zone is not on drums: it is printed, two named bars and the star at the
   end of the shorter one (his pick 2026-12-24, [13](mechanics/13-reputation.md)); its width is fixed and it may not push the news. What you
   press (📰, the four time keys, ☰) is a raised cream key; the speed in use is a navy key pressed in, the default speed has a red line at its foot.
   Nothing appears or disappears out of thin air: a drum turns, opens or closes pushing its neighbours (`drum`, `unroll`), and changes in place
