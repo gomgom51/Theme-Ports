@@ -19,6 +19,7 @@ import { portName, contractById, shipById, shipsOf } from '../sim/core.js';
 import { GOODS } from '../data/goods.js';
 import { tr } from '../i18n.js';
 import { h, money, date, num, tonnes, confirmBox, toast } from './dom.js';
+import { restText } from './seaorder.js';
 
 const MONTHS = (days) => Math.round(days / 30);
 // La rangée, dans l'ordre des chemins : le nom d'un bouton, son icône, sa couleur (data-vic, comme les coups d'au-dessus).
@@ -78,7 +79,7 @@ export function navyOrder(app, fire) {
     h('div.war-row', [h('span.war-lbl', 'Quelle mer'), list('mers', R.seas.map(row))]),
     h('div.war-row', [h('span.war-lbl', 'Ou quel port'), list('ports', R.gangs.map(row))]),
     pays('Ce que vous payez', call ? `Rien : c'est la marine qui vous appelle, jusqu'au ${date(call.until, true)}.` : [h('b', money(price)), ' ', h('span', 'pour lancer l\'opération')]),
-    pays('Ce que vous gagnez', ready ? `${NAVY.order} points de cap moral, et ${money(plan.reduce((a, k) => a + k.pay, 0))} de fret pour les ${NAVY.cargoes} cargaisons.` : `${NAVY.order} points de cap moral, et le fret d'habitude pour chaque cargaison.`),
+    pays('Ce que vous gagnez', [h('span', ready ? `${NAVY.order} points de cap moral, et ${money(plan.reduce((a, k) => a + k.pay, 0))} de fret pour les ${NAVY.cargoes} cargaisons.` : `${NAVY.order} points de cap moral, et le fret d'habitude pour chaque cargaison.`), ' ', h('span', restText(state, 1))]),
   ], [
     x ? h('div', [h('b', won(x))]) : h('div', [h('div.war-line', call ? 'La marine demande votre aide pour chasser des pirates ou un gang : portez-lui de quoi tenir.' : 'Aidez la marine à chasser les pirates d\'une mer, ou le gang d\'un port : portez-lui de quoi tenir.'), why ? null : h('b', 'Choisissez une mer ou un port.')]),
     x && ready ? h('div.small', [h('span', `À porter avant le ${date(state.t + NAVY.days * 24, true)} :`), ...plan.map((k) => h('div', [GOODS[k.good].icon, ' ', h('span', `${GOODS[k.good].name} : ${tonnes(k.qty)}, de ${portName(k.from)} à ${portName(k.to)}`), ' · ', h('b', money(k.pay))]))]) : null,
@@ -100,7 +101,7 @@ function navyRunning(app, op, fire) {
         note: x.done ? 'arrivée' : !c ? 'bientôt proposée' : s ? `à bord du ${s.name}` : 'personne ne l\'a prise', pick: () => (s ? app.open('ship', s.id) : app.open('port', c.from)) });
     }))]),
     pays('Vous avez payé', op.price ? money(op.price) : 'Rien : la marine vous a appelé.'),
-    pays('Ce que vous gagnez', `${NAVY.order} points de cap moral à la dernière, et le fret de chacune.`),
+    pays('Ce que vous gagnez', [h('span', `${NAVY.order} points de cap moral à la dernière, et le fret de chacune.`), ' ', h('span', restText(state, 1))]),
   ], [
     h('div', [h('b', `${navyName(op)} : ${n} sur ${op.cargoes.length} arrivées, jusqu'au ${date(op.until, true)}.`)]),
     left ? h('div.small', 'Elles vous attendent dans les contrats de leur port, et parmi les opportunités.') : null,

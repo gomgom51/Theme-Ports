@@ -9,7 +9,7 @@ import { contractBlock } from '../sim/actions.js';
 import { waitsForOrders } from '../sim/orders.js';
 import { paymentBase } from '../sim/payments.js';
 import { advisorRoute } from '../sim/advisors.js';
-import { h, money, date, setFold, tips } from './dom.js';
+import { h, money, date, setFold, tips, windowOpen } from './dom.js';
 import { showCalm, hideCalm, calmHover, calmKey } from './calm.js';
 import { guideFace, cardSays, showMe, pickAdvisor, advisorSay } from './advisors.js';
 import { filmOn } from './smallfilm.js';
@@ -105,7 +105,8 @@ function showBack(app, c) {
 export function letterTick(app) {
   if (app.mode !== 'game') return;
   const c = app.company(), L = c && waiting.get(c.id);
-  if (document.querySelector('.dialog-wrap, .scene-wrap, .adv-box:not([hidden])') || app.sceneQueue?.length) { if (open || back) { hideCalm('letter'); if (open) open.at += 16; } return; }
+  if (!L && !open && !back) return; // rien à montrer : le cas de presque toutes les images
+  if (windowOpen() || document.querySelector('.adv-box:not([hidden])') || app.sceneQueue?.length) { if (open || back) { hideCalm('letter'); if (open) open.at += 16; } return; }
   // Au chargement, le temps est arrêté : la carte reste, puis se range quand le temps a repris un moment.
   if (back && (L || back.company !== c?.id || app.ui.panel)) { // une lettre l'attend, ou le joueur a déjà ouvert quelque chose
     back = null; hideCalm('letter');

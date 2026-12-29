@@ -7,7 +7,7 @@ import { showCalm, hideCalm, calmKey } from './calm.js';
 import { guideFace, cardSays } from './advisors.js';
 import { readyLooks } from './looks.js';
 import { filmOn } from './smallfilm.js';
-import { toast } from './dom.js';
+import { toast, windowOpen } from './dom.js';
 import { shipsOf } from '../sim/core.js';
 
 const KEY = 'looks', QUIET = 3000; // calme à l'écran avant qu'elle se montre (ms)
@@ -23,7 +23,7 @@ export function lookTick(app) {
   if (app.mode !== 'game') { since = 0; if (open) hideCalm(KEY); return; }
   if (app.ui.panel?.type === 'looks') { looksTold(); return; }
   const c = app.company(), free = c?.human && !app.state.over && !app.ui.panel && (open || (!calmKey() && app.speed > 0 && !app.audio.busy() && !filmOn()))
-    && !app.sceneQueue?.length && !document.querySelector('.dialog-wrap, .scene-wrap, .adv-box:not([hidden])') && shipsOf(app.state, c.id).some((s) => s.status === 'sea');
+    && !app.sceneQueue?.length && !windowOpen() && !document.querySelector('.adv-box:not([hidden])') && shipsOf(app.state, c.id).some((s) => s.status === 'sea');
   if (!free) { since = 0; if (open) hideCalm(KEY); return; }
   since ||= now;
   if (open || now - since < QUIET) return;

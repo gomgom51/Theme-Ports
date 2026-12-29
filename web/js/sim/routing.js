@@ -1,7 +1,9 @@
 // Calcul des routes maritimes sur la grille mer/terre (0,5°).
-// Un Dijkstra depuis le port de départ donne en une passe la route vers tous
-// les autres ports ; le chemin en escalier est ensuite lissé (tirage de ficelle)
-// et sa longueur recalculée en milles nautiques.
+// Un Dijkstra part du port de départ et s'arrête dès que l'arrivée est atteinte (il reprend de là pour une arrivée plus
+// lointaine) ; le chemin en escalier est ensuite lissé (tirage de ficelle) et sa longueur recalculée en milles nautiques.
+// Une recherche complète prend 0,03 à 0,05 s et 3 Mo : seules les SEARCHES_KEPT dernières sont gardées. Ce qui reste, ce sont
+// les routes. La page fait chercher d'avance, à côté d'elle, celles des ports où un navire va partir (ui/routeahead.js) :
+// pack() les range toutes dans quelques Ko, learn() les reçoit, route() rend exactement ce que la page aurait trouvé elle-même.
 import { GRID } from '../data/world.js';
 import { FAR_IDS, PORTS } from '../data/ports.js';
 import { REEFS } from '../data/reefs.js';
@@ -10,6 +12,8 @@ import { inPoly } from './util.js';
 const { w: W, h: H, res: RES } = GRID;
 const N = W * H;
 const NM_PER_DEG = 60;
+const SEARCHES_KEPT = 6; // recherches gardées en mémoire (3 Mo chacune au plus)
+const PLACES = [...new Set([...Object.keys(PORTS), ...FAR_IDS])]; // l'ordre des ports dans un paquet de routes (pack)
 // Détroits d'une seule cellule (tools/build_world.mjs) : route() compare avec et sans, et garde le plus court.
 const NARROWS = { sonde: [105.75, -5.75], kanmon: [130.75, 33.75] }, NARROW_IDS = Object.keys(NARROWS);
 
@@ -58,6 +62,53 @@ class Heap {
   }
 }
 
+// Une recherche depuis une cellule : le plus court chemin vers chaque cellule, trouvé de proche en proche. Elle avance jusqu'à
+// la cellule demandée et s'arrête ; ce qui est atteint ne change plus, donc le chemin est le même que si elle allait au bout.
+class Search {
+  constructor(router, start, closed) {
+    this.start = start; this.router = router;
+    this.shut = new Uint8Array(N); // cellules interdites : calculées une fois, elles sont relues seize fois chacune
+    for (let c = 0; c < N; c++) this.shut[c] = router.isBlocked(c, closed) ? 1 : 0;
+    this.dist = new Float32Array(N).fill(Infinity);
+    this.prev = new Int32Array(N).fill(-1);
+    this.done = new Uint8Array(N);
+    this.heap = new Heap(4096);
+    this.dist[start] = 0; this.heap.push(0, start);
+  }
+  reach(end) {
+    const { shut, dist, prev, done, heap } = this, { stepCost, coast } = this.router;
+    while (heap.n && !done[end]) {
+      const c = heap.pop();
+      if (done[c]) continue;
+      done[c] = 1;
+      const d = dist[c], row = (c / W) | 0, col = c - row * W, line = row * W;
+      for (let dr = -1; dr <= 1; dr++) {
+        const r = row + dr; if (r < 0 || r >= H) continue;
+        const sc = stepCost[r], other = r * W;
+        for (let dc = -1; dc <= 1; dc++) {
+          if (!dr && !dc) continue;
+          const cc = (col + dc + W) % W, n = other + cc;
+          if (shut[n]) continue;
+          // Pas de diagonale qui coupe un coin de terre.
+          if (dr && dc && shut[line + cc] && shut[other + col]) continue;
+          let step = dr && dc ? sc.dd : dr ? sc.dy : sc.dx;
+          if (coast[n]) step *= 1.3;
+          const nd = d + step;
+          if (nd < dist[n] - 1e-3) { dist[n] = nd; prev[n] = c; heap.push(nd, n); }
+        }
+      }
+    }
+    return !!done[end];
+  }
+  // Les cellules du départ à `end`, ou null s'il n'y a pas de chemin.
+  to(end) {
+    if (!this.reach(end)) return null;
+    const cells = [];
+    for (let c = end; c >= 0; c = this.prev[c]) cells.push(c);
+    return cells.reverse();
+  }
+}
+
 export class Router {
   constructor() {
     this.land = decodeMask(GRID.mask);
@@ -88,7 +139,8 @@ export class Router {
     NARROW_IDS.forEach((id, k) => { this.narrowOf[this.cellOf(...NARROWS[id])] = k + 1; });
     this.portCell = {};
     for (const id of [...Object.keys(PORTS), ...FAR_IDS]) this.portCell[id] = this.nearestWater(PORTS[id].lon, PORTS[id].lat);
-    this.cache = new Map();
+    this.known = new Map(); // port de départ et canaux fermés → { closed, pack (reçu de ui/routeahead.js) ou null, routes déjà demandées }
+    this.searches = new Map(); // cellule de départ et canaux fermés → une recherche (Search), les dernières seulement
     // Coût d'un pas vers chacun des 8 voisins, pour chaque ligne.
     this.stepCost = [];
     for (let row = 0; row < H; row++) {
@@ -130,34 +182,14 @@ export class Router {
     return best;
   }
 
+  // La recherche depuis une cellule, gardée tant qu'elle est parmi les dernières servies.
   // closed : canaux fermés (événement) ou interdits au navire (trop grand) ; « recifs » : le navire contourne les récifs ;
   // « sonde », « kanmon » : sans ce détroit (route(), qui compare).
-  dijkstra(start, closed) {
-    const dist = new Float32Array(N).fill(Infinity);
-    const prev = new Int32Array(N).fill(-1);
-    const heap = new Heap(4096);
-    dist[start] = 0; heap.push(0, start);
-    while (heap.n) {
-      const c = heap.pop();
-      const d = dist[c];
-      const row = (c / W) | 0, col = c % W;
-      for (let dr = -1; dr <= 1; dr++) {
-        const r = row + dr; if (r < 0 || r >= H) continue;
-        const sc = this.stepCost[r];
-        for (let dc = -1; dc <= 1; dc++) {
-          if (!dr && !dc) continue;
-          const n = r * W + (col + dc + W) % W;
-          if (this.isBlocked(n, closed)) continue;
-          // Pas de diagonale qui coupe un coin de terre.
-          if (dr && dc && (this.isBlocked(row * W + (col + dc + W) % W, closed) && this.isBlocked(r * W + col, closed))) continue;
-          let step = dr && dc ? sc.dd : dr ? sc.dy : sc.dx;
-          if (this.coast[n]) step *= 1.3;
-          const nd = d + step;
-          if (nd < dist[n] - 1e-3) { dist[n] = nd; prev[n] = c; heap.push(nd, n); }
-        }
-      }
-    }
-    return prev;
+  search(start, closed) {
+    const key = keyOf(start, closed), kept = this.searches.get(key), s = kept || new Search(this, start, closed);
+    this.searches.delete(key); this.searches.set(key, s); // la dernière servie passe au bout
+    if (this.searches.size > SEARCHES_KEPT) this.searches.delete(this.searches.keys().next().value);
+    return s;
   }
 
   // Contournement d'un ouragan (sim/hurricanes.js) : le plus court chemin en mer de `from` à `to` (points [lon, lat]),
@@ -275,66 +307,61 @@ export class Router {
     return out;
   }
 
-  // Arbre des plus courts chemins depuis un port (mis en cache par port et canaux fermés).
-  tree(fromId, closedList = []) {
-    const closed = new Set(closedList);
-    const key = fromId + '|' + [...closed].sort().join(',');
-    let t = this.cache.get(key);
-    if (!t) {
-      t = { prev: this.dijkstra(this.portCell[fromId], closed), closed, routes: {} };
-      this.cache.set(key, t);
-    }
-    return t;
+  // Ce qu'on sait des routes d'un port, canaux fermés compris.
+  from(fromId, closedList) {
+    const closed = new Set(closedList), key = keyOf(fromId, closed);
+    let f = this.known.get(key);
+    if (!f) this.known.set(key, f = { closed, pack: null, routes: {} });
+    return f;
   }
 
-  // Une route précise, calculée (et lissée) seulement quand on en a besoin.
+  // Une route précise, sortie du paquet reçu d'avance, sinon cherchée (et lissée) seulement quand on en a besoin.
   route(fromId, toId, closedList = []) {
-    const t = this.tree(fromId, closedList);
-    if (toId in t.routes) return t.routes[toId];
-    const start = this.portCell[fromId], end = this.portCell[toId];
-    let r = null;
-    if (end === start || t.prev[end] >= 0) {
-      const cells = [];
-      for (let c = end; c >= 0; c = t.prev[c]) { cells.push(c); if (c === start) break; }
-      cells.reverse();
-      const usesCanal = new Set();
-      for (const c of cells) if (this.canalOf[c] >= 0) usesCanal.add(this.canalIds[this.canalOf[c]]);
-      let pts = this.smooth(this.unwrap(cells), t.closed);
-      // Le quai réel aux deux bouts (en gardant les longitudes continues).
-      const from = PORTS[fromId], to = PORTS[toId];
-      const fix = (lon, ref) => lon + 360 * Math.round((ref - lon) / 360);
-      pts = [[fix(from.lon, pts[0][0]), from.lat], ...pts, [fix(to.lon, pts[pts.length - 1][0]), to.lat]];
-      r = makeRoute(pts, [...usesCanal]);
-      // La recherche compte en pas de grille : elle prend parfois le détroit alors que le contourner est plus court en milles.
-      for (const c of cells) if (this.narrowOf[c]) {
-        const around = this.route(fromId, toId, [...closedList, NARROW_IDS[this.narrowOf[c] - 1]]);
-        if (around && around.nm < r.nm) r = around;
-      }
+    const f = this.from(fromId, closedList);
+    if (toId in f.routes) return f.routes[toId];
+    return (f.routes[toId] = f.pack ? unpack(f.pack, fromId, toId) : this.findRoute(fromId, toId, closedList, f.closed));
+  }
+  findRoute(fromId, toId, closedList, closed) {
+    const start = this.portCell[fromId], end = this.portCell[toId], cells = this.search(start, closed).to(end);
+    if (!cells) return null;
+    const usesCanal = new Set();
+    for (const c of cells) if (this.canalOf[c] >= 0) usesCanal.add(this.canalIds[this.canalOf[c]]);
+    let r = makeRoute(quayToQuay(fromId, toId, this.smooth(this.unwrap(cells), closed)), [...usesCanal]);
+    // La recherche compte en pas de grille : elle prend parfois le détroit alors que le contourner est plus court en milles.
+    for (const c of cells) if (this.narrowOf[c]) {
+      const around = this.route(fromId, toId, [...closedList, NARROW_IDS[this.narrowOf[c] - 1]]);
+      if (around && around.nm < r.nm) r = around;
     }
-    t.routes[toId] = r;
     return r;
   }
 
-  // Le chemin en mer d'un point `at` ({ lon, lat }) à un autre, lissé, du premier au second : { points, canals }, ou null. L'arbre
-  // du premier point est gardé (les derniers) : plusieurs navires, ou les deux moitiés d'un détour, le partagent (sim/waypoints.js).
+  // ---------- Routes cherchées d'avance (ui/routeahead.js et son travailleur) ----------
+  // Toutes les routes d'un port, rangées serré : les points du large sont au quart de degré, deux entiers courts suffisent ; les
+  // deux quais, les milles et le reste se retrouvent à l'identique dans unpack().
+  pack(fromId, closedList = []) {
+    const at = [0], pts = [], canals = [];
+    for (const toId of PLACES) {
+      const r = this.route(fromId, toId, closedList);
+      if (r) for (const [lon, lat] of r.points.slice(1, -1)) pts.push(lon * 4, lat * 4);
+      at.push(pts.length / 2);
+      canals.push(r ? r.canals.reduce((sum, id, i) => sum + ((this.canalIds.indexOf(id) + 1) << (4 * i)), 0) : 0);
+    }
+    return { at: Uint16Array.from(at), pts: Int16Array.from(pts), canals: Uint16Array.from(canals), ids: this.canalIds };
+  }
+  learn(fromId, closedList, pack) { this.from(fromId, closedList).pack = pack; }
+  knows(fromId, closedList) { return !!this.known.get(keyOf(fromId, new Set(closedList)))?.pack; }
+
+  // Le chemin en mer d'un point `at` ({ lon, lat }) à un autre, lissé, du premier au second : { points, canals }, ou null. La
+  // recherche du premier point est gardée : plusieurs navires, ou les deux moitiés d'un détour, la partagent (sim/waypoints.js).
   wayFrom(at, to, closedList = []) {
     const closed = new Set(closedList), start = this.nearestWater(at.lon, at.lat), end = this.nearestWater(to.lon, to.lat);
     if (start < 0 || end < 0) return null;
-    const key = `${start}|${[...closed].sort().join(',')}`, kept = (this.seaTrees ??= new Map());
-    let prev = kept.get(key);
-    if (!prev) {
-      prev = this.dijkstra(start, closed);
-      kept.set(key, prev);
-      if (kept.size > 12) kept.delete(kept.keys().next().value);
-    }
-    if (end !== start && prev[end] < 0) return null;
-    const cells = [];
-    for (let c = end; c >= 0; c = prev[c]) { cells.push(c); if (c === start) break; }
-    cells.reverse();
+    const cells = this.search(start, closed).to(end);
+    if (!cells) return null;
     const canals = new Set();
     for (const c of cells) if (this.canalOf[c] >= 0) canals.add(this.canalIds[this.canalOf[c]]);
-    const pts = this.smooth(this.unwrap(cells), closed), fix = (lon, ref) => lon + 360 * Math.round((ref - lon) / 360);
-    return { points: [[fix(at.lon, pts[0][0]), at.lat], ...pts.slice(1, -1), [fix(to.lon, pts.at(-1)[0]), to.lat]], canals: [...canals] };
+    const pts = this.smooth(this.unwrap(cells), closed);
+    return { points: [[near(at.lon, pts[0][0]), at.lat], ...pts.slice(1, -1), [near(to.lon, pts.at(-1)[0]), to.lat]], canals: [...canals] };
   }
 
   // Toutes les routes depuis un port (outil de pré-calcul des distances).
@@ -343,6 +370,21 @@ export class Router {
     for (const toId of [...Object.keys(PORTS), ...FAR_IDS]) if (toId !== fromId) out[toId] = this.route(fromId, toId, closedList);
     return out;
   }
+}
+
+const keyOf = (from, closed) => `${from}|${[...closed].sort().join(',')}`;
+const near = (lon, ref) => lon + 360 * Math.round((ref - lon) / 360); // la même longitude, dans le tour de `ref`
+// Le quai réel aux deux bouts (en gardant les longitudes continues).
+function quayToQuay(fromId, toId, pts) {
+  const a = PORTS[fromId], b = PORTS[toId];
+  return [[near(a.lon, pts[0][0]), a.lat], ...pts, [near(b.lon, pts.at(-1)[0]), b.lat]];
+}
+function unpack({ at, pts, canals, ids }, fromId, toId) {
+  const k = PLACES.indexOf(toId), out = [], used = [];
+  if (at[k] === at[k + 1]) return null; // aucune route
+  for (let i = at[k]; i < at[k + 1]; i++) out.push([pts[2 * i] / 4, pts[2 * i + 1] / 4]);
+  for (let c = canals[k]; c; c >>= 4) used.push(ids[(c & 15) - 1]);
+  return makeRoute(quayToQuay(fromId, toId, out), used);
 }
 
 export function makeRoute(points, canals = []) {

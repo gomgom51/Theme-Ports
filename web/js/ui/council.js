@@ -4,6 +4,7 @@ import { MEASURES, MEASURE_IDS, councilMeasure, councilWaits, councilSession, pi
 import { COUNCIL, ORDER } from '../sim/order.js';
 import { VICTORY_INFO } from '../sim/victory.js';
 import { h, date, dialog, toast } from './dom.js';
+import { restText } from './seaorder.js';
 import { showScene, scenesOn, councilScenesOn } from './scenes.js';
 
 // Fenêtre : les trois mesures, ou passer son tour. Fermée sans choisir, elle revient dans un mois. Scènes allumées
@@ -16,10 +17,12 @@ export async function councilDialog(app) {
   const urgent = councilSession(state).urgent; // séance d'urgence : l'ordre est tombé sous 40
   // Votre réputation parfaite tient (tour de l'année) : le soutien du conseil s'ajoute aux trois mesures.
   const ids = canBack(state, cid) ? [...MEASURE_IDS, 'soutien'] : MEASURE_IDS;
+  const lasting = restText(state, 1); // une mesure déplace aussi le point neutre du cap moral
   const body = h('div', [
     h('p', urgent
       ? `Le cap moral est tombé sous ${ORDER.low[0]} : le conseil maritime se réunit d'urgence, et votre réputation vous donne sa voix. Choisissez une mesure : annoncée à tous ${COUNCIL.notice} jours avant, elle dure six mois et remonte le cap moral de ${COUNCIL.order} points. Votre séance de l'année ne change pas.`
       : `Votre réputation vous donne la voix du conseil maritime. Choisissez la mesure de l'année : annoncée à tous ${COUNCIL.notice} jours avant, elle dure six mois et remonte le cap moral de ${COUNCIL.order} points.`),
+    lasting ? h('p', lasting) : null,
     ...ids.map((id) => h('p', [h('b', MEASURES[id].name), ' : ', h('span', MEASURES[id].text)])),
   ]);
   const buttons = [
@@ -33,6 +36,7 @@ export async function councilDialog(app) {
   // seulement « Plus tard » et « Passer mon tour ».
   const cards = (close) => h('div', [
     h('p', `Une mesure pour six mois, annoncée à tous ${COUNCIL.notice} jours avant. Le cap moral monte de ${COUNCIL.order} points.`),
+    lasting ? h('p', lasting) : null,
     h('div.council-cards', { class: ids.length > 3 ? 'four' : '' }, ids.map((id) => h('button.council-card', { type: 'button', onclick: () => close(id) }, [h('b', MEASURES[id].name), h('span', MEASURES[id].text)]))),
   ]);
   const v = scene

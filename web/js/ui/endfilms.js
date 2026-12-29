@@ -8,6 +8,7 @@ import { W, H } from './pixel.js';
 import { logoMask } from './officepx.js';
 import { sceneShipOf } from './sceneship.js';
 import { h } from './dom.js';
+import { nextFrame } from './pace.js';
 import { scenesOn } from './scenes.js';
 import { shipsOf } from '../sim/core.js';
 import { ranking } from '../sim/game.js';
@@ -55,7 +56,7 @@ export function playEndFilm(app, onDone, { force = false } = {}) {
   root.hidden = false;
   // Horloge : t = off + temps écoulé depuis base ; recalée sur la chanson quand elle avance et s'écarte de plus de 0,15 s
   // (une chanson finie rend sa durée : le film finit alors sur sa propre horloge).
-  let base = 0, off = 0, lastA = null, raf = 0, closed = false, film = null;
+  let base = 0, off = 0, lastA = null, closed = false, film = null;
   const frame = (now) => {
     if (closed || !root.contains(canvas)) return;
     const a = app.audio?.endPlaying?.();
@@ -67,16 +68,15 @@ export function playEndFilm(app, onDone, { force = false } = {}) {
     const len = film.END_FILM_LENGTH[id];
     if (t >= len + 0.6) { done(); return; }
     film.paintBigEnding(g, Math.min(t, len), o);
-    raf = requestAnimationFrame(frame);
+    nextFrame(frame);
   };
   // Les images arrivent (écran noir d'ici là, la chanson joue déjà) ; introuvables, on passe aux résultats.
-  import('./bigendings.js').then((m) => { film = m; base = performance.now(); if (!closed) raf = requestAnimationFrame(frame); }, () => done());
+  import('./bigendings.js').then((m) => { film = m; base = performance.now(); if (!closed) nextFrame(frame); }, () => done());
   const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(); } };
   document.addEventListener('keydown', onKey, true);
   function done() {
     if (closed) return;
     closed = true;
-    cancelAnimationFrame(raf);
     document.removeEventListener('keydown', onKey, true);
     onDone();
   }

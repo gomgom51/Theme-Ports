@@ -12,8 +12,38 @@ import { mixc } from './fireart.js';
 export const GW = 600, GH = 336;
 export const smooth = (k) => { k = clamp01(k); return k * k * (3 - 2 * k); };
 export const span = (t, a, b) => clamp01((t - a) / (b - a)); // 0 avant a, 1 après b
-const mem = new Map();
-export const keep = (k, f) => { let v = mem.get(k); if (v === undefined) { v = f(); mem.set(k, v); } return v; };
+// Ce qui se peint une fois et se repose à chaque image : ciels, lueurs, nuages, quais, navires. Un film en garde 2 à 17 Mo ; les
+// 76 films à la suite en laissaient 220 (revue de la vitesse, 2026-12-29). Au-delà de KEPT.mb, ce qui n'a pas
+// servi depuis KEPT.idle secondes s'en va (letGo, une fois par seconde dans main.js) et se repeint au besoin.
+const KEPT = { mb: 48, idle: 30 };
+const mem = new Map(); // clé → { v, at : la dernière seconde où il a servi }
+let clock = 0, until = Infinity, made = 0;
+const LATER = {}; // lancé par keep : la suite du décor attend l'image suivante
+export const keep = (k, f) => {
+  let e = mem.get(k);
+  if (!e) {
+    if (made && performance.now() > until) throw LATER;
+    mem.set(k, e = { v: f() });
+    made++;
+  }
+  e.at = clock;
+  return e.v;
+};
+// La première image d'un film peint tout son décor : jusqu'à 0,2 s où rien ne bougeait (tempête, incendie, saisie). rehearse(paint)
+// la peint par morceaux, quelques ms à la fois : on la rappelle à chaque image jusqu'à ce qu'elle rende vrai, puis le film commence.
+const SLICE = 8; // ms ; un morceau commencé se finit, et chaque appel en peint au moins un (sinon il n'avancerait jamais)
+export function rehearse(paint) {
+  until = performance.now() + SLICE;
+  made = 0;
+  try { paint(); } catch (e) { if (e === LATER) { stage = null; return false; } } finally { until = Infinity; } // la toile laissée en plan est à refaire
+  return true; // une vraie erreur se verra quand le film se dessinera
+}
+export function letGo() {
+  clock++;
+  let mb = 0;
+  for (const { v } of mem.values()) if (v?.getContext) mb += v.width * v.height * 4e-6;
+  if (mb > KEPT.mb) for (const [k, e] of mem) if (clock - e.at > KEPT.idle) mem.delete(k);
+}
 export function sheet(w, h, f) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); const g = c.getContext('2d'); g.imageSmoothingEnabled = false; f(g, c.width, c.height); return c; }
 const bay = (x, y) => (BAYER[((y & 3) << 2) + (x & 3)] + 0.5) / 16;
 

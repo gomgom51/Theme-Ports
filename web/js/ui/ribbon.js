@@ -5,8 +5,10 @@ import { h, money, num, num1, tips } from './dom.js';
 import { isSail } from '../sim/tech.js';
 import { counter, drum, signs, unroll } from './drum.js';
 import { FLAP } from './flap.js';
+import { wearAt } from './wear.js';
 import { etaOf } from './panel-ship.js';
-import { BANK, cargoLoans, creditLimit, creditRoom, interestRate, shipById, portName } from '../sim/core.js';
+import { shownTier } from '../data/offices.js';
+import { BANK, assetWorth, cargoLoans, creditLimit, creditRoom, interestRate, shipById, portName } from '../sim/core.js';
 import { fuelToFinish } from '../sim/actions.js';
 import { formatDate, formatDay, dateOf, HOURS_PER_DAY } from '../sim/util.js';
 import { PORTS } from '../data/ports.js';
@@ -27,13 +29,20 @@ let seen = { game: null, who: null, cash: 0, day: 0, bill: Infinity }; // la pre
 let lastSum = -Infinity, held = null; // la dernière grosse somme entendue ; celle qui attend son tour
 
 let sum = null, days = null, plate = null; // les plaques de l'argent et de la date, le tambour du navire, posés à la première image
-let written = { text: '', cash: 0 }; // ce que montrent les plaques de l'argent
+let written = { text: '', cash: 0, worn: 0 }; // ce que montrent les plaques de l'argent
+let office = { key: '', worn: 0 }, worn = 0;  // l'usure que veut le bureau affiché, et celle des plaques
 
 export function paintRibbon(app, c) {
   const s = app.state, day = Math.floor(s.t / HOURS_PER_DAY), fresh = seen.game !== s, same = !fresh && seen.who === c.id;
   // L'argent : de petits frais font basculer une plaque sans bruit, une grosse somme attend le silence, puis fait défiler toute la rangée.
   const gap = Math.abs(c.cash - seen.cash), midnight = day !== seen.day;
   if (!same) held = null;
+  // L'usure des plaques suit le bureau, relu une fois par jour. Un nouveau bureau : après son film et dans le silence, toutes les
+  // plaques basculent sur des neuves, avec le grand brassage.
+  const level = `${c.id}|${c.level}|${day}`;
+  if (fresh || office.key !== level) office = { key: level, worn: wearAt(shownTier(c, assetWorth(s, c.id))) };
+  const renewed = office.worn !== worn && (!same || (!document.querySelector(FIRST) && app.audio.quiet()));
+  if (renewed) worn = office.worn;
   const big = held || (same && gap >= Math.max(SWING.min, SWING.share * Math.abs(c.cash)) && !(midnight && gap < seen.bill * SWING.bill));
   const turned = paintDate(s.t, day, fresh);
   if (big) {
@@ -50,10 +59,13 @@ export function paintRibbon(app, c) {
       if (heard && n >= CLACK.many) app.audio.play('shuffle', ms - CLACK.lead);
       else if (heard) for (const at of stops) clack(app, CLACK.sum, at);
     }
-  } else paintSum(c.cash, false, fresh);
+  } else {
+    const { n, ms } = paintSum(c.cash, false, fresh);
+    if (renewed && same && n >= CLACK.many) app.audio.play('shuffle', ms - CLACK.lead);
+  }
   if (same && midnight) {
     seen.bill = gap;
-    if (app.speed === 1 && !big && app.audio.quiet()) { if (turned.n >= CLACK.many) app.audio.play('shuffle', CLACK.turn); else clack(app, CLACK.day, turned.at); }
+    if (app.speed === 1 && !big && !renewed && app.audio.quiet()) { if (turned.n >= CLACK.many) app.audio.play('shuffle', CLACK.turn); else clack(app, CLACK.day, turned.at); }
   }
   seen = { game: s, who: c.id, cash: c.cash, day, bill: same ? seen.bill : Infinity };
   paintDebt(s, c, !same);
@@ -66,11 +78,11 @@ const clack = (app, force, at) => setTimeout(() => app.audio.play('flap', force)
 // Les chiffres défilent vers le haut quand l'argent rentre, vers le bas quand il sort. Rend ce qui bascule (ui/drum.js counter).
 function paintSum(cash, big, quiet = false) {
   const el = document.getElementById('hud-cash'), text = tr(money(cash)), up = cash >= written.cash;
-  if (written.text === text && !quiet) return { n: 0, ms: 0, stops: [] };
+  if (written.text === text && written.worn === worn && !quiet) return { n: 0, ms: 0, stops: [] };
   sum ??= counter(el);
-  written = { text, cash };
+  written = { text, cash, worn };
   el.setAttribute('aria-label', text);
-  return sum.set(signs(text), { up, big, quiet, bad: cash < 0 });
+  return sum.set(signs(text), { up, big, quiet, bad: cash < 0, worn });
 }
 
 // Sous le nom, imprimé : ce qui est emprunté (banque et prêts sur cargaison), puis une barre qui se remplit jusqu'au plafond de
@@ -105,14 +117,14 @@ function paintDebt(s, c, quiet) {
 const POST = { post: true };
 let months = { lang: '', faces: [] };
 function paintDate(t, day, fresh) {
-  const el = document.getElementById('hud-date'), lang = getLang(), key = `${lang}|${day}`;
+  const el = document.getElementById('hud-date'), lang = getLang(), key = `${lang}|${day}|${worn}`;
   if (el.dataset.key === key && !fresh) return { n: 0, at: 0 };
   el.dataset.key = key;
   const quiet = fresh || months.lang !== lang, d = dateOf(t);
   if (months.lang !== lang) months = { lang, faces: Array.from({ length: 12 }, (_, m) => tr(formatDate(((m + 0.5) * 365 * HOURS_PER_DAY) / 12, true)).split(/[\s\u202f\u00a0]+/)[1].replace('.', '').slice(0, lang === 'fr' ? 4 : 3).toUpperCase()) };
   days ??= counter(el, 26);
   const dd = d.getUTCDate(), month = d.getUTCMonth();
-  const { n, stops } = days.set([...signs(String(dd).padStart(2, '0')), POST, { t: months.faces[month], among: months.faces }, POST, ...signs(String(d.getUTCFullYear()))], { quiet });
+  const { n, stops } = days.set([...signs(String(dd).padStart(2, '0')), POST, { t: months.faces[month], among: months.faces }, POST, ...signs(String(d.getUTCFullYear()))], { quiet, worn });
   el.setAttribute('aria-label', tr(formatDate(t)));
   return { n: n + (dd === 1 ? 1 : 0), at: Math.min(...stops, FLAP.ms) };
 }

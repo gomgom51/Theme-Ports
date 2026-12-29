@@ -17,7 +17,7 @@ import { LEADER_ROSTER, planA } from '../data/leaders.js';
 import { AI_STYLES } from '../data/aistyles.js';
 import { honourSVG, deedIcon } from './trophyart.js';
 import { BLACKLIST } from '../sim/shadow.js';
-import { ORDER, COUNCIL, shadyWeight, orderOf } from '../sim/order.js';
+import { ORDER, COUNCIL, shadyWeight, orderOf, restOf } from '../sim/order.js';
 import { darkPorts } from '../sim/dark.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { DARK_FLAGS, starIn, familyIn } from '../sim/mafia.js';
@@ -112,7 +112,7 @@ const SHORT = {
 const RULES = {
   reputation: () => [`Réputation ordinaire plafonnée à 95 ; chacun des cinq premiers hauts faits (plus bas) relève le plafond d'un point, jusqu'à 100, et la cible de votre confiance de ${TRUST.deed} points. Niveau ${VICTORY.repLevel + 1} : ${OFFICE_TIERS[VICTORY.repLevel].name.toLowerCase()} (${money(OFFICE_TIERS[VICTORY.repLevel].min)} de valeur nette, un niveau atteint est acquis). Une fois 100 atteint, le compte à rebours de ${months(VICTORY.repHoldDays)} mois démarre ; retombée sous 100 (retards, scandale, dénigrement), votre réputation a ${VICTORY.repHoldGrace} jours pour y revenir, sinon il repart de zéro. Seuls comptent les jours où le cap moral est à ${VICTORY.repOrder} ou plus ; en dessous, le compte à rebours attend. Au conseil maritime, le siège qui tient peut se faire soutenir à son tour de l'année : ${COUNCIL.backBoost} points de plus pour la tenue pendant ${COUNCIL.backDays} jours.`],
   legend: () => [`${countTip()} ${doublesNote()} ${firstsNote()} ${badgesNote()} Cinq records, puis les garder ${months(VICTORY.legendHoldDays)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu. ${STUNTS.drawn} exploits, tirés parmi ${STUNT_IDS.length} au premier départ, sont à réussir pendant ce temps ou après ; un exploit réussi le reste.`],
-  shadow: () => [`La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Une compagnie de la liste noire ne rachète plus personne ; rachetée, elle est démantelée. Chaque gang vous donne une étoile de confiance (✮1 à ✮4) : colis, services puis affaires noires de sa ville ; une affaire trouvée par la douane en fait perdre une (à ✮3, seulement vos missions vers ✮4). Le cap moral baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; il remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois tout seul vers ${ORDER.rest}. Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}. Sur la liste noire et ✮4 dans les quatre pays, les coups de la famille (plus bas) coupent pour six mois les dénonciations, les mesures du conseil ou les tuyaux à la douane.`],
+  shadow: (state) => [`La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Une compagnie de la liste noire ne rachète plus personne ; rachetée, elle est démantelée. Chaque gang vous donne une étoile de confiance (✮1 à ✮4) : colis, services puis affaires noires de sa ville ; une affaire trouvée par la douane en fait perdre une (à ✮3, seulement vos missions vers ✮4). Le cap moral baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; il remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois tout seul vers son point neutre (${restOf(state)}). Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}. Sur la liste noire et ✮4 dans les quatre pays, les coups de la famille (plus bas) coupent pour six mois les dénonciations, les mesures du conseil ou les tuyaux à la douane.`],
 };
 // Ce qui se compte sur ce chemin : [nom, nombre, survol], sur la console.
 const COUNT = {
@@ -132,7 +132,7 @@ export function victoryHead(app, kind) {
   const { state } = app, info = VICTORY_INFO[kind], on = shownOn(state, kind), me = state.companies[app.ui.activeCompany];
   const race = raceOrder(state, kind).filter((x) => x.alive), i = race.findIndex((x) => x.c === me), counts = [COUNT[kind](state, me), kind === 'domination' ? chestCount(me) : kind === 'legend' && me.stunts ? ['Exploits', `${stuntsDone(me)} / ${STUNTS.drawn}`] : null].filter(Boolean);
   return h('div.vt', { 'data-vic': kind, class: on ? null : 'off' }, [
-    h('div.vt-in', [victoryArt(kind), h('span.vt-medal', info.icon), h('div.vt-txt', { title: tips([info.text, ...(RULES[kind]?.() || [])]) }, [h('h2', info.name), h('p', SHORT[kind]())])]),
+    h('div.vt-in', [victoryArt(kind), h('span.vt-medal', info.icon), h('div.vt-txt', { title: tips([info.text, ...(RULES[kind]?.(state) || [])]) }, [h('h2', info.name), h('p', SHORT[kind]())])]),
     h('div.war-cards.war-own.vt-lip', [h('span.war-own-lbl', 'QG stratégique'), toolKey(app, kind), h('span.vt-counts', [
       ...counts.map(counter), on && i >= 0 ? counter([roadPct(race[i].p.frac) ? place(i, race.length) : 'Vous', pctOf(roadPct(race[i].p.frac) / 100)]) : null])]),
   ]);

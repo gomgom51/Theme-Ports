@@ -29,6 +29,7 @@ import { FEW } from './maptrident.js';
 import { advisorPortrait } from './advisors.js';
 import { animationsOn } from './motion.js';
 import { shipMarkup } from './shipart.js';
+import { restText } from './seaorder.js';
 import { homeTag, wonBonusBox } from './homebonus.js';
 import { artKey } from './futureships.js';
 import { flagSVG } from './flags.js';
@@ -374,7 +375,7 @@ function choiceCard(state, cid, host, last, done) {
         opt ??= { port: ch.ports[0] };
         kids.push(h('p', `Les neuf pièces sont arrivées, et ${portName(ch.ports[0])} est à vous. Que bâtit-on ?`), h('div.tri-picks', ch.works.map((x) => { const [title, sub] = workWords(x); return tile(title, sub, { port: ch.ports[0], work: x.k }, opt.work === x.k); })));
       } else if (at === 'petruta') kids.push(h('p', 'Quel port portera votre nom ? Vous n\'y paierez plus de droits, chaque concurrent vous versera les siens, et son avantage de port d\'attache s\'ajoutera au vôtre.'), h('div.tri-picks.many', [...ch.ports].sort((a, b) => tr(portName(a)).localeCompare(tr(portName(b)))).map((p) => tile(portName(p), harbourOwner(state, p) ? `au nom de ${harbourOwner(state, p).name}` : FLAGS[PORTS[p].flag].name, { port: p }, same({ port: p }), p === state.companies[cid].homePort ? h('span.small.muted', 'Votre port d\'attache : vous avez déjà son avantage') : homeTag(p)))));
-      else if (at === 'grace') kids.push(h('p', 'De quel côté poussez-vous le monde ?'), h('div.tri-picks', [tile('Vers l\'ordre', `Cap moral +${TRIDENT.compass}, 💚 +${TRIDENT.compassVirtue} pour vous`, { side: 'order' }, same({ side: 'order' })), tile('Vers le chaos', `Cap moral −${TRIDENT.compass}`, { side: 'chaos' }, same({ side: 'chaos' }))]));
+      else if (at === 'grace') kids.push(h('p', 'De quel côté poussez-vous le monde ?'), h('div.tri-picks', [tile('Vers l\'ordre', `Cap moral +${TRIDENT.compass}, 💚 +${TRIDENT.compassVirtue} pour vous`, { side: 'order' }, same({ side: 'order' }), h('span.small.muted', restText(state, 1))), tile('Vers le chaos', `Cap moral −${TRIDENT.compass}`, { side: 'chaos' }, same({ side: 'chaos' }), h('span.small.muted', restText(state, -1)))]));
       else if (at === 'viktor') kids.push(h('p', 'Que demandez-vous à Viktor ?'), h('div.tri-picks', ch.favours.flatMap((f) => (f === 'trust' ? [tile('Un mot pour vous', `🤝 +${TRIDENT.trust} de confiance (vous : ${num(standing(state.companies[cid]).confidence)})`, { favour: 'trust' }, same({ favour: 'trust' }))] : f === 'wipe' ? [tile('Un ami haut placé', 'Votre prochaine amende, détention ou saisie est effacée, une fois', { favour: 'wipe' }, same({ favour: 'wipe' }))]
         : ch.targets.map((t) => tile(`Un doute sur ${state.companies[t].name}`, `Sa confiance −${TRIDENT.trust}, jamais sous ${TRIDENT.trustFloor} (aujourd'hui ${num(standing(state.companies[t]).confidence)})`, { favour: 'doubt', target: t }, same({ favour: 'doubt', target: t })))))));
       else opt ??= {};

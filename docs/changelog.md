@@ -4,6 +4,46 @@ What each release changes for players, newest first. Every release bundle adds i
 included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
 before v0.010: [catalogue.md](catalogue.md).
 
+## v0.113
+
+A lighter game for small computers, a Moral compass that takes one small line and whose resting point can move for good, storms that really turn, and
+worn tiles for young companies. **Not balance-tested**: the neutral point of the compass (« Rule changes »); no full game was played for it, and the
+computer players do not take it into account yet. **Not seen in Firefox yet**, nor on a real small laptop, a real graphics card or a 144 Hz screen.
+
+### New: a lighter game
+
+- **60 pictures a second.** The game used to draw as many as the screen asks for. ☰ → Display → « Frames per second » follows the screen again if you
+  prefer. The map slows down by itself when time is stopped or when a film or a window covers it, and wakes up as soon as you move it.
+- **The title screen comes sooner, and the game freezes less.** On our test machine (no graphics card, good only to compare two versions) the first
+  picture comes after 2.4 seconds instead of 3.7, and freezes take 1.9 seconds out of 12 instead of 4.7. Sea routes are searched ahead in the background,
+  an open page only changes what changed, films begin without a jerk and give their memory back.
+
+### New: what you see and hear
+
+- **The Moral compass is one small line on the map.** The whole card opens when you point at it, and by itself for six seconds when the world changes
+  stage. A click still says what moved it this month.
+- **Storms turn with the clock.** A tropical storm goes round in 28 seconds at speed 1, 11 at speed 3 and 36 on pause; winter storms a quarter slower.
+- **Worn tiles for money and date at office levels 1 to 3:** old yellowed paper, a cup ring or a folded corner here and there, a little less at each level.
+  From level 4 they are clean, and all of them flip to new cards when you move in.
+- **Buying plays a cash drawer that opens with a ding,** instead of the ship's bell of v0.112. The brass bell stays on the buttons and swings with it.
+- **Leo's card in « Which victory are you aiming for? » only says « 5 records to hold at the same time ».** The rest is on his page and on the medal.
+
+### Rule changes
+
+- **The world remembers: the Moral compass has a neutral point that can move.** The compass still goes back by 1 point a month, but to its neutral point
+  instead of always 60. Five major actions move that point by 5, for good, and it always stays between 45 and 65: a maritime council measure and a navy
+  operation raise it; supplying the pirates and the shadow's yearly big job lower it; Grace's Trident prize moves it to the side you choose. Each one says
+  it before you decide. A teal wedge shows the point on the compass, and the month's window lists the last six moves. In a saved game it starts at 60.
+  At 60, the rules of the sea are the ordinary ones, as before.
+
+### Bug fixes
+
+- **Storms on the map hardly turned.** A turn took 1 min 45, longer than a storm stays on screen, not the minute announced in v0.104. Cause: the inside of
+  the storm got ahead of the outside, then lost it again in a fade every 8 seconds. Guard: the turn is now counted from real seconds and the game's hours.
+- **The game could freeze for a moment** when a ship left a port for the first time, when a film began, or when a long English text appeared. Cause: a whole
+  ocean searched, a whole film's scenery painted or a sentence already in English translated again, all in one go. Guard: the rules of « A game that stays
+  light » ([code-health.md](code-health.md)) and `tools/speed.mjs`, which compares two versions.
+
 ## v0.112
 
 A game that no longer stops when something breaks, eighteen faults found by a new team of testers, a brass bell when you pay, a top ribbon on flipping

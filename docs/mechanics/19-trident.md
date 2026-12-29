@@ -115,7 +115,7 @@ windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/pa
 |---|---|
 | Leo | A new ship shown a year ahead (`yearShip`: never a tanker, never the one of an earlier year); if she is worth less than the tenth, the difference comes in cash with her |
 | Petruța | A harbour in your name for good, among the ports holding your flags (`company.harbours`): you pay no port fee there, rivals pay you theirs (`game.arrive`, `portFeeK`), and that port's home bonus is added to yours ([03](03-home-ports.md), the one exception to one bonus per company; the card shows each port's bonus before you choose, and says when it would add nothing). Its company's ring and a trident pin mark it on everybody's map. Nobody else can win it while your company exists (`harbourOwner`) |
-| Grace | The moral compass moves 20 points that evening: towards order (and +15 virtue) or towards chaos ([10](10-world-events.md)) |
+| Grace | The moral compass moves 20 points that evening: towards order (and +15 virtue) or towards chaos, and its neutral point 5 the same way, for good ([10](10-world-events.md)) |
 | Max | The tenth, in cash |
 | Viktor | +20 trust, or −20 trust for a rival (never under 30), or the next fine, detention or seizure wiped once (`favour.js` `spare`, read before the Mafia's own cover, [11](11-grey-black-trade.md)) |
 | Augustin | An old cargo ship from his cellar that never wears (`wearK` 0) |

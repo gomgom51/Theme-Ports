@@ -1,7 +1,8 @@
 // L'ordre des mers (choix du propriétaire, 2026-12-08 : « shadow companies should reach a level where some dark jobs
 // actually could impact other players… some influence of the "order" could be lost… players succeeding at reputation
 // should have another impact on the game »). Une jauge pour le monde entier, de 0 (mers sans loi) à 100 (mers bien
-// tenues), au repos à 60 = les règles d'aujourd'hui. Une règle à apprendre : les affaires de l'ombre l'usent, les
+// tenues), qui part de 60 = les règles d'aujourd'hui et revient seule vers son point neutre (60 lui aussi, tant qu'aucun acte
+// majeur ne l'a déplacé : ORDER.neutral). Une règle à apprendre : les affaires de l'ombre l'usent, les
 // bonnes actions la remontent, les nouvelles du monde la bousculent un peu en Équilibre (ORDER.world), et six règles de
 // la mer glissent avec elle, pour tout le monde.
 // Règle n° 1 : ce qui se tire en route se tire à la valeur du jour du départ (`voyage.seaOrder`), ce qui est pris à bord
@@ -15,18 +16,22 @@ import { clamp } from './util.js';
 import { disorderK } from './perks.js'; // (perks.js ne lit que l'état, comme ce module)
 
 export const ORDER = {
-  rest: 60,     // valeur de départ et de repos : les règles d'aujourd'hui
-  drift: 1,     // points par mois vers le repos, tout seul
+  rest: 60,     // valeur de départ, et milieu des règles qui glissent (slides) : les règles d'aujourd'hui
+  drift: 1,     // points par mois vers le point neutre (restOf), tout seul, de près comme de loin
+  // Le point neutre (choix du propriétaire 2026-12-29, « The world remembers ») : il part de rest, et cinq actes majeurs le
+  // déplacent de step points, du côté où ils poussent la jauge, pour de bon (il ne revient pas tout seul), toujours entre min et
+  // max : en Équilibre, assez bas pour que La plus respectée ait encore deux opérations de la marine à mener pour ses 75.
+  neutral: { step: 5, min: 45, max: 65, by: ['council', 'navy', 'supply', 'bigjob', 'trident'], keep: 6 }, // keep : les derniers, gardés pour l'écran
   pullMonths: 12, // traction d'une compagnie (victoire « La flotte fantôme ») : ce qu'elle a fait descendre la jauge sur 12 mois
   // Poids qui monte avec la répétition (choix du propriétaire 2026-12-09 : « minimal la première fois, de plus en plus
   // quand ça se répète ») : une affaire de l'ombre pèse × (affaires livrées sur pullMonths mois) / ramp, plein poids dès
   // ramp ; un colis compte rampParcel d'affaire. Mois sur la liste, méfaits et grosse affaire gardent leur poids.
   ramp: 12, rampParcel: 0.25,
-  renown: 90,   // réputation à partir de laquelle une compagnie remonte l'ordre chaque mois, même au-dessus du repos
-  // Sous le repos, chaque compagnie hors de la liste noire le remonte chaque mois selon sa réputation (choix du propriétaire
+  renown: 90,   // réputation à partir de laquelle une compagnie remonte l'ordre chaque mois, même au-dessus de 60
+  // Sous 60 (rest, où que soit le point neutre), chaque compagnie hors de la liste noire le remonte chaque mois selon sa réputation (choix du propriétaire
   // 2026-12-25 : « let respect players weight more on the game (even players not focusing on respect victory). I would rather
   // make the compass move more towards order than making the shadow swing less ») : rien à from, max point à 100, en ligne
-  // droite, sans jamais dépasser le repos.
+  // droite, sans jamais dépasser 60.
   lift: { from: 50, max: 1 },
   // Ce qui la fait bouger (points).
   moves: {
@@ -44,7 +49,7 @@ export const ORDER = {
     caught: 3,       // une affaire de l'ombre saisie par la douane (et autant de moins sur la traction du transporteur)
     fireship: -8,    // un brûlot fait annuler le défilé du salon naval (sim/boatshow.js)
     foiled: 3,       // un brûlot intercepté avant le défilé
-    renown: 0.5,     // un mois à réputation 90 ou plus, par compagnie (au repos et au-dessus ; dessous : lift)
+    renown: 0.5,     // un mois à réputation 90 ou plus, par compagnie (à 60 et au-dessus ; dessous : lift)
   },
   // Les nouvelles du monde (choix du propriétaire 2026-12-15 : « if there's no Shadow player or no respect player, it's
   // just sitting there… influenced by the random events that seem to impact the world order, shortages, pirates ») : un
@@ -131,6 +136,13 @@ export const PREMIUM_SHARE = 0.29;
 const round1 = (x) => Math.round(x * 10) / 10;
 
 export const orderOf = (state) => state.seaOrder?.v ?? ORDER.rest;
+// Le point neutre : où la jauge revient seule (ORDER.neutral).
+export const restOf = (state) => state.seaOrder?.rest ?? ORDER.rest;
+// De combien un acte majeur le déplacerait aujourd'hui, vers l'ordre (dir 1) ou vers l'ombre (-1) : 0 à sa limite.
+export function restMove(state, dir) {
+  const N = ORDER.neutral, r = restOf(state);
+  return clamp(r + dir * N.step, N.min, N.max) - r;
+}
 // Un coup de la famille (sim/family.js) en cours : celui de la compagnie cid, ou de n'importe laquelle (cid absent). Lu là
 // où chaque règle se calcule : la dénonciation (sim/clients.js), le conseil (sim/council.js), le tuyau à la douane
 // (sim/plots.js). familyEnd : le jour où il finit (0 s'il n'y en a pas).
@@ -148,7 +160,7 @@ export const orderK = (state, id, v = null) => slideAt(v ?? orderOf(state), ORDE
 export const voyageOrder = (state, ship) => ship?.voyage?.seaOrder ?? orderOf(state);
 
 function orderState(state) {
-  state.seaOrder ??= { v: ORDER.rest, from: ORDER.rest, moves: {}, last: null, band: 0, pull: {} };
+  state.seaOrder ??= { v: ORDER.rest, from: ORDER.rest, moves: {}, last: null, band: 0, pull: {}, rest: ORDER.rest, kept: [] };
   return state.seaOrder;
 }
 // Fait bouger l'ordre des mers. why : la cause (une clé de ORDER.moves), cid : la compagnie qui l'a fait (null : le
@@ -165,6 +177,14 @@ export function moveOrder(state, why, cid = null, delta = ORDER.moves[why]) {
   m.n++; m.d += v - o.v;
   if (cid != null && v < o.v) addPull(state, o, cid, o.v - v);
   o.v = v;
+  if (ORDER.neutral.by.includes(why)) shiftRest(state, o, why, cid, Math.sign(delta));
+}
+// Un acte majeur déplace aussi le point neutre ; kept : les derniers à l'avoir fait, { t, why, cid, d, to } (le monde s'en souvient).
+function shiftRest(state, o, why, cid, dir) {
+  const d = restMove(state, dir);
+  if (!d) return;
+  o.rest = restOf(state) + d;
+  o.kept = [...(o.kept || []), { t: state.t, why, cid, d, to: o.rest }].slice(-ORDER.neutral.keep);
 }
 // Traction de chaque compagnie (victoire « La flotte fantôme », sim/victory.js, choix du propriétaire 2026-12-09) : ce
 // qu'elle a fait descendre la jauge, mois par mois (mois de 30 jours), gardé ORDER.pullMonths mois. Ni la dérive ni le
@@ -245,9 +265,9 @@ export function orderCrossing(state) {
 }
 // La sorte de mission que la jauge ouvre aujourd'hui : 'convoy', 'state', ou null en Équilibre (ORDER.jobs).
 export const jobSide = (state) => { const b = orderBand(orderOf(state)); return b < 0 ? 'convoy' : b > 0 ? 'state' : null; };
-// Ce qu'une compagnie remonte l'ordre en un mois tant qu'il est sous son repos (points, 0 sur la liste noire ou sous lift.from).
+// Ce qu'une compagnie remonte l'ordre en un mois tant qu'il est sous 60 (points, 0 sur la liste noire ou sous lift.from).
 export const liftOf = (c) => (c.blacklisted ? 0 : ORDER.lift.max * clamp(((c.reputation ?? 0) - ORDER.lift.from) / (100 - ORDER.lift.from), 0, 1));
-// Le 1er du mois : liste noire et réputation de chaque compagnie, retour vers le repos, puis le bilan du mois se ferme.
+// Le 1er du mois : liste noire et réputation de chaque compagnie, retour vers le point neutre, puis le bilan du mois se ferme.
 // companies : celles encore en jeu ({ blacklisted, reputation }).
 export function orderMonthly(state, companies) {
   const o = orderState(state);
@@ -256,7 +276,7 @@ export function orderMonthly(state, companies) {
     const up = o.v < ORDER.rest ? Math.min(ORDER.rest - o.v, liftOf(c)) : (c.reputation ?? 0) >= ORDER.renown ? ORDER.moves.renown : 0;
     if (up) moveOrder(state, 'renown', c.id, up);
   }
-  const gap = ORDER.rest - o.v;
+  const gap = restOf(state) - o.v;
   if (gap) moveOrder(state, 'drift', null, Math.sign(gap) * Math.min(Math.abs(gap), ORDER.drift));
   o.last = { from: o.from, to: o.v, moves: Object.values(o.moves).filter((m) => m.d) };
   o.from = o.v;

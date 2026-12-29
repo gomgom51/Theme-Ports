@@ -21,7 +21,7 @@ import { ICE_PLACES, ICE_PASSAGES } from '../sim/ice.js';
 import { BIG_KINDS, rumourText } from '../sim/bigjob.js';
 import { portStormOf, stormThe } from '../sim/hurricanes.js';
 import { portStormText } from './hurricane.js';
-import { tr, getLang } from '../i18n.js';
+import { tr, tips, getLang } from '../i18n.js';
 import { drum, broken, faceWidth, drumEdition } from './drum.js';
 
 // Une nouvelle digne du journal (ui/newspaper.js) : ni une opportunité (sa colonne), ni la date de glace d'un port (sa fiche).
@@ -66,7 +66,7 @@ function storyLines(n) {
   return you ? [`${head}.`, `Pour vous : ${you}`] : [body];
 }
 const shipsLines = (list) => (!list.length ? [] : list.length > 1 ? [`🚢 Vos navires concernés : ${list.map((s) => s.name).join(', ')}.`] : [`🚢 Votre navire concerné : ${list[0].name}.`]);
-const tipOf = (...groups) => groups.flat().filter(Boolean).map((l) => tr(l)).join('\n'); // ligne par ligne : la traduction ne découpe pas une bulle sur plusieurs lignes
+const tipOf = (...groups) => tips(groups.flat());
 
 // Vos navires qui vont buter sur un canal fermé (ou trop peu profond pour eux) : en mer, le canal encore devant eux.
 export function canalShips(state, ctx, cid, canal) {

@@ -122,9 +122,9 @@ export const versionsOf = (id) => [id, ...Object.keys(TRACKS).filter((k) => TRAC
 
 // Sons enregistrés (prioritaires sur les versions synthétisées quand ils existent).
 const SAMPLES = {
-  // L'argent sort : la cloche de bord des touches qui font payer, deux coups (« ship bell two chimes », freesound_community, Pixabay,
-  // fourni par Clement, 2026-12-29), à la place de la caisse, qui reste à l'argent qui entre.
-  pay: 'sons/cloche-achat.mp3',
+  // L'argent sort : le tiroir-caisse qui s'ouvre et son « ding » (« cash register open ding », universfield, Pixabay,
+  // fourni par Clement, 2026-12-29), à la place de l'autre caisse, qui reste à l'argent qui entre.
+  pay: 'sons/caisse-achat.mp3',
   fuel: 'sons/pompe.mp3', cash: 'sons/caisse.mp3', bell: 'sons/cloche.mp3', tick: 'sons/tic-tac.mp3', nofuel: 'sons/tasse-vide.mp3',
   // Confiance : un strike au bowling quand elle monte, un homme qui fait le corbeau des dessins animés japonais quand
   // elle baisse (« ahô… ahô »).
@@ -691,7 +691,7 @@ export class AudioManager {
     } else if (name === 'gold') {
       if (!this.playSample('gold', { gain: 0.75, fadeOut: 0.3 })) S.cashRegister(c, out, t, { gain: 0.42 });
     } else if (name === 'pay' && this.playSample('pay', { gain: 1, fadeOut: 0.1 })) {
-      this.payEnd = t + 0.9; // la cloche de bord (la caisse si le fichier manque) : ses deux coups, avant la voile du départ
+      this.payEnd = t + 0.95; // le « ding » des achats (l'autre caisse si le fichier manque), avant la voile du départ
     } else if (name === 'cash' || name === 'pay') {
       if (!this.playSample('cash', { gain: 0.8 })) S.cashRegister(c, out, t, { gain: 0.42 });
     } else if (name === 'stamp') {

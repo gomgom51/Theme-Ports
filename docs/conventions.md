@@ -155,9 +155,10 @@ Read the bullet for what you are changing before you start; a change to one of t
 - **Spending money** (owner, 2026-12-27: « something that feels like you spend your money well », « I dont think we need another color for when you
   borrow. you still buy »; look picked 2026-12-29, replacing the pale blue contract of v0.110: « the new buying button doesnt really look good »):
   a key that buys, orders, repairs or pays is `.btn.pay`: the navy key of `.primary`, a small brass ship's bell, the sum in brass in the title type.
-  The bell sways under the mouse and rings two strikes only once the money has really gone (`ui/paybell.js`), with its sound (`play('pay')`,
-  `sons/cloche-achat.mp3`, his file). `app.act` plays it by itself for any `.btn.pay` key; give `sound` only for another noise (fuel keeps its pump),
-  `bell: false` when nothing is paid yet (a bid at auction: the bell rings at the hammer). The cash register is for money coming in. In a window
+  The bell sways under the mouse and rings only once the money has really gone (`ui/paybell.js`), in time with the purchase sound: a cash drawer that
+  opens with a ding (`play('pay')`, `sons/caisse-achat.mp3`, his file, 2026-12-29: « let's use this sound for buying things instead », after one release
+  with a ship's bell sound). `app.act` plays it by itself for any `.btn.pay` key; give `sound` only for another noise (fuel keeps its pump),
+  `bell: false` when nothing is paid yet (a bid at auction: the bell rings at the hammer). The other cash register (`cash`, `sons/caisse.mp3`) is for money coming in. In a window
   give the button `kind: 'pay'` or `confirmBox(…, { pay: true })`; elsewhere write the words with `payText(…)` (`ui/dom.js`). Same key when the bank
   lends the money. A key that sells shows the money received, loan repaid, and the profit beside it (owner, 2026-12-27: « the button should focus on
   the value getting in »). Not for: selling, the bank's own page, the Mafia's windows (gold keys), the war room's steel keys.
@@ -183,7 +184,10 @@ Read the bullet for what you are changing before you start; a change to one of t
   control panel. A white ribbon; everything that moves or changes is on pale paper in a frame; names that never change are printed on
   the white. Two kinds, never a third. **Figures flip**: the money and the date are on flat white tiles, one per sign, in stencil, cut by a hinge like
   a departure board, as close to each other as a thin line, and heard as they land (owner, 2026-12-29: « what i actually wanted were
-  white tiles that flip with the sound », « closer to each other like the drums »; never black, he was « still not convinced »). **Words
+  white tiles that flip with the sound », « closer to each other like the drums »; never black, he was « still not convinced »). At office levels 1 to 3
+  the money and the date are on worn cards: yellowed, spotted, a cup ring or a folded corner here and there, less at each level, clean from level 4
+  (owner, 2026-12-29: « could you make the money and date tiles a bit worn from level 1 to 3? », his pick « Old paper » over chipped ink: the figures
+  stay sharp); the Moral compass's tile stays clean (`ui/wear.js`). **Words
   roll**: one drum of one or two lines behind its glass for a news item, the promise, the selected ship (owner, 2026-12-27: « B's is
   perfect »; 2026-12-29: « the news can stay as drums »). The
   paper says what it means for the player: green pays, red costs, cream good to know, blue your own ship; ink stays dark on all of them. One
@@ -194,14 +198,15 @@ Read the bullet for what you are changing before you start; a change to one of t
   press (📰, the four time keys, ☰) is a raised cream key; the speed in use is a navy key pressed in, the default speed has a red line at its foot.
   Nothing appears or disappears out of thin air: a drum turns, a tile flips, a box opens or closes pushing its neighbours (`drum`, `unroll`), and changes in place
   with animations off. A sound only for a big sum and, softly, for the day; never on top of another sound: what brings the money is heard first
-  (cash register, buying bell, pump), then the tiles flip (owner, 2026-12-25). Space is said in the pause button's hover bubble and nowhere else
+  (cash register, purchase ding, pump), then the tiles flip (owner, 2026-12-25). Space is said in the pause button's hover bubble and nowhere else
   (« let's stop this obsession everywhere with space »), and the pause is a pause sign, never a stop. In dark mode the paper stays pale, a little dimmed, and the keys turn night blue, the one in use cream.
   The world news come first: nothing in the ribbon may squeeze them. The pen's paper is an option, off by default (owner, 2026-12-24): it
   only takes the room the news leave, and nothing may be told there only.
 - Moral compass (`ui/seaorder.js`, `ui/moralcompass.js`, owner's pick 2026-12-24): a turning compass band behind glass on a paper card. Any scale
   the player reads shows its real points: he could not tell « what value is each bar ». The name is printed; the value and the cause of its moves are on a
   white flipping tile like the ribbon's money (owner, 2026-12-29), the effects on small drums like its news (owner, 2026-12-27: « the new news box design needs to be
-  applied to the moral compass boxes too », before, « the value of the moral compass could be a white drum »). Purple and gold say the side it
+  applied to the moral compass boxes too », before, « the value of the moral compass could be a white drum »). At rest the card is one small line, the whole one
+  opens over the map when pointed at (owner, 2026-12-29: what is only sometimes useful takes little room). Teal wedge = its neutral point. Purple and gold say the side it
   moves to; green and red paper only the effects (good or bad for you). Drawing rules: [10](mechanics/10-world-events.md).
 - Logo (`web/js/ui/brand.js`, owner's choice): the sunset-anchor seal crowning a sea-chart plaque, name in Stardos Stencil
   (`web/fonts/`, OFL), tagline "Your fleet awaits, Captain" in English in both languages. One master anchor (`anchorShapes`)
@@ -243,7 +248,8 @@ Read the bullet for what you are changing before you start; a change to one of t
 - Storms (owner's picks 2026-12-23, `ui/mapstorm.js`): seen from space, the same smooth clouds on the eight grounds; white lightning; no
   ring, no line, no tint (the force colour is for the tag). Drawn as wide as the real wind zone, never narrower (rule 1). Anything that
   comes and goes on the map does it as the rules do (a storm gathers and tears apart, it does not pop). Anything that moves with the
-  game's hours glides between two hours (`frac`), as the ships do. Clouds turn slowly but visibly: a turn in 1 to 1.5 minutes.
+  game's hours glides between two hours (`frac`), as the ships do. Clouds turn with the clock (`TURN`, his pick of
+  2026-12-29): a turn in 28 s at speed 1, 11 s at speed 3, 36 s on pause; a storm is too short on screen for a slower one to be seen.
 - Portraits, anime style (owner's picks 2026-12-24: « i'm not a big fan of the current faces », then 1990s anime, then « they look awsome! »; they replace the
   flat faces of 2026-12-22): leaders, advisors, the ship broker and the player's captain share one style: the face of a 1990s anime (own
   proportions, sharp jaws, real ages, never everyone young and pretty), black outline, flat tones, a backdrop with the light and the

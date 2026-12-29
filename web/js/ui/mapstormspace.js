@@ -19,16 +19,16 @@ precision highp float;
 uniform sampler2D N;              // bruit qui se répète (4 champs)
 uniform vec2 R;                   // la feuille, en pixels
 uniform float T, K, G, D, Q, E;   // secondes, force (0 à 1), gris, sens de rotation, tropicale, rayon de l'œil
+uniform float W;                  // de combien elle a tourné, en radians (TURN, ui/mapstorm.js)
 uniform float NI, DK;             // nuit, ombre sur la mer
 uniform float A, B, X;            // vie : nuages (0 à 1), encore épars avant la spirale (1 à 0), déchirure
 uniform vec4 L[3];                // éclairs : place, lumière, taille
 out vec4 C;
 const float SPAN=${SPACE.span.toFixed(2)};
 const float LAP=16.;              // l'écoulement recommence en fondu, toutes les LAP secondes
-// Un tour en une minute environ pour un cyclone de force 12, une et demie pour une tempête d'hiver (choix du propriétaire,
-// 2026-12-23) : trois fois plus lent, il ne se voyait pas à la vue du monde ; mais jamais de « rasengans » (le même jour).
-// FLOW : radians par seconde, tempête et cyclone, puis l'avance du dedans sur le dehors.
-const vec3 FLOW=vec3(.045,.06,1.3);
+// L'avance que prend le dedans sur le dehors, à chaque LAP. Petite : à chaque fondu, elle se perd et les nuages reculent un peu.
+// À 1,3 (jusqu'à la v0.112), ils perdaient ainsi le tiers de leur tour, et un tour prenait 1 min 45.
+const float LEAD=.4;
 vec2 rot(vec2 v,float a){ float c=cos(a),s=sin(a); return vec2(c*v.x-s*v.y,s*v.x+c*v.y); }
 float n(vec2 p,int k){ return textureLod(N,p/16.,0.)[k]; }
 float fbm(vec2 p){ return n(p,0)*.5+n(p*2.1+7.,1)*.27+n(p*4.3+3.,2)*.15+n(p*8.7,3)*.08; }
@@ -36,7 +36,7 @@ float wind(float r,float b){ return b*log(r+.1); }
 // Épaisseur des nuages en p, pour une phase de l'écoulement (turn : l'avance prise par le dedans sur le dehors) et un
 // enroulement de la spirale (coil : 1, adulte ; il ne change jamais peu à peu, on verrait les nuages tourner à toute vitesse).
 float cloud(vec2 p,float turn,float coil){
-  float r=length(p), a=D*(T*mix(FLOW.x,FLOW.y,Q)+turn/(r*3.2+.42));
+  float r=length(p), a=D*(W+turn/(r*3.2+.42));
   vec2 q=rot(p,-(a-D*coil*wind(r,mix(1.25,1.75,Q)))), f=rot(p,-(a-D*coil*wind(r,mix(2.1,3.1,Q))));
   float th=atan(q.y,q.x), big=fbm(q*2.6+20.), torn=fbm(q*6.5+50.), thread=fbm(f*9.+9.), d;
   if(Q>.5){ // cyclone : trois bras réguliers autour d'une masse dense
@@ -55,7 +55,7 @@ float cloud(vec2 p,float turn,float coil){
   d=max(0.,d*1.35); return d/(1.+d*.42)*(1.+.30*(thread-.5)+.22*(torn-.5));
 }
 float height(vec2 p){
-  float ph=fract(T/LAP), w=abs(2.*ph-1.), r=length(p), run=FLOW.z*K;
+  float ph=fract(T/LAP), w=abs(2.*ph-1.), r=length(p), run=LEAD*K;
   float d=mix(cloud(p,(ph-.5)*run,1.),cloud(p,(fract(ph+.5)-.5)*run,1.),w);
   if(B>0.) d=mix(d,cloud(p,0.,.3),B); // elle naît : des nuages épars, à peine courbés, qui se fondent dans la spirale
   float wall=E>0.?exp(-pow((r-E*2.4)/(E*2.6+.06),2.)):exp(-r*r/.05)*.5;
@@ -66,7 +66,7 @@ void main(){
   vec2 p=(vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/R*2.-1.)*SPAN; float r=length(p);
   C=vec4(0.); if(r>SPAN) return;
   // La mer sous la tempête : une ardoise qui se fond juste après la zone de danger.
-  float wisp=fbm(rot(p,D*(T*.06-wind(r,1.4)))*3.+31.)-.5, sea=smoothstep(1.17,.52,r+.22*wisp);
+  float wisp=fbm(rot(p,D*(W-wind(r,1.4)))*3.+31.)-.5, sea=smoothstep(1.17,.52,r+.22*wisp);
   vec3 deep=mix(mix(vec3(.15,.27,.39),vec3(.055,.135,.235),K),vec3(.012,.03,.055),NI*.75);
   float a=sea*mix(.34,.74,K)*DK*A*A*(3.-2.*A); C=vec4(deep*a,a);
   float sh=smoothstep(.02,.55,height(p-vec2(.042,.055)))*mix(.26,.5,DK)*(1.-NI*.3); // l'ombre des nuages
@@ -113,7 +113,7 @@ export function spaceClouds(m, { r, wide, eye, tropical, night, flashes, now, st
   gl.viewport(0, 0, w, h);
   gl.uniform2f(at('R'), w, h);
   for (const [name, v] of Object.entries({
-    T: (still ? SPACE.still : now) + (s.id % 9) * 41, K: 0.25 + 0.75 * grey, G: grey, D: s.lat >= 0 ? -1 : 1, Q: tropical ? 1 : 0, E: eye,
+    T: (still ? SPACE.still : now) + (s.id % 9) * 41, W: m.turn, K: 0.25 + 0.75 * grey, G: grey, D: s.lat >= 0 ? -1 : 1, Q: tropical ? 1 : 0, E: eye,
     NI: night, DK: SPACE.dark, A: life.amount, B: life.loose, X: life.torn,
   })) gl.uniform1f(at(name), v);
   gl.uniform4fv(at('L[0]'), Float32Array.from({ length: 12 }, (_, i) => flashes[i >> 2]?.[i & 3] || 0));

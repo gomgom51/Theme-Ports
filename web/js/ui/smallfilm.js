@@ -8,8 +8,9 @@
 // - La souris posée dessus le garde (sans ralentir le temps) ; ⤢ l'ouvre en grand, au milieu, le temps arrêté.
 // - Une fenêtre s'ouvre par-dessus : le film l'attend. Une longue lettre ou un conseiller qui descend jusqu'à sa place : le film
 //   suivant attend qu'elle soit rangée (et le temps garde sa vitesse).
-import { h, keyText, toast } from './dom.js';
+import { h, keyText, toast, windowOpen } from './dom.js';
 import { SCENES, drawFilm, filmCanvas, filmLength } from './scenes.js';
+import { rehearse } from './bigfilm.js';
 import { animationsOn } from './motion.js';
 import { localRect, viewport } from './scale.js';
 
@@ -36,7 +37,7 @@ export function smallFilm(app, kind, o, after = null) {
 // Le texte sous l'image : sans la photo épinglée (elle va sur l'image) ni la case « ne plus montrer » (en grand, et dans ☰ → Scènes).
 const isPin = (x) => !!x?.classList?.contains('scene-pin');
 const words = (o) => (o.content ? [o.content].flat().filter((x) => x && !isPin(x) && x.tagName !== 'LABEL') : [o.text]);
-const waits = (app) => app.sceneQueue.length > 0 || !!document.querySelector('.dialog-wrap');
+const waits = (app) => app.sceneQueue.length > 0 || windowOpen();
 // Sa place : au-dessus du classement, à sa largeur.
 function place() {
   const r = localRect(document.getElementById('standings'));
@@ -44,6 +45,9 @@ function place() {
 }
 // La lettre du mois (ui/letter.js) ou le conseiller (ui/advisors.js), en haut de la même colonne, descend jusque-là.
 const covered = () => [...document.querySelectorAll('.calm-card:not([hidden]), .adv-box:not([hidden])')].some((e) => localRect(e).bottom > viewport().h - place().bottom - TALL);
+
+// Son décor se peint par morceaux avant qu'il n'arrive : le jeu ne se fige pas.
+const ready = ({ kind, o }) => rehearse(() => drawFilm(filmCanvas().g, kind, 0, o));
 
 function open(app, film) {
   const { kind, o } = film, S = SCENES[kind], { canvas, g } = filmCanvas();
@@ -91,7 +95,7 @@ export function filmTick(app, dt) {
   if (cur && cur.game !== app.state) shut();
   if (cur || queue.length) {
     const held = waits(app);
-    if (!cur && !held && !covered()) open(app, queue.shift());
+    if (!cur && !held && !covered() && ready(queue[0])) open(app, queue.shift());
     if (cur && (!held || cur.gone)) step(app, Math.min(dt, 0.1));
   }
   pace(app);
