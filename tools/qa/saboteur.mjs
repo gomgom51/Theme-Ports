@@ -139,10 +139,10 @@ const queue = jobs.filter(([n]) => n.includes(ONLY)), total = queue.length;
 await Promise.all(Array.from({ length: +arg('--jobs', Math.min(4, availableParallelism())) }, async () => {
   const browser = await playwright().chromium.launch();
   for (let j = queue.shift(); j; j = queue.shift()) {
-    const [name, run] = j, pages = [], contexts = [], t1 = Date.now();
+    const [name, run] = j, pages = [], contexts = [], t1 = Date.now(); let late = 0;
     const T = { url: site.url, add: (f) => F.add(f, name), watch: (p) => pages.push(p), context: async () => { const c = await browser.newContext({ viewport: { width: 1920, height: 1080 }, serviceWorkers: 'block' }); contexts.push(c); c.on('page', (p) => pages.push(p)); return c; }, open: async (lang) => openGame(await T.context(), site.url, { lang }) };
     let n = 0; const add = T.add; T.add = (f) => { n++; add(f); };
-    await Promise.race([run(T).catch((e) => T.add({ key: `épreuve arrêtée : ${e.message.split('\n')[0].slice(0, 120)}`, text: e.message.slice(0, 500) })), new Promise((ok) => setTimeout(ok, 150000)).then(() => T.add({ key: 'épreuve de plus de 150 s', text: name }))]);
+    await Promise.race([run(T).catch((e) => T.add({ key: `épreuve arrêtée : ${e.message.split('\n')[0].slice(0, 120)}`, text: e.message.slice(0, 500) })), new Promise((ok) => { late = setTimeout(ok, 150000); }).then(() => T.add({ key: 'épreuve de plus de 150 s', text: name }))]); clearTimeout(late);
     for (const p of new Set(pages)) for (const e of p.errs || []) T.add(crashOf(e, 'à l\'écran'));
     done.push(name); console.log(`${n ? '✗' : '✓'} ${name} (${Math.round((Date.now() - t1) / 1000)} s)${n ? ` : ${n}` : ''}`);
     await Promise.all(contexts.map((c) => c.close().catch(() => {})));
