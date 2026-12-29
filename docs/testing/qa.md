@@ -61,9 +61,11 @@ Three robots (scripts, no tokens), two AI testers, one safety net in the game it
 - A reloaded game is compared with a copy, not with the running game: the leaders keep the day's sums in memory, and
   doing them again changes their choices without losing anything.
 - `general-purpose` agents receive `CLAUDE.md`; for a Customer who knows nothing, use an agent type that doesn't.
+- The cloud machine stops a few minutes after a Claude thread ends its turn, and every robot with it (2026-12-29: three games of ten
+  years lost). Stay in the turn until they finish, or keep each run short. A game of ten years takes 4 to 15 minutes, three at a time.
 
 ## Hunts so far
 
 | Date | Version | Found |
 | --- | --- | --- |
-| 2026-12-29 | v0.111 | 18 faults and a dozen wrong texts; one could stop an ordinary game (the newspaper opened during the summer of the distress calls); all fixed for v0.112 ([changelog](../changelog.md)) |
+| 2026-12-29 | v0.111 | 18 faults and a dozen wrong texts; one could stop an ordinary game (the newspaper opened during the summer of the distress calls); all fixed for v0.112 ([changelog](../changelog.md)). Played again on the corrected version: 54 whole games, 4 Gremlin sessions, 34 old saves, 30 extreme situations, no crash left |
