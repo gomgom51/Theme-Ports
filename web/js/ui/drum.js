@@ -11,6 +11,7 @@ import { animationsOn } from './motion.js';
 import { pixelRatio } from './scale.js';
 import { flagImage } from './flags.js';
 import { FLAP, leaf, hinge, fall } from './flap.js';
+import { wornCard, forgetCards } from './wear.js';
 
 const DRUM = {
   tall: 46,       // px : la hauteur d'un tambour de la barre du haut
@@ -46,6 +47,7 @@ function start(d) {
 }
 function reprint() {
   edition++;
+  forgetCards();
   for (const d of all) { d.measure(); start(d); }
 }
 document.fonts?.ready.then(reprint);
@@ -111,14 +113,15 @@ const NARROW = /[.,\s\u202f\u00a0]/;
 // Une plaque : { t : ce qu'elle montre }, digit : un chiffre, qui peut défiler ; thin : un signe étroit ; among : tout ce qu'elle
 // montrera un jour (un mois), pour garder sa largeur ; ou { post } : le montant entre deux parties.
 export const signs = (text) => [...text].map((t) => ({ t, digit: /\d/.test(t), thin: NARROW.test(t) }));
-// Une plaque change : ses bascules, { from, to, at : quand, ms }, l'une après l'autre. big : le chiffre défile, vers le haut ou le bas.
-function flips(seen, o, t0, { big, up, ms }) {
-  if (!big || !o.digit || !/\d/.test(seen)) return seen === o.t ? [] : [{ from: seen, to: o.t, at: t0, ms: FLAP.ms }];
+// Une plaque change : ses bascules, { from, to, at : quand, ms, k0, k1 : l'usure de l'ancienne et de la nouvelle }, l'une après l'autre.
+// big : le chiffre défile, vers le haut ou le bas. Une carte plus neuve bascule aussi, même si elle montre le même signe.
+function flips(seen, k0, o, t0, { big, up, ms, worn }) {
+  if (!big || !o.digit || !/\d/.test(seen)) return seen === o.t && k0 === worn ? [] : [{ from: seen, to: o.t, at: t0, ms: FLAP.ms, k0, k1: worn }];
   const n = (((up ? o.t - seen : seen - o.t) + 10) % 10) + 10, last = FLAP.ms * 0.7, out = [];
   const slow = (j) => 1 - (1 - j / n) ** (1 / FLAP.ease), at = (j) => ((ms - last) * slow(j)) / slow(n - 1);
   for (let j = 0, d = +seen; j < n; j++) {
     const to = (d + (up ? 1 : 9)) % 10, gap = at(j + 1) - at(j);
-    out.push({ from: String(d), to: String(to), at: t0 + at(j), ms: j < n - 1 ? Math.min(FLAP.fast, gap) : last });
+    out.push({ from: String(d), to: String(to), at: t0 + at(j), ms: j < n - 1 ? Math.min(FLAP.fast, gap) : last, k0: j ? worn : k0, k1: worn });
     d = to;
   }
   return out;
@@ -131,21 +134,22 @@ export function counter(el, px = 28) {
   el.append(c.el);
   const wide = (o) => (o.post ? 4 : o.digit ? px * 0.72 : o.thin ? px * 0.32 : Math.max(...(o.among || [o.t]).map((t) => long(font, t))) + px * 0.14);
   const me = {
-    // cells : de gauche à droite. up : dans quel sens un chiffre défile ; big : une grosse somme. Rend combien de plaques
-    // basculent, en combien de ms, et quand chacune tombe.
-    set(cells, { up = true, big = false, quiet = false, bad = false } = {}) {
+    // cells : de gauche à droite. up : dans quel sens un chiffre défile ; big : une grosse somme ; worn : l'usure des cartes
+    // (ui/wear.js). Rend combien de plaques basculent, en combien de ms, et quand chacune tombe.
+    set(cells, { up = true, big = false, quiet = false, bad = false, worn = 0 } = {}) {
       const now = performance.now(), old = list, still = quiet || !moving() || !old.length, stops = [], [ms, late, less] = FLAP.sum;
       ink = bad ? BAD : INK;
       list = [...cells].reverse().map((next, i) => {
-        const was = old[i], o = { ...next, goal: wide(next), w: was?.w ?? 0, t0: now, shown: next.t, steps: [] };
+        const was = old[i], o = { ...next, goal: wide(next), w: was?.w ?? 0, t0: now, shown: next.t, k: worn, steps: [] };
         o.from = o.w;
         if (still || o.post) { o.w = o.from = o.goal; return o; }
         // La bascule en cours va à son terme, la suite part d'elle.
-        const live = was?.steps.find((s) => now >= s.at && now < s.at + s.ms), seen = live ? live.to : was?.shown ?? '';
+        const live = was?.steps.find((s) => now >= s.at && now < s.at + s.ms), seen = live ? live.to : was?.shown ?? '', k0 = live ? live.k1 : was?.k ?? worn;
         const k = stops.length, at = Math.max(live ? live.at + live.ms : now, now + k * (big ? late : FLAP.wave));
-        const more = flips(seen, o, at, { big, up, ms: Math.max(600, ms - k * less) });
+        const more = flips(seen, k0, o, at, { big, up, ms: Math.max(600, ms - k * less), worn });
         o.steps = live ? [live, ...more] : more;
         o.shown = live ? live.from : seen;
+        o.k = live ? live.k0 : k0;
         const end = more.at(-1);
         if (end) stops.push(end.at - now + end.ms * FLAP.hit);
         return o;
@@ -160,19 +164,24 @@ export function counter(el, px = 28) {
         const k = o.from === o.goal ? 1 : clamp((now - o.t0) / DRUM.open, 0, 1);
         o.w = o.from + (o.goal - o.from) * ease(k);
         if (k >= 1) o.from = o.goal;
-        while (o.steps.length && now >= o.steps[0].at + o.steps[0].ms) o.shown = o.steps.shift().to;
+        while (o.steps.length && now >= o.steps[0].at + o.steps[0].ms) ({ to: o.shown, k1: o.k } = o.steps.shift());
         if (k < 1 || o.steps.length) run = true;
       }
       const w = list.reduce((s, o) => s + o.w, 0), g = c.size(w, tall, q);
       g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = font;
       let x = w;
-      for (const o of list) {
+      for (const [i, o] of list.entries()) {
         x -= o.w;
         if (o.post) { g.fillStyle = INK; g.fillRect(x, 0, o.w, tall); continue; }
-        const s = o.steps[0], face = (t) => () => { paper(g, o.w, tall, PAPER.plain); leaf(g, o.w, tall); g.fillStyle = ink; g.fillText(t, o.w / 2, base); };
+        const s = o.steps[0], face = (t, k) => () => {
+          if (!k) { paper(g, o.w, tall, PAPER.plain); leaf(g, o.w, tall); g.fillStyle = ink; g.fillText(t, o.w / 2, base); return; }
+          if (o.w > o.goal) paper(g, o.w, tall, PAPER.plain); // elle rétrécit encore : du papier sur ses côtés
+          const card = wornCard(k, t, i, { w: o.goal, tall, q }, ink, font, (p) => { p.textAlign = 'center'; p.textBaseline = 'alphabetic'; p.fillText(t, o.goal / 2, base); });
+          g.drawImage(card, Math.floor((x + (o.w - o.goal) / 2) * q) / q - x, 0, card.width / q, card.height / q); // au pixel près : le signe reste net
+        };
         g.save();
         g.translate(x, 0); g.beginPath(); g.rect(0, 0, o.w, tall); g.clip();
-        if (s && now >= s.at) fall(g, o.w, tall, face(s.from), face(s.to), (now - s.at) / s.ms); else face(o.shown)();
+        if (s && now >= s.at) fall(g, o.w, tall, face(s.from, s.k0), face(s.to, s.k1), (now - s.at) / s.ms); else face(o.shown, o.k)();
         hinge(g, 0, o.w, tall);
         g.restore();
       }

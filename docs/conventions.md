@@ -184,7 +184,10 @@ Read the bullet for what you are changing before you start; a change to one of t
   control panel. A white ribbon; everything that moves or changes is on pale paper in a frame; names that never change are printed on
   the white. Two kinds, never a third. **Figures flip**: the money and the date are on flat white tiles, one per sign, in stencil, cut by a hinge like
   a departure board, as close to each other as a thin line, and heard as they land (owner, 2026-12-29: « what i actually wanted were
-  white tiles that flip with the sound », « closer to each other like the drums »; never black, he was « still not convinced »). **Words
+  white tiles that flip with the sound », « closer to each other like the drums »; never black, he was « still not convinced »). At office levels 1 to 3
+  the money and the date are on worn cards: yellowed, spotted, a cup ring or a folded corner here and there, less at each level, clean from level 4
+  (owner, 2026-12-29: « could you make the money and date tiles a bit worn from level 1 to 3? », his pick « Old paper » over chipped ink: the figures
+  stay sharp); the Moral compass's tile stays clean (`ui/wear.js`). **Words
   roll**: one drum of one or two lines behind its glass for a news item, the promise, the selected ship (owner, 2026-12-27: « B's is
   perfect »; 2026-12-29: « the news can stay as drums »). The
   paper says what it means for the player: green pays, red costs, cream good to know, blue your own ship; ink stays dark on all of them. One
