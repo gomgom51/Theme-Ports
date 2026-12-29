@@ -197,6 +197,24 @@ let lastInteraction = 0;
 panelEl.addEventListener('pointerdown', () => { lastInteraction = performance.now(); });
 panelEl.addEventListener('input', () => { lastInteraction = performance.now(); });
 const scrollMemory = new Map();
+// Un panneau redessiné ne bouge pas sous les yeux du joueur. Une liste qui défile dans sa propre boîte (data-scroll : son nom)
+// est neuve à chaque dessin et repartait du haut : elle garde sa place. Et ce que le joueur tient (data-hold : la réglette de la
+// carte du départ) reste au même endroit de l'écran, même si la vitesse choisie change l'ordre des lignes au-dessus.
+// Rend la fonction qui remet tout en place dans le corps redessiné.
+function panelPlace(old) {
+  const boxes = new Map([...(old?.querySelectorAll('[data-scroll]') || [])].map((el) => [el.dataset.scroll, el.scrollTop]));
+  const held = old?.querySelector('[data-hold]'), at = held && localRect(held);
+  const inView = at && [held.closest('[data-scroll]'), old].every((box) => { const b = box && localRect(box); return !b || (at.bottom > b.top && at.top < b.bottom); });
+  return (body) => {
+    for (const el of body.querySelectorAll('[data-scroll]')) if (boxes.has(el.dataset.scroll)) el.scrollTop = boxes.get(el.dataset.scroll);
+    const now = inView && [...body.querySelectorAll('[data-hold]')].find((el) => el.dataset.hold === held.dataset.hold);
+    if (!now) return;
+    for (const box of [now.closest('[data-scroll]'), body]) { // la boîte d'abord, le panneau pour ce qu'elle n'a pas pu rattraper
+      const off = localRect(now).top - at.top;
+      if (box && Math.abs(off) > 1) box.scrollTop += off;
+    }
+  };
+}
 
 // Historique des panneaux ouverts (bouton ← et bouton retour d'Android) ; vidé à la fermeture.
 const HISTORY_MAX = 30;
@@ -344,6 +362,7 @@ function renderPanel() {
   const oldBody = panelEl.querySelector('.panel-body');
   const oldScroll = oldBody?.scrollTop ?? 0;
   if (oldBody && panelEl.dataset.key) scrollMemory.set(panelEl.dataset.key, oldScroll);
+  const putBack = panelPlace(oldBody);
   // Mouvement : seulement si l'on ouvre, change de panneau ou d'onglet (jamais au rafraîchissement).
   const ident = def.ident || `${p.type}:${p.id}`, prevIdent = panelEl.hidden ? '' : (panelEl.dataset.ident || '');
   const prevTab = panelEl.dataset.tab || '', curTab = String(tabId ?? '');
@@ -397,6 +416,7 @@ function renderPanel() {
     slideTabLine(panelEl.querySelector('.tabs'), prevTab, curTab);
   }
   if (scrollMemory.has(key)) body.scrollTop = scrollMemory.get(key);
+  if (!motion) putBack(body);
   if (typing) { const el = body.querySelector(`[data-focus-key="${typing.k}"]`); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(typing.a, typing.b); } catch { /* champ sans sélection */ } } }
   // Section demandée (ex. « La Mafia » depuis la fiche d'un navire) : on y va, elle s'illumine.
   // Plusieurs classes : on défile jusqu'à la première trouvée, toutes s'illuminent.

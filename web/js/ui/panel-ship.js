@@ -1772,6 +1772,7 @@ function departTab(app, ship) {
   // Avec une ville choisie dans la liste, la vitesse passe dans la carte du départ (elle change sa durée et ses risques).
   const inList = !!dest && !contract;
   if (!inList) box.append(...[speedRow, ecoLine].filter(Boolean)); // un voilier n'a pas d'allure économique
+  else speedRow.dataset.hold = `${ship.id}:${dest}`; // la réglette reste sous la souris quand le panneau se redessine (main.js panelPlace)
   const searchKey = `destSearch${ship.id}`; // propre à chaque navire, effacée une fois la destination choisie
   // Ville déjà choisie (achat, « Y aller », appel d'offres, carte d'opportunité, double clic sur la carte…) :
   // l'onglet s'ouvre sur elle, sa ligne en haut et la carte du départ dessous (demande de Clement, 2026-12-21).
@@ -1903,7 +1904,7 @@ function departTab(app, ship) {
   if (!hasCargo(ship) && pay.info < 2) box.append(h('p.hint.small', pay.info === 0 ? 'Un équipage plus expérimenté saurait chiffrer ce que paient ces contrats.' : 'Un équipage chevronné saurait chiffrer le bénéfice par jour de chaque port.'));
   const search = searchBox(app.form, searchKey);
   box.append(search.input);
-  const destList = h('div.list.compact.dest-list', rows.map((r) => { const hover = hoverOf(r); return pressRoute(app, h('button.row.selectable.sail-dest', {
+  const destList = h('div.list.compact.dest-list', { 'data-scroll': `dest${ship.id}` }, rows.map((r) => { const hover = hoverOf(r); return pressRoute(app, h('button.row.selectable.sail-dest', {
     'data-search': searchText(r.p),
     class: (r.p === dest ? 'selected sail-pick ' : '') + (r.why ? 'disabled ' : '') + (short.has(r.p) ? '' : 'far'),
     disabled: !!r.why, 'data-guide': !r.why && r.contracts > 0 && short.has(r.p) ? 'dest' : null, // visite guidée : un port qui a des contrats
