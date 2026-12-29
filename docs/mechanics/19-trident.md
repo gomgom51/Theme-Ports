@@ -154,6 +154,7 @@ windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/pa
   films start (`EVENING` too, `playCue`), music on or off; « Passer » cuts them. No crowd for Viktor's favour; prize fireworks for Leo, Petruța and Max.
   Skipped or not, the card (`nightCard`) always comes: the ranking, then one line per prize that names who gains and who pays, « vous » when it
   is you, green when you gain, red when you are the one who pays (`prizeLine`).
+- **After the evening**: a computer leader who took part says a word when it won, or when you did (`leaderTrident` in `sim/leadersay.js`, [16](16-ai.md)).
 - **In the war room** (`ui/wartridents.js`, owner's pick 2026-12-26): from your first trident on, a console replaces the four chairs along
   the far wall. One place per host, in the order of `AT`; a bare base says whose trident is still to win. In the middle a globe, until the
   record « Le grand capitaine » is yours: the great Trident then stands there, and leaves again if a rival takes the record. Only your own

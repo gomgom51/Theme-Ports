@@ -42,6 +42,7 @@ import { delivered, KNOWN, newKnown, sailed } from './trident/known.js';
 import { HABIT, landName } from './trident/habit.js';
 import { WAIT } from './trident/wait.js';
 import { boxesDaily, farOf } from './far.js';
+import { leaderTrident } from './leadersay.js';
 import { say as words } from '../data/guest.js';
 
 export const GAMES = Object.fromEntries([NINETY, STREAK, RACE, TEN, CITIES, LIGHT, GRANARY, CALL, WHALES, PROMISE, CARGO, PAIRS, CRATE, BRIEF, PAINT, MAKEOVER, BOTTLE, DANCE, DUCKS, KNOWN, HABIT, WAIT].map((g) => [g.id, g]));
@@ -196,6 +197,7 @@ function gala(state, ctx, notes) {
   }
   news(state, `L'été prochain, l'hôte du Trident sera ${TRIDENT_HOSTS[host].name}. À gagner : « ${TRIDENT_HOSTS[host].prize} ». Le jeu reste secret jusqu'au 1er juin.`, { kind: 'event' });
   say(state, notes, 'gala', guest ? words('galaNote') : w ? `La nuit du Trident : ${w.name} reçoit ${TRIDENT_HOSTS[now.host].of}.` : 'La nuit du Trident : aucun vainqueur cette année.', { year: now.year, host: now.host, game: now.game, winner: w?.id ?? null });
+  if (w && !guest) leaderTrident(state, ids, now.rows, notes); // un dirigeant qui y a pris part le dit (sim/leadersay.js)
 }
 // Ce que la nuit de septembre dit de l'été de l'hôte de passage, en une phrase.
 function guestResult(state, now) {

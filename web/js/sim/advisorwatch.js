@@ -19,6 +19,7 @@ import { BLACKLIST } from './shadow.js';
 import { LOW_RESPECT } from './lowrespect.js';
 import { TRUSTED } from './clients.js';
 import { orderOf } from './order.js';
+import { toldPassed } from './leadersay.js';
 import { PIRACY_ZONES } from './piracy.js';
 import { inspectionThreshold } from './incidents.js';
 import { track, cutShare } from './pact.js';
@@ -262,7 +263,7 @@ export const WATCHES = {
     m.best = Math.min(m.best ?? n, n);
     m.since = lost ? m.since ?? state.t : null; // les valeurs bougent chaque jour : une place perdue pour de bon
     const a = lost ? justAhead(state, c) : null;
-    return { bad: !!a && state.t - m.since >= WATCH.rank.days * D, good: !lost, x: a && { r: a.r.name, n, sum: money(a.sum) }, go: 'rank' };
+    return { bad: !!a && state.t - m.since >= WATCH.rank.days * D && !toldPassed(a.r, c, m.since), good: !lost, x: a && { r: a.r.name, n, sum: money(a.sum) }, go: 'rank' };
   } },
   prey: { book: 'buyouts', who: ['max'], read(state, c, m) {
     // Votre poids face à chacun, relevé le 1er du mois, WATCH.prey.months mois en arrière.

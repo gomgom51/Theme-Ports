@@ -463,7 +463,7 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
 🚩 page (`rankingTab` in `ui/rivals.js`; buyouts left the War room on the owner's ask 2026-12-21:
 « buy out should be accessible in Domination on the ranking, but not in QG strategique »; the War room's « Classement ·
 rachats » link comes here): the header and the race of every victory page ([15](15-victories-honours.md) « The victory pages »), with
-the net worth on each card and, on a rival's, its door (`doorFold`; the full rules on hover, `takeoverRuleTip` and
+the net worth on each card, on a computer leader's the line « Entre vous » (`betweenYou`, [16](16-ai.md)) and, on a rival's, its door (`doorFold`; the full rules on hover, `takeoverRuleTip` and
 `breakRuleTip`): "Votre
 taille : ×1,9 la sienne · il faut ×2", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the offer range
 (+20 % to +100 %: price and the shareholders' odds at both ends), the fee per try, and « Faire une offre »; under it the
@@ -585,7 +585,8 @@ When the other side is a computer leader ([16](16-ai.md)), it speaks to the play
 never per hit; it does not know who), when its own under-the-table move against the player leaks, when a customs tip
 from the player catches its cargo, when either side makes a buyout offer on the other, and when either side files a
 claim on the other (`claim`, `claimOn`, data/leaderlines.js; `claim` is loud, like `bid`). The old `parry` lines went
-with the parry.
+with the parry. Since 2026-12-29 it also speaks when it signs a war room move against the player (`leaderSigned`, « Forcer une
+vente » and « Rouvrir un record » included), and it remembers these moments ([16](16-ai.md) « What they remember »).
 
 ## AI shady tools (`aiPlots`, monthly day 15)
 

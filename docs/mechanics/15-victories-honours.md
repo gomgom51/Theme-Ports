@@ -642,7 +642,7 @@ debt and a rival close to winning; nothing before the end of the first month, no
 | Fleet over the agreed number | more ships than the shareholders' limit | within it | `fleet` |
 | Large fleet | past the free ships, once | – | `fleet` |
 | Your records (Leo) | a rival within 10 % of one | 20 % | `records` |
-| Your place (Max, Petruța) | a place lost for `rank.days` (14) days | the place taken back | `rank` |
+| Your place (Max, Petruța) | a place lost for `rank.days` (14) days, unless the leader just ahead has said so itself (`toldPassed`, [16](16-ai.md)) | the place taken back | `rank` |
 | The prey (Max) | your weight against it down by 0.2 times its worth in six months | as much back | `buyouts` |
 | Freight | average down 5 % in 60 days | up 5 % | `freight` |
 | No step | `goal.months` (6) months on the same count of steps done | a step done | `win` |

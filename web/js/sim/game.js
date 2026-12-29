@@ -19,6 +19,7 @@ import { closeLetter } from './letter.js';
 import { newMarks } from './periods.js';
 import { aiShipIdle, aiDaily } from './ai.js';
 import { leaderOf, leaderShipIdle, leaderDaily, leaderDenounces, rollPlan, newLeader, PLAN_LEANING } from './leaders.js';
+import { leaderRanks } from './leadersay.js';
 import { closenessMonthly } from './closeness.js';
 import { ordersHour, ordersDaily, onOrders } from './orders.js';
 import { pointAlong } from './routing.js';
@@ -1153,7 +1154,7 @@ function daily(state, ctx, rng, notes) {
   }
 
   const day = state.t / D;
-  if (day % 7 === 0) { refreshUsedMarket(state, rng, false, notes); recordHistory(state); }
+  if (day % 7 === 0) { refreshUsedMarket(state, rng, false, notes); recordHistory(state); leaderRanks(state, notes); }
   const d = dateOf(state.t);
   if (d.getUTCDate() === 1) { monthly(state, notes); depotMonthly(state, rng, notes); } // entrepôts : frais et risques du mois
   pactDaily(state, notes); // pacte des actionnaires (sim/pact.js) : part au-delà de la limite, réunion de fin juin, lettres du conseil
