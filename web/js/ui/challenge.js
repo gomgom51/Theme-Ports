@@ -243,7 +243,7 @@ export async function crateDialog(app) {
 
 // ---------- La carte des opportunités, les notifications ----------
 export const challengeOpen = (state) => { const now = live(state); return now ? { key: `trident:${now.year}`, kind: 'trident', n: now, open: true } : null; };
-// Où livrer, quand le jeu a ses ports : un toucher ouvre le port, comme sur la carte d'une aide (ui/opps.js).
+// Où livrer, quand le jeu a ses ports (choix du propriétaire, 2026-12-29) : un toucher ouvre le port, comme sur la carte d'une aide (ui/opps.js).
 const GOAL = {
   granary: { icon: GOODS.cereales.icon, say: 'Livrer à', ports: (X) => X.ports },
   cities: { icon: '⚓', say: 'Livrer à', ports: (X) => X.ports },
