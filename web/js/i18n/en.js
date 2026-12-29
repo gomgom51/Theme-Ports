@@ -3783,6 +3783,10 @@ export default {
   "{0} par jour tant qu'il commande, trois fois le salaire d'un marin chevronné (il fait le travail du patron).": "{0} per day while in command, three times a veteran sailor's wage (he does the boss's job).",
   "Il vous appelle si rien ne convient depuis {0} jours ou si une décision vous revient (litige, douane, rançon, glaces). Reprendre la barre sans qu'il vous ait appelé : le vieux briscard quitte le navire (un niveau de Vieux briscards perdu, à regagner en mer).": "The captain calls you if nothing has fitted for {0} days or a decision is yours (dispute, customs, ransom, ice). Taking the helm back without a call: the old hand leaves the ship (one Old hands level lost, to be earned again at sea).",
   "Confier le navire": "Hand over the ship",
+  // Le film d'un navire qui gagne son capitaine (ui/orders.js, captainArrives)
+  "Le {0} a son capitaine": "The {0} has her captain",
+  "Son vieux briscard peut désormais choisir seul contrats et cargaisons, dans vos limites. Rien ne presse : il vous attend dans la rangée Ordres, en haut de la fiche.": "Her old hand can now choose contracts and cargoes himself, within your limits. No hurry: he waits for you in the Orders row, at the top of the ship's sheet.",
+  "À réactiver dans le menu ☰ (Capitaine à la barre).": "Turn back on in the ☰ menu (Captain at the helm).",
   "Reprendre la barre ?": "Take the helm back?",
   "Le capitaine ne vous a pas appelé : si vous reprenez la barre, le vieux briscard quitte le navire.": "The captain has not called you: if you take the helm back, the old hand leaves the ship.",
   "La spécialité Vieux briscards perd un niveau, l'équipage redevient {0} et ce point est à regagner en mer (environ {1} jours de mer). Le capitaine à la barre ne revient qu'avec lui.": "The Old hands specialty loses a level, the crew goes back to {0} and that point must be earned again at sea (about {1} days at sea). Captain at the helm only comes back with it.",

@@ -251,7 +251,9 @@ above say how the code does it). Keep them up to date with the code like the res
   about the captain is him not being self sufficient enough »; the Salon naval stays with the player, never a captain
   option). Taking
   control back from the captain without a call costs one Vieux briscards rank (the old hand leaves). A basic
-  crew means every order by hand. Receipts stay manual (cashing in is the fun part). Rule 1: a ship under orders never
+  crew means every order by hand. Receipts stay manual (cashing in is the fun part). The day a ship gets her captain is
+  « a small peak moment » (owner, 2026-12-29): a film in the center, the cap then the wheel in turn, with the button that
+  hands her over ([01](01-architecture.md), `helm`). Rule 1: a ship under orders never
   takes a risk the player did not see when giving the order; a new one makes it call and wait.
 - Ice (rule 1): freeze/thaw dates are random each year but the window is always shown,
   the exact date is announced `ICE.announce` days ahead, and every ice cost (escort in or

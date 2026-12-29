@@ -123,6 +123,8 @@ export function train(state, shipId, id) {
   if (id === 'briscard' && rank(ship, id) >= MAX_RANK && (ship.crew || 0) !== BRISCARD_LEVEL) {
     ship.crewWas = ship.crew || 0;
     ship.crew = BRISCARD_LEVEL;
+    const company = state.companies[ship.owner];
+    company.helms += 1; // combien de capitaines nommés : les deux films se suivent à tour de rôle (ui/orders.js)
     return { ok: true, promoted: true };
   }
   return { ok: true };

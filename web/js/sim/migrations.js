@@ -213,7 +213,7 @@ function fillDefaults(state) {
   farMarket(state);
   if (state.boatShow) state.boatShow.told ??= false; // rappel d'un mois avant déjà donné (sim/boatshow.js remindShow, 0.053)
   state.bigJobs ??= []; state.oilGlut ??= null; // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (sim/events.js)
-  for (const c of state.companies) { c.bigNext ??= 0; c.bigAskAt ??= null; c.tipT ??= {}; } // prochaine grosse affaire possible, dernière proposée ; tipT : prochaine dénonciation possible, par rivale
+  for (const c of state.companies) { c.bigNext ??= 0; c.bigAskAt ??= null; c.tipT ??= {}; c.helms ??= 0; } // prochaine grosse affaire possible, dernière proposée ; tipT : prochaine dénonciation possible, par rivale ; helms : capitaines nommés (sim/crew.js train)
   for (const c of state.companies) c.family ??= { until: {}, next: {} }; // coups de la famille (sim/family.js) : fin et prochain achat, par coup
   for (const b of state.bids || []) { b.sell ??= []; b.offer ??= 0.2; b.fee ??= 0; b.odds ??= 1; } // offre de rachat : navires de la cible que le racheteur ne garde pas, offre (+20 % à +100 %), frais payés, chance du vote ; une offre d'avant le vote des actionnaires (0.048) passe comme avant (sim/takeover.js)
   state.settings.hardcore ??= false; // issues définitives (ui/save.js)

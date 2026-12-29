@@ -11,6 +11,8 @@ import * as crew from '../sim/crew.js';
 import { seaLearnK } from '../sim/home.js';
 import { shipDwt } from '../sim/tech.js';
 import { h, money, tonnes, pctOf, dialog } from './dom.js';
+import { scenesOn, helmScenesOn, setHelmScenesOn } from './scenes.js';
+import { sceneShipOf } from './sceneship.js';
 
 const linePorts = (o) => `${portName(o.a)} ⇄ ${portName(o.b)}`;
 const refusals = (L) => [!L.pirates && 'pirates', !L.embargo && 'embargo', !L.polluting && 'cargaisons polluantes', !L.oil && 'pétrole'].filter(Boolean);
@@ -144,6 +146,27 @@ async function lineFlow(app, ship) {
 }
 
 // ---------- Capitaine à la barre ----------
+// Un navire vient de gagner son capitaine : le film au milieu, le temps arrêté, et le bouton qui ouvre ses limites (choix du
+// propriétaire, 2026-12-29 : « make the captain availability a small peak moment »). La casquette pour le premier de la partie, la
+// barre pour le suivant, à tour de rôle. told : ce qu'il reste à dire une fois le film fermé. Rend false si les scènes sont
+// coupées : à l'appelant de prévenir par une notification.
+export function captainArrives(app, ship, told) {
+  if (!scenesOn() || !helmScenesOn()) return false;
+  const company = app.state.companies[ship.owner];
+  const mute = h('label.check', { title: 'À réactiver dans le menu ☰ (Capitaine à la barre).' }, [
+    h('input', { type: 'checkbox', onchange: (e) => setHelmScenesOn(!e.target.checked) }), ' Ne plus montrer ces scènes (juste une notification)']);
+  app.bigFilm('helm', {
+    title: `Le ${ship.name} a son capitaine`, variant: company.helms % 2 ? 'cap' : 'wheel', color: company.color, logo: company.logo, ship: sceneShipOf(app.state, ship),
+    content: [h('p', 'Son vieux briscard peut désormais choisir seul contrats et cargaisons, dans vos limites. Rien ne presse : il vous attend dans la rangée Ordres, en haut de la fiche.'), mute],
+    buttons: [{ label: 'Confier le navire', value: 'go', kind: 'primary' }],
+  }, async (v) => {
+    told();
+    if (v !== 'go') return false;
+    await captainDialog(app, ship);
+    return true; // le temps reste arrêté après le choix
+  });
+  return true;
+}
 export async function captainDialog(app, ship) {
   const { state } = app;
   if (!O.canCaptain(ship)) return;
