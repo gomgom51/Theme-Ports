@@ -101,6 +101,7 @@ async function play(k) {
     const ms = process.cpuUsage(t1).user / 1000; slow = Math.max(slow, ms);
     if (ms > 1000) F.add({ key: 'une heure de jeu prend plus d\'une seconde', text: `${Math.round(ms)} ms` }, `${label}, ${day()}`);
     dayNotes.push(...notes);
+    if (notes.length) i18n.registerGameNames(st); // les noms de la partie, comme la boucle du jeu (main.js) : l'un d'eux change avec la langue
     for (const n of notes) for (const f of ['text', 'title', 'body', 'you']) read(n[f], `message ${n.kind}`);
     if (!awake() && st.t % D === 0) dayNotes = [];
     for (const x of xs) try { if (!x.c.bankrupt && awake()) x.hour(notes); } catch (e) { crash(e, 'du robot joueur (heure)'); }

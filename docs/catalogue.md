@@ -1,6 +1,6 @@
 # Catalogue of changes
 
-Every change made to the game, from the first playable build (22 November 2026) to v0.112 (29 December 2026), sorted by
+Every change made to the game, from the first playable build (22 November 2026) to v0.113 (29 December 2026), sorted by
 part of the game, with what still stands today.
 
 Three documents, three questions:
@@ -124,6 +124,7 @@ that the release replaces.
 | v0.110 | 28 Dec | Pirates against the navy, a war chest, the Legend's stunts, the advisor's page as a sea chart, a top ribbon on paper drums, songs that take turns |
 | v0.111 | 29 Dec | A library behind each advisor, rivals who speak and remember, a captain who says why he waits and a film the day he arrives, the end of a freeze |
 | v0.112 | 29 Dec | A safety net and a team that tries to break the game, eighteen faults fixed, a brass bell on what you pay, a top ribbon on flipping tiles, two cheaper ships |
+| v0.113 | 29 Dec | A lighter game for small computers, a small Moral compass whose neutral point can move for good, storms that really turn, worn tiles for young companies |
 
 v0.100 was first published the same day as v0.062: same game, renamed.
 
@@ -325,6 +326,8 @@ How it works today: [10-world-events.md](mechanics/10-world-events.md).
 | v0.108 | Grace's prize at the Trident moves the compass 20 points at once, towards order or chaos | |
 | v0.110 | Pirates against the navy: weapons for the pirates (compass −8, attacks × 2.5 in one sea for 45 days) or three cargoes for the navy (compass +8, no pirates or no gang for 180 days) | |
 | v0.110 | In French, « Boussole morale » becomes « Cap moral » | |
+| v0.113 | The compass goes back to a neutral point that five major actions move by 5, for good, between 45 and 65: council measure, navy operation, pirates supplied, yearly big job, Grace's Trident prize. Each says it before you decide; a teal wedge shows it | |
+| v0.113 | The compass is one small line on the map; the whole card opens when pointed at, and by itself for six seconds at a new stage | |
 
 ## 7. Rivalry: War room, buyouts, claims
 
@@ -945,10 +948,12 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.110 | The help page brought up to date, with the shareholders' pact, the ship show and the Trident | |
 | v0.110 | *Fix:* a panel sliding away showed blank pictures; Buy and Order could sit below the screen | |
 | v0.112 | The keys that spend money are navy, with a brass ship's bell and the sum in brass | |
-| v0.112 | Money, date and the moral compass's number on white tiles that flip; the rest of the ribbon stays on drums | |
+| v0.112 | Money, date and the moral compass's number on white tiles that flip; the rest of the ribbon stays on drums | Money and date worn at office levels 1 to 3 since v0.113 |
 | v0.112 | Language and music on the title screen show both choices; the music button cuts the music only | |
 | v0.112 | *Fix:* opening the newspaper during the summer of the distress calls stopped the game for good | |
 | v0.112 | *Fix:* two players on one computer, one bankrupt: the other gets their company back; Android's Back button blocked later windows; Space and 1 to 3 restarted time behind a window; films and guests followed you to the main menu | |
+| v0.113 | Money and date on worn old paper at office levels 1 to 3, less at each level, clean from level 4 | |
+| v0.113 | ☰ → Display → « Frames per second »: 60, or as many as the screen shows | |
 
 ## 20. Map
 
@@ -995,7 +1000,7 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.101 | *Fix:* the map stopped for a moment when many ships were first drawn | |
 | v0.102 | Santa answers a click, on him or his reindeer, and comes back into view sooner on most zoomed maps | |
 | v0.103 | Six coral reefs with atolls and a reserve flag, grey when they are hurt | Calm patches under the water since v0.104 |
-| v0.103 | Storms seen from space, that gather, turn slowly and tear apart | They glide, and turn about three times faster, since v0.104 |
+| v0.103 | Storms seen from space, that gather, turn slowly and tear apart | They glide since v0.104, and turn with the clock since v0.113 |
 | v0.103 | A seventh style, Pixel HD | |
 | v0.103 | Fragile-coast ports share the green and the coral of the reefs | |
 | v0.103 | *Fix:* a storm was drawn narrower than its wind far from the equator; the pirates' water read as a mesh on the pixel maps; port tags were hard to read in dark mode | |
@@ -1007,6 +1012,8 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.107 | Thirty ocean currents, as threads of water, moving arrows or none; those of the monsoon turn with the season. A picture only | Since v0.109 some Trident games and the sailing ship feel them |
 | v0.108 | The summer's game shows on the map: flags, searched ports, how full the granary is, countries done; a port won has its company's ring and a trident | |
 | v0.109 | What floats in summer shows too: the race and its three roads, calls, whales, the briefcase, bottles. Aim at a point of the sea to send a ship there | |
+| v0.113 | Storms turn with the clock: once in 28 seconds at speed 1, 11 at speed 3, 36 on pause | |
+| v0.113 | *Fix:* storms hardly turned: a turn took 1 min 45, longer than a storm stays on screen | |
 
 ## 21. Films, pictures, icons
 
@@ -1119,8 +1126,9 @@ The songs and their prompts: [musique-suno.md](musique-suno.md). The full credit
 | v0.108 | The Trident's songs, both in the jukebox: « Harbour at Dawn » in June, « A Moment of Triumph » for the whole September evening, with a crowd and fireworks | |
 | v0.110 | A level's songs take turns, and the turn is remembered; other versions at levels 1 to 5, a new song for level 4, songs of their own for the shadow offices of levels 2 and 3, two flamencos near « Seul maître à bord » | |
 | v0.110 | More hidden names, with their voices | |
-| v0.112 | A ship's bell, two strikes, when money goes out; the cash register is for money coming in | |
+| v0.112 | A ship's bell, two strikes, when money goes out; the cash register is for money coming in | A cash drawer's ding since v0.113 |
 | v0.112 | Seven sounds, one per crew skill | |
+| v0.113 | A cash drawer that opens with a ding when money goes out; the brass bell stays on the buttons | |
 
 ## 23. Saves, English version, code and test tools
 
@@ -1158,6 +1166,8 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md), [code-he
 | v0.112 | A safety net: an error no longer stops the game, one message with a report to copy, and the save from before is kept | |
 | v0.112 | The QA team: three robots (whole games, random presses, damaged saves), two testers, a 15-minute round at each release, and a small check left by each fault | |
 | v0.112 | *Fix:* a damaged save file is refused in plain words and the current game stays; a record's advantage and a gang's name were still in French | |
+| v0.113 | A lighter game: 60 pictures a second, the map slower when time is stopped or covered, the title before the demo game, sea routes searched ahead in the background, pages that only change what changed, films that give their memory back | |
+| v0.113 | *Fix:* short freezes when a ship left a port for the first time, when a film began or when a long English text appeared | |
 
 Real saves kept from v0.008 on are loaded again at every test run. The save format is number 12 since v0.107 (11 since v0.060).
 
@@ -1184,6 +1194,7 @@ Real saves kept from v0.008 on are loaded again at every test run. The save form
 | v0.110 | The songs « Harbour at Dawn (II) » and « Le dernier rachat », and level 4's first song | The other songs of the level, taking turns |
 | v0.112 | The two-year game | 5 years, 10 years or no end; a saved two-year game plays to its end |
 | v0.112 | The pale blue contract, and its pen, on the buttons that spend money | The navy key with a bell |
+| v0.113 | The ship's bell sound on purchases | The cash drawer's ding |
 
 ## 25. Rules still waiting for a balance test
 
@@ -1223,3 +1234,4 @@ was measured, and when, is in [balance/history.md](balance/history.md).
 | Pirates against the navy, the compass at 75 for Respect's six months, the war chest, the Legend's stunts | v0.110 |
 | The captain's stages of the compass, the crews' experience from the granary, the computers' granary, coaster and makeover | v0.111 |
 | The old tanker at 20 M$ and the LPG carrier at 45, a drought that raises coffee, cocoa, fruit and meat | v0.112 |
+| The neutral point of the moral compass, which the computer players do not count yet | v0.113 |
