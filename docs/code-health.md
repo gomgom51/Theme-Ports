@@ -8,7 +8,7 @@ Many threads change the same files. The code review of 2026-11-28 found what tha
 - two drawing styles side by side.
 
 These rules stop it from coming back. The mechanical ones (✓) are checked by `node tools/code-check.mjs`.
-It runs in about TIMEFULL (`--fast` skips the load test of rule 8: TIMEFAST), and `npm test` and CI run it on every PR. The tool prints the
+It runs in about ten seconds (`--fast` skips the load test of rule 8: about five), and `npm test` and CI run it on every PR. The tool prints the
 file, line and rule.
 
 ## How the screen code is cut (2026-12-29)
@@ -269,7 +269,7 @@ Not checked by the review: a real small laptop, the graphics card's share, Firef
 
 ## Before opening a PR
 
-- `node tools/code-check.mjs` (about TIMEFULL).
+- `node tools/code-check.mjs` (about ten seconds).
 - Added, renamed or removed a setting in `sim/` or `data/`: `node tools/knobs.mjs`.
 - A branch that started before a clean-up: merge main first and re-run the check. A helper the other side
   removed only fails on screen, when that line runs.
