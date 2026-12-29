@@ -559,7 +559,8 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   the « Quelle victoire visez-vous ? » window opens (`pickAdvisor`), same without the tour. Victory first (owner's
   pick 2026-12-07, so players see that each advisor leads to one path): each card, outlined, opens on a textured band in the path colour
   with the victory's medal (the rail disc, `medal`), its name and its rule in one line (`pathRule`, numbers from
-  `VICTORY`), then « Votre guide » with the portrait, name, nickname and quote (italic serif like the game's other
+  `VICTORY`; Leo's is only « 5 records à tenir en même temps », owner's ask 2026-12-29: how long, the stunts and the records that count twice are on
+  his page's goal and the medal), then « Votre guide » with the portrait, name, nickname and quote (italic serif like the game's other
   quotes); under the band, « Premier pas : » and the goal of the stage the company would start at with that advisor
   (below); buttons « Viser cette victoire », « Garder ce cap » on the current one (raised). Closing it keeps Petruța. Two
   boxes follow (2026-12-28: five blind players, no spoken line had said how to win): « Comment gagner » (`win`, numbers from `VICTORY`; its « Montrez-moi »

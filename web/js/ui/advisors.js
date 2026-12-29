@@ -15,9 +15,7 @@ import { registerNames } from '../i18n.js';
 import { linkWords, shownText } from './keywords.js';
 import { happyFace, loadHappy } from './happyfaces.js';
 import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
-import { STUNTS } from '../sim/stunts.js';
 import { TAKEOVER } from '../sim/takeover.js';
-import { RECORD_IDS, doublesNote } from '../sim/honours.js';
 import { shipsOf } from '../sim/core.js';
 import { gangHere } from '../sim/gangstars.js';
 import { PORTS } from '../data/ports.js';
@@ -73,7 +71,8 @@ const pathRule = (path, endless) => ({
   riche: endless ? 'Partie sans limite de temps : la fortune ne la gagne pas, elle vous met en tête du classement.' : 'Si personne n\'a gagné à la date limite, la plus grosse fortune l\'emporte.',
   domination: `Racheter ou briser tous vos concurrents, dès le niveau ${TAKEOVER.minLevel + 1}.`,
   reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${months(VICTORY.repHoldDays)} mois, le cap moral à ${VICTORY.repOrder} ou plus.`,
-  legend: `${VICTORY.legendRecords} des ${RECORD_IDS.length} records en même temps, gardés ${months(VICTORY.legendHoldDays)} mois, et ${STUNTS.drawn} exploits à réussir. ${doublesNote()}`,
+  // Court (demande du propriétaire, 2026-12-29) : durée, exploits et records doubles sont sur la médaille et la page de Leo.
+  legend: `${VICTORY.legendRecords} records à tenir en même temps.`,
   shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis le cap moral à ${VICTORY.shadowOrder}, tenu ${months(VICTORY.shadowHoldDays)} mois.`,
 }[path]);
 // Première partie (choix du propriétaire, 2026-12-22) : le but en une phrase, sans chiffre ; la règle entière est sur la médaille.
