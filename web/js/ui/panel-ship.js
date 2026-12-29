@@ -131,7 +131,7 @@ import { shipRecap } from './recap.js';
 import { openPump } from './pump.js';
 import { onOrders, canLine, canCaptain, lineWhy, captainWhy } from '../sim/orders.js';
 import * as O from '../sim/orders.js';
-import { ordersRow, ordersTab, lineTick, lineWanted, startLine, takeBackFlow } from './orders.js';
+import { captainArrives, ordersRow, ordersTab, lineTick, lineWanted, startLine, takeBackFlow } from './orders.js';
 import { shipDwt, underWarranty, techKnots, techBurn, isElectric, isSail, tankOf, canCharge, rangeDays, realKnots, shipDraft } from '../sim/tech.js';
 import { TECH_START, ELECTRIC } from '../data/tech.js';
 import { TRIDENT } from '../data/trident.js';
@@ -1288,6 +1288,8 @@ function crewSkillsTab(app, ship) {
       h('div.card-side', free && r < crew.MAX_RANK ? [h('button.btn.small.primary', { onclick: () => {
         const was = automationOpen(ship);
         const res = app.act(() => crew.train(state, ship.id, id));
+        // Vieux briscards : le film dit que le capitaine est là ; scènes coupées, les notifications d'avant.
+        if (res?.promoted && captainArrives(app, ship, () => announceAutomation(app, ship, { ...was, captain: true }))) return;
         if (res?.promoted) app.toast(`🧔 L'équipage du ${ship.name} devient vieux briscards : 4e niveau d'équipage, sans hausse de salaire.`, { kind: 'money', timeout: 6000 });
         announceAutomation(app, ship, was);
       } }, 'Former')] : []),

@@ -727,7 +727,7 @@ captain at the helm always picks the cheaper option himself ([09](09-sea-risks.m
 
 A point earned by a player's crew plays the `crewxp` scene, its crew lined up by level like the crew level portraits
 (optional, ☰ → Scènes), and adds a newspaper item, see
-[01](01-architecture.md).
+[01](01-architecture.md). The point that makes them vieux briscards plays the `helm` scene: the ship gets her captain.
 
 Crew XP is lost if the crew is abandoned to kidnappers or poached by the `crew` attack (−1 point).
 `loseBriscardPoint(ship)`: −1 Vieux briscards rank and XP back one step (to earn again at sea); used when the player
