@@ -25,14 +25,14 @@ names (`ALL_SHIP_NAMES` in `i18n.js`).
 | vraquier_supramax | Vraquier Supramax | 58000 | vrac | 14/15 | 30 | 12.8 | 21 | 5000 | 32 | 28 | 32000 |  |
 | vraquier_panamax | Vraquier Panamax | 82000 | vrac | 14/14.8 | 34 | 14.4 | 22 | 5600 | 36 | 28 | 43000 |  |
 | vraquier_capesize | Vraquier Capesize | 180000 | vrac | 14/14.8 | 52 | 18.2 | 24 | 7500 | 52 | 27 | 93000 |  |
-| petrolier_ancien | Vieux pétrolier | 32000 | liquide | 14.5/15.5 | 30 | 11.2 | 26 | 3900 | 35 | 45 | 20000 | yes |
+| petrolier_ancien | Vieux pétrolier | 32000 | liquide | 14.5/15.5 | 30 | 11.2 | 26 | 3900 | 20 | 45 | 20000 | yes |
 | petrolier_mr | Pétrolier de produits (MR) | 48000 | liquide | 14/15 | 30 | 12.2 | 22 | 5600 | 36 | 25 | 29000 |  |
 | chimiquier | Chimiquier | 19000 | chimique,liquide | 14.5/15.5 | 24 | 9.8 | 22 | 6200 | 32 | 25 | 13000 |  |
 | petrolier_aframax | Pétrolier Aframax | 110000 | liquide | 14.5/15.3 | 48 | 15 | 24 | 7800 | 62 | 25 | 62000 |  |
 | petrolier_suezmax | Pétrolier Suezmax | 158000 | liquide | 14.8/15.6 | 58 | 17 | 25 | 8600 | 78 | 25 | 81000 |  |
 | petrolier_vlcc | Superpétrolier (VLCC) | 300000 | liquide | 15/16 | 80 | 21.5 | 28 | 10500 | 120 | 25 | 160000 |  |
 | petrolier_ulcc | Géant des mers (ULCC) | 440000 | liquide | 15.5/16.3 | 88 | 24 | 30 | 12000 | 115 | 25 | 234000 |  |
-| gazier | Gazier (GPL) | 30000 | gpl | 16/17 | 36 | 11 | 24 | 7200 | 58 | 25 | 26000 |  |
+| gazier | Gazier (GPL) | 30000 | gpl | 16/17 | 36 | 11 | 24 | 7200 | 45 | 25 | 26000 |  |
 | methanier | Méthanier (GNL) | 75000 | gnl | 19/20 | 110 | 11.8 | 30 | 13000 | 185 | 30 | 110000 |  |
 | feeder | Porte-conteneurs feeder | 22000 | conteneurs | 18/20 | 46 | 10 | 17 | 4600 | 26 | 25 | 18000 |  |
 | pc_panamax | Porte-conteneurs Panamax | 55000 | conteneurs | 21/23 | 110 | 13.5 | 22 | 9000 | 75 | 25 | 52000 |  |
@@ -46,6 +46,14 @@ get their own pool of giant-size cargo in the world and the prime de grand volum
 is the only ship for trucks and plant (« Camions et engins », `camions` in `data/goods.js`, owner's pick 2026-12-11), and
 also loads machines on its ramps and, from April 2030, wind turbine blades on its decks (`ROLL_ON_GOODS`: that freight is
 priced on cargo and heavy-lift ships, so machines pay less than cars, said in its cons): 21 loading ports instead of 12.
+
+Prices (owner's pick 2026-12-29, « Lower both, explain the ULCC »): the old tanker went from 35 to 20 M$ and the LPG carrier
+from 58 to 45. The dearer a model, the more it earns, nearly in price order; these two were out of line (figures in
+[history.md](../balance/history.md)). The catalogue price also sets the used price, `pointCost` (repairs), surveys, part of the
+equipment and the insurance, so all of these fall with it, for ships already in a fleet too. Computer players train a crew from
+55 M$ of catalogue price (`ai.js`, `brains/base.js`), so most no longer do it on an LPG carrier. The ULCC (115) stays under the
+VLCC (120) on purpose: it enters 8 ports against 13 and earns less, and its first drawback says so in words (`SHIP_ROLES`).
+Change one of the two prices, reread that line.
 
 Other fields: `idleBurn`, `tank`, `category`, `blurb`. `vintage` models are never built, only sold
 used (26–42 years old) and are never contract reference ships. `gear` = ship cranes (faster handling in
@@ -860,6 +868,9 @@ above say how the code does it). Keep them up to date with the code like the res
   ships come with the transponder (always on once fitted, owner's pick 2026-12-13: no switch, no gap in the track). Owner's call: no built-in hiding places (players can
   commit further by fitting them). To check in the final pass: `BALLAST_HOLD` pays the empty-return premium on every
   oil, gas and fruit contract, even when the ship chains loaded legs (refined products: 22 exporters, 29 importers).
+- Ship prices (owner's ask 2026-12-29, « tell us if ship pricing is currently making sense »): old tanker 35 → 20 M$, LPG carrier
+  58 → 45 M$, every other price kept, and the ULCC's card says why it costs less than the smaller VLCC. Prices follow what a
+  ship earns in the game, not what she costs in the real world (his decision of 2026-12-05). Not balance-tested.
 - Side view to bow view (owner's pick 2026-12-21): the Chantier tab opened slowly because the bow picture
   froze the page while it was drawn; it is now drawn in the background and a harbour mist hides the wait (picked over a
   plain dither sweep and a PowerPoint-style morph, « it feels more that it's being compressed like a sheet of paper »),

@@ -73,7 +73,7 @@ export const SHIP_TYPES = {
   petrolier_ancien: {
     name: 'Vieux pétrolier', category: 'Pétrolier', dwt: 32000, holds: ['liquide'], vintage: true,
     speed: 14.5, maxSpeed: 15.5, burn: 30, idleBurn: 4, draft: 11.2, crew: 26, singleHull: true,
-    opex: 3900, price: 35, life: 45, tank: 1800, gt: 20000,
+    opex: 3900, price: 20, life: 45, tank: 1800, gt: 20000,
     blurb: 'Passerelle au milieu, machine à l\'arrière : un pétrolier des années 70. Bon marché, assoiffé.',
   },
   petrolier_mr: {
@@ -116,7 +116,7 @@ export const SHIP_TYPES = {
   gazier: {
     name: 'Gazier (GPL)', category: 'Gazier', dwt: 30000, holds: ['gpl'],
     speed: 16, maxSpeed: 17, burn: 36, idleBurn: 4, draft: 11, crew: 24,
-    opex: 7200, price: 58, life: 25, tank: 2000, gt: 26000,
+    opex: 7200, price: 45, life: 25, tank: 2000, gt: 26000,
     blurb: 'Cuves cylindriques sous pression pour le butane et le propane.',
   },
   methanier: {

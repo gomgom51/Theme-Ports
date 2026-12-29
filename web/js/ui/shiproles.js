@@ -80,9 +80,9 @@ export const SHIP_ROLES = {
     pros: ['Cargaisons énormes', 'Le coût à la tonne le plus bas', GIANT_PAY],
     cons: ['Une poignée de ports', 'Trop profond pour Suez : longs détours', 'Très cher', OIL_VIRTUE],
   },
-  petrolier_ulcc: {
+  petrolier_ulcc: { // plus grand que le VLCC et pourtant moins cher (data/ships.js) : sa carte dit pourquoi (choix du propriétaire, 2026-12-29)
     pros: ['Les plus grosses cargaisons du monde', 'Le coût à la tonne le plus bas', GIANT_PAY],
-    cons: ['Quelques ports seulement', 'Très cher', OIL_VIRTUE, OIL_CRISIS],
+    cons: ['Moins de ports qu\'un VLCC, donc moins cher', 'Très cher', OIL_VIRTUE, OIL_CRISIS],
   },
   gazier: {
     pros: ['Fret du gaz bien payé', 'Seul à transporter le GPL', 'Assez rapide'],

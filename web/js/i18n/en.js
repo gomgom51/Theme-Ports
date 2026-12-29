@@ -3382,7 +3382,7 @@ export default {
   "Trop profond pour Suez : longs détours": "Too deep for Suez: long detours",
   "Très cher": "Very expensive",
   "Les plus grosses cargaisons du monde": "The biggest cargoes in the world",
-  "Quelques ports seulement": "Only a few ports",
+  "Moins de ports qu'un VLCC, donc moins cher": "Fewer ports than a VLCC, so it costs less",
   "Fret du gaz bien payé": "Well-paid gas freight",
   "Seul à transporter le GPL": "The only LPG carrier",
   "Assez rapide": "Fairly fast",
