@@ -1,6 +1,6 @@
 // Faire passer un navire par un point de la mer pour le défi de l'été (sim/trident/detour.js, doc 19). Le joueur vise sur la carte
 // (map.aim, ui/map.js), lit ce que cela coûte, puis dit oui (règle n° 1). Le même chiffre se lit partout : la fenêtre du défi, la page
-// du navire en mer et la carte du départ (ui/panel-ship.js).
+// du navire en mer et la carte du départ (ui/panel-ship-sail.js).
 import { TRIDENT } from '../data/trident.js';
 import { callSpot, detourQuote, detourWhy, nextSpot, sendBy, spotHours, whaleSpot } from '../sim/trident/detour.js';
 import { live } from '../sim/trident/kit.js';

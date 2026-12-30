@@ -113,7 +113,7 @@ export const SCENES = {
   deal: { title: 'Une « vraie » affaire', mood: 'info', big: true, wait: 10.6, draw: paintBigDeal },
   dealPlan: { title: 'Une « vraie » affaire', mood: 'info', big: true, wait: 10, draw: paintBigPlan },
   dropOff: { title: 'Largage au large', mood: 'info', big: true, wait: 11.5, draw: paintBigDropOff },
-  // Colis livré : cinq façons de le remettre (choix du propriétaire 2026-12-08 et 2026-12-23), jamais deux fois de suite la même (main.js).
+  // Colis livré : cinq façons de le remettre (choix du propriétaire 2026-12-08 et 2026-12-23), jamais deux fois de suite la même (ui/notes-shadow.js).
   paid: { title: 'Colis livré', mood: 'good', wait: lengthOf(PAID), draw: byVariant(PAID) },
   darkpaid: { title: 'Cargaison noire livrée', mood: 'info', big: true, wait: lengthOf(DARK), draw: byVariant(DARK) },
   // Les suites d'une affaire noire au journal du soir, dans votre bureau. variant : { key, office }.
@@ -184,7 +184,7 @@ export function drawFilm(g, kind, t, { color = '#c0392b', variant = null, force 
 // dessiné à son échelle à la place d'un modèle de remplacement.
 // Le temps (choix du propriétaire, 2026-12-07) : la scène arrête le jeu et ne le relance plus d'elle-même. En bas à
 // gauche, les touches du temps de la barre du haut (ui/timekeys.js, touches 1 à 3) la ferment et notent la vitesse
-// choisie (app.sceneSpeed), appliquée quand la dernière fenêtre de la file se ferme (nextScene, main.js) ; la croix
+// choisie (app.sceneSpeed), appliquée quand la dernière fenêtre de la file se ferme (nextScene, ui/popups.js) ; la croix
 // laisse le jeu en pause. next : une fenêtre suit toujours cette scène (colis livré → la paie, navire détourné → la
 // rançon…) : pas de boutons du temps, la scène se ferme seule après un tour de son animation et la fenêtre s'ouvre.
 // content peut être une fonction (close) => nœud : des choix dans le texte qui ferment la scène avec leur valeur.

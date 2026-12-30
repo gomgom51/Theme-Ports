@@ -27,8 +27,8 @@ import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES, SURVEY } from '../../data/ships.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
-import { Rng, HOURS_PER_DAY, dateOf } from '../util.js';
-import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, creditRoom, fleetValue, isIdle, standing, seizureLimit, bookTotal, bookNow, interestRate, shipYield } from '../core.js';
+import { Rng, HOURS_PER_DAY, dateOf, monthIndex } from '../util.js';
+import { shipsOf, netWorth, assetWorth, levelOf, contractById, fleetFree, fleetStep, creditLimit, creditRoom, fleetValue, isIdle, standing, seizureLimit, bookTotal, bookNow, borrowCost, shipYield, netCash } from '../core.js';
 import { closeness } from '../closeness.js';
 import { pactRoom, cutShare, pickPact, progress as pactProgress, track as pactTrack, outcome as pactOutcome, tierGives, saleDue, meetingShips, PACT } from '../pact.js';
 import { sellOwn, tridentDay, tridentLure, tridentMove, tridentStays, tridentWreck } from '../trident/minds.js';
@@ -43,7 +43,7 @@ import { resolveSeized, grudgeAt } from '../dark.js';
 import { resolveCase } from '../shady.js';
 import { bestBribe } from '../bribe.js';
 import { resolveHijack } from '../piracy.js';
-import { askReprieve, ownBid, ownBreak, netCash } from '../takeover.js';
+import { askReprieve, ownBid, ownBreak } from '../takeover.js';
 import { aiForce, forceSale, saleOn, wouldKeep, keepForced } from '../forcedsale.js';
 import { ownPrice, ownWhy } from '../owntools.js';
 import { aiReopen, startReopen } from '../reopen.js';
@@ -561,7 +561,7 @@ export class Expert {
   // trésorerie de sécurité est faite et que la flotte ne grandit plus (les navires qui paient passent d'abord). Jamais plus
   // que ce que la caisse a au-dessus de la sécurité (un remboursement de la dette la réduit d'autant).
   purseMonth() {
-    const { st, c } = this, M = this.mind, d = dateOf(st.t), key = d.getUTCFullYear() * 12 + d.getUTCMonth();
+    const { st, c } = this, M = this.mind, key = monthIndex(st.t);
     if (M.purseM === key) return;
     M.purseM = key;
     if (!this.report) this.spent = {}; // (le relevé des outils le vide à chaque feuille du mois)
@@ -640,7 +640,7 @@ export class Expert {
       this.note(`vendra le ${weak.name} : sa dette dépasse sa limite de crédit`);
     }
   }
-  // Équipage : le niveau voulu par le cerveau (par défaut : chevronné sur les navires chers ou récents), et les points
+  // Équipage : le niveau voulu par le cerveau (par défaut : formation d'élite sur les navires chers ou récents), et les points
   // d'expérience dépensés aussitôt (écran Équipage).
   crew() {
     const { st, c } = this;
@@ -698,7 +698,7 @@ export class Expert {
     if (!yardDealOpen(st) || !this.brain.shipWish?.(this, d.type)) return;
     const price = yardDealPrice(st, d, this.cid);
     if (this.fleetCount() >= this.shipTarget()) return;
-    if (this.yieldOf(d.type, 0, 100, price).yearly <= interestRate(c) * Math.max(0, price - this.freeCash()) || price * 1.3 > this.budget()) return;
+    if (this.yieldOf(d.type, 0, 100, price).yearly <= borrowCost(st, c)(price - this.freeCash()) || price * 1.3 > this.budget()) return;
     const r = takeYardDeal(st, this.cid, { loan: price > c.cash - this.K.cushion });
     if (r.ok) this.note(`rachète un ${SHIP_TYPES[d.type].name} d'une commande annulée (${m(r.price)})`);
   }
@@ -1183,8 +1183,8 @@ export class Expert {
   // Le bénéfice d'une place : ce que le navire rapporte en un an, moins les intérêts de ce qu'on emprunte pour lui (own : ce
   // que la caisse paie), × le goût du plan (wish).
   perSlot(wish, own = Math.max(0, this.freeCash())) {
-    const rate = interestRate(this.c);
-    return (l, y) => Math.max(0, y.yearly - rate * Math.max(0, l.price - own)) * wish(l);
+    const cost = borrowCost(this.st, this.c);
+    return (l, y) => Math.max(0, y.yearly - cost(l.price - own)) * wish(l);
   }
   // Flotte faite : son navire qui rapporte le moins par an (ni désarmé, ni déjà en vente, à soi depuis K.swapDays jours au
   // moins) est vendu dès qu'il est libre, contre une occasion qui rapporte au moins K.better fois plus, payée avec sa revente.
@@ -1215,15 +1215,15 @@ export class Expert {
   }
   // La meilleure occasion que le budget paie et que le filtre garde (score : rendement par dollar par défaut) : { l, y, s }.
   // Ce que la caisse ne paie pas (own : la trésorerie au-dessus de la sécurité, plus une revente) s'emprunte : le navire doit
-  // rapporter plus par an que les intérêts de ce qu'on emprunte (core.interestRate : la liste noire, la confiance basse le
-  // rendent cher). L'appétit fixe jusqu'où on peut s'endetter (room), pas qu'on s'y tienne.
+  // rapporter plus par an que les intérêts de ce qu'on emprunte (core.borrowCost : la liste noire, la confiance basse, une
+  // dette lourde le rendent cher). L'appétit fixe jusqu'où on peut s'endetter (room), pas qu'on s'y tienne.
   bestListing(budget, filter = () => true, score = null, own = Math.max(0, this.freeCash())) {
-    const { st } = this, rate = interestRate(this.c);
+    const { st } = this, cost = borrowCost(st, this.c);
     let best = null;
     for (const l of st.used) {
       if (!act.listingOpen(st, l, this.cid) || l.price > budget || !filter(l)) continue;
       const y = this.yieldOf(l.type, l.age, l.condition, l.price);
-      if (y.yearly <= rate * Math.max(0, l.price - own)) continue;
+      if (y.yearly <= cost(l.price - own)) continue;
       const s = score ? score(l, y) : y.roi;
       if (s > 0 && (!best || s > best.s)) best = { l, y, s };
     }
@@ -1241,7 +1241,7 @@ export class Expert {
   // génération de l'année). Son année de fret ne commence qu'à la livraison : rendement × 365 / (365 + jours du chantier).
   // Ni modèles anciens (plus construits), ni options.
   bestBuild(budget, filter = () => true, score = null, own = Math.max(0, this.freeCash())) {
-    const { st, c } = this, rate = interestRate(c), gen = genNow(st);
+    const { st, c } = this, cost = borrowCost(st, c), gen = genNow(st);
     let best = null;
     for (const [type, T] of Object.entries(SHIP_TYPES)) {
       if (T.vintage) continue;
@@ -1249,7 +1249,7 @@ export class Expert {
       if (q.price > budget || !filter(l)) continue;
       const y0 = this.yieldOf(type, 0, 100, q.price), k = 365 / (365 + q.days);
       const y = { yearly: y0.yearly * k, roi: y0.roi * k };
-      if (y.yearly <= rate * Math.max(0, q.price - own)) continue;
+      if (y.yearly <= cost(q.price - own)) continue;
       const s = score ? score(l, y) : y.roi;
       if (s > 0 && (!best || s > best.s)) best = { l, y, s };
     }

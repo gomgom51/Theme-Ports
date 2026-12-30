@@ -233,8 +233,8 @@ proof (`honourWarLine`). The victory pages say « en attente » while a countdow
 **Hit scenes** (owner's ask 2026-12-07: "people that pay to see another player fall need to see it"): Frapper's hits
 are booked on a real ship of the target: officially a price war (`fret`, variant `price`), under the table bought
 officials in a port with corruption > 0.15, paid pirates at sea bound for a piracy zone, else sabotage docked or at sea
-(`sinistres`). Each payer's `campaign` note carries `hit` and `handleNotes` plays scene `campaign` with
-`variant = hit.kind` (`campaignSceneOpts`, `CAMPAIGN_TITLES` in `main.js`), always on the target's real ship in its
+(`sinistres`). Each payer's `campaign` note carries `hit` and `campaignFilm` (`ui/notes.js`) plays scene `campaign` with
+`variant = hit.kind` (`campaignSceneOpts`, `CAMPAIGN_TITLES` in `ui/notes.js`), always on the target's real ship in its
 colours and under its flag. On the Mafia's films your agent (trench coat, soft hat, dark glasses, `agent` in
 `ui/scenes.js`) is the same man in every deal; the price war has a bare-headed salesman (`salesman`). `sabotage`: night
 quay, a frogman, a ×3 close-up of the charge, blast, smoke, a black rose on the water. `sabotageSea`: sand poured into
@@ -432,7 +432,7 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   letter is read in the target's boardroom, hands rise, and a founder votes from his portrait. By balls: white or black balls. Then the
   target's head office, seen from the quay: accepted, it changes colour from the roof down and its flag is replaced; refused, the
   offer flies out of the window. The count follows the odds and the
-  majority the verdict (`voteBallots`); colours and emblems are the two companies' own (`voteSceneOpts` in `main.js`).
+  majority the verdict (`voteBallots`); colours and emblems are the two companies' own (`voteSceneOpts` in `ui/notes-rivals.js`).
   ☰ → Scènes → « Vote des actionnaires » (scène / notification, `pda-vote-scenes`). The credits play the balls film.
 - Humans are warned twice (`takeoverDaily`, rule 1): once per rival when a rival at the takeover level that may buy reaches 80 % of
   the required size (`warnAt`, ×2.0; `sizeWarned`), then when it has the size and the cash (at most once a year per

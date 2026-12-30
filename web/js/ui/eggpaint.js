@@ -157,6 +157,7 @@ const TRAILS = {
   ribbon: { paint: ribbon, frames: 24, fps: 14, long: PACED(2.1), wide: 3.4 },
   rainbow: { paint: rainbow, frames: 24, fps: 10, long: PACED(2.2), wide: 3 },
   hush: { paint: hush, frames: 24, fps: 7, long: PACED(1), wide: 3 },
+  piano: { paint: piano, frames: 32, fps: 13, long: PACED(2.2), wide: 2.4 },
   comet: { paint: comet, frames: 32, fps: 16, long: PACED(2.5), wide: 4.2 },
 };
 /** La traîne d'un navire de len points et de demi-largeur hb, vue d'aplomb (flat : déjà couchée, pour la vue de profil), l'étrave à gauche : mêmes repères que renderWake. */
@@ -353,6 +354,24 @@ function rainbow({ L, hb, u, long }) {
     const n = flowing(st / (8 * u), b / (1.5 * u) + 40, 5, fl);
     if (n < t * 0.85 - 0.12) return;
     put(data, o, n > 0.74 + 0.1 * t ? [255, 255, 255] : C[Math.floor(q * 6)], 0.82 * (1 - t) ** 0.6);
+  };
+}
+// Verso : le sillage devient un clavier de piano, qui défile une octave par boucle ; de temps en temps une touche s'enfonce.
+const BLACKS = [1, 2, 4, 5, 6]; // les touches noires : à la jonction de ces touches blanches (do ré mi fa sol la si)
+function piano({ L, hb, u, long, N }) {
+  const step = Math.max(1, Math.round(1.05 * u)), run = step * N, key = run / 7, INK = [34, 36, 52], WHITE = [255, 253, 244], SHADE = [206, 212, 222], DOWN = [150, 206, 240];
+  return (data, o, a, b, fl, f) => {
+    const st = a - L / 2 + hb * 0.3;
+    if (st < 0) return;
+    const t = clamp(st / long), W = (hb * 1.05 + 3 * u) * smooth(0, hb * 1.2, st) * (1 + 0.12 * t), q = b / W; // le clavier s'ouvre à la poupe
+    if (Math.abs(q) >= 1) return;
+    const x = (((st - f * step) % run) + run) % run, k = Math.floor(x / key), i = x - k * key, no = Math.floor((st - f * step) / key), edge = Math.min(i, key - i), al = (1 - t) ** 0.85;
+    if (h2(((no % 7) + 7) % 7 + 11, 5) < t * 1.7 - 0.7) return; // au loin, des touches manquent
+    const near = i < key / 2 ? k : (k + 1) % 7;
+    if (q < 0.12 && BLACKS.includes(near) && edge < key * 0.3) { put(data, o, q > -0.02 ? [78, 82, 104] : INK, al); return; }
+    if (edge < 0.55 * u || 1 - Math.abs(q) < (1.1 * u) / W) { put(data, o, INK, 0.85 * al); return; }
+    const down = k === Math.floor(((fl * 3) % 1) * 7) && q > 0.12;
+    put(data, o, down ? DOWN : q > 0.82 ? SHADE : WHITE, al);
   };
 }
 // Capitaine Flam : une queue de comète, un cœur blanc qui s'ouvre en éventail, du bleu au mauve, semée d'étoiles.

@@ -8,6 +8,7 @@ import { viewport } from './scale.js';
 import { PORTS } from '../data/ports.js';
 import { boxes, hull, sail, velvet, warmCurtains } from './salonrideaux.js';
 import { FRIEZE, chains, crane, drapes, yard } from './salonfrises.js';
+import { activeCompanies } from '../sim/core.js';
 
 // Ils se relaient, un par an (choix du propriétaire, 2026-12-23). paint, top : le rideau et sa frise ; open : l'ouverture à
 // l'entrée ; shut, again : la fermeture et la réouverture entre deux actes ; lead : l'attente avant que la page commence à
@@ -20,13 +21,12 @@ const RIDEAUX = [
 ];
 const ofYear = (year) => RIDEAUX[year % RIDEAUX.length];
 const ROWS = { panel: 352, wide: 480 }; // hauteur du dessin, en pixels : environ 3 pixels d'écran chacun à 2560 × 1440
-const active = (state) => state.companies.filter((c) => !c.bankrupt);
 
 // wide : le rideau plein écran, ouvert au départ ; celui du panneau est fermé au départ. open(ms, attente) l'ouvre,
 // shut(ms) le ferme ; sans durée, à son allure. times : ses durées (ms).
 export function curtainOf(state, port, year, { wide = false } = {}) {
   const times = ofYear(year), el = h('canvas.sal-rideau', { 'aria-hidden': 'true' }), g = el.getContext('2d'), born = performance.now();
-  const o = { year, flag: PORTS[port]?.flag, companies: active(state), wide };
+  const o = { year, flag: PORTS[port]?.flag, companies: activeCompanies(state), wide };
   let k = wide ? 1 : 0, move = null, shutAt = -Infinity, on = false, odd = false;
   const frame = (now) => {
     if (!el.isConnected && now - born > 1000) { on = false; return; }
@@ -54,6 +54,6 @@ export function curtainOf(state, port, year, { wide = false } = {}) {
 // La frise de l'année, à la largeur de l'écran : sa peinture, sa taille et ce qu'elle montre, pour `picture`
 // (ui/salonopening.js).
 export function friezeOf(state, year, me) {
-  const comps = active(state), mine = state.companies[me] || comps[0], view = viewport(), w = Math.round(FRIEZE * view.w / (view.h * 0.2084)); // la hauteur de .sal-valance
+  const comps = activeCompanies(state), mine = state.companies[me] || comps[0], view = viewport(), w = Math.round(FRIEZE * view.w / (view.h * 0.2084)); // la hauteur de .sal-valance
   return { paint: ofYear(year).top, w, h: FRIEZE, o: { w, me: mine, others: comps.filter((c) => c !== mine) } };
 }

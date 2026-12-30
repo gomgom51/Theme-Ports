@@ -4,10 +4,9 @@
 // ui/letter.js la montre avec le conseil du mois de votre conseiller (sim/advisors.js).
 // Le 1er avril, juillet et octobre, elle couvre le trimestre ; le 1er janvier, l'année (choix du propriétaire, 2026-12-22 :
 // « A quaterly maybe? », « Add all five ») : une seule lettre par mois, jamais deux. Périodes : sim/periods.js.
-import { bookTotal, shipById, STANDING_DRIFT, ON_TIME } from './core.js';
+import { bookTotal, shipById, STANDING_DRIFT, ON_TIME, activeCompanies } from './core.js';
 import { yearOf, dateOf } from './util.js';
 import { advisorGoal, sayOnce } from './advisors.js';
-import { activeCompanies } from './victory.js';
 import { surveyDaysLeft } from './survey.js';
 import { newMarks, periodOf, turnMarks, spanDue, shipGoods } from './periods.js';
 

@@ -20,7 +20,7 @@ import { saleReceiptOn, setSaleReceiptOn } from './salereceipt.js';
 import { parcelPayOn, setParcelPayOn } from './parcelpay.js';
 
 // Onglets : id, icône, nom. Le menu s'ouvre sur le premier. Affichage : 👁, dessiné en longue-vue dans la police
-// d'icônes (ce que l'on voit à l'écran ; 🔭 est l'équipage confirmé). Scènes : 🎬, le clap du générique.
+// d'icônes (ce que l'on voit à l'écran ; 🔭 est la formation avancée). Scènes : 🎬, le clap du générique.
 const TABS = [['partie', '⚓', 'Partie'], ['affichage', '👁', 'Affichage'], ['scenes', '🎬', 'Scènes'], ['son', '🔊', 'Son'], ['aide', '📖', 'Aide']];
 // Son : volume général, puis musique, ambiance et bruitages (à zéro, la piste est coupée).
 const SOUND_ROWS = [['master', 'Général'], ['music', 'Musique'], ['ambience', 'Ambiance'], ['sfx', 'Bruitages']];

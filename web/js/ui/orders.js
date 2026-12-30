@@ -44,9 +44,9 @@ function holdTag(ship) {
     [label, h('span', G.icon), h('b', tonnes(c.qty))]);
 }
 
-// La rangée de l'état et de la cargaison (lead : la pastille d'état, panel-ship.js ; « À bord : … » au bout), puis la
+// La rangée de la cargaison (lead : la pastille d'état, panel-ship-head.js, quand il y en a une ; tail : ce qui suit), puis la
 // rangée « Ordres » quand une puce est gagnée : joueur à la barre, ligne régulière, capitaine à la barre (conditions au survol).
-export function ordersRow(app, ship, lead = null) {
+export function ordersRow(app, ship, lead = null, tail = []) {
   const { state } = app;
   if (ship.status === 'laidup') return null;
   const o = ship.orders;
@@ -57,7 +57,7 @@ export function ordersRow(app, ship, lead = null) {
   // « Ordres » ; l'onglet Équipage dit comment gagner la ligne régulière et le capitaine.
   const lineOpen = kind === 'line' || !lineNo, capOpen = kind === 'captain' || !capNo;
   const box = h('div.orders', [
-    h('div.chips.orders-row', [lead, holdTag(ship)]),
+    h('div.chips.orders-row', [lead, holdTag(ship), ...tail]),
     lineOpen || capOpen ? h('div.chips.orders-row', [
       h('span.orders-label', 'Ordres :'),
       chip('main', 'Joueur à la barre', 'Vous donnez vous-même chaque ordre.', () => { if (o) takeBackFlow(app, ship); }),
@@ -193,7 +193,7 @@ export async function captainDialog(app, ship) {
       ])]),
     ]),
     h('p.muted', 'Quand rien ne paie ici, il part à vide vers le meilleur contrat à portée, le trajet à vide compté. Sa marchandise préférée passe avant tout le reste dès qu\'elle rapporte, ici ou à portée (un contrat, ou un achat comptant dans un port qui en vend), dans les limites ci-dessus.'),
-    h('p', [h('b', 'Honoraires : '), `${money(O.captainFeeDay(state, ship))} par jour tant qu'il commande, trois fois le salaire d'un marin chevronné (il fait le travail du patron).`]),
+    h('p', [h('b', 'Honoraires : '), `${money(O.captainFeeDay(state, ship))} par jour tant qu'il commande, trois fois le salaire d'un marin d'élite (il fait le travail du patron).`]),
     h('p.muted', { title: 'Litige, douane, rançon, glaces : ces décisions vous reviennent. Le niveau perdu se regagne en mer.' }, `Il vous appelle si rien ne convient depuis ${O.ORDERS.callDays} jours ou si une décision vous revient. Reprendre la barre sans son appel : un niveau de Vieux briscards perdu.`),
   ]);
   const ok = await dialog({ title: '🧭 Capitaine à la barre', body, wide: true, buttons: [{ label: 'Annuler', value: false, kind: 'ghost' }, { label: ship.orders?.kind === 'captain' ? 'Enregistrer' : 'Confier le navire', value: true, kind: 'primary' }] });

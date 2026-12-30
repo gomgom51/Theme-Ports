@@ -21,7 +21,8 @@ import { tipDark, tipDarkCheck, TIP_DARK } from '../plots.js';
 import { pullOf, orderOf } from '../order.js';
 import { FAMILY_MOVES, FAMILY_IDS, familyCheck, buyFamily, councilAhead } from '../family.js';
 import { VICTORY, shadowFrozen, shadowReady } from '../victory.js';
-import { SUPPLY, aiSupply, startSupply, supplyOdds, supplyPay, supplyShut, zoneById } from '../supplies.js';
+import { SUPPLY, aiSupply, startSupply, supplyOdds, supplyPay, supplyShut } from '../supplies.js';
+import { zoneById } from '../piracy.js';
 import { m, D } from './base.js';
 
 // Les limites de risque d'un appétit neutre ; celui du dirigeant les multiplie (base.js, R.odds : Hector ×0,5 … Lucía ×1,5).
@@ -31,7 +32,7 @@ const FINE_CASH = 0.8; // l'amende payable sans la banque : au plus cette part d
 const KEEP_RISK = 0.05; // une affaire de la seule ville ✮4 d'un pays : au plus cette chance de fouille (sinon l'étoile part)
 const flagOf = (p) => PORTS[p].flag;
 // Les amendes déjà en route : celles des affaires noires et des colis à bord de la flotte, s'ils étaient tous trouvés.
-const finesAtSea = (x) => x.ships.reduce((s, sh) => s + (sh.dark ? darkFine(sh.dark.pay) : 0) + (sh.contraband ? seizureFine(sh.contraband.pay) : 0), 0);
+export const finesAtSea = (x) => x.ships.reduce((s, sh) => s + (sh.dark ? darkFine(sh.dark.pay) : 0) + (sh.contraband ? seizureFine(sh.contraband.pay) : 0), 0);
 // Une amende de plus n'est prise que si, ajoutée à celles en route, elle tient dans la caisse au-dessus de la sécurité et
 // le crédit que le dirigeant s'autorise (base.js room : la part de la ligne gardée libre et la dette au plus R.debt de la
 // flotte suivent son appétit), × l'appétit pour le risque (R.odds). Choix du propriétaire, 2026-12-19, « Risk sized to

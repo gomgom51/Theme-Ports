@@ -3,10 +3,11 @@
 // À chaque image, une scène peint ses dessins de plein jour sur une toile (les couleurs) et ses lampes et fenêtres sur une
 // autre. Le programme ajoute tout le reste, pixel par pixel : ciel, soleil, nuages, nuit, lampes, eau, reflets, pluie, neige.
 // Un pixel dessiné reste un bloc entier à l'écran, et chaque dégradé est une trame, comme dans les scènes du jeu.
-import { clamp01, hash } from './pixel.js';
+import { clamp01 } from './pixel.js';
 import { mix, shipLayer, WINDOWS } from './pixelship.js';
 import { pixelRatio } from './scale.js';
 import { artOf } from './futureships.js';
+import { smoothstep, rnd } from './pixmath.js';
 
 const VERT = `#version 300 es
 in vec2 p; void main(){ gl_Position=vec4(p,0.,1.); }`;
@@ -92,12 +93,6 @@ void main(){
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 export const lerp = (a, b, k) => a + (b - a) * k;
 const lerpA = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
-export const smooth = (a, b, v) => {
-  const t = clamp01((v - a) / (b - a));
-  return t * t * (3 - 2 * t);
-};
-// Hasard fixe : toujours le même tirage pour un même nombre, de 0 à 1.
-export const rnd = (i) => hash(i, 0) / 4294967296;
 
 // Le jour, heure par heure : ciel (6 couleurs), lumière, soleil, brume, mer (2), nuages (2). Le couchant : celui de l'écran titre.
 // prettier-ignore
@@ -150,7 +145,7 @@ const dim = (q, m) => {
 };
 export const nightAt = (h) => {
   h = ((h % 24) + 24) % 24;
-  return h > 12 ? smooth(18.7, 20.6, h) : 1 - smooth(5.2, 6.9, h);
+  return h > 12 ? smoothstep(18.7, 20.6, h) : 1 - smoothstep(5.2, 6.9, h);
 };
 
 // Les calques restent en mémoire centrale : petits, repeints à chaque image et relus par WebGL.
@@ -286,7 +281,7 @@ export class Stage {
       WL,
       HZ,
       camx: Math.round(this.cam),
-      stars: smooth(0.35, 1, n) * (1 - e.cover),
+      stars: smoothstep(0.35, 1, n) * (1 - e.cover),
       cover: e.cover,
       rain: e.rain,
       snow: e.snow,

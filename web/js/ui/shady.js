@@ -142,7 +142,7 @@ export const hasOffersTab = (state, ship) => offersHere(state, ship).length > 0 
 export function offersLink(app, ship) {
   const n = ship.contraband ? 0 : offersHere(app.state, ship).length;
   return n ? h('button.services-link', { type: 'button', title: 'Un petit colis à cacher à bord, payé en liquide à la livraison.', onclick: () => app.openTab('discret') }, [
-    h('span.services-icon', SKILLS.contrebande.icon), h('b.grow', 'Offres discrètes disponibles ici'), n > 1 ? h('span.services-count', String(n)) : null, h('span.services-go', '→'),
+    h('span.services-icon', SKILLS.contrebande.icon), h('b', 'Offres discrètes'), n > 1 ? h('span.services-count', String(n)) : null,
   ]) : null;
 }
 
@@ -195,7 +195,7 @@ function offerCard(app, ship, o, { street, steps }) {
   const card = h('div.card.parcel-card', { class: ship.contraband ? 'disabled' : null }, [
     h('div.parcel-top', [parcelScene({ ...o, pay }, { street }), parcelTag(o.to)]),
     h('div.parcel-row', [
-      h('div.parcel-risk', { title: `Risque de fouille à l'arrivée, et à chaque escale en route.${level ? '' : ' Un équipage plus expérimenté saurait le chiffrer.'}` }, [
+      h('div.parcel-risk', { title: `Risque de fouille à l'arrivée, et à chaque escale en route.${level ? '' : ' Un équipage mieux formé saurait le chiffrer.'}` }, [
         h('span', 'Risque de fouille :'), ' ', h('b', { class: levelClass(p) }, riskWords(p, level)), ' ', h('span.tag', `douane ${customsWord(PORTS[o.to].flag)}`)]),
       h('div.price', { title: pay > o.pay ? 'Méfait « Menace mondiale » : les gangs vous paient plus, compris dans ce prix.' : null }, money(pay)),
     ]),

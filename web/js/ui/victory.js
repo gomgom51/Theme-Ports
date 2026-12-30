@@ -1,5 +1,5 @@
 // Une page par victoire (médailles de l'écran principal) : son en-tête (victoryHead), la course, puis ce qui s'y rattache (hauts faits, records,
-// route de l'ombre et méfaits ; les compagnies et leurs rachats, ui/rivals.js). Assemblées par victoryPanel (ui/panels.js).
+// route de l'ombre et méfaits ; les compagnies et leurs rachats, ui/rivals.js). Assemblées par victoryPanel (ui/panel-victory.js).
 import { h, date, money, num, numMax1, pctOf, dec, tips } from './dom.js';
 import { victoryArt } from './victoryart.js';
 import { leaderPortrait } from './leaders.js';
@@ -31,6 +31,7 @@ import { TAKEOVER, chestOf } from '../sim/takeover.js';
 import { familyNote, toolKey } from './owntools.js';
 import { stuntLine } from './stunts.js';
 import { STUNTS, STUNT_IDS, stuntsDone, stuntsLeft } from '../sim/stunts.js';
+import { monthsOf30 } from '../sim/format.js';
 
 const D = 24;
 const bar = (f) => h('span.vic-bar', [h('span', { style: { width: `${Math.round(Math.max(0, Math.min(1, f)) * 100)}%` } })]);
@@ -102,16 +103,15 @@ function raceProgress(state, c, kind, p) {
 }
 // ---------- Le haut de la page (choix du propriétaire, 2026-12-27 : le même sur les quatre) ----------
 // La victoire en une ligne ; la règle entière, et ce qui l'accompagne, au survol.
-const months = (days) => Math.round(days / 30);
 const SHORT = {
   domination: () => 'Racheter, briser ou voir tomber tous vos concurrents.',
-  reputation: () => `${VICTORY.repDeeds} hauts faits, puis une réputation de 100 pendant ${months(VICTORY.repHoldDays)} mois, le cap moral à ${VICTORY.repOrder} ou plus.`,
-  legend: () => `Tenir ${VICTORY.legendRecords} des ${RECORD_IDS.length} records pendant ${months(VICTORY.legendHoldDays)} mois, et réussir ${STUNTS.drawn} exploits.`,
+  reputation: () => `${VICTORY.repDeeds} hauts faits, puis une réputation de 100 pendant ${monthsOf30(VICTORY.repHoldDays)} mois, le cap moral à ${VICTORY.repOrder} ou plus.`,
+  legend: () => `Tenir ${VICTORY.legendRecords} des ${RECORD_IDS.length} records pendant ${monthsOf30(VICTORY.legendHoldDays)} mois, et réussir ${STUNTS.drawn} exploits.`,
   shadow: () => `${DARK_FLAGS.length} gangs derrière vous, et le cap moral à ${VICTORY.shadowOrder}.`,
 };
 const RULES = {
-  reputation: () => [`Réputation ordinaire plafonnée à 95 ; chacun des cinq premiers hauts faits (plus bas) relève le plafond d'un point, jusqu'à 100, et la cible de votre confiance de ${TRUST.deed} points. Niveau ${VICTORY.repLevel + 1} : ${OFFICE_TIERS[VICTORY.repLevel].name.toLowerCase()} (${money(OFFICE_TIERS[VICTORY.repLevel].min)} de valeur nette, un niveau atteint est acquis). Une fois 100 atteint, le compte à rebours de ${months(VICTORY.repHoldDays)} mois démarre ; retombée sous 100 (retards, scandale, dénigrement), votre réputation a ${VICTORY.repHoldGrace} jours pour y revenir, sinon il repart de zéro. Seuls comptent les jours où le cap moral est à ${VICTORY.repOrder} ou plus ; en dessous, le compte à rebours attend. Au conseil maritime, le siège qui tient peut se faire soutenir à son tour de l'année : ${COUNCIL.backBoost} points de plus pour la tenue pendant ${COUNCIL.backDays} jours.`],
-  legend: () => [`${countTip()} ${doublesNote()} ${firstsNote()} ${badgesNote()} Cinq records, puis les garder ${months(VICTORY.legendHoldDays)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu. ${STUNTS.drawn} exploits, tirés parmi ${STUNT_IDS.length} au premier départ, sont à réussir pendant ce temps ou après ; un exploit réussi le reste.`],
+  reputation: () => [`Réputation ordinaire plafonnée à 95 ; chacun des cinq premiers hauts faits (plus bas) relève le plafond d'un point, jusqu'à 100, et la cible de votre confiance de ${TRUST.deed} points. Niveau ${VICTORY.repLevel + 1} : ${OFFICE_TIERS[VICTORY.repLevel].name.toLowerCase()} (${money(OFFICE_TIERS[VICTORY.repLevel].min)} de valeur nette, un niveau atteint est acquis). Une fois 100 atteint, le compte à rebours de ${monthsOf30(VICTORY.repHoldDays)} mois démarre ; retombée sous 100 (retards, scandale, dénigrement), votre réputation a ${VICTORY.repHoldGrace} jours pour y revenir, sinon il repart de zéro. Seuls comptent les jours où le cap moral est à ${VICTORY.repOrder} ou plus ; en dessous, le compte à rebours attend. Au conseil maritime, le siège qui tient peut se faire soutenir à son tour de l'année : ${COUNCIL.backBoost} points de plus pour la tenue pendant ${COUNCIL.backDays} jours.`],
+  legend: () => [`${countTip()} ${doublesNote()} ${firstsNote()} ${badgesNote()} Cinq records, puis les garder ${monthsOf30(VICTORY.legendHoldDays)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu. ${STUNTS.drawn} exploits, tirés parmi ${STUNT_IDS.length} au premier départ, sont à réussir pendant ce temps ou après ; un exploit réussi le reste.`],
   shadow: (state) => [`La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : vous serez prévenu avant de franchir la ligne. Une compagnie de la liste noire ne rachète plus personne ; rachetée, elle est démantelée. Chaque gang vous donne une étoile de confiance (✮1 à ✮4) : colis, services puis affaires noires de sa ville ; une affaire trouvée par la douane en fait perdre une (à ✮3, seulement vos missions vers ✮4). Le cap moral baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; il remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois tout seul vers son point neutre (${restOf(state)}). Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}. Sur la liste noire et ✮4 dans les quatre pays, les coups de la famille (plus bas) coupent pour six mois les dénonciations, les mesures du conseil ou les tuyaux à la douane.`],
 };
 // Ce qui se compte sur ce chemin : [nom, nombre, survol], sur la console.

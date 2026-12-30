@@ -63,7 +63,7 @@ function seaNow(map, g) {
   };
   const [ox, oy] = drift(map), storms = stormsNow(map, dpr);
   return {
-    W, H, u, still, t: still ? SHORE.still : performance.now() / 1000, style: mapStyle(), pix: pixelStyle() ? pixelSize(map) : 0,
+    W, H, u, still, t: SHORE.still + (still ? 0 : map.animT || 0), /* en pause, la mer s'arrête avec les navires */ style: mapStyle(), pix: pixelStyle() ? pixelSize(map) : 0,
     gx: Math.round((dpr * map.w) / 2 - map.view.cx * k), gy: Math.round((dpr * map.h) / 2 - map.view.cy * k),
     ox: ox * dpr, oy: oy * dpr, field, storms, depth, calm: calmNow(map),
     named: (x, y, half, tall) => underName(map, x, y, half, tall) || inCurrent(map, x / dpr, y / dpr, half / dpr), storm: (x, y) => stormAt(storms, x, y), night: (x, y) => isNight(...map.toWorld(x / dpr, y / dpr)),

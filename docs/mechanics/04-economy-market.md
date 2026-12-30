@@ -58,7 +58,7 @@ HANDLING_COST $/t (paid by the trader on buy and sell): vrac 3, liquide 1.5, div
 **Prices remember** (`TRADE_MARK`, owner 2026-12-24: « prices should be influenced more by past trades, and longer »). A trade's
 own price is unchanged (`quoteTrade`); the mark it leaves for the next ones is twice its own move (`mark`) and fades over
 60 days instead of 12. Everyone's trades count, players and computers alike. The buy window says what past trades did to both
-prices from 1 % up (`marksLine` in `ui/panel-ship.js`, `tradeMark`), orange when it plays against you, green otherwise.
+prices from 1 % up (`marksLine` in `ui/panel-ship-trade.js`, `tradeMark`), orange when it plays against you, green otherwise.
 Lots and tenders keep their fixed prices.
 
 ## Fuel and repairs

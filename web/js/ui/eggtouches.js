@@ -1,6 +1,6 @@
 // Œufs de Pâques sur la carte : ce qui vole, nage ou saute autour des navires nommés d'après une légende, une série ou un
 // équipage célèbre (choix du propriétaire, 2026-12-25 : « All »). ui/mapeggs.js les pose ; les premiers effets y sont
-// encore. Nos propres dessins : une idée, jamais une image de l'œuvre. Mêmes règles que là-bas : rien qui ressemble à un
+// encore, ceux d'« Expedition 33 » sont dans ui/eggcrew.js. Nos propres dessins : une idée, jamais une image de l'œuvre. Mêmes règles que là-bas : rien qui ressemble à un
 // signal du jeu, rien sur la terre.
 //   under(g, f, t, seed, m) : sous la coque ; over(…) : par-dessus le navire ; pose(t, seed) : le navire lui-même bouge
 //   (ui/mapheading.js, drawHeadingShip) ; still : se dessine aussi quand les animations sont coupées (t = 0).
@@ -9,7 +9,7 @@ import { drawDeer } from './mapsanta.js';
 
 export const TAU = Math.PI * 2;
 export const hash = (n) => Math.abs(Math.sin(n) * 43758.5453) % 1;
-const ease = (v) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); };
+export const ease = (v) => { const q = Math.max(0, Math.min(1, v)); return q * q * (3 - 2 * q); };
 /** Un moment qui revient toutes les `every` s de jeu animé : son numéro n, et les secondes écoulées depuis son début. */
 export const turn = (t, seed, every) => { const at = t + seed * 5, n = Math.floor(at / every); return { n, el: at - n * every }; };
 
@@ -31,26 +31,26 @@ export function star(g, x, y, r, color, core = '#ffffff') {
 // ---------- Outils ----------
 const INK = 'rgba(18,30,44,0.85)';
 // Un point sur l'eau : a demi-longueurs de navire vers l'étrave, b pixels vers tribord.
-const spot = (f, a, b) => [f.cx + (f.a[0] * a * f.L) / 2 + f.q[0] * b, f.cy + (f.a[1] * a * f.L) / 2 + f.q[1] * b];
+export const spot = (f, a, b) => [f.cx + (f.a[0] * a * f.L) / 2 + f.q[0] * b, f.cy + (f.a[1] * a * f.L) / 2 + f.q[1] * b];
 // Le bord que regarde le joueur (1 ou -1), pour ce qui se tient à côté du navire.
-const facing = (f) => (f.q[1] >= 0 ? 1 : -1);
+export const facing = (f) => (f.q[1] >= 0 ? 1 : -1);
 // À quelle distance du navire poser une chose, du bord m, sans qu'ils se cachent : haute de tall, large de 2 × wide, et low sous
 // le point où elle se pose (pixels).
-function beside(f, m, tall, wide, low = 0) {
+export function beside(f, m, tall, wide, low = 0) {
   const v = Math.abs(f.q[1]) / f.sp, away = m === facing(f) ? tall : Math.max(0, f.high - f.beam * f.sp) + low;
   return m * (f.beam + (1 - v) * wide + (v * (away + 2 * f.U)) / f.sp);
 }
 // Dessine à plat sur l'eau : x vers l'étrave, y vers tribord, en pixels.
-function flat(g, f, fn, x = f.cx, y = f.cy) { g.save(); g.transform(f.a[0], f.a[1], f.q[0], f.q[1], x, y); fn(); g.restore(); }
+export function flat(g, f, fn, x = f.cx, y = f.cy) { g.save(); g.transform(f.a[0], f.a[1], f.q[0], f.q[1], x, y); fn(); g.restore(); }
 // Un contour fermé à l'encre, puis sa couleur. pts : des points, ou une fonction qui trace.
-function shape(g, pts, fill, w = 0, ink = INK) {
+export function shape(g, pts, fill, w = 0, ink = INK) {
   g.beginPath();
   if (typeof pts === 'function') pts(); else for (const [x, y] of pts) g.lineTo(x, y);
   if (Array.isArray(pts)) g.closePath();
   if (w) { g.lineWidth = w; g.strokeStyle = ink; g.lineJoin = 'round'; g.stroke(); }
   if (fill) { g.fillStyle = fill; g.fill(); }
 }
-const line = (g, pts, color, w) => { g.beginPath(); for (const [x, y] of pts) g.lineTo(x, y); g.strokeStyle = color; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(); };
+export const line = (g, pts, color, w) => { g.beginPath(); for (const [x, y] of pts) g.lineTo(x, y); g.strokeStyle = color; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(); };
 // Une collerette d'écume au ras de l'eau.
 const foam = (g, x, y, r, w, a = 0.85) => { g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w; g.beginPath(); g.ellipse(x, y, r, r * 0.36, 0, 0, TAU); g.stroke(); };
 // Des gouttes lancées de (x, y) : n gouttes, à a (0 à 1) de leur vol, hautes de h, larges de w.
@@ -393,14 +393,16 @@ function stretchAt(t, seed) {
 }
 // Franky, et le Thousand Sunny : le navire bondit hors de l'eau.
 const LEAP = { every: 21, len: 2.5, ready: 0.4, high: 0.42 };
-const leapAt = (t, seed) => { const { el } = turn(t, seed, LEAP.every), k = (el - LEAP.ready) / (LEAP.len - LEAP.ready); return { el, k, lift: k > 0 && k < 1 ? 4 * k * (1 - k) * LEAP.high : 0 }; };
-function leapUnder(g, f, t, seed) {
-  const { el, k, lift } = leapAt(t, seed), { U, L } = f;
-  if (el > LEAP.len + 1.2) return;
+const leapAt = (el) => { const k = (el - LEAP.ready) / (LEAP.len - LEAP.ready); return { el, k, lift: k > 0 && k < 1 ? 4 * k * (1 - k) * LEAP.high : 0 }; };
+export const leapPose = (el) => { const { lift } = leapAt(el); return lift ? { lift } : null; };
+const leapEl = (t, seed) => turn(t, seed, LEAP.every).el;
+export function leapUnder(g, f, at, push = '236,196,140') {
+  const { el, k, lift } = leapAt(at), { U, L } = f;
+  if (el < 0 || el > LEAP.len + 1.2) return;
   if (lift) flat(g, f, () => { g.fillStyle = `rgba(10,32,54,${0.42 - 0.45 * lift})`; g.beginPath(); g.ellipse(0, 0, (L / 2) * (0.96 - 0.25 * lift), f.beam * (0.95 - 0.3 * lift), 0, 0, TAU); g.fill(); });
   // La poussée à la poupe, puis la gerbe du retour.
   const puff = (at, a, n, spread, rgb) => { if (a > 0 && a < 1) for (let i = 0; i < n; i++) { const [x, y] = spot(f, at - (at < 0 ? a * (0.25 + 0.55 * hash(i * 3.3)) : 0) + (at < 0 ? 0 : (hash(i * 9.1) - 0.5) * 2), (hash(i * 5.9) - 0.5) * f.beam * spread * (1 + a)), r = (2.4 + 5 * hash(i * 2.1)) * U * (0.6 + a); g.fillStyle = `rgba(${i % 3 ? '255,255,255' : rgb},${0.95 * (1 - a) ** 0.8})`; g.beginPath(); g.arc(x, y - 4 * a * (1 - a) * 9 * U * hash(i * 7.7), r, 0, TAU); g.fill(); } };
-  puff(-0.95, (el - LEAP.ready + 0.1) / 1.1, 30, 2.6, '236,196,140');
+  puff(-0.95, (el - LEAP.ready + 0.1) / 1.1, 30, 2.6, push);
   puff(0, (k - 0.97) * 2.2, 44, 3.6, '206,230,244');
 }
 // Zoro : trois coups de sabre fendent la mer à côté de lui.
@@ -654,7 +656,7 @@ export const TOUCHES = {
   eyes: { under: redLight, over: eyes },
   liquid: { under: puddle, over: chromeShine, pose: (t, seed) => { const { m } = meltAt(t, seed); return m ? { melt: m, alpha: Math.max(0, Math.min(1, (0.92 - m) / 0.35)) } : null; } },
   stretch: { pose: stretchAt },
-  leap: { under: leapUnder, pose: (t, seed) => { const { lift } = leapAt(t, seed); return lift ? { lift } : null; } },
+  leap: { under: (g, f, t, seed) => leapUnder(g, f, leapEl(t, seed)), pose: (t, seed) => leapPose(leapEl(t, seed)) },
   cuts: { over: cuts },
   tangerines: { under: tangerines, still: true },
   bloom: { over: bloom },

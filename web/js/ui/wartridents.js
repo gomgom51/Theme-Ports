@@ -5,7 +5,7 @@
 import { TRIDENT_GAMES, TRIDENT_HOSTS } from '../data/trident.js';
 import { RECORDS, recordHolder } from '../sim/honours.js';
 import { tr } from '../i18n.js';
-import { h, tips } from './dom.js';
+import { h, tips, capital } from './dom.js';
 import { tridentImage } from './trident.js';
 
 // En pixels du dessin de la pièce (ROOM dans wartable.js) : le milieu de chaque place, la ligne où posent les socles, la découpe du
@@ -49,7 +49,6 @@ export function paintTridents(g, up, T, globe) {
   if (T.great) stand(g, MID, up + FLOOR, GREAT, 'seas'); else if (globe) g.drawImage(globe, GLOBE.x, up + GLOBE.y);
 }
 
-const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Ce qui se survole : une case invisible par place. k : pixels de l'écran par pixel du dessin ; left : le bord gauche de la pièce. */
 export function tridentSpots(T, up, k, left) {
   const spot = (x, tall, wide, title) => h('div.war-trident', { title, style: { left: `${left + (x - wide / 2) * k}px`, top: `${Math.max(0, up + FLOOR - tall) * k}px`, width: `${wide * k}px`, height: `${Math.min(tall, up + FLOOR) * k}px` } });

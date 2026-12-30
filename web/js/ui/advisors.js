@@ -8,8 +8,9 @@
 // lui aussi, leur nom, leur compagnie à la place de l'objectif.
 import { drawFace, fitFace, portraitImage } from './portraits.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
-import { h, dialog, toast, windowOpen } from './dom.js';
+import { h, dialog, toast, waitToasts, windowOpen } from './dom.js';
 import { localRect, viewport } from './scale.js';
+import { placeToasts } from './toastplace.js';
 import { animationsOn } from './motion.js';
 import { registerNames } from '../i18n.js';
 import { linkWords, shownText } from './keywords.js';
@@ -24,9 +25,9 @@ import { calmOpen } from './calm.js';
 import { filmOn } from './smallfilm.js';
 import { firstGame, isOpen } from './firstgame.js';
 import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, advisorRoute } from '../sim/advisors.js';
+import { monthsOf } from '../sim/format.js';
 
 // ---------- Qui ils sont ----------
-const months = (days) => Math.round(days / 365 * 12);
 // Couleurs, textures et liserés des chemins (choix du propriétaire, 2026-12-07) : dans style.css, posés par data-vic
 // (marbre liseré or, vagues liseré jaune, ombres liseré argent, liasses liseré brun, toile liseré fer noir).
 export const ADVISOR_INFO = {
@@ -70,10 +71,10 @@ export const pathIcon = (path) => (path === 'riche' ? '💰' : VICTORY_INFO[path
 const pathRule = (path, endless) => ({
   riche: endless ? 'Partie sans limite de temps : la fortune ne la gagne pas, elle vous met en tête du classement.' : 'Si personne n\'a gagné à la date limite, la plus grosse fortune l\'emporte.',
   domination: `Racheter ou briser tous vos concurrents, dès le niveau ${TAKEOVER.minLevel + 1}.`,
-  reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${months(VICTORY.repHoldDays)} mois, le cap moral à ${VICTORY.repOrder} ou plus.`,
+  reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${monthsOf(VICTORY.repHoldDays)} mois, le cap moral à ${VICTORY.repOrder} ou plus.`,
   // Court (demande du propriétaire, 2026-12-29) : durée, exploits et records doubles sont sur la médaille et la page de Leo.
   legend: `${VICTORY.legendRecords} records à tenir en même temps.`,
-  shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis le cap moral à ${VICTORY.shadowOrder}, tenu ${months(VICTORY.shadowHoldDays)} mois.`,
+  shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis le cap moral à ${VICTORY.shadowOrder}, tenu ${monthsOf(VICTORY.shadowHoldDays)} mois.`,
 }[path]);
 // Première partie (choix du propriétaire, 2026-12-22) : le but en une phrase, sans chiffre ; la règle entière est sur la médaille.
 const pathPlain = (path, endless) => ({
@@ -408,6 +409,8 @@ export async function pickAdvisor(app, { change = false } = {}) {
 // La file des paroles (après les fenêtres et les scènes), la place de la boîte, la fenêtre de choix après le premier
 // contrat encaissé.
 export function advisorTick(app) {
+  waitToasts(!!cur || (queue.length > 0 && performance.now() - hiddenAt < 1000)); // les nouvelles attendent qu'il ait fini, sa parole suivante comprise
+  placeToasts(); // les messages déjà là passent sous sa carte (ui/toastplace.js) ; rien à faire sans message
   if (app.mode !== 'game') { if (box && !box.hidden) hideBox(); return; }
   const c = app.company();
   if (cur && c?.advisor && cur.company != null && cur.company !== c.id) hideBox();
@@ -456,7 +459,7 @@ export function cardSays(app, id, card, ps, key, { draw = null, again = false } 
   if ((told.has(key) && !again) || !ps.length) return 0;
   told.add(key);
   if (!animationsOn()) return 0;
-  const face = card.querySelector('.calm-face .adv-face, .adv-cut'), show = draw || ((st) => paint(face, id, st));
+  const face = card.querySelector('.calm-face .adv-face, .adv-view'), show = draw || ((st) => paint(face, id, st));
   let text = '';
   const parts = ps.map((p) => {
     // kept : déjà traduite, ses mots sont des liens (ui/keywords.js)

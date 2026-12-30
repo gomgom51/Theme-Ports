@@ -6,7 +6,7 @@ import { contractK } from './perks.js';
 import { nationalYard, winterPayK, electricLead } from './home.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
-import { GOODS, OIL_GOODS } from '../data/goods.js';
+import { GOODS, OIL_GOODS, dirtyGood } from '../data/goods.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
 import { shipsOf, ownShips, fleetValue, ordersValue, creditLimit, creditRoom, contractById, bookTotal, assetWorth, pickShipName, FLEET, fleetFree, hasCargo, boxLeft } from './core.js';
@@ -395,7 +395,7 @@ export function jobOptions(state, ctx, ship, o) {
   // La vertueuse vise « Mers propres » une fois sa flotte faite (AI_VIRTUOUS.cleanFrom navires) : plus de cargaison polluante
   // si le navire sait porter autre chose. Plus tôt, s'en priver freinait trop sa croissance (rachetée 60 fois sur 64).
   const clean = o.virtuous && cleanHolds(T) && shipsOf(state, company.id).length >= AI_VIRTUOUS.cleanFrom;
-  const shuns = (g) => clean && dirty(g);
+  const shuns = (g) => clean && dirtyGood(g);
   if (surveyLate(state, ship)) return options; // visite du chantier en retard : ni contrat ni négoce
   for (const c of state.contracts) {
     if (c.from !== here || c.takenBy !== null) continue;
@@ -482,9 +482,8 @@ export function jobOptions(state, ctx, ship, o) {
 // (Une compagnie de l'ombre passe outre : elle vise la flotte fantôme, et compte les amendes.)
 // Part du fret que l'IA vertueuse « paie » pour transporter du pétrole (sa vertu y fond).
 export const VIRTUOUS_OIL_PENALTY = 0.35;
-// Cargaison polluante (☣, comme le haut fait « Mers propres ») ; un navire qui sait porter au moins une marchandise propre.
-const dirty = (g) => (GOODS[g]?.pollution || 0) >= 0.2;
-const cleanHolds = (T) => Object.entries(GOODS).some(([g, G]) => !G.future && !dirty(g) && G.holds.some((hd) => T.holds.includes(hd)));
+// Un navire qui sait porter au moins une marchandise propre.
+const cleanHolds = (T) => Object.entries(GOODS).some(([g, G]) => !G.future && !dirtyGood(g) && G.holds.some((hd) => T.holds.includes(hd)));
 const avoidsEmbargo = (state, company) => company.ai?.leaning !== 'ombre' && (ENFORCING.has(company.flag) || company.ai?.leaning === 'vertueux' || (company.ai?.noEmbargoUntil || 0) > state.t);
 // Amende attendue pour un commerce sous embargo (le navire finira presque toujours
 // par faire escale dans un pays qui applique les sanctions dans l'année).

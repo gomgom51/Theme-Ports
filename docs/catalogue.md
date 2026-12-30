@@ -1,6 +1,6 @@
 # Catalogue of changes
 
-Every change made to the game, from the first playable build (22 November 2026) to v0.113 (29 December 2026), sorted by
+Every change made to the game, from the first playable build (22 November 2026) to v0.114 (30 December 2026), sorted by
 part of the game, with what still stands today.
 
 Three documents, three questions:
@@ -125,6 +125,7 @@ that the release replaces.
 | v0.111 | 29 Dec | A library behind each advisor, rivals who speak and remember, a captain who says why he waits and a film the day he arrives, the end of a freeze |
 | v0.112 | 29 Dec | A safety net and a team that tries to break the game, eighteen faults fixed, a brass bell on what you pay, a top ribbon on flipping tiles, two cheaper ships |
 | v0.113 | 29 Dec | A lighter game for small computers, a small Moral compass whose neutral point can move for good, storms that really turn, worn tiles for young companies |
+| v0.114 | 30 Dec | Screens with fewer words, each ship on her route in the fleet page, a loan in one bar that you sign, crew training that takes time, a logo per shipper, tidier code |
 
 v0.100 was first published the same day as v0.062: same game, renamed.
 
@@ -435,6 +436,11 @@ How it works today: [12-finance-bank.md](mechanics/12-finance-bank.md).
 | v0.108 | The Trident's prize money is not taxed and stays outside the yearly promise; a ship won there does not count in the shareholders' limit | |
 | v0.109 | A ship on loan counts nowhere: not in your worth, your fleet costs, the shareholders' limit, your records or a buyout | |
 | v0.112 | A bar under your company's name fills up to the credit limit and says what is left to borrow; orange from 85 %, red when the bank lends nothing more | |
+| v0.114 | One bar to borrow or repay, in Office → Money; borrowing is a credit contract on pale blue paper that a fountain pen signs | |
+| v0.114 | Heavy debt costs more: above 85 % of the credit limit, cargo loans included, the whole bank loan costs 3 points more a year, for every company and every lender | |
+| v0.114 | Below zero, your free credit pays first, at the loan's rate; the 20 % overdraft begins once no credit is left | |
+| v0.114 | The loan can repay itself on the 1st, keeping 1, 2 or 3 months of costs and the money promised to the shareholders. Off by default | |
+| v0.114 | *Fix:* repaying « all » left the company overdrawn at 20 % the next day while its credit stayed free | |
 
 ## 9. Contracts and shippers
 
@@ -477,6 +483,8 @@ How it works today: [05-contracts-clients-payments.md](mechanics/05-contracts-cl
 | v0.101 | *Fix:* a postponed payment said « encaissé » although no money had come in | |
 | v0.112 | « Marge » and « Perte » on the contract card, instead of « il vous reste » and « vous perdez » | |
 | v0.112 | *Fix:* a dispute showed its verdict a month early; a damaged delivery did not say that trust goes down; the port page showed the wrong pay | |
+| v0.114 | Contracts in icons and short values, the sentence on hover, every warning written; payment first, then margin, then profit per day | |
+| v0.114 | A logo for each of the 30 shippers, with a dot that says if they pay well | |
 
 ## 10. Trade, opportunities, warehouse
 
@@ -523,6 +531,7 @@ How it works today: [06-trade-tenders-finance.md](mechanics/06-trade-tenders-fin
 | v0.105 | The purchase window shows interest and fee for the trip, the result once the loan is paid, what recent trades did to both prices, and the credit used | |
 | v0.105 | *Fix:* a click on a port's name in the purchase window did nothing | |
 | v0.112 | *Fix:* cards offered a ship already sold or laid up; a tender heard in secret lost its public announcement after a reload; topping up a damaged cargo made it sound again | |
+| v0.114 | Opportunity cards in icons and short values, warnings written; one you can't afford comes without sound or flash | |
 
 ## 11. Ships: broker, yards, technology
 
@@ -571,6 +580,7 @@ How it works today: [07-ships-crew-equipment.md](mechanics/07-ships-crew-equipme
 | v0.110 | Buying a ship: the buttons and the reason when one is greyed stay at the foot of the window, only the information scrolls | |
 | v0.110 | *Fix:* the refit estimate on a ship for sale left out her defects | |
 | v0.112 | Old tanker 35 → 20 M$, LPG carrier 58 → 45 M$; the ULCC's card says why it costs less than a VLCC | |
+| v0.114 | Second-hand ships: one line for what you can spend, repairs counted once in « repaired ≈ », details on hover | |
 
 ## 12. Condition, repairs, equipment
 
@@ -613,7 +623,7 @@ How it works today: [07-ships-crew-equipment.md](mechanics/07-ships-crew-equipme
 
 | Since | Change | What became of it |
 |---|---|---|
-| Start | Three crew levels: dearer crews have fewer incidents and see risks better | A fourth since v0.009 |
+| Start | Three crew levels: dearer crews have fewer incidents and see risks better | A fourth since v0.009; training that takes days since v0.114 |
 | Start | Crews learn at sea and choose among six specialties | Seven since v0.009 |
 | v0.009 | The crew's level sets how precise your information is | |
 | v0.009 | « Vieux briscards »: a specialty that finds the best deals, and a fourth crew level | |
@@ -631,11 +641,13 @@ How it works today: [07-ships-crew-equipment.md](mechanics/07-ships-crew-equipme
 | v0.060 | Combattants level 2: lookouts give +2 at the approach | |
 | v0.060 | *Fix:* that level added nothing once the anti-pirate protection was fitted | |
 | v0.100 | Your company's first deal in a port gives the crew 5 days of experience | |
-| v0.107 | A gold strip on every tab of the ship's sheet reminds you of crew points to place | |
+| v0.107 | A gold strip on every tab of the ship's sheet reminds you of crew points to place | A small chip since v0.114 |
 | v0.111 | A captain at the helm compares the stages of the moral compass, asks at once when a new risk is all that stops a good cargo (« Accept this risk »), and says what he left on the quay when nothing pays | |
 | v0.111 | *Fix:* that captain refused many good cargoes as soon as the moral compass had moved a hundredth of a point since your order | |
 | v0.111 | « The empty granary »: once full, every grain trip gives 30 days of experience to its crew | |
 | v0.112 | A sound for each crew skill when a point is placed | |
+| v0.114 | The levels become Basic, Advanced and Elite training. Going up takes 5 days, then 10 more, in port or at sea, at the same price; computer players too | |
+| v0.114 | The Crew tab puts the captain first, then one line per specialty with what level 3 brings; crew points to place are a small gold chip | |
 
 ## 14. Voyages, ice, storms, sea risks
 
@@ -777,6 +789,7 @@ How it works today: [02-ports-and-flags.md](mechanics/02-ports-and-flags.md), [0
 | v0.109 | A small port can grow for good: the town elected in « Two cities, one harbour », or the building site of « The great work » once its nine pieces are there | |
 | v0.112 | A drought also raises coffee and cocoa (10 to 20 %), fruit and meat (5 to 15 %), and one of its two city calls asks for them | |
 | v0.112 | *Fix:* « Who has the painting? » stopped the game when the hidden ship's company went bankrupt | |
+| v0.114 | The Trident's cards name the ports to deliver to, as buttons that open the port. *Fix:* a port clicked in the granary's window only flashed on the map hidden behind it | |
 
 ## 17. Computer players
 
@@ -817,6 +830,7 @@ How it works today: [16-ai.md](mechanics/16-ai.md).
 | v0.110 | They supply pirates, answer the navy, buy the company in trouble and prepare their stunts, with the same rules | |
 | v0.111 | The leaders speak on seven more occasions (ranking, golden deals, special jobs and used ships you had looked at, signed War room moves, the Trident, their purchases), three sentences each, once per game; they remember what happened between you, shown as « Between you » on the ranking page | |
 | v0.111 | They fill the empty granary together, use the lent coaster's own cash box (Hard and Very hard), and enter the makeover with one ship over the shareholders' limit | |
+| v0.114 | They train their crews over the same days as you, and pay the same 3 points for a heavy debt | |
 
 ## 18. Advisors, first game, letters
 
@@ -865,6 +879,9 @@ How it works today: [15-victories-honours.md](mechanics/15-victories-honours.md)
 | v0.111 | 18 values watched: one warning per fall with « Why? » and « Show me », then the way back; eleven moments cheered; never the same advice twice in a game | |
 | v0.111 | Max gives the real date of the first possible takeover and no longer asks for money without an attempt | |
 | v0.111 | *Fix:* with Max, Grace, Leo or Viktor, the game could freeze on the first day of a quarter for a player far behind (since v0.104) | |
+| v0.114 | 51 new congratulations that name what they are about; Grace's lines follow the granary, in summer and after | |
+| v0.114 | The advisor's page shows the whole portrait. *Fix:* the Anime and Sailor tattoo ones were in big pixels there | |
+| v0.114 | *Fix:* « The whole screen is open », at the end of the first game, came before three medals and the compass; Petruța's gold frame could point at a poor cargo; Max cheered a rival gone without you; a granary filled in part was said to have stayed empty | |
 
 ## 19. Screens, menus, time
 
@@ -954,6 +971,10 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.112 | *Fix:* two players on one computer, one bankrupt: the other gets their company back; Android's Back button blocked later windows; Space and 1 to 3 restarted time behind a window; films and guests followed you to the main menu | |
 | v0.113 | Money and date on worn old paper at office levels 1 to 3, less at each level, clean from level 4 | |
 | v0.113 | ☰ → Display → « Frames per second »: 60, or as many as the screen shows | |
+| v0.114 | The fleet page shows each ship on her route, next arrivals first, with profit per day. *Fix:* a ship bought a few days before could push the fleet's figure far too high | |
+| v0.114 | Repair and Refuel beside the ship's picture again | |
+| v0.114 | World news waits until the advisor has finished; the answer to a click shows at once | |
+| v0.114 | The Broker and Office buttons redrawn: a ship in a bottle, and the company's building, which grows with the office level | |
 
 ## 20. Map
 
@@ -1014,6 +1035,8 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.109 | What floats in summer shows too: the race and its three roads, calls, whales, the briefcase, bottles. Aim at a point of the sea to send a ship there | |
 | v0.113 | Storms turn with the clock: once in 28 seconds at speed 1, 11 at speed 3, 36 on pause | |
 | v0.113 | *Fix:* storms hardly turned: a turn took 1 min 45, longer than a storm stays on screen | |
+| v0.114 | On the Contracts tab, the bold route is the contract under the pointer, and the tags show the payment. *Fix:* a city picked in Set sail stayed drawn there | |
+| v0.114 | The sea stands still on pause; reefs a little paler | |
 
 ## 21. Films, pictures, icons
 
@@ -1129,6 +1152,9 @@ The songs and their prompts: [musique-suno.md](musique-suno.md). The full credit
 | v0.112 | A ship's bell, two strikes, when money goes out; the cash register is for money coming in | A cash drawer's ding since v0.113 |
 | v0.112 | Seven sounds, one per crew skill | |
 | v0.113 | A cash drawer that opens with a ding when money goes out; the brass bell stays on the buttons | |
+| v0.114 | Thirteen real seagull cries instead of a made-up one, and fewer of them | |
+| v0.114 | The date tile is heard at every speed (speed 1 only before); a pen signs the bank loan | |
+| v0.114 | More hidden names, with their voices. *Fix:* a few hidden names recognised you, then stayed silent | |
 
 ## 23. Saves, English version, code and test tools
 
@@ -1168,6 +1194,7 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md), [code-he
 | v0.112 | *Fix:* a damaged save file is refused in plain words and the current game stays; a record's advantage and a gang's name were still in French | |
 | v0.113 | A lighter game: 60 pictures a second, the map slower when time is stopped or covered, the title before the demo game, sea routes searched ahead in the background, pages that only change what changed, films that give their memory back | |
 | v0.113 | *Fix:* short freezes when a ship left a port for the first time, when a film began or when a long English text appeared | |
+| v0.114 | Tidier code: notices, ship sheet and panels in one file per subject, one copy of each small calculation, a page of every setting ([knobs.md](mechanics/knobs.md)), checks that keep it so. Nothing changes on screen | |
 
 Real saves kept from v0.008 on are loaded again at every test run. The save format is number 12 since v0.107 (11 since v0.060).
 
@@ -1195,6 +1222,8 @@ Real saves kept from v0.008 on are loaded again at every test run. The save form
 | v0.112 | The two-year game | 5 years, 10 years or no end; a saved two-year game plays to its end |
 | v0.112 | The pale blue contract, and its pen, on the buttons that spend money | The navy key with a bell |
 | v0.113 | The ship's bell sound on purchases | The cash drawer's ding |
+| v0.114 | The made-up seagull cry | Thirteen real ones |
+| v0.114 | The names basic, experienced and veteran crew | Basic, Advanced and Elite training |
 
 ## 25. Rules still waiting for a balance test
 
@@ -1235,3 +1264,4 @@ was measured, and when, is in [balance/history.md](balance/history.md).
 | The captain's stages of the compass, the crews' experience from the granary, the computers' granary, coaster and makeover | v0.111 |
 | The old tanker at 20 M$ and the LPG carrier at 45, a drought that raises coffee, cocoa, fruit and meat | v0.112 |
 | The neutral point of the moral compass, which the computer players do not count yet | v0.113 |
+| Crew training of 5 then 10 days; the 3 points of a heavy debt, the free credit that pays below zero, the loan that repays itself | v0.114 |

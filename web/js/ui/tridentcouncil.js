@@ -4,7 +4,7 @@
 // lèvent et applaudissent ; côté chaos, ces gens si respectables se découvrent pirates.
 import { dark, grad, human, lite, oval, shine, SKINS, zed } from './bigfilm.js';
 import { arm, pop } from './bigcast.js';
-import { CAST, chart, delegate, routes } from './councilscene.js';
+import { chart, delegate, routes, seat } from './councilscene.js';
 import { champion } from './tridentbay.js';
 import { compass } from './tridentgifts.js';
 import { star } from './tridentstage.js';
@@ -33,7 +33,6 @@ function windows(g, t, k, side) {
 // ---------- Les trois rangs ----------
 const bend = (x) => ((x - 320) / 320) ** 2 * 26;
 const ROWS = [{ y: 172, s: 2.5, xs: [28, 84, 138, 190, 240, 400, 450, 502, 556, 612], deep: 26 }, { y: 218, s: 3.3, xs: [42, 116, 188, 254, 386, 452, 524, 598], deep: 32 }, { y: 272, s: 4.3, xs: [60, 144, 222, 418, 496, 580], deep: 100 }];
-const seat = (r, i) => CAST[(i * 5 + r * 4 + (r === 2 ? [10, 0, 9, 5, 6, 3][i] : 0)) % CAST.length];
 const bench = (g, r) => { const W = ROWS[r]; g.drawImage(keep(`conseil-banc${r}`, () => sheet(FW, W.deep + 44, (q) => {
   for (let x = 0; x < FW; x += 2) { const y = Math.round(bend(x)); R(q, x, y, 2, 2, BRASSL); R(q, x, y + 2, 2, 5 + r, '#8a5636'); R(q, x, y + 7 + r, 2, 1, '#2a160e'); R(q, x, y + 8 + r, 2, W.deep, (x % 44) < 2 ? '#2c1810' : '#54301e'); R(q, x, y + 11 + r, 2, 1, '#744a30'); R(q, x, y + W.deep + 5, 2, 2, '#a87c3c'); R(q, x, y + W.deep + 7, 2, 40, '#0e1e1c'); }
   for (const x of W.xs) { const y = Math.round(bend(x)), s = W.s; R(q, x - 4.6 * s, y - 1, 5 * s, 2, '#e8e2d0'); R(q, x - 4 * s, y + 9 + r, 8 * s, 3 * s, '#16283a'); R(q, x - 4 * s, y + 9 + r, 8 * s, 1, BRASS); R(q, x - 2.6 * s, y + 9 + r + s, 5.2 * s, 0.8 * s, BRASSL); }

@@ -10,7 +10,7 @@ import { paintAt } from './paints.js';
 import { ramp, mix, rng, emblemMask, registerView } from './pixelship.js';
 import { mistPhase, drawMist } from './shipmist.js';
 import { emblemInk } from './logos.js';
-import { BAYER } from './pixel.js';
+import { bay } from './pixmath.js';
 
 const INK = '#121b21', GLASS = '#26343c', GLASS_HI = '#4d6470', SOOT = '#1a1f23', RED = '#c4362c';
 const WHITE = '#f3efe4', RUST = '#8a4a2a', ORANGE = '#e8742c';
@@ -21,7 +21,6 @@ const LIFT_EX = 1.6; // en vol sur ses ailes, la hauteur est exagérée (comme a
 const SKY = ['#9fd0e8', '#b3dbee', '#cbe6f2', '#e2f0f5'];
 const SEA_FINE = ['#5f9aa5', '#4f8d99', '#3f7f8c', '#356f7d', '#2c5f6d', '#244f5c'];
 const SEA_CHUNKY = ['#4f8d99', '#356f7d', '#244f5c'];
-const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)] / 16;
 
 // ---------- Maquette ----------
 // Repère du navire en mètres : x de la poupe (0) à l'étrave (L), y vers bâbord (0 au milieu), z au-dessus de la ligne
@@ -730,7 +729,6 @@ function renderModel(M, cam, fine, o = {}) {
     funnel: M.funnelTop ? P(M.funnelTop[0], 0, M.funnelTop[2]) : null,
   };
 }
-
 
 // ---------- Cadrage : taille des cubes et plongée de la caméra ----------
 const YAW = 0.36, DIST = 2.4; // l'étrave à 20° environ, perspective douce (choix du propriétaire : « A »)

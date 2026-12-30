@@ -14,7 +14,7 @@ What counts, worst first: the game stops or loses progress; money, a ship, a con
 
 PROVE each one before you report it:
 - write a small node script (`import` from `file://VERSION/web/js/...`; look at `tests/*.mjs` and `tools/qa/marathon.mjs` for how to build a state, `tests/saves/` for real games) that shows the fault with the game's own functions, or for a screen fault a Playwright script using `tools/qa/browser.mjs` (`serve('VERSION/web')`, `openGame`, `loadGame`, `fixture`);
-- check that a player can really get there: find the button and the condition that lead to it, and who filters it (a note pushed by the simulation is not proof the player sees it: read `handleNotes` in `main.js`);
+- check that a player can really get there: find the button and the condition that lead to it, and who filters it (a note pushed by the simulation is not proof the player sees it: find its `kind` in the `ui/notes-*.js` tables, `ui/notes.js` for the order);
 - drop what you cannot prove, or list it apart under « not proven » in one line.
 - « By design » check: read the « Owner's design notes » at the end of the matching doc in `docs/mechanics/` before calling a rule a bug.
 

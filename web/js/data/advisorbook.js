@@ -282,7 +282,7 @@ export const SUBJECTS = {
     ch: 'money', name: 'La trésorerie',
     facts: [
       (x) => `En caisse : ${x.cash}. Les ${x.days30} prochains jours coûtent environ ${x.costs} : équipages, entretien, prêts, carburant.`,
-      (x) => `Sous zéro, la banque prend ${x.over} par an.`,
+      (x) => `Sous zéro, votre crédit libre paie. Une fois épuisé, la banque prend ${x.over} par an.`,
       (x) => `À ${x.seize} sous zéro (la limite monte avec votre flotte), vous avez ${x.notice} jours avant qu'un navire soit saisi.`,
     ],
     take: {
@@ -304,6 +304,7 @@ export const SUBJECTS = {
     ch: 'money', name: 'La dette et la banque',
     facts: [
       (x) => `Votre dette : ${x.debt} pour une limite de ${x.limit}. Votre taux : ${x.rate}.`,
+      (x) => `Au-delà de ${x.heavyAt} de la limite, tout le prêt coûte ${x.heavyBy} points de plus par an.`,
       'La limite suit votre flotte, votre confiance et votre promesse de juin.',
       'Au-dessus, plus de prêt, et un concurrent qui vous a frappé peut vous briser sans vote.',
     ],
@@ -547,7 +548,7 @@ export const SUBJECTS = {
   contracts: {
     ch: 'work', name: 'Choisir un contrat',
     facts: [
-      'La paie est fixée quand vous signez. Chaque carte montre ce que vous gardez, et les jours de marge.',
+      'La paie est fixée quand vous signez. Chaque carte montre ce que vous gagnez par jour, et la date limite.',
       (x) => `Les meilleurs contrats demandent de la confiance, de 40 à 75. Vous en avez ${x.trust}.`,
       'Les contrats dorés paient presque le double, et ne se voient qu\'au port.',
     ],

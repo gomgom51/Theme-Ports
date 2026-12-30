@@ -12,6 +12,7 @@ import { pixelRatio } from './scale.js';
 import { flagImage } from './flags.js';
 import { FLAP, leaf, hinge, fall } from './flap.js';
 import { wornCard, forgetCards } from './wear.js';
+import { clamp } from '../sim/util.js';
 
 const DRUM = {
   tall: 46,       // px : la hauteur d'un tambour de la barre du haut
@@ -25,7 +26,6 @@ const PAPER = { plain: ['#fffaec', '#f0e6cf', '#7d8a92'], good: ['#dcf0dc', '#b9
 const sans = (px, w) => `${w} ${px}px PdaIcons, Saira, sans-serif`;
 const stencil = (px) => `700 ${px}px PdaIcons, 'Stardos Stencil', Georgia, serif`;
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2);
 const moving = () => animationsOn() && !document.hidden;
 

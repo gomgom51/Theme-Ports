@@ -219,7 +219,7 @@ export const STORM_SINK_BELOW = 22;
 // Ports attentifs à l'image : la vertu de l'armateur y module la probabilité d'inspection d'un navire
 // usé (× low à vertu 0, × 1 à 50, × high à 100). La détention, elle, ne dépend que de l'état du navire.
 export const IMAGE_PORT_FLAGS = new Set(['NL', 'DE', 'FR', 'CA', 'AU', 'SG', 'JP']);
-export const INSPECT_VIRTUE = { low: 1.3, high: 0.6 };
+export const INSPECT_VIRTUE = { low: 1.3, high: 0.6 }; // inspections dans un port attentif à l'image : × low sans vertu, × high à 100
 export const isImagePort = (port) => IMAGE_PORT_FLAGS.has(PORTS[port].flag);
 export function inspectVirtueK(port, virtue = 50) {
   if (!isImagePort(port)) return 1;

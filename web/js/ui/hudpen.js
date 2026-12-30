@@ -11,7 +11,7 @@ import { animationsOn } from './motion.js';
 import { pixelRatio } from './scale.js';
 import { KEYS, readFlag, writeFlag } from './storage.js';
 import { newsWidth } from './worldnow.js';
-import { etaOf } from './panel-ship.js';
+import { etaOf } from './panel-ship-kit.js';
 import { shipById, shipsOf, contractById, portName } from '../sim/core.js';
 import { dateOf, formatDate, HOURS_PER_DAY as D } from '../sim/util.js';
 import { GOODS } from '../data/goods.js';

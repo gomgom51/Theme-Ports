@@ -35,7 +35,7 @@ export function inPoly(lon, lat, poly) {
 }
 
 export const HOURS_PER_DAY = 24;
-export const START_YEAR = 2027;
+export const START_YEAR = 2027; // une partie commence le 1er janvier de cette année
 const START = Date.UTC(START_YEAR, 0, 1);
 export const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août',
   'septembre', 'octobre', 'novembre', 'décembre'];
@@ -55,8 +55,14 @@ export function formatDay(t) {
 export const monthName = (t) => MONTHS[dateOf(t).getUTCMonth()];
 export function monthOf(t) { return dateOf(t).getUTCMonth(); }
 export function yearOf(t) { return dateOf(t).getUTCFullYear(); }
+// Le rang du mois depuis l'an 0 : deux heures du même mois donnent le même nombre.
+export function monthIndex(t) { const d = dateOf(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); }
+// Début (heure de jeu) du 1er janvier d'une année.
+export const yearStart = (y) => (Date.UTC(y, 0, 1) - Date.UTC(START_YEAR, 0, 1)) / 3600e3;
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// La même longitude, dans le tour de la Terre le plus proche de `ref`.
+export const nearLon = (lon, ref) => lon + 360 * Math.round((ref - lon) / 360);
 // Hasard reproductible, sans toucher au tirage de la partie : graine de la partie et clés (lieu, année, jour…) → [0, 1[.
 export function rand01(seed, ...keys) {
   let h = ((seed || 1) ^ 0x9e3779b9) >>> 0;

@@ -4,12 +4,13 @@
 // et le safran ; ensuite l'onglet s'ouvre droit sur la cale vide. L'échafaudage, les ouvriers et les étincelles ne sont là que
 // pendant de vrais travaux (WORKS) : des étincelles veulent dire une réparation.
 import { HarbourScene, box } from './livingharbour.js';
-import { Duo, F, L, lerp, nightAt, puffs, R, rnd, shade, smooth } from './livingstage.js';
+import { Duo, F, L, lerp, nightAt, puffs, R, shade } from './livingstage.js';
 import { sheetShip } from './livingsea.js';
 import { clamp01 } from './pixel.js';
-import { bay, ramp, toInt } from './pixelship.js';
+import { ramp, toInt } from './pixelship.js';
 import { artKey, artOf } from './futureships.js';
 import { lookOf } from './harbourlooks.js';
+import { smoothstep, bay, rnd } from './pixmath.js';
 
 const WORKS = new Set(['réparation', 'refonte', 'installation', 'réarmement']);
 export const DOCK = { tow: [0.15, 1.75], gate: [1.65, 2.05], drain: [2.0, 3.7] }; // le film, en secondes
@@ -30,7 +31,7 @@ function underHull(s, key, laden, room, wear) {
   for (let y = 0; y < cut; y++) for (let x = 0; x < canvas.width; x++) { const i = (y + s.h + y0) * S.W + x + x0; if (S.sh.c[i] && S.sh.c[i + S.W]) put(x + off, y, S.sh.c[i]); } // sans le trait du dessous
   const bulb = A.bow === 'bulb' || A.bow === 'flared', stem = (S.bowX - S.X(0)) * mpp, stern = (S.sternX - S.X(0)) * mpp; // en mètres
   const col = (m) => S.X(m) - x0 + off, part = (x) => ((x - off + x0 + 0.5 - S.X(0)) * mpp - stern) / (stem - stern); // de 0 (poupe) à 1 (étrave)
-  const depth = (f) => (f < 0 || f > 1 ? 0 : Math.min(f < 0.17 ? 0.1 + 0.9 * smooth(0.035, 0.17, f) : 1, f > 0.93 ? Math.sqrt(Math.max(0, 1 - ((f - 0.93) / 0.07) ** (bulb ? 2.6 : 3.4))) : 1));
+  const depth = (f) => (f < 0 || f > 1 ? 0 : Math.min(f < 0.17 ? 0.1 + 0.9 * smoothstep(0.035, 0.17, f) : 1, f > 0.93 ? Math.sqrt(Math.max(0, 1 - ((f - 0.93) / 0.07) ** (bulb ? 2.6 : 3.4))) : 1));
   if (D0) for (let x = 0; x < w; x++) {
     const f = part(x), k = depth(f), m = f * (stem - stern) + stern;
     if (k <= 0) continue;
@@ -170,7 +171,7 @@ export class DockScene extends HarbourScene {
     this.t0 ??= st.t;
     this.read(st, dt, hourAt);
     const { WL, k, own, s, sx, gx, hx, floor } = this, { W, H, t, env } = st, d = st.scene, n = nightAt(env.hour), lit = clamp01(n + env.rain * 0.4 + this.storm * 0.3);
-    const at = this.docked ? 99 : t - this.t0, part = (key) => smooth(...DOCK[key], at), tow = part('tow'), gate = part('gate'), drain = part('drain'), dry = drain > 0.985, level = dry ? floor - 1 : Math.round(lerp(WL, floor - 1, drain));
+    const at = this.docked ? 99 : t - this.t0, part = (key) => smoothstep(...DOCK[key], at), tow = part('tow'), gate = part('gate'), drain = part('drain'), dry = drain > 0.985, level = dry ? floor - 1 : Math.round(lerp(WL, floor - 1, drain));
     if (dry && this.onDry) { this.onDry(); this.onDry = null; }
     const on = dry && WORKS.has(own.busyWhat) ? 1 : 0;
     this.toil = this.toil == null && this.docked ? on : clamp01((this.toil || 0) + Math.sign(on - (this.toil || 0)) * dt * 1.4);
@@ -207,7 +208,7 @@ export class DockScene extends HarbourScene {
       for (const [x, y, r] of this.lamps) st.light(x - X, y, r, [lit, 0.7 * lit, 0.36 * lit], 0);
       st.light(sx + s.top[0], y0 + s.top[1] + 2, 32 * k + 6, [0.5 * lit, 0.42 * lit, 0.26 * lit], 1);
     }
-    if (drain > 0.3) { const a = smooth(0.3, 1, drain), f = a * Math.max(lit, 0.2); for (let x = gx + 20; x < hx; x += 62) st.light(x, WL + 1, 34, [f * 1.05, f * 0.92, f * 0.66], 0); } // projecteurs de la cale
+    if (drain > 0.3) { const a = smoothstep(0.3, 1, drain), f = a * Math.max(lit, 0.2); for (let x = gx + 20; x < hx; x += 62) st.light(x, WL + 1, 34, [f * 1.05, f * 0.92, f * 0.66], 0); } // projecteurs de la cale
     if (this.pump) st.light(yx + EDGE + this.pump[0], this.pump[1], this.pump[2] * 0.7, [1, 0.8, 0.5], 0); // lampe de la salle des pompes
     st.end({ HZ: this.HZ, WL: dry ? WL : level, ...this.lights(env.hour, W) });
   }
@@ -239,7 +240,7 @@ export class DockScene extends HarbourScene {
     for (const a of [0, span - leg]) { F(d, x + a, top + 6, leg, foot, c); F(d, x + a, top + 6, 1, foot, hi); F(d, x + a + leg - 2, top + 6, 2, foot, dk); for (let y = top + 12; y < yb - 4; y += 9) L(d, x + a + 1, y, x + a + leg - 2, y + 7, dk); F(d, x + a - 3, yb + 5, leg + 6, 3, dk); for (const b of [-2, 2, 6]) F(d, x + a + b, yb + 7, 3, 2, '#20242a'); }
     F(d, x - 8, top, span + 16, 8, c); F(d, x - 8, top, span + 16, 1, hi); F(d, x - 8, top + 7, span + 16, 1, dk);
     for (let a = -4; a < span - 4; a += 9) { L(d, x + a, top + 6, x + a + 4, top + 2, dk); L(d, x + a + 4, top + 2, x + a + 8, top + 6, dk); }
-    const hook = x + span * 0.33 + Math.sin(roll * 0.3) * 14 * z, y = top + 13 + (16 + Math.sin(roll * 0.22) * 6) * z * smooth(0, 1, toil);
+    const hook = x + span * 0.33 + Math.sin(roll * 0.3) * 14 * z, y = top + 13 + (16 + Math.sin(roll * 0.22) * 6) * z * smoothstep(0, 1, toil);
     F(d, hook - 5, top + 8, 11, 4, '#3a4046'); L(d, hook - 3, top + 12, hook - 3, y, '#33383e'); L(d, hook + 3, top + 12, hook + 3, y, '#33383e');
     if (toil > 0.5) { F(d, hook - 11, y, 23, 3, '#8a969e'); F(d, hook - 11, y, 23, 1, '#c0c9ce'); } else F(d, hook - 4, y, 9, 2, '#e3b23c');
     if (lit > 0.05) for (const a of [0.22, 0.72]) st.light(x + span * a, top + 9, 74 * z, [lit, 0.93 * lit, 0.74 * lit], 0);
@@ -247,7 +248,7 @@ export class DockScene extends HarbourScene {
   }
   // Le chantier travaille : l'échafaudage descend à la poupe, une nacelle au milieu, les soudeurs et leurs gerbes d'étincelles.
   shift(st, d, legs) {
-    const { s, sx, floor, WL, toil } = this, { t } = st, base = floor + 2, drop = Math.round((1 - smooth(0, 1, toil)) * -WL), x = sx + Math.round(s.w * 0.17), w = 28, top = WL - 13, rows = Math.max(2, Math.floor((base - top - 4) / 7));
+    const { s, sx, floor, WL, toil } = this, { t } = st, base = floor + 2, drop = Math.round((1 - smoothstep(0, 1, toil)) * -WL), x = sx + Math.round(s.w * 0.17), w = 28, top = WL - 13, rows = Math.max(2, Math.floor((base - top - 4) / 7));
     for (let j = 0; j < rows; j++) { const y = top + 7 * j + 4 + drop; F(d, x - 1, y, w + 2, 1, '#b98a4e'); F(d, x - 1, y + 1, w + 2, 1, '#2c2a26'); F(d, x, y - 4, w, 1, '#6e7a80'); }
     for (let i = 0; i <= 3; i++) F(d, x + i * 9, top - 2 + drop, 1, base - top + 2, i % 3 ? '#77838a' : '#98a3a8');
     if (toil < 1) return;

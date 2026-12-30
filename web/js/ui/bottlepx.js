@@ -3,8 +3,9 @@
 // carte. Verre clair, ciel pâle dedans, mer de mastic au fond, bouchon, deux cales de bois et une ombre douce. Le navire
 // est le vrai dessin du modèle (pixelship.js), plus petit. Un décor seulement : la fenêtre d'inspection garde la mer.
 // Utilisé par shipMarkup(..., { room: BOTTLE }) (registerBackdrop).
-import { ramp, registerBackdrop, toInt, mixInt, bay } from './pixelship.js';
+import { ramp, registerBackdrop, toInt, mixInt } from './pixelship.js';
 import { shipSprite } from './showroompx.js';
+import { bay } from './pixmath.js';
 
 const GLASS = toInt('#2f4a40'), RIM = toInt('#9cc4b0'), SHINE = toInt('#f4fbf6'), FOAM = toInt('#e8f4f4');
 const SKY = ['#bfe0ec', '#d4eaf1', '#e6f3f6'].map(toInt);

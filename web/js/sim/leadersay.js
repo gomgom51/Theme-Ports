@@ -112,7 +112,7 @@ export function leaderTook(state, from, keys, event, x) {
   if (!from.ai?.leader) return false;
   return players(state).filter((c) => keys.some((k) => c.seenOpps?.[k] != null)).map((c) => leaderSay(state, from, c, event, x)).some(Boolean);
 }
-// Sa phrase dans le film de son achat (ui : main.js, note 'rivalship') : pas une parole de plus, le film passe déjà.
+// Sa phrase dans le film de son achat (ui/notes-rivals.js, note 'rivalship') : pas une parole de plus, le film passe déjà.
 export function leaderBought(state, from) {
   const L = from.ai?.leader, to = players(state)[0];
   return L && to && state.t >= LEADER_TALK.quiet * D ? words(state, L, to, 'bought', {}) : null;

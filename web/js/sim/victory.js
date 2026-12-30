@@ -18,7 +18,7 @@
 // Chaque compagnie voit la progression de toutes les autres (icônes de victoire de l'écran principal) ; à 75 % puis
 // à 90 % d'une victoire, tout le monde est prévenu (règle n° 1 : pas de défaite surprise).
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { assetWorth, news, chron, levelOf, doubtLeft } from './core.js';
+import { assetWorth, news, chron, levelOf, doubtLeft, activeCompanies } from './core.js';
 import { OFFICE_TIERS, officeTier } from '../data/offices.js';
 import { deedCount, legendCount, badgePlaces, recordWeight, RECORD_IDS, doublesNote, badgesNote } from './honours.js';
 import { familyIn, DARK_FLAGS, starIn } from './mafia.js';
@@ -47,7 +47,8 @@ export const VICTORY = {
   retell: 90,           // jours : un compte à rebours qui repart aussitôt n'est pas annoncé une seconde fois
   alerts: [0.75, 0.9],
 };
-export const VICTORY_KINDS = ['domination', 'reputation', 'legend', 'shadow'];
+export const VICTORY_KINDS = ['domination', 'reputation', 'legend', 'shadow']; // les quatre chemins
+// Le nom, l'icône et le texte de chaque victoire (ses nombres : VICTORY, plus haut).
 export const VICTORY_INFO = {
   domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Racheter, briser ou voir faire faillite tous ses concurrents, dès le niveau ${TAKEOVER.minLevel + 1}. Racheter : peser ${numMax1(TAKEOVER.size)} fois la cible, puis le vote de ses actionnaires. Briser : sa dette au-delà de sa limite de crédit, si vous avez le plus dépensé contre elle. Chaque essai use une tentative de rachat, accordée par vos actionnaires.`; } },
   reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau ${VICTORY.repLevel + 1}, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois. Seuls comptent les jours où le cap moral est à ${VICTORY.repOrder} ou plus : en dessous, le compte à rebours attend. Retombée sous 100, il faut y revenir en ${VICTORY.repHoldGrace} jours, sinon il repart de zéro.`; } },
@@ -58,7 +59,6 @@ export const VICTORY_INFO = {
 // Victoires activées pour cette partie (toutes par défaut, anciennes sauvegardes comprises).
 export const victoryOn = (state, kind) => !state.victoryClaimed && (state.settings.victories?.[kind] ?? true)
   && (kind !== 'domination' || state.companies.length > 1);
-export const activeCompanies = (state) => state.companies.filter((c) => !c.bankrupt);
 export { levelOf }; // (défini dans core.js)
 
 // Concurrents qui comptent pour « Seul maître à bord » : tous (choix du propriétaire 2026-12-20 : une compagnie de la
@@ -147,6 +147,8 @@ export function victoryProgress(state, company, kind) {
   const frac = won ? 1 : road ? Math.min(0.99, road.frac) : parts.reduce((a, p) => a + p.frac, 0) / parts.length;
   return { parts, frac, eta: won ? 0 : road?.eta ?? null, won };
 }
+// Le chemin le plus avancé d'une compagnie, de 0 à 1.
+export const bestFrac = (state, c) => Math.max(0, ...VICTORY_KINDS.filter((k) => victoryOn(state, k)).map((k) => victoryProgress(state, c, k).frac));
 
 // Le % affiché, arrondi vers le bas : 75 % ne se lit qu'une fois tout prêt (sim/closeness.js).
 export const roadPct = (f) => Math.floor(Math.max(0, Math.min(1, f)) * 100 + 1e-6);

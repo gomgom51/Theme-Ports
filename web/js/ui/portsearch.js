@@ -39,14 +39,18 @@ const STATES = [
 const SPEED_DEFAULT = 14; // nœuds : jours de mer depuis le port d'attache quand aucun navire ne sert de repère
 
 const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const searchText = (p) => { const name = PORTS[p].name, country = FLAGS[PORTS[p].flag]?.name || ''; return norm(`${name} ${tr(name)} ${country} ${tr(country)}`); };
+// Texte de recherche d'un port : son nom (français et traduit) et son pays.
+export function searchText(p) {
+  const name = portName(p), country = FLAGS[PORTS[p].flag]?.name || '';
+  return `${name} ${tr(name)} ${country} ${tr(country)}`;
+}
 const blank = () => ({ dir: 'exp', q: '' });
 
 // Le port convient-il à tous les filtres posés ?
 function fits(state, f, p, ships) {
   const P = PORTS[p];
   const q = norm((f.q || '').trim());
-  if (q && !searchText(p).includes(q)) return false;
+  if (q && !norm(searchText(p)).includes(q)) return false;
   if (f.good && !(f.dir === 'imp' ? P.imp[f.good] > 0 : eco.exportsGood(p, f.good))) return false;
   if (f.yard && P.repair < f.yard) return false;
   if (f.newbuild && !YARDS[p]) return false;

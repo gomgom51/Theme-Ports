@@ -3,7 +3,7 @@
 Files: `ui/firstgame.js` (what is open, what Petruța advises), `ui/guide.js` (the moments, their words), `ui/calm.js` (the
 one cream card at the top left), `sim/letter.js`, `sim/periods.js`, `ui/letter.js` and `ui/recap.js` (the letters and the short
 summaries), `ui/payment.js` (trust on the
-collection window), `ui/lookcard.js` (the look of the game), `ui/panels.js` (`firstShips`), `ui/advisors.js` (the victory choice). Mock-up picked by the owner on
+collection window), `ui/lookcard.js` (the look of the game), `ui/panel-broker.js` (`firstShips`), `ui/advisors.js` (the victory choice). Mock-up picked by the owner on
 2026-12-22 (« Build all eight moments »): https://claude.ai/artifact/NvpmMMaQc9LxLuVs34MngE
 
 **Why.** The owner, 2026-12-22: « the main feedback i get from new players is : too many informations in front of me, and
@@ -82,10 +82,12 @@ steps aside for a window, a film, the letter, a panel or a ship that arrives, an
   Every ship card, here and in the full list, says what is left after buying, cash or loan (`purchase`, 2026-12-28).
 - **Repairs** (`yardWork`, `repairButtons`): a repair is only advised where the yard of that port can do it, with one button
   (« Réparer · X ») when it takes less than `REPAIR_SHARE` (60 %) of the cash, else the button opens the Chantier tab. In a port
-  whose yard can't, the card names the nearest one that can and how far it is (`nearestYard` in `ui/panel-ship.js`).
+  whose yard can't, the card names the nearest one that can and how far it is (`nearestYard` in `ui/panel-ship-yard.js`).
 - **First two contracts** (`adviseContract`): one card carries « Le conseil de Petruța » and comes first. No embargo, no
   charity, no special job, a shipper under 2 % bankruptcy risk, at least a day to spare; among those, first the ones with two spare days
-  and no known foul play (`foulPlay`), then the best profit per day. The map's green tag is on the same contract (`mapOffers`).
+  and no known foul play (`foulPlay`), as long as they bring at least half as much a day as the best (`CALM_SHARE`), then the best profit per day;
+  never a shipper who will go bankrupt on it, and no card at all when what is left brings less than a quarter of the best ordinary contract (`WORTH_SHARE`; fixed
+  2026-12-29: the ring was on $2,982 in 23 days beside $82k in 4). The map's green tag is on the same contract (`mapOffers`).
 - **Never a bad contract under the ring** (`GOOD` in `ui/guide.js`): a card that warns (embargo, late, a loss: class `wary`) is not
   ringed. A good one out of fuel range at this speed: « Trop vite pour aller si loin », the ring on its « Ralentir à N nœuds »
   button. None at all: « Rien de bon ici », with two ways out, approach shippers or sail empty to a port nearby.

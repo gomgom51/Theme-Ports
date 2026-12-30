@@ -11,7 +11,7 @@ import { alive, dayOf, draw, live } from './kit.js';
 import { currentAt } from './drift.js';
 
 const R = TRIDENT.race, D = 24;
-export const LEGS = 4;
+export const LEGS = 4; // étapes du tour du monde
 const at = (port) => ({ lon: PORTS[port].lon, lat: PORTS[port].lat });
 const short = (points) => points.map(([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100]);
 // Le chemin d'un point à un autre en passant par `by`, ou null (aucun passage, ou par un canal).

@@ -48,7 +48,7 @@
 import { takeoverDiscount, embargoPenalty, HOME } from './home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { netWorth, chron, cargoLoans, fleetValue, shipsOf, ownShips, news, book, standing, changeTrust, changeVirtue, levelOf, fleetName, removeShip, fleetOverhead, fleetFree, creditLimit, shipStock, stockIn } from './core.js';
+import { netWorth, chron, cargoLoans, fleetValue, shipsOf, ownShips, news, book, standing, changeTrust, changeVirtue, levelOf, fleetName, removeShip, fleetOverhead, fleetFree, creditLimit, shipStock, stockIn, netCash } from './core.js';
 import { taintActive } from './shady.js';
 import { buysLeft, setBuySight } from './pact.js';
 import { salePrice } from './economy.js';
@@ -105,7 +105,6 @@ export const TAKEOVER = {
   aiOddsMin: 0.3,        // …sinon le plus qu'elle peut, si cela fait au moins 30 % ; en dessous, elle ne tente pas
 };
 
-export const netCash = (state, c) => c.cash - c.debt - cargoLoans(state, c.id);
 // Son trésor de guerre, ce qu'elle peut mettre dans un rachat (cost : le prix et les frais, tout ce qu'il a le droit de payer), et
 // le paiement : le trésor d'abord, la caisse ensuite. Rend ce que le trésor a payé.
 export const chestOf = (c) => c.warChest || 0;

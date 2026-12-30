@@ -5,10 +5,11 @@
 // l'infamie, le cap moral.
 import { portName, shipById, repCap, infamyTotal, companyName } from '../sim/core.js';
 import { DARK, SUPPLY_LOAD, bailOf, darkFine } from '../sim/dark.js';
-import { PIRACY, PIRACY_ZONES, suppliedAt } from '../sim/piracy.js';
-import { SUPPLY, supplyJob, supplyPay, supplyOdds, supplyRisk, supplyWhy, supplySeas, supplyPorts, startSupply, supplyRumour, supplyWatchText, supplyWatchPrice, watchSupply, watchedSupply, dumpSupply, zoneById } from '../sim/supplies.js';
+import { PIRACY, PIRACY_ZONES, suppliedAt, zoneById } from '../sim/piracy.js';
+import { SUPPLY, supplyJob, supplyPay, supplyOdds, supplyRisk, supplyWhy, supplySeas, supplyPorts, startSupply, supplyRumour, supplyWatchText, watchSupply, dumpSupply } from '../sim/supplies.js';
 import { cargoSteps } from '../sim/shady.js';
 import { SKILLS } from '../sim/crew.js';
+import { watchedOdds, watchPrice } from '../sim/bigjob.js';
 import { gangName } from '../data/sanctions.js';
 import { h, money, num, num1, date, dialog, confirmBox, toast, pctOf } from './dom.js';
 import { riskWords } from './shady.js';
@@ -38,7 +39,7 @@ const seaState = (x) => (x.why ? x.why : x.quiet ? `Nettoyée par la marine jusq
 export async function supplyDialog(app, shipId) {
   const { state, ctx } = app, ship = shipById(state, shipId);
   if (!ship || supplyWhy(state, ship)) return;
-  const company = state.companies[ship.owner], from = ship.port, crew = ship.crew || 0, pay = supplyPay(state, company.id), p = supplyOdds(state, ship), price = supplyWatchPrice({ pay });
+  const company = state.companies[ship.owner], from = ship.port, crew = ship.crew || 0, pay = supplyPay(state, company.id), p = supplyOdds(state, ship), price = watchPrice({ pay });
   const cap = (more) => repCap({ ...company, infamy: infamyTotal(company) + SUPPLY_LOAD.infamy + more });
   let sea = null, to = null, ports = [];
   // Où finir la route après chaque rendez-vous, calculé une fois à l'ouverture : une mer que ce navire ne peut pas rejoindre le dit.
@@ -61,7 +62,7 @@ export async function supplyDialog(app, shipId) {
       h('p', [`Une commande de ${gangName(from)} : le ${ship.name} passe par le pavillon des pirates sur la carte, puis finit sa route au port que vous choisissez. Payé `, h('b.pos', money(pay)), ` en liquide au rendez-vous, et ${pctOf(PIRACY.supply.ransom)} de chaque rançon versée dans cette mer tant que la vague dure.`]),
       seas, trip,
       h('p', `Pendant ${PIRACY.supply.days} jours, les attaques y sont ${num1(PIRACY.supply.k)} fois plus fréquentes, et les pirates épargnent vos navires. Un navire déjà en mer garde le risque de son départ.`),
-      h('p', [h('span', `Risque que la marine le trouve au rendez-vous : ${riskWords(p, crew)} ; si un concurrent la paie : ${riskWords(watchedSupply(p), crew)}.`), crewHint(crew)]),
+      h('p', [h('span', `Risque que la marine le trouve au rendez-vous : ${riskWords(p, crew)} ; si un concurrent la paie : ${riskWords(watchedOdds(p), crew)}.`), crewHint(crew)]),
       h('p', `Si elle le trouve : ni paie, ni vague de pirates, le navire est escorté à son port et confisqué (caution de ${money(bailOf(state, ship))}), amende de ${money(darkFine(pay))}, scandale (infamie +${DARK.caughtInfamy}, vertu −${DARK.caughtVirtue}, confiance et vertu plafonnées à ${cap(DARK.caughtInfamy)}/100).`),
       h('p.warn-text', `📣 Tout le monde le saura dès le départ, et chaque concurrent peut payer ${money(price)} la marine pour attendre votre navire. Vous en seriez prévenu aussitôt, et pourriez jeter la cargaison par-dessus bord.`),
       coverLine(company, { dark: true }),
@@ -84,7 +85,7 @@ export async function supplyDialog(app, shipId) {
 export async function watchSupplyDialog(app, jobId) {
   const { state } = app, j = supplyJob(state, jobId), cid = app.ui.activeCompany;
   if (!j || j.status !== 'open' || j.watch || j.by === cid) return;
-  const price = supplyWatchPrice(j);
+  const price = watchPrice(j);
   const v = await dialog({
     title: 'Payer la marine pour l\'attendre ?',
     body: h('div', [

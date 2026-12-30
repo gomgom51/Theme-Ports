@@ -20,7 +20,7 @@ import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { HOURS_PER_DAY, formatDate, clamp } from './util.js';
 import { book, news, changeReputation, portName, shipLog, shipById, shipsOf, companyOf, companyName, lastTrip, rivalsOf, netWorth } from './core.js';
-import { PIRACY, PIRACY_ZONES, supplySea, suppliedAt, quietAt, zoneOn, piracyNow, piracyAlong } from './piracy.js';
+import { PIRACY, PIRACY_ZONES, supplySea, suppliedAt, quietAt, zoneOn, piracyNow, piracyAlong, zoneById } from './piracy.js';
 import { darkCapable, darkCaught, vendettaOf, SUPPLY_LOAD } from './dark.js';
 import { starAt, darkPorts } from './gangstars.js';
 import { MAFIA } from './mafia.js';
@@ -28,13 +28,13 @@ import { concealFactor, concealLevel, cargoSteps } from './shady.js';
 import { addInfamy } from './shadow.js';
 import { onDarkDone, onDirty } from './honours.js';
 import { moveOrder } from './order.js';
-import { BIG } from './bigjob.js';
-import { bestFrac } from './plots.js';
+import { BIG, watchedOdds, watchPrice } from './bigjob.js';
 import { haversineNm } from './routing.js';
 import { planVoyage, depart } from './actions.js';
 import { heldWhy } from './pact.js';
 import { aiMisses } from '../data/aistyles.js';
 import { money, pctOf, num1 } from './format.js';
+import { bestFrac } from './victory.js';
 
 const D = HOURS_PER_DAY;
 const fail = (msg) => ({ ok: false, msg });
@@ -49,7 +49,6 @@ export const SUPPLY = {
   aiDump: 0.5,          // l'ordinateur jette tout quand la marine payée le trouverait une fois sur deux
   aiRisk: 0.2,          // … et n'embarque qu'avec un navire trouvé moins souvent que cela (× son appétit pour le risque)
 };
-export const zoneById = (id) => PIRACY_ZONES.find((z) => z.id === id);
 export const supplyJob = (state, id) => (state.supplies || []).find((j) => j.id === id) || null;
 export const supplyPay = (state, cid) => Math.round(clamp(netWorth(state, cid) * SUPPLY.share, ...SUPPLY.pay) / 10000) * 10000;
 // Les chances que la marine trouve la cargaison au rendez-vous, selon la discrétion du navire (1 voyant … 5 insoupçonnable).
@@ -57,9 +56,7 @@ export function supplyOdds(state, ship) {
   const lv = concealLevel(concealFactor(ship, cargoSteps(state, ship))), [hi, lo] = MAFIA.hideout.raid;
   return hi - ((lv - 1) / 4) * (hi - lo);
 }
-export const watchedSupply = (p) => Math.min(BIG.watchMax, Math.max(BIG.watchMin, p * BIG.watchK));
-export const supplyWatchPrice = (j) => Math.round((j.pay * BIG.watch) / 10000) * 10000;
-const oddsNow = (j) => (j.watch ? watchedSupply(j.odds) : j.odds);
+const oddsNow = (j) => (j.watch ? watchedOdds(j.odds) : j.odds);
 /** Les chances du jour pour la cargaison à bord de ce navire (0 : déjà trouvée ou déjà passée). */
 export const supplyRisk = (state, ship) => { const j = supplyJob(state, ship.dark?.id); return j ? oddsNow(j) : ship.dark?.odds ?? 0; };
 // Le point où les pirates attendent : leur pavillon sur la carte.
@@ -133,7 +130,7 @@ export function supplyRumour(state, j) {
   const z = zoneById(j.zone);
   return `Rumeurs : un navire de ${companyName(state, j.by)} porte armes et carburant aux pirates (${z.name}). S'il arrive au rendez-vous, les attaques y seront ${num1(PIRACY.supply.k)} fois plus fréquentes pendant ${PIRACY.supply.days} jours.`;
 }
-export const supplyWatchText = (j) => `Payer la marine pour l'attendre : ${money(supplyWatchPrice(j))}. Ses chances de l'arrêter doublent, et ne descendent jamais sous ${pctOf(BIG.watchMin)}.`;
+export const supplyWatchText = (j) => `Payer la marine pour l'attendre : ${money(watchPrice(j))}. Ses chances de l'arrêter doublent, et ne descendent jamais sous ${pctOf(BIG.watchMin)}.`;
 function rumour(state, j) {
   const text = supplyRumour(state, j);
   news(state, text, { company: j.by, kind: 'event' });
@@ -144,7 +141,7 @@ export function watchSupply(state, cid, jobId) {
   if (!j || j.status !== 'open') return fail('Trop tard : la cargaison n\'est plus en route.');
   if (j.by === cid) return fail('C\'est votre propre cargaison.');
   if (j.watch) return fail('La marine est déjà payée pour l\'attendre.');
-  const price = supplyWatchPrice(j);
+  const price = watchPrice(j);
   if (c.cash < price) return fail(`Il faut ${money(price)} en caisse.`);
   book(state, c, -price, 'divers');
   const before = oddsNow(j), carrier = state.companies[j.by], ship = shipById(state, j.shipId);
@@ -232,7 +229,7 @@ function aiWatch(state, rng, j) {
   const f = bestFrac(state, state.companies[j.by]), leads = f > 0 && rivalsOf(state, j.by).every((c) => bestFrac(state, c) <= f);
   for (const c of rivalsOf(state, j.by)) {
     if (c.human || j.watch || !(leads || (c.ai?.leaning === 'vertueux' && f >= 0.5))) continue;
-    if (c.cash < supplyWatchPrice(j) * BIG.aiCash || aiMisses(state, rng)) continue;
+    if (c.cash < watchPrice(j) * BIG.aiCash || aiMisses(state, rng)) continue;
     watchSupply(state, c.id, j.id);
   }
 }

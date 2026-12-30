@@ -7,8 +7,8 @@ import { PORTS } from '../data/ports.js';
 import { CLIENTS } from '../data/clients.js';
 import { corruption } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { book, news, changeVirtue, shipLog, shipsOf, netWorth, rivalsOf } from './core.js';
-import { VICTORY_KINDS, victoryOn, victoryProgress } from './victory.js';
+import { book, news, changeVirtue, shipLog, shipsOf, netWorth, rivalsOf, queueNote } from './core.js';
+import { bestFrac } from './victory.js';
 import { relationOf, clientRel, LOYAL } from './clients.js';
 import { onHostile } from './honours.js';
 import { money, pctOf, numMax1 } from './format.js';
@@ -18,22 +18,16 @@ import { leaderSay } from './leadersay.js';
 
 const D = HOURS_PER_DAY;
 export const EXPOSE = { poach: 0.15 }; // débauchage d'un chargeur : risque que l'affaire s'ébruite
-export const SCANDAL = { poach: { rep: 6, fine: 0 } };
+export const SCANDAL = { poach: { rep: 6, fine: 0 } }; // ce que coûte l'affaire quand elle s'ébruite : points de vertu, amende
 export const TIP_DETECT = 0.8; // fouille quasi certaine d'un navire dénoncé
 export const TIP_REWARD = 0.15; // prime de l'informateur : part de l'amende
-export const TIP_DAYS = 60;
+export const TIP_DAYS = 60; // jours où un navire dénoncé reste attendu par la douane
 // Dénoncer une cargaison noire (choix du propriétaire 2026-12-09 : l'outil d'une compagnie honnête contre l'ombre, « it
 // needs to be reasonable ») : × k les chances de fouille, au plus cap (jamais moins que sans tuyau), pendant days jours ;
 // prix fixe, vertu gagnée, une fois par an et par rivale, un seul tuyau à la fois sur une compagnie.
 export const TIP_DARK = { k: 1.5, cap: 0.6, days: 60, price: 3e6, virtue: 2, every: 365 };
 
 export const intelPrice = (port) => Math.round((60000 + 60000 * (1 - corruption(PORTS[port].flag))) / 10000) * 10000;
-
-// Messages différés : ils partent avec la prochaine journée (la cible peut être en train de jouer, ou ce peut être une IA).
-function queue(state, company, kind, text, extra = {}) {
-  if (!company?.human) return;
-  (state.queuedNotes ??= []).push({ kind, company: company.id, text, ...extra });
-}
 
 // Débaucher un chargeur : il rompt avec son partenaire le plus fidèle (s'il n'est pas vous).
 export function topPartner(state, clientId, exceptId = -1) {
@@ -71,10 +65,10 @@ export function poachClient(state, rng, byId, clientId) {
   if (leaked) {
     changeVirtue(by, -SCANDAL.poach.rep, 'scandales');
     news(state, `${by.name} aurait versé des fonds à ${C.name} pour lui faire rompre son partenariat avec ${rival.name}.`, { company: by.id, kind: 'event' });
-    queue(state, rival, 'info', `${C.name} rompt son partenariat avec vous : ${by.name} l'a acheté, l'affaire s'est ébruitée.`);
-    queue(state, by, 'scandal', `L'affaire avec ${C.name} s'est ébruitée : vertu −${SCANDAL.poach.rep}.`);
+    queueNote(state, rival, 'info', `${C.name} rompt son partenariat avec vous : ${by.name} l'a acheté, l'affaire s'est ébruitée.`);
+    queueNote(state, by, 'scandal', `L'affaire avec ${C.name} s'est ébruitée : vertu −${SCANDAL.poach.rep}.`);
   } else {
-    queue(state, rival, 'info', `${C.name} rompt son partenariat avec vous : une offre plus généreuse, dit-on.`);
+    queueNote(state, rival, 'info', `${C.name} rompt son partenariat avec vous : une offre plus généreuse, dit-on.`);
   }
   return { ok: true, price, rival: rival.id, leaked };
 }
@@ -99,7 +93,7 @@ export function tipOff(state, cid, shipId) {
   const ship = state.ships.find((s) => s.id === shipId);
   if (!ship?.contraband || ship.owner === cid) return { ok: false, msg: 'Ce navire ne transporte plus rien de suspect.' };
   ship.tip = { by: cid, until: state.t + TIP_DAYS * D };
-  queue(state, state.companies[ship.owner], 'threat', `Rumeurs : quelqu'un aurait parlé à la douane du colis caché à bord du ${ship.name}. Il sera presque sûrement fouillé à sa prochaine escale (environ ${Math.round(TIP_DETECT * 100)} %). Vous pouvez jeter le colis par-dessus bord.`, { shipId: ship.id });
+  queueNote(state, state.companies[ship.owner], 'threat', `Rumeurs : quelqu'un aurait parlé à la douane du colis caché à bord du ${ship.name}. Il sera presque sûrement fouillé à sa prochaine escale (environ ${Math.round(TIP_DETECT * 100)} %). Vous pouvez jeter le colis par-dessus bord.`, { shipId: ship.id });
   return { ok: true };
 }
 export const tipped = (state, ship) => !!(ship.tip && !ship.tip.dark && ship.tip.until > state.t);
@@ -129,7 +123,7 @@ export function tipDark(state, cid, shipId) {
   onHostile(state, by, state.companies[ship.owner], TIP_DARK.price, true); // dépensé contre elle (créance, sim/takeover.js), sans être un coup bas
   (by.tipT ??= {})[ship.owner] = state.t + TIP_DARK.every * D;
   ship.tip = { by: cid, until: state.t + TIP_DARK.days * D, dark: true };
-  queue(state, state.companies[ship.owner], 'threat', `Rumeurs : quelqu'un aurait parlé à la douane de la cargaison du ${ship.name}. Jusqu'au ${formatDate(ship.tip.until)}, ses chances d'être fouillé sont multipliées par ${numMax1(TIP_DARK.k)} (au plus ${pctOf(TIP_DARK.cap)}) : regardez-les avant chaque escale.`);
+  queueNote(state, state.companies[ship.owner], 'threat', `Rumeurs : quelqu'un aurait parlé à la douane de la cargaison du ${ship.name}. Jusqu'au ${formatDate(ship.tip.until)}, ses chances d'être fouillé sont multipliées par ${numMax1(TIP_DARK.k)} (au plus ${pctOf(TIP_DARK.cap)}) : regardez-les avant chaque escale.`);
   return { ok: true };
 }
 // Saisie d'un navire dénoncé : la prime revient à l'informateur.
@@ -140,7 +134,7 @@ export function tipReward(state, ship, fine) {
   if (!by || by.bankrupt) return;
   const reward = Math.round(fine * TIP_REWARD / 1000) * 1000;
   book(state, by, reward, 'divers');
-  queue(state, by, 'paid', `Votre tuyau a payé : la douane a saisi le colis du ${ship.name}. Prime d'informateur : ${money(reward)}.`, { amount: reward });
+  queueNote(state, by, 'paid', `Votre tuyau a payé : la douane a saisi le colis du ${ship.name}. Prime d'informateur : ${money(reward)}.`, { amount: reward });
   leaderSay(state, state.companies[ship.owner], by, 'seized', { ship: ship.name }); // un dirigeant saisi réagit, sans savoir qui
 }
 export function jettison(state, shipId) {
@@ -151,8 +145,6 @@ export function jettison(state, shipId) {
   shipLog(state, ship, 'Colis jeté par-dessus bord');
   return { ok: true };
 }
-
-
 
 // Chaque jour : les messages différés (de ce module, du QG stratégique, des gangs…) partent avec la journée.
 export function plotsDaily(state, notes) {
@@ -178,7 +170,6 @@ function aiTarget(state, company, rivals) {
   const rich = rivals.reduce((a, b) => (netWorth(state, b.id) > netWorth(state, a.id) ? b : a));
   return netWorth(state, rich.id) >= netWorth(state, company.id) * 0.8 ? { c: rich, f: bestFrac(state, rich) } : null; // on ne s'attaque pas aux petits
 }
-export const bestFrac = (state, c) => Math.max(0, ...VICTORY_KINDS.filter((k) => victoryOn(state, k)).map((k) => victoryProgress(state, c, k).frac));
 export function aiPlots(state, rng, company) {
   if (company.bankrupt) return;
   const S = styleOf(company);

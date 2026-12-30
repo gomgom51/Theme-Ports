@@ -46,7 +46,7 @@ const GATES = {
   victory: (app) => monthsIn(app.state) >= 2 || (monthsIn(app.state) >= 1 && !!app.state.settings.noLetter),
   // Deux onglets du Bureau qui ne servent pas tout de suite (choix du propriétaire, 2026-12-22). Le pacte : au troisième
   // navire, ou le 1er juin (la réunion est fin juin ; la pastille du haut, elle, reste). Le QG stratégique : un concurrent
-  // passe 75 % d'une victoire, quelqu'un vous frappe, ou vous allez voir comment l'affaiblir (officePanel, ui/panels.js).
+  // passe 75 % d'une victoire, quelqu'un vous frappe, ou vous allez voir comment l'affaiblir (officePanel, ui/panel-office.js).
   pact: (app) => mine(app).length > 2 || dateOf(app.state.t).getUTCMonth() >= JUNE || yearOf(app.state.t) > yearOf(app.state.guide.t0),
   war: (app, c) => !!c.warHit || app.state.companies.some((o) => o !== c && !o.bankrupt && Object.values(o.victoryMarks || {}).some((step) => step > 0)),
 };
@@ -92,15 +92,20 @@ export const quietNote = (app, n) => !!firstGame(app) && Object.entries(QUIET).s
 
 // ---------- Le conseil de Petruța ----------
 // Pour les deux premiers contrats, elle en montre un : pas d'embargo, à l'heure avec de la marge, un chargeur solide, puis
-// ce qui rapporte le plus par jour. rows : les contrats possibles (ui/panel-ship.js contractsBase).
+// ce qui rapporte le plus par jour. rows : les contrats possibles (ui/panel-ship-contracts.js contractsBase).
+const CALM_SHARE = 0.5, WORTH_SHARE = 0.25;
 export function adviseContract(app, rows) {
   if (!firstGame(app) || app.state.companies[app.ui.activeCompany].delivered >= 2) return null;
   const me = app.state.companies[app.ui.activeCompany], sure = (r) => paymentRisk(app.state, me, r.c.client).bankrupt < 0.02;
   const spare = (r) => (r.c.deadline - app.state.t) / DAY - r.est.totalDays;
-  const good = rows.filter((r) => !r.c.embargo && !r.c.charity && !r.c.special && r.profit > 0 && spare(r) >= 1 && sure(r));
-  // Petruța connaît ses chargeurs : d'abord ceux qui paieront sans histoire (sim/payments.js foulPlay) et laissent de la marge.
-  const calm = good.filter((r) => spare(r) >= 2 && !foulPlay(app.state, me, r.c));
-  return (calm.length ? calm : good).reduce((a, r) => (!a || r.perDay > a.perDay ? r : a), null)?.c.id ?? null;
+  const good = rows.filter((r) => !r.c.embargo && !r.c.charity && !r.c.special && r.profit > 0 && spare(r) >= 1 && sure(r) && foulPlay(app.state, me, r.c) !== 'faillite');
+  // Petruța connaît ses chargeurs : d'abord ceux qui paieront sans histoire (sim/payments.js foulPlay) et laissent de la marge, tant qu'ils
+  // rapportent au moins CALM_SHARE du meilleur par jour (essai du 2026-12-29 : son cadre doré montrait 2 982 $ en 23 jours, à côté de 81 k$ en 4).
+  const most = Math.max(...good.map((r) => r.perDay)), calm = good.filter((r) => spare(r) >= 2 && !foulPlay(app.state, me, r.c) && r.perDay >= CALM_SHARE * most);
+  const pick = (calm.length ? calm : good).reduce((a, r) => (!a || r.perDay > a.perDay ? r : a), null);
+  // Rien d'honnête à montrer (moins de WORTH_SHARE du meilleur contrat ordinaire, tenu à l'heure ou non) : elle se tait, plutôt que de dorer un mauvais.
+  const top = Math.max(...rows.filter((r) => !r.c.embargo && !r.c.charity && !r.c.special).map((r) => r.perDay));
+  return pick && pick.perDay >= WORTH_SHARE * top ? pick.c.id : null;
 }
 // Pour le premier navire : le moins cher de ceux qui attendent dans le port, remise en état comprise ; trois annonces
 // montrées, le reste derrière « Voir tous les navires ». list : les annonces à portée, triées (usedTab).
