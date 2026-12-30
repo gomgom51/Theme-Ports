@@ -245,7 +245,7 @@ wait on a board you can see and plan around, and saying no costs nothing.
   Venezuela, blood from the machete and the jaguar in the sun, cut on « Dawn Call » (`SU`, `musique/etoile-venezuela.mp3`) (hence its gang's name, « la Cofradía del Jaguar », Faro Rojo until
   v0.102: « Latinos will rarely take a building as an emblem »); a star
   lost: the boss turns his back and leaves, the star cracks); an AI reaching ★4 makes the news.
-- **A star without a mission**: whoever sells Viktor's crate gets one star with the gang of its choice (`grantStar`, [19](19-trident.md)).
+- **A star without a mission**: whoever sells Viktor's crate gets one star with the gang of its choice, and whoever sails the council's confidential cargo to a gang one with that gang (`grantStar`, [19](19-trident.md)).
 - **Perks, cumulative** (`STAR_PERKS`): ★2 a step towards the Mafia's friendship, cheaper rewritten papers everywhere
   (each star above ★1 is a friendship point, `mafiaFriend`, see Rewritten papers); in that city, ★3 a late job brings no grudge (`forgives` in `lateGrudge`); ★4 customs
   never search the company's ships there (`untouchable` in `detectionChance`, `darkDetect`, `hideoutOdds`). War room ties:

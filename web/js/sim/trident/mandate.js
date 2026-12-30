@@ -23,11 +23,12 @@ import { HOURS_PER_DAY, formatDate } from '../util.js';
 const D = HOURS_PER_DAY, M = TRIDENT.council, S = M.sealed, YEAR = M.days * D;
 
 // bag : le dixième que donnerait Max ce soir-là (prizes.js tenth).
-export const giveMandate = (state, company, bag) => { company.mandate = { until: state.t + YEAR, done: 0, pay: Math.round((bag * S.share) / 1e5) * 1e5, signed: false }; };
+// Le sceau rompu (elsewhere.js) : le Conseil rouvre ses contrats, jamais plus sa cargaison confidentielle.
+export const giveMandate = (state, company, bag) => { company.mandate = { until: state.t + YEAR, done: 0, pay: Math.round((bag * S.share) / 1e5) * 1e5, signed: !!company.sealBroken }; };
 export const mandateOn = (state, company) => !!company && !company.bankrupt && (company.mandate?.until ?? 0) > state.t;
 // Le contrat du Conseil déjà à bord d'un navire de la compagnie, ou null : tant qu'il court, pas d'autre.
 export const councilAboard = (state, cid) => state.contracts.find((c) => c.council && c.takenBy !== null && c.takenCo === cid) || null;
-export const councilWait = (state, cid) => { const c = councilAboard(state, cid); return c ? `Le Conseil maritime attend d'abord votre livraison à ${portName(c.to)}.` : null; };
+export const councilWait = (state, cid) => { const c = councilAboard(state, cid); return c ? `Le Conseil maritime attend d'abord votre livraison à ${portName(c.councilTo || c.to)}.` : null; };
 // La confidentielle attend : assez de livraisons, et personne ne l'a encore signée.
 export const sealedReady = (state, company) => mandateOn(state, company) && company.mandate.done >= S.after && !company.mandate.signed;
 // Un navire vient de la signer (sim/actions.js acceptContract) : elle n'attend plus ailleurs.
@@ -35,6 +36,8 @@ export function sealedSigned(state, company, c) {
   if (company.mandate) company.mandate.signed = true;
   state.contracts = state.contracts.filter((x) => x === c || !x.sealed || x.reservedFor !== company.id || x.takenBy !== null);
 }
+// Le délai de la confidentielle, en heures, à la vitesse de service du navire.
+export const sealedLeg = (ship, nm) => Math.round((nm / (24 * SHIP_TYPES[ship.type].speed)) * 1.35 + 4) * D;
 // Le poids d'une cargaison, pour l'écran : noirci quand il est confidentiel.
 export const loadText = ({ good, qty }) => (isSealed(good) ? '███ t' : tonnes(qty));
 // La nouvelle qui suit, dans la ville d'arrivée ({p}). Jamais de lien dit avec la compagnie ni avec le Conseil, jamais la même sorte d'objet.

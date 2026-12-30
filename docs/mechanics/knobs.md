@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-546 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+548 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -1035,6 +1035,15 @@ La bouteille à la mer (Augustin) : trois bouteilles par compagnie, jetées de n
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
 | `DUCKS` | the subject of the file, just above | `id`, `open`, `rows` |
+
+### `sim/trident/elsewhere.js`
+
+La cargaison confidentielle du Conseil maritime, portée ailleurs (l'idée du propriétaire, 2026-12-30 : « when you are Mafia level 2, you could ship it elsewhere »)
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `LETTER` (inside this file only) | du fil des personnages : elle ne reproche rien |  |
+| `BOOM` (inside this file only) | les mots du propriétaire |  |
 
 ### `sim/trident/grainplan.js`
 

@@ -6,6 +6,7 @@ import { PORTS } from '../data/ports.js';
 import { bigOfferDialog, dumpDialog, watchDialog } from './bigjob.js';
 import { darkOfferDialog, seizedDialog, takeDialog, vendettaDialog } from './dark.js';
 import { dialog, h, money, toast } from './dom.js';
+import { graceLetter } from './elsewhere.js';
 import { favourDialog, partnerDialog } from './mafia.js';
 import { OK, front, goPort, goShip, officeOf, parcelOf, say, sceneOpts, textOf, tierOf } from './notekit.js';
 import { parcelLook } from './parcelart.js';
@@ -113,6 +114,8 @@ export const SHADOW_NOTES = {
     const co = app.state.companies[n.company];
     if (q.scenes && n.dark && n.key !== 'vip' && darkNewsOn() && co) playScene(app, 'darknews', { variant: { key: n.key, office: officeOf(app, co, tierOf(app, co)) }, text: n.text, color: co.color });
   },
+  // La lettre de Grace, quelques jours après la cargaison du Conseil portée ailleurs (sim/trident/elsewhere.js).
+  graceLetter(app, n) { popup(app, () => { front(app, n.company); app.audio.play('bell'); return graceLetter(n); }); },
   // Colis caché ou cargaison noire livrés : la scène, puis le papier sans reçu ou l'enveloppe (ui/parcelpay.js),
   // dont le bouton joue la caisse ; ☰ → Scènes « Paie discrète : message » garde le message d'avant.
   paid(app, n, q) {

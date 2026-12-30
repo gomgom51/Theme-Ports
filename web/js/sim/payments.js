@@ -25,7 +25,7 @@ export function createPayment(state, ship, contract, penalty, damage = 0) {
     good: contract.good, qty: contract.qty, from: contract.from, to: contract.to,
     pay: contract.pay, penalty, damage, deadline: contract.deadline, deliveredT: state.t,
     fuelAtStart: contract.fuelAtStart || null, priceAtStart: contract.priceAtStart || null,
-    shipName: ship.name, res: null, charity: contract.charity?.name || null, navy: contract.navy != null, council: !!contract.council,
+    shipName: ship.name, res: null, charity: contract.charity?.name || null, navy: contract.navy != null, council: !!contract.council && !contract.councilTo, gang: contract.councilTo ? contract.to : null, // gang : la cargaison du Conseil portée ailleurs (sim/trident/elsewhere.js)
     talk: ship.skills?.negociation || 0, // beaux parleurs à bord
     crew: ship.crew || 0, // niveau de l'équipage : précision des chances d'arbitrage annoncées
     fate: contract.fate, // mauvais procédé fixé à la signature (foulPlay) ; absent : contrat signé avant, tiré à l'encaissement

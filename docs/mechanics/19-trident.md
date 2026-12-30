@@ -161,7 +161,22 @@ year starts afresh). **Not balance-tested.**
 - **On time**: `trust` (6), so about 3 at 55; no virtue, the press knows nothing. Late: the usual penalty. It counts as a council contract: one at a time with the others.
 - **What follows**: `news` (7 to 14) days after the delivery, one of six odd, kind news items about that city (`AFTER_NEWS`, through `state.aftermath` with `calm`,
   published by `aftermathDaily` in `sim/dark.js`). It never names the company, the council or a cargo: the player guesses.
+- **Elsewhere**: see below.
 - **Left to the player**: a regular line and a captain at the helm never sign it (`sim/orders.js`, `o.noJobs` in `sim/ai.js`). Computer companies weigh it like any contract.
+
+**The confidential cargo, sailed elsewhere** (`sim/trident/elsewhere.js`, window and letter in `ui/elsewhere.js`; knobs `council.sealed.elsewhere`). **Not balance-tested.**
+
+- **Nothing announces it**: neither Grace's prize, nor the contract, nor a message. Once the cargo is signed, if a gang gives the company at least `star` (2), a go-between waits on
+  the quay (`elsewhereDialog`): the council's seal was seen. One city only (`elsewhereOffer`): the highest star under ✮4, the nearest if equal, that the ship reaches in one leg;
+  never a gang with a grudge or a vendetta against the company, nor an ice port (Sabetta: no town there).
+- **Everything is written before the choice** (rule 1): the pay × `pay` (2) and one more star with that gang (`grantStar`), against the trust of an abandoned contract
+  (`ABANDON.trust`, 15), the end of the council's year and no confidential cargo ever again (`company.sealBroken`); pirates on the new route. Closing the window = deliver to the council.
+- **On the way** (`sailElsewhere`): `c.to` is the gang's city, `c.councilTo` the port where the council still waits: its other contracts stay closed. Same deadline rule, late = less pay.
+- **On arrival** (`deliveredElsewhere`): all of the above at once. The ship is not marked by the embargo, since this cargo is written nowhere; virtue does not move and nobody accuses the company.
+  It counts neither as on time nor as late.
+- **`letter` (3) days later**, a letter from Grace, two sentences, no reproach (`graceLetter` note). Her word can be won again: the year and its contracts, without the confidential cargo.
+- **7 to 14 days after the delivery**, the newspaper: the city « experiences a new economic boom », and it does: its port grows by `size` (1) for good (`state.trident.built`), for every company.
+- **Computer companies**: those that would sell Viktor's crate (`sells`: shadow leaning or blacklisted) do the same when they sail (`rivalElsewhere`).
 
 ## What several games share
 
@@ -300,6 +315,9 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
   this trident : early game, the extra trust and cash is appreciated, late game, the compass move is huge) »
 - The confidential cargo (2026-12-30): « could we also make one very lucrative contract that is a secret contract? (we do not know what we transport, it's
   confidential) »; on the proposal: « this works... » Never write anywhere what it was.
+- Elsewhere (2026-12-30): « i wonder if we should introduce an option where, when you are Mafia level 2, you could ship it elsewhere.... ». His words for the newspaper: « [the embargoed
+  city] experiences a new economic boom. A city where $ cash is now king again. » He picked « It really grows » over a line in the newspaper only. Grace takes the blame, and her
+  letter is the lore keeper's. Refused there: any hint of it on Grace's prize; medicine or people as the hidden cargo.
 
 - Grace's words in the granary game (2026-12-30): « it doesnt make sense », « there's no coherent speech ». He wrote the lines himself, June, full, won and
   partly filled, French and English: keep his wording.

@@ -61,6 +61,7 @@ import { spare } from './trident/favour.js';
 import { errandOnArrival, searchDone } from './trident/acts.js';
 import { SEARCH } from './trident/crate.js';
 import { councilDelivered, mandateDaily } from './trident/mandate.js';
+import { deliveredElsewhere, rivalElsewhere } from './trident/elsewhere.js';
 import { tridentDay } from './trident/minds.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, escortText, forecastText } from './ice.js';
@@ -180,6 +181,7 @@ export function newGame(opts, ctx) {
       portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, autoFuel: { fuel: null, elec: null }, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, autoRepay: 0, creditOn: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, stunts: null, hostileSeen: false,
       harbours: [], guests: [], // les ports gagnés chez Petruța (sim/trident/prizes.js) ; ceux de ses associées, un été (pairs.js)
       mandate: null, // la parole de Grace : un an de contrats du Conseil maritime (sim/trident/mandate.js)
+      sealBroken: false, // sa cargaison confidentielle vendue à un gang (sim/trident/elsewhere.js)
       favour: null, // un ami de Viktor : la prochaine punition effacée (sim/trident/favour.js)
       rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, helms: 0, family: { until: {}, next: {} }, papersT: [], partner: {}, cover: null, trustQ: { start: START_TRUST, vStart: startVirtue(flag), onTime: 0, late: 0, byClient: {}, vBy: {}, vPay: 0 },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), stockMark: 0, history: [], marks: null, lastLetter: null,
@@ -472,6 +474,7 @@ function portHour(state, ctx, rng, ship, notes) {
     // Port fermé par un ouragan (sim/hurricanes.js) : le départ programmé attend la réouverture.
     if (ship.plan && portClosed(state, ship.port)) { ship.busyWhat = 'abri'; ship.busyUntil = portStormOf(state, ship.port).until; return; }
     if (ship.plan) {
+      rivalElsewhere(state, ctx, ship); // la cargaison confidentielle du Conseil, à bord d'une compagnie de l'ombre
       const { to, speed } = ship.plan, r = act.runPlan(state, ctx, ship);
       if (!r.ok) {
         const n0 = notes.length;
@@ -939,9 +942,9 @@ function deliverContract(state, ship, rng, notes) {
   }
   if (penalty > 0) st.late++; else st.onTime++;
   company.delivered++;
-  company.rel.d += 1; // fiabilité face au marché (sim/core.js, TRUST)
+  if (!c.councilTo) company.rel.d += 1; // fiabilité face au marché (sim/core.js, TRUST)
   // Crédit moral (sim/honours.js) : un haut fait tenu pardonne un retard ou une avarie par an, la pénalité reste.
-  const forgiven = (penalty > 0 || damage > 0.005) && useMoralCredit(state, company);
+  const forgiven = !c.councilTo && (penalty > 0 || damage > 0.005) && useMoralCredit(state, company);
   if (forgiven) {
     const left = moralCredit(state, company).left;
     note(state, notes, 'moral', ship, penalty > 0
@@ -949,7 +952,7 @@ function deliverContract(state, ship, rng, notes) {
       : `Crédit moral : vos hauts faits font pardonner la cargaison avariée du ${ship.name} à ${portName(c.to)}. La pénalité du chargeur reste, mais votre confiance ne baisse pas (encore ${left} cette année).`);
   }
   const trustWas = company.confidence; // avant l'avarie et la livraison : la fenêtre de paiement dit la variation entière
-  if (damage > 0.005 && !forgiven) changeTrust(company, -damage * 8, 'cargaisons avariées');
+  if (damage > 0.005 && !forgiven && !c.councilTo) changeTrust(company, -damage * 8, 'cargaisons avariées');
   // Le paiement passe par l'encaissement (bouton « Encaisser » pour les joueurs).
   const payment = createPayment(state, ship, c, penalty, damage);
   if (c.embargo) taintShip(state, ship, c.to, c.pay); // le statut d'embargo signé fait foi (règle n° 1, embargo levé ou revenu)
@@ -984,7 +987,10 @@ function deliverContract(state, ship, rng, notes) {
   if (helped) note(state, notes, 'info', ship, helped.all
     ? `L'opération de la marine a réussi grâce à vous (${navyName(helped.op)}) : le calme pour ${NAVY.gone} jours, et ${NAVY.order} points de cap moral.`
     : `Cargaisons arrivées pour la marine (${navyName(helped.op)}) : ${navyDone(helped.op)} sur ${helped.op.cargoes.length}. Les autres d'ici le ${formatDate(helped.op.until, true)}.`);
-  if (penalty > 0) {
+  if (c.councilTo) { // portée ailleurs (sim/trident/elsewhere.js) : ni à l'heure ni en retard aux yeux du marché
+    deliveredElsewhere(state, company, c, rng);
+    shipLog(state, ship, `Livraison à ${portName(c.to)} : ${money(pay)}`);
+  } else if (penalty > 0) {
     company.late++;
     company.trustQ.late++;
     if (!forgiven) changeTrust(company, -eco.lateTrust(penalty), 'retards');
@@ -999,7 +1005,7 @@ function deliverContract(state, ship, rng, notes) {
     if (c.future) company.futureDone = [...company.futureDone.filter((t) => state.t - t < TECH_TRUST.futureDays * D), state.t];
     shipLog(state, ship, `Livraison à ${portName(c.to)} : ${money(pay)}`);
   }
-  councilDelivered(state, company, c, penalty > 0, rng, notes); // Conseil maritime : confiance et vertu en plus à l'heure (sim/trident/mandate.js)
+  if (!c.councilTo) councilDelivered(state, company, c, penalty > 0, rng, notes); // Conseil maritime : confiance et vertu en plus à l'heure (sim/trident/mandate.js)
   payment.trust = company.confidence - trustWas; // ce que la livraison a fait à la confiance : dit à l'encaissement (ui/payment.js)
   state.contracts = state.contracts.filter((x) => x !== c);
 }

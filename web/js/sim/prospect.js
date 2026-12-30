@@ -18,7 +18,7 @@ import { isSeasonal } from './ice.js';
 import { num } from './format.js';
 import { shipDwt } from './tech.js';
 import { checkContract, contractBlock, legInReach } from './actions.js';
-import { mandateOn, sealedReady } from './trident/mandate.js';
+import { mandateOn, sealedLeg, sealedReady } from './trident/mandate.js';
 import { TRIDENT } from '../data/trident.js';
 
 const D = HOURS_PER_DAY;
@@ -175,7 +175,7 @@ export function sealedContract(state, ctx, rng, ship) {
     .map((x) => ({ ...x, off: off(x.nm) })).sort((a, b) => a.off - b.off);
   for (const { p: to, nm } of towns) {
     if (!legInReach(state, ctx, ship, from, to)) continue;
-    const leg = Math.round((nm / (24 * SHIP_TYPES[ship.type].speed)) * 1.35 + 4) * D;
+    const leg = sealedLeg(ship, nm);
     const c = { id: state.nextId, from, to, good: 'scelle', qty: 40, hold: 'divers', pay: company.mandate.pay, council: true, sealed: true, cutFor: ship.id, leg, deadline: state.t + leg, expires: until,
       reservedFor: company.id, reservedUntil: until, takenBy: null, client: null, minRep: 0, clientRep: 0, minSpeed: 0, minGen: 0, nm: Math.round(nm), fuelAtStart: null, priceAtStart: null,
       urgent: false, regional: false, big: false, giant: null, giantPay: false, embargo: false, ice: false, future: false, golden: false, express: false };

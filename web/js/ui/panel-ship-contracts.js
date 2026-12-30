@@ -28,6 +28,7 @@ import { briscardCard } from './intel.js';
 import { contactsCard } from './mafia.js';
 import { embargoOk, embargoSign, goodsTitle, iceLines, pressRoute, slowButton, speedControl, tripEstimate } from './panel-ship-kit.js';
 import { councilSigns, councilTag, dirtyTag, giantTag, greenTag, honourPayTag, imageTag, navyTip, reservedTip, trustedTag, virtueSign, winterTag } from './panel-ship-tags.js';
+import { elsewhereDialog } from './elsewhere.js';
 import { councilChip, foulLine, shipperChip, unpaidSign } from './payment.js';
 import { guardFixes } from './piracy.js';
 import { reefLine } from './reefs.js';
@@ -258,6 +259,7 @@ function contractCard(app, ship, { c, why, est, slow, worth, profit, perDay, lat
         if (c.embargo && !(await embargoOk(app, ship, isEmbargoed(c.from) ? c.from : c.to, c.pay, profit))) return;
         const r = app.act(() => act.acceptContract(state, ctx, ship.id, c.id, { speed, autoRefuel: true }), { sound: 'crates' });
         if (r?.ok) {
+          if (c.sealed && await elsewhereDialog(app, ship)) return; // quelqu'un attend sur le quai (ui/elsewhere.js)
           app.toast(`Chargement en cours. Le ${ship.name} partira automatiquement pour ${portName(c.to)} (plein fait si nécessaire).`);
           await maybeProposeParcel(app, ship, c.to);
         }
