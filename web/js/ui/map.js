@@ -25,7 +25,7 @@ import { drawSea, seaLook } from './mapsea.js';
 import { drawCurrents } from './mapcurrents.js';
 import { darkMode } from './darkmode.js';
 import { mapInk, nightInk } from './mapink.js';
-import { eggFx, eggAlpha, eggPose, smokeless, swayOffset, drawEggFx, drawEggUnder, drawEggWake, eggClones } from './mapeggs.js';
+import { eggFx, eggAlpha, eggPose, eggGuise, smokeless, swayOffset, drawEggFx, drawEggUnder, drawEggWake, eggClones } from './mapeggs.js';
 import { iceSheet, drawIce } from './mapice.js';
 import { followStorms, drawStorms } from './mapstorm.js';
 import { drawStyledGround, mapStyle, seasonMoved, SEA_INK, LAND_INK } from './mapstyle.js';
@@ -1038,7 +1038,9 @@ export class MapView {
 
   // Le dessin d'un navire tourné vers son cap (ui/mapheading.js), avec la peinture de son œuf de Pâques (neige, fantôme).
   turned(ship, theta, color, own) {
-    return headingSprite({ key: artKey(ship.type, ship.gen, ship.opts, ship.look, ship.paint), color, laden: hasCargo(ship), own, theta, dpr: this.dpr, zoom: this.shipZ, skin: eggFx(this.state, ship)?.skin });
+    const fx = eggFx(this.state, ship), look = (key) => headingSprite({ key, color, laden: hasCargo(ship), own, theta, dpr: this.dpr, zoom: this.shipZ, skin: fx?.skin });
+    const guise = eggGuise(fx, ship, this.animT || 0), as = guise && look(guise.type); // un autre navire, un instant (Monoco)
+    return guise?.on ? as : look(artKey(ship.type, ship.gen, ship.opts, ship.look, ship.paint));
   }
   // Son sillage, coupé à la première côte derrière lui et jamais plus long que le chemin parcouru (sailed, pixels) : un long
   // sillage ne traverse ni une presqu'île après un virage ni le port de départ.

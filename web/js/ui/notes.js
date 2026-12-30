@@ -11,7 +11,7 @@
 import { depart } from '../sim/actions.js';
 import { shipById } from '../sim/core.js';
 import { asNews, num1, toast } from './dom.js';
-import { brawlVoices } from './eggs.js';
+import { brawlVoices, farewell } from './eggs.js';
 import { quietNote } from './firstgame.js';
 import { PLAIN, companyColor, front, noteShip, onSee, ownOf, parcelOf, sceneOpts, textOf } from './notekit.js';
 import { OFFICE_NOTES } from './notes-office.js';
@@ -125,7 +125,7 @@ function plainFilm(app, n) {
 }
 function plainNote(app, n, q) {
   if (n.noFuelCash) app.audio.play('nofuel'); // départ programmé impossible : pas de quoi payer le plein
-  if (n.kind === 'sunk') app.audio.play('sunk');
+  if (n.kind === 'sunk') { app.audio.play('sunk'); farewell(app, { shipId: n.shipId, delay: 4 }); }
   const [scene, extra] = (q.scenes && plainFilm(app, n)) || [null];
   const go = () => {
     if (n.company != null) front(app, n.company);

@@ -52,7 +52,7 @@ import { stepPen } from './ui/hudpen.js';
 import { paintTimeKeys } from './ui/timekeys.js';
 import { initSeaOrder, stepSeaOrder } from './ui/seaorder.js';
 import { hasUnread } from './ui/newspaper.js';
-import { companiesNamed, eggsDaily } from './ui/eggs.js';
+import { companiesNamed, eggsDaily, farewell } from './ui/eggs.js';
 import { onBreath } from './ui/mapeggs.js';
 import { scenesOn, shipKind } from './ui/scenes.js';
 import { reefWindow } from './ui/reefs.js';
@@ -287,6 +287,7 @@ app.act = (fn, opts = {}) => {
   if (r && r.ok === false) toast(r.msg, { kind: 'bad' });
   if (r?.ok === false && r.why === 'carburant-fonds') app.audio.play('nofuel'); // pas de quoi payer le plein
   if (r?.ok && sound) app.audio.play(typeof sound === 'function' ? sound(r) : sound);
+  if (r?.ok && app.state) farewell(app); // un ancien vendu
   if (opts.close && r?.ok) app.close(); else if (opts.refresh !== false) app.refresh();
   return r;
 };
