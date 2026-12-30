@@ -47,7 +47,7 @@ import { piracyHour } from './piracy.js';
 import { tradeDaily, loansDaily, eventOpps } from './trade.js';
 import { auctionDaily } from './auction.js';
 import { yardDealDaily } from './yarddeal.js';
-import { resolveProspect } from './prospect.js';
+import { councilContract, resolveProspect } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
 import { gainXp, aiTrain, hullWear, pointsEarned, pointsFree, xpSteps, fastRepair, trainingHour } from './crew.js';
@@ -60,6 +60,7 @@ import { farArrival } from './far.js';
 import { spare } from './trident/favour.js';
 import { errandOnArrival, searchDone } from './trident/acts.js';
 import { SEARCH } from './trident/crate.js';
+import { councilDelivered, mandateDaily } from './trident/mandate.js';
 import { tridentDay } from './trident/minds.js';
 import { WARRANTY_DAYS, ELECTRIC, TECH_TRUST, TECH_START } from '../data/tech.js';
 import { iceDaily, isSeasonal, iceOpen, escortFee, escortText, forecastText } from './ice.js';
@@ -178,6 +179,7 @@ export function newGame(opts, ctx) {
       reputation: Math.min(START_TRUST, startVirtue(flag)), confidence: START_TRUST, virtue: startVirtue(flag),
       portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, autoFuel: { fuel: null, elec: null }, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, autoRepay: 0, creditOn: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, stunts: null, hostileSeen: false,
       harbours: [], guests: [], // les ports gagnés chez Petruța (sim/trident/prizes.js) ; ceux de ses associées, un été (pairs.js)
+      mandate: null, // la parole de Grace : un an de contrats du Conseil maritime (sim/trident/mandate.js)
       favour: null, // un ami de Viktor : la prochaine punition effacée (sim/trident/favour.js)
       rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, helms: 0, family: { until: {}, next: {} }, papersT: [], partner: {}, cover: null, trustQ: { start: START_TRUST, vStart: startVirtue(flag), onTime: 0, late: 0, byClient: {}, vBy: {}, vPay: 0 },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), stockMark: 0, history: [], marks: null, lastLetter: null,
@@ -359,9 +361,11 @@ function lowCash(state, before, notes) {
   });
 }
 
-// Famille d'abord (home.js) : un contrat réservé au navire libre chez lui, vers un port qu'il atteint d'une traite.
-function offerFamily(state, ctx, rng, ship) {
-  return familyContract(state, ctx, rng, ship, (to) => act.legInReach(state, ctx, ship, ship.port, to));
+// Les contrats gardés pour un navire libre à quai : famille d'abord chez lui (home.js), vers un port qu'il atteint d'une traite ; ceux du
+// Conseil maritime partout, l'année qui suit la nuit du Trident de Grace (prospect.js councilContract).
+function offerReserved(state, ctx, rng, ship) {
+  councilContract(state, ctx, rng, ship);
+  familyContract(state, ctx, rng, ship, (to) => act.legInReach(state, ctx, ship, ship.port, to));
 }
 function note(state, notes, kind, ship, text) {
   const company = companyOf(state, ship);
@@ -480,7 +484,7 @@ function portHour(state, ctx, rng, ship, notes) {
     const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage', inspection: 'a passé son inspection', refonte: 'sort de sa grande refonte', 'papiers réécrits': 'a ses papiers réécrits', 'pièce': 'a chargé sa pièce pour le grand ouvrage', planque: 'a fini sa planque', abri: 'peut repartir, le port rouvre', convalescence: 'a son équipage remis sur pied', mission: 'rentre de sa mission pour le QG stratégique' };
     if (what === 'inspection' && ship.fakeCert?.t >= state.t - SURVEY.fake.hours - 1) labels.inspection = 'a ses nouveaux certificats';
     if (what !== 'chargement' && lotOnArrival(state, ctx, ship, notes)) return; // libéré : le lot soldé l'attendait
-    offerFamily(state, ctx, rng, ship); // famille d'abord : un contrat l'attend chez lui
+    offerReserved(state, ctx, rng, ship); // famille d'abord, Conseil maritime : un contrat l'attend
     note(state, notes, 'idle', ship, `Le ${ship.name} ${labels[what] || 'est prêt'} à ${portName(ship.port)}.`);
   }
 }
@@ -898,7 +902,7 @@ function arrive(state, ctx, ship, notes, rng) {
     ship.detentionStart = state.t;
     ship.detention = null;
   } else if (!errandOnArrival(state, ship) && !lotOnArrival(state, ctx, ship, notes)) {
-    offerFamily(state, ctx, rng, ship);
+    offerReserved(state, ctx, rng, ship);
     note(state, notes, 'idle', ship, `Le ${ship.name} est arrivé à ${portName(to)}.`);
   }
 }
@@ -989,6 +993,7 @@ function deliverContract(state, ship, rng, notes) {
     company.trustQ.onTime++;
     if (c.client) company.trustQ.byClient[c.client] = (company.trustQ.byClient[c.client] || 0) + 1;
     if (USEFUL_GOODS.includes(c.good)) earnVirtue(company, VIRTUE_SOURCES.useful * greenVirtueK(company, c), 'marchandises utiles'); // marchandise utile (ville verte : × 2 ou 3 depuis ou vers chez soi)
+    councilDelivered(company, c, false); // Conseil maritime : confiance et vertu en plus (sim/trident/mandate.js)
     if (c.golden && isCleanGood(c.good)) earnVirtue(company, VIRTUE_SOURCES.opportunity, 'affaires propres'); // affaire en or propre
     // Contrat d'avenir livré à l'heure : compte pour le bonus de confiance (sim/tech.js techTrustBonuses), un an.
     if (c.future) company.futureDone = [...company.futureDone.filter((t) => state.t - t < TECH_TRUST.futureDays * D), state.t];
@@ -1133,8 +1138,9 @@ function dailyWorld(state, ctx, rng, notes) {
   yardDealDaily(state, rng, notes); // commande annulée dans un chantier (≈ tous les quatre mois)
   loansDaily(state, notes); // prêts sur cargaison échus
   homeDaily(state, ctx, rng, notes); // ports d'attache : famille d'abord, prêteur de l'ombre
-  for (const ship of state.ships) offerFamily(state, ctx, rng, ship); // un contrat familial attend chaque navire libre chez lui
+  for (const ship of state.ships) offerReserved(state, ctx, rng, ship); // un contrat familial attend chaque navire libre chez lui, un du Conseil partout
   boatShowDaily(state, ctx, notes); // le défilé du salon naval : annonce en novembre, jugement le 1er janvier (sim/boatshow.js)
+  mandateDaily(state, notes); // la parole de Grace : la fin de son année (sim/trident/mandate.js)
   tridentDaily(state, ctx, notes); // le Trident des Sept Mers : défi du 1er juin au 31 août, remis le 15 septembre (sim/trident.js)
   techShow(state, notes); // chaque 1er janvier : le salon naval
   worksDaily(state, notes); // grands travaux : annonces et ouvertures (sim/works.js)

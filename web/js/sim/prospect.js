@@ -5,7 +5,7 @@
 // port proche (réservée le temps d'y aller), ou rien. Une fois par escale. Jamais une offre que l'onglet
 // Contrats mettrait « Hors de portée » : destination à portée d'une traite, port de la piste aussi.
 import { PORTS, PORT_IDS } from '../data/ports.js';
-import { GOODS } from '../data/goods.js';
+import { GOODS, isCleanGood } from '../data/goods.js';
 import { CLIENTS } from '../data/clients.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { HOURS_PER_DAY, clamp, formatDate } from './util.js';
@@ -16,7 +16,9 @@ import { rank, talkMaster, TALK } from './crew.js';
 import { familyBlocked } from './home.js';
 import { num } from './format.js';
 import { shipDwt } from './tech.js';
-import { checkContract, legInReach } from './actions.js';
+import { checkContract, contractBlock, legInReach } from './actions.js';
+import { mandateOn } from './trident/mandate.js';
+import { TRIDENT } from '../data/trident.js';
 
 const D = HOURS_PER_DAY;
 export const PROSPECT = {
@@ -131,6 +133,28 @@ function tailored(state, ctx, rng, ship, from, until) {
     c.prospect = true;
     // Dernier garde-fou : la piste passe toutes les règles de l'onglet Contrats, navire posé à `from`.
     if (checkContract(state, ctx, { ...ship, port: from, cargo: null, dark: null, plan: null }, c)) continue;
+    return c;
+  }
+  return null;
+}
+
+// Un contrat du Conseil maritime (la parole de Grace, sim/trident/mandate.js) : taillé pour ce navire libre, là où il est, tant que
+// l'année court ; un nouveau quand le précédent a expiré. Marchandises propres seulement, jamais un port sous embargo.
+export function councilContract(state, ctx, rng, ship) {
+  const company = companyOf(state, ship);
+  if (!mandateOn(state, company) || ship.status !== 'port' || ship.cargo || ship.dark || ship.busyWhat || eco.isEmbargoedPort(ship.port)) return null;
+  const fits = (c) => { const b = contractBlock(state, ctx, ship, c); return !b || b.k === 'council'; }; // un autre est en mer : l'offre reste visible, fermée
+  const suits = (c) => c.cutFor === ship.id || c.qty >= shipDwt(ship) / 2; // le sien, ou celui d'un autre de vos navires s'il remplit au moins la moitié de sa cale
+  if (state.contracts.some((c) => c.council && c.from === ship.port && c.reservedFor === company.id && c.takenBy === null && suits(c) && fits(c))) return null;
+  const reach = reachFrom(state, ctx, ship, ship.port);
+  for (let k = 0; k < 14; k++) {
+    const c = fittedContract(state, ctx, rng, ship, ship.port, (to) => !eco.isEmbargoedPort(to) && reach(to));
+    if (!c || !isCleanGood(c.good) || c.golden || c.urgent || c.future || c.ice || c.embargo) continue;
+    Object.assign(c, { council: true, cutFor: ship.id, client: null, minRep: 0, clientRep: 0, pay: Math.round((c.pay * TRIDENT.council.pay) / 1000) * 1000,
+      reservedFor: company.id, expires: Math.min(c.expires, company.mandate.until) });
+    c.reservedUntil = c.expires;
+    if (!fits(c)) continue;
+    state.contracts.push(c);
     return c;
   }
   return null;

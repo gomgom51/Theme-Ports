@@ -6,6 +6,15 @@ import { h } from './dom.js';
 
 const INK = '#22303c', CREAM = '#fdf6e3', SHADE = '#e9d9b4';
 const LOGOS = {
+  // Le Conseil maritime (sim/trident/mandate.js ; première esquisse, le propriétaire choisira) : une balance dont l'aiguille est une ancre.
+  conseil: ['#24486e',
+    ['m', 'M29.5 14H34.5V50H29.5ZM10 17H54V21H10Z'],
+    ['k', 'M29 9a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z'],
+    ['m', 'M32 3a6 6 0 1 0 .01 0ZM32 6.5a2.5 2.5 0 1 1 -.01 0Z'],
+    ['s', 'M12 21L4 37H20ZM52 21L44 37H60Z'],
+    ['m', 'M2 37H22C22 43 17 46 12 46S2 43 2 37ZM42 37H62C62 43 57 46 52 46S42 43 42 37Z'],
+    ['m', 'M14 50C17 58 24 62 32 62S47 58 50 50L44 51C42 55 37 57 32 57S22 55 20 51Z'],
+  ],
   // Soufflé Grains : un soufflé qui a levé.
   beauce: ['#c98a1b',
     ['m', 'M12 33C5 27 9 15 19 17C22 7 42 7 45 17C55 15 59 27 52 33Z'],

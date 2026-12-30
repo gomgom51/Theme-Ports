@@ -345,6 +345,7 @@ function fillDefaults(state) {
     if (c.ai?.leader) for (const k of ['said', 'used', 'past', 'place']) c.ai.leader[k] ??= {}; // ses paroles et ses souvenirs, par joueur (sim/leadersay.js, les trois derniers depuis 0.111) : une partie d'avant commence sans souvenir
     c.harbours ??= []; // les ports gagnés chez Petruța (sim/trident/prizes.js, 0.108)
     c.guests ??= []; // les ports d'attache de ses associées de l'été (sim/trident/pairs.js, 0.109)
+    c.mandate ??= null; // la parole de Grace : un an de contrats du Conseil maritime (sim/trident/mandate.js, 0.115)
     c.favour ??= null; // un ami de Viktor : la prochaine punition effacée (sim/trident/favour.js, 0.108)
     c.closeLog ??= []; // la trésorerie nette, un relevé par mois ({ t, v: { cash } }), les deux derniers gardés (sim/closeness.js steadyCash)
     if (c.hon) c.hon.won ??= 0; // distinctions gagnées (promesse « honneurs » du pacte) : comptées à partir du chargement

@@ -37,7 +37,7 @@ A game is one object: `open` (its `now.data`), `rows` (the ranking, best first: 
 `arrived`, `unload`, `late`, `passed` (a point at sea), `hour`, `daily`, `last` (the last evening, before the ranking freezes), `close`, `build`. What `arrived`, `daily` and
 the others return can carry `news`: the sentence for the newspaper, never `true` (checked by `tests/qa-bugs.test.mjs`).
 Ships carry `errand` (`{ k: 'flag' | 'search' | 'vote' | 'piece' | 'sell', port }`, chosen with the destination, dropped if the destination changes) and `gift` (the
-host who gave the ship). A company carries `harbours` (the ports won from Petruța) and `favour` (Viktor's friend).
+host who gave the ship). A company carries `harbours` (the ports won from Petruța), `favour` (Viktor's friend) and `mandate` (Grace's word: the council's year).
 
 On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` in `tools/icons/more.mjs`).
 
@@ -115,7 +115,7 @@ windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/pa
 |---|---|
 | Leo | A new ship shown a year ahead (`yearShip`: never a tanker, never the one of an earlier year); if she is worth less than the tenth, the difference comes in cash with her |
 | Petruța | A harbour in your name for good, among the ports holding your flags (`company.harbours`): you pay no port fee there, rivals pay you theirs (`game.arrive`, `portFeeK`), and that port's home bonus is added to yours ([03](03-home-ports.md), the one exception to one bonus per company; the card shows each port's bonus before you choose, and says when it would add nothing). Its company's ring and a trident pin mark it on everybody's map. Nobody else can win it while your company exists (`harbourOwner`) |
-| Grace | The moral compass moves 20 points that evening: towards order (and +15 virtue) or towards chaos, and its neutral point 5 the same way, for good ([10](10-world-events.md)) |
+| Grace | Her word: a year of contracts from the maritime council (« The maritime council's contracts » below). And the moral compass moves 20 points that evening: towards order (and +15 virtue) or towards chaos, and its neutral point 5 the same way, for good ([10](10-world-events.md)) |
 | Max | The tenth, in cash |
 | Viktor | +20 trust, or −20 trust for a rival (never under 30), or the next fine, detention or seizure wiped once (`favour.js` `spare`, read before the Mafia's own cover, [11](11-grey-black-trade.md)) |
 | Augustin | An old cargo ship from his cellar that never wears (`wearK` 0) |
@@ -126,6 +126,26 @@ windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/pa
 - **Record « Le grand capitaine »** (`capitaine` in `sim/honours.js`, [15](15-victories-honours.md)): four tridents; winning more takes it. Its
   perk is that second prize, so losing the record does not lose it (`keeps`). It cannot be contested in the war room (no `PROOF`), reopened
   there or left as a guarantee (`SIZE_IDS`), nor pawned (its perk never stops, so the pawn would cost nothing).
+
+### The maritime council's contracts (`sim/trident/mandate.js`)
+
+Grace's word opens the council's contracts to the winner for `council.days` (365) days from the night (`company.mandate` { until, done }; won again, the
+year starts afresh). **Not balance-tested.**
+
+- **The offer** (`councilContract` in `sim/prospect.js`, called by `offerReserved` in `sim/game.js` on arrival, when a ship is free again and every day):
+  for each free ship, in the port where she is, one contract cut for her (`fittedContract`), usual pay × `council.pay` (1.5), clean goods only
+  (`isCleanGood`: no fossil fuel, nothing polluting), never from or to an embargoed port, never an urgent, golden or ice-season one. `c.council`, no shipper
+  (`client` null: always pays, `foulPlay`), no trust asked, blacklisted companies too as long as the port of arrival is open to them. Another of your ships'
+  offer does for her when it fills half her hold; a new one comes when it expires. No other company sees it (`cargoOpen`).
+- **One at a time per company**: while one is aboard (`councilAboard`), the others stay in the list, greyed, with the reason (`contractBlock` key `council`).
+- **On time**: `council.trust` (2) and `council.virtue` (2) through `earnTrust` / `earnVirtue`, so about 1 each at 55 and less near the top, on top of what every
+  delivery gives. The card shows the exact figure (`councilGain`, a useful cargo's own virtue in the same sign). Late: the usual penalty and nothing more.
+- **On screen**: first in the ship's Contracts tab, navy edge, the council's plaque (`conseil` in `ui/shipperlogo.js`, a first sketch until the owner picks one),
+  « payé 50 % de plus ». It does not count against a golden deal (`goldenShown`). A note says when the year is over and how many arrived on time.
+- **Computer companies** get the same offers and weigh them like any contract; the respect brain counts their trust and virtue. What the year is worth when they
+  decide how hard to play Grace's game: the extra pay on what their best ship able to carry clean goods earned on contracts in the last year (`mandateWorth`).
+- What it can bring, offers drawn on saves, no game played: at most about 3 M$ in the first year for a one-ship company worth 5 to 6 (Max's bag: 3.8), 18 to 21 M$ with
+  thirteen ships in years 6 to 10 (bag 56 to 77). With every ship carrying one at once, up to 13 M$ in the first year: hence one at a time.
 
 ## What several games share
 
@@ -230,7 +250,7 @@ already has is worth nothing, so nothing switches at a date or a sum. Ordinary c
 | Victory | What it goes for |
 |---|---|
 | Sole master | Leo's and Max's money (weigh twice a rival, pay a buyout); a little, Grace's virtue and Viktor's trust or doubt (the shareholders' vote) |
-| Most respected | Grace's virtue and Viktor's trust while some is missing (the lower of the two counts most); money until office level 3 |
+| Most respected | Grace's virtue (the compass choice; the council's year counts for everybody, `plainWorth`) and Viktor's trust while some is missing (the lower of the two counts most); money until office level 3 |
 | Legend | Every trident, whoever the host, towards « Le grand capitaine »; the fourth much more. Nothing once it holds the record or five |
 | Ghost fleet | Grace's compass towards chaos (in proportion to the blacklist), Viktor's wiped punishment, and the crate itself: sold, it brings a gang star |
 
@@ -256,6 +276,12 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
   +0.4 M$ instead of -0.5 M$. In one of them a single gang job brought the Shadow's coaster 15 M$. Single summers from saves, not a balance test.
 
 ## Owner's design notes
+
+- Grace's prize (2026-12-30): « we have a major flaw about the prize of Grace : it's worthless early game. » Turned down: a special job a month or a top crew
+  (« You come up with... a contract »), a share of rivals' contracts or a rival's ship (« How doest this idea align with Grace, representant of reputation and order? »).
+  His own design: « What if it allowed you to unlock Sea council contracts. These would be conracts only reachable for 1 year, that are paying more than the usual
+  contracts, and that are also making you win more trust and virtue when done. the compass move is also kept. (so Shadow is still finding some interesting parts in
+  this trident : early game, the extra trust and cash is appreciated, late game, the compass move is huge) »
 
 - Grace's words in the granary game (2026-12-30): « it doesnt make sense », « there's no coherent speech ». He wrote the lines himself, June, full, won and
   partly filled, French and English: keep his wording.

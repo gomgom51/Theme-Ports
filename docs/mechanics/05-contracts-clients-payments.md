@@ -141,8 +141,8 @@ ice contract (end of season, ice class only) × ICE.iceContract (1.3)
 11. Refinery crisis: oil contracts return null unless embargoed (see [10](10-world-events.md)).
 
 Other contract sources: starter contracts (newGame, `minRep 0`), `familyContract`, prospect
-`tailored` contracts, charity (aid) contracts, and the special jobs of the order of the seas (`c.special`: danger convoys and
-State cargoes, `sim/seajobs.js`, [10](10-world-events.md)), which count neither in a port's quota nor against its golden deals. The first three are made for one ship (or starting model) and pass
+`tailored` contracts, the maritime council's contracts (`councilContract`, `c.council`: the year after winning Grace's trident, [19](19-trident.md)), charity (aid) contracts, and the special jobs of the order of the seas (`c.special`: danger convoys and
+State cargoes, `sim/seajobs.js`, [10](10-world-events.md)), which count neither in a port's quota nor against its golden deals. The first four are made for one ship (or starting model) and pass
 `makeContract` a `reach` option that keeps only destinations it reaches in one leg at service speed:
 `actions.legInReach` (the `planVoyage` rules: draught, fuel or battery range, closed ports) for a ship,
 `economy.serviceRangeNm` for a model with no ship yet. A contract's cargo cannot stop on the way, so a
@@ -155,7 +155,7 @@ Refusals in order: taken; wrong port; **family block**; holds not empty / dark c
 mismatch; capacity; **pollution ban** of destination flag; **blacklist** closed port; min speed;
 draft at destination; end-of-season ice needs ice class; shipper grudge (denounced); reserved for
 someone else; **State cargo** with an active embargo stamp ([10](10-world-events.md)); shipper requirement (`clientRep`, unless loyal or blacklisted in a shady port);
-**trust** < `minRep` (waived for blacklisted companies in shady ports); deadline passed.
+**trust** < `minRep` (waived for blacklisted companies in shady ports); deadline passed; another maritime council contract already aboard (one at a time, [19](19-trident.md)).
 
 The same rules count the contracts "pour ce navire" on each port of the Appareiller list (`departTab` in
 `ui/panel-ship-sail.js`, `checkContract` on the ship as if it were empty in that port), plus the contract must still be

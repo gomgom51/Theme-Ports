@@ -1314,6 +1314,7 @@ html.no-motion .sal-reveal { animation: none; }
 .out-row:hover { background: var(--paper-2); }
 .out-what .good-icon { margin-right: 6px; }
 .out-pay { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.card.contract.council { border-color: var(--navy); box-shadow: 0 0 0 2px rgba(36, 72, 110, 0.28); }
 .card.contract.golden { border-color: #e0b84a; box-shadow: 0 0 0 2px rgba(224, 184, 74, 0.35); background: linear-gradient(180deg, #fffaf0, var(--paper)); }
 /* Première apparition d'une affaire en or sur la fiche du navire : quatre pulsations dorées (2,4 s). */
 .card.contract.golden.blink { animation: gold-blink 0.6s ease-in-out 4; }
@@ -3845,6 +3846,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-won b { display: block; margin-bottom: 2px; color: var(--ink); }
 .tri-ranks + .tri-won { margin-top: 18px; }
 .tri-won.pos, .tri-won.neg { font-weight: 600; }
+.tri-more { display: block; margin-top: 4px; }
 .tri-next { display: flex; align-items: center; gap: 12px; }
 /* L'édition spéciale du journal, le jour où le défi est joué (ui/specialedition.js) : la feuille arrive en tournant. */
 .dialog.np-dialog { width: min(1040px, 100%); padding: 0; border: 0; border-radius: 3px; background: none; box-shadow: none; overflow: visible; }

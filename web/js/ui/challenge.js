@@ -37,7 +37,7 @@ import { artKey } from './futureships.js';
 import { flagSVG } from './flags.js';
 import { scenesOn } from './scenes.js';
 import { but, factIcon, lockEl, pro, reasonsEl, sign, risk } from './tile.js';
-import { h, bar, date, dialog, money, num, num1, tonnes, payText } from './dom.js';
+import { h, bar, date, dialog, money, num, num1, pctOf, tonnes, payText } from './dom.js';
 import { openStage } from './challengefilm.js';
 import { tridentFilm, tridentYear } from './tridentfilm.js';
 import { tridentNext, tridentNight } from './tridentgala.js';
@@ -377,6 +377,8 @@ function prizeLine(state, p, cid, me) {
   if (p.target === me) return say(`${w} vous vise : votre confiance tombe de ${num(p.before)} à ${num(p.after)}.`, 'neg');
   return say(mine ? `Vous visez ${t} : sa confiance tombe de ${num(p.before)} à ${num(p.after)}.` : `${w} vise ${t} : sa confiance tombe de ${num(p.before)} à ${num(p.after)}.`);
 }
+// Avec le prix de Grace : sa parole (sim/trident/mandate.js).
+const councilLine = (p, w, me) => (!p.council ? null : h('span.tri-more', w.id === me ? `Pendant un an, le Conseil maritime vous confie ses contrats, payés ${pctOf(TRIDENT.council.pay - 1)} de plus.` : `Pendant un an, le Conseil maritime confie ses contrats à ${w.name}.`));
 // La carte du prix à choisir (vous avez gagné). host : 'any' = le second prix, chez un autre hôte. Rend { host, opt }, ou null (plus tard).
 function choiceCard(state, cid, host, last, done) {
   const any = host === 'any', body = h('div.tri-choice'), foot = h('div.dialog-buttons');
@@ -391,7 +393,7 @@ function choiceCard(state, cid, host, last, done) {
         opt ??= { port: ch.ports[0] };
         kids.push(h('p', `Les neuf pièces sont arrivées, et ${portName(ch.ports[0])} est à vous. Que bâtit-on ?`), h('div.tri-picks', ch.works.map((x) => { const [title, sub] = workWords(x); return tile(title, sub, { port: ch.ports[0], work: x.k }, opt.work === x.k); })));
       } else if (at === 'petruta') kids.push(h('p', 'Quel port portera votre nom ? Vous n\'y paierez plus de droits, chaque concurrent vous versera les siens, et son avantage de port d\'attache s\'ajoutera au vôtre.'), h('div.tri-picks.many', [...ch.ports].sort((a, b) => tr(portName(a)).localeCompare(tr(portName(b)))).map((p) => tile(portName(p), harbourOwner(state, p) ? `au nom de ${harbourOwner(state, p).name}` : FLAGS[PORTS[p].flag].name, { port: p }, same({ port: p }), p === state.companies[cid].homePort ? h('span.small.muted', 'Votre port d\'attache : vous avez déjà son avantage') : homeTag(p)))));
-      else if (at === 'grace') kids.push(h('p', 'De quel côté poussez-vous le monde ?'), h('div.tri-picks', [tile('Vers l\'ordre', `Cap moral +${TRIDENT.compass}, 💚 +${TRIDENT.compassVirtue} pour vous`, { side: 'order' }, same({ side: 'order' }), h('span.small.muted', restText(state, 1))), tile('Vers le chaos', `Cap moral −${TRIDENT.compass}`, { side: 'chaos' }, same({ side: 'chaos' }), h('span.small.muted', restText(state, -1)))]));
+      else if (at === 'grace') kids.push(h('p', `Grace s'est portée garante de vous. Pendant un an, dans chaque port qui a une marchandise propre pour votre navire, le Conseil maritime lui garde un contrat : payé ${pctOf(TRIDENT.council.pay - 1)} de plus, avec 🤝 et 💚 en plus à l'arrivée à l'heure.`), h('p', 'Un contrat à la fois. Une marchandise propre n\'est ni fossile, ni polluante.'), h('p', 'Et de quel côté poussez-vous le monde ?'), h('div.tri-picks', [tile('Vers l\'ordre', `Cap moral +${TRIDENT.compass}, 💚 +${TRIDENT.compassVirtue} pour vous`, { side: 'order' }, same({ side: 'order' }), h('span.small.muted', restText(state, 1))), tile('Vers le chaos', `Cap moral −${TRIDENT.compass}`, { side: 'chaos' }, same({ side: 'chaos' }), h('span.small.muted', restText(state, -1)))]));
       else if (at === 'viktor') kids.push(h('p', 'Que demandez-vous à Viktor ?'), h('div.tri-picks', ch.favours.flatMap((f) => (f === 'trust' ? [tile('Un mot pour vous', `🤝 +${TRIDENT.trust} de confiance (vous : ${num(standing(state.companies[cid]).confidence)})`, { favour: 'trust' }, same({ favour: 'trust' }))] : f === 'wipe' ? [tile('Un ami haut placé', 'Votre prochaine amende, détention ou saisie est effacée, une fois', { favour: 'wipe' }, same({ favour: 'wipe' }))]
         : ch.targets.map((t) => tile(`Un doute sur ${state.companies[t].name}`, `Sa confiance −${TRIDENT.trust}, jamais sous ${TRIDENT.trustFloor} (aujourd'hui ${num(standing(state.companies[t]).confidence)})`, { favour: 'doubt', target: t }, same({ favour: 'doubt', target: t })))))));
       else opt ??= {};
@@ -412,7 +414,7 @@ function nightCard(state, last, me, done, tail = null) {
     guest && w ? h('p', last.said) : null,
     rankingEl(state, { ...last, closed: true, won: w ? { cid: w.id } : null }, me),
     last.boat ? h('p.tri-won', { class: w.id === me ? 'pos' : '' }, [h('b', 'Le voilier de la course'), h('span', w.id === me ? `Le ${last.boat.name} est à vous : ${num(SHIP_TYPES.voilier.dwt)} t, aucun carburant, et la vitesse que le vent lui donne. Il vous attend à ${portName(last.boat.port)}.` : `${w.name} garde le ${last.boat.name}.`)]) : null,
-    ...last.prizes.map((p) => { const { text, tone } = prizeLine(state, p, last.cid, me); return h('p.tri-won', { class: tone || '' }, [h('b', TRIDENT_HOSTS[p.host].prize), h('span', text)]); }),
+    ...last.prizes.map((p) => { const { text, tone } = prizeLine(state, p, last.cid, me); return h('p.tri-won', { class: tone || '' }, [h('b', TRIDENT_HOSTS[p.host].prize), h('span', text), councilLine(p, w, me)]); }),
     tail,
     h('div.dialog-buttons', [guest && w ? h('button.btn', { onclick: () => done('isle') }, say('isleSee')) : null, h('button.btn.primary', { onclick: () => done(true) }, 'Continuer')]),
   ]);

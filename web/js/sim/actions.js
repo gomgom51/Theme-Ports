@@ -20,6 +20,7 @@ import { taintShip, isEmbargoed, taintActive, taintEnd } from './shady.js';
 import { burnMod } from './equipment.js';
 import { clientRefusal, imageFactor, trustedK, ABANDON, abandonFee, abandonGrudge } from './clients.js';
 import { foulPlay } from './payments.js';
+import { councilWait } from './trident/mandate.js';
 import { contractK, yardK as yardTimeK, newShipK, tenderPayK, closedPassReady, closedPassAt } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, loanCost, tenderShare, deliverTender, commitOnDeparture, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
 import { skillHandling, wearAvg, rank, MAX_RANK, fuelDealOpen, fuelDealOn, crewGoal, startTraining } from './crew.js';
@@ -488,7 +489,10 @@ export function contractBlock(state, ctx, ship, contract) {
   if (ship.cargo) return no('busy', 'Les cales ne sont pas vides.');
   if (ship.dark) return no('busy', 'Les cales sont occupées par la cargaison noire.');
   if (surveyLate(state, ship)) return no('busy', LATE_SURVEY);
-  if (!eco.cargoOpen(contract, company.id)) return no('client', `Cargaison de la marine, réservée à ${state.companies[contract.reservedFor]?.name || 'une autre compagnie'}.`);
+  if (!eco.cargoOpen(contract, company.id)) {
+    const who = state.companies[contract.reservedFor]?.name || 'une autre compagnie';
+    return no('client', contract.council ? `Contrat du Conseil maritime, réservé à ${who}.` : `Cargaison de la marine, réservée à ${who}.`);
+  }
   const hold = eco.holdFor(ship.type, contract.good), to = portName(contract.to);
   if (!hold) return no('hold', HOLD_NEEDS[GOODS[contract.good].holds[0]]);
   if (contract.minGen && (ship.gen || 0) < contract.minGen) return no('gen', `Réservé aux navires neufs de ${contract.minGen} ou plus récents.`);
@@ -522,7 +526,8 @@ export function contractBlock(state, ctx, ship, contract) {
     if (company.confidence < contract.minRep) return no('trust', `Ce chargeur veut une confiance de ${contract.minRep}. Vous avez ${have}.`, { need: contract.minRep, have });
   }
   if (contract.deadline <= state.t) return no('gone', 'Le délai est déjà dépassé.');
-  return null;
+  const wait = contract.council ? councilWait(state, company.id) : null; // un seul contrat du Conseil à la fois (sim/trident/mandate.js)
+  return wait ? no('council', wait) : null;
 }
 export const checkContract = (state, ctx, ship, contract) => contractBlock(state, ctx, ship, contract)?.text ?? null;
 

@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-544 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+545 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -1544,7 +1544,7 @@ Le Trident des Sept Mers (choix du propriétaire, 2026-12-26) : chaque été, un
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `TRIDENT` | the subject of the file, just above | `name`, `opens`, `signBy`, `closes`, `gala`, `load`, `share`, `record`, `flags`, `streak`, `dance`, `bottle`, `cities`, `light`… (31) |
+| `TRIDENT` | the subject of the file, just above | `name`, `opens`, `signBy`, `closes`, `gala`, `load`, `share`, `record`, `flags`, `streak`, `dance`, `bottle`, `cities`, `light`… (32) |
 | `TRIDENT_HOSTS` | Les hôtes, dans l'ordre des mâts : leur jeu ou leurs jeux (un par an, aucun ne revient avant que tous aient servi) | `leo`, `petruta`, `grace`, `max`, `viktor`, `augustin` |
 | `TRIDENT_GAMES` | Les jeux : nom, ce que dit l'hôte, comment on gagne (une phrase), la limite, ce qui départage | `ninety`, `ten`, `granary`, `promise`, `crate`, `makeover`, `streak`, `cities`, `light`, `cargo`, `pairs`, `bottle`, `dance`, `race`… (19) |
 | `ODD_CARGO` | Ce que Max fait porter à tout le monde (« La même cargaison pour tous ») : une cargaison différente chaque fois |  |
@@ -1552,7 +1552,7 @@ Le Trident des Sept Mers (choix du propriétaire, 2026-12-26) : chaque été, un
 
 ### `data/tridentpress.js`
 
-L'édition spéciale du « Perroquet bourré », le jour où le défi de l'été est joué (ui/specialedition.js) : pour chaque jeu (data/trident.js), le titre, ce que dit l'hôte et la brève du bas de page ; `won` avec un vainqueur, `none` sans
+L'édition spéciale du « Perroquet bourré », le jour où le défi de l'été est joué (ui/specialedition.js) : pour chaque jeu (data/trident.js), le titre, ce que dit l'hôte et la brève du bas de page ; `won` avec un vainqueur, `none` sans (bare : le titre si pas…
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|

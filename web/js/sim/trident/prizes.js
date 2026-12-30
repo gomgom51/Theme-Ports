@@ -4,7 +4,8 @@
 //  Petruța : un port à votre nom, pour de bon (company.harbours) : vous n'y payez plus de droits de port, les concurrents vous
 //   versent les leurs, et son avantage de port d'attache est à vous (sim/home.js isHome). Après « Le grand ouvrage », si les neuf
 //   pièces sont arrivées, ce que ce port devient (light.js lightWorks, state.trident.built).
-//  Grace : le cap moral bouge de 20 points, vers l'ordre (et 15 de vertu) ou vers le chaos (à votre compte).
+//  Grace : sa parole ouvre un an de contrats du Conseil maritime (mandate.js), et le cap moral bouge de 20 points, vers l'ordre (et 15
+//   de vertu) ou vers le chaos (à votre compte).
 //  Viktor : 20 points de confiance, 20 de moins pour un concurrent (jamais sous 30), ou la prochaine punition effacée.
 //  Augustin : un vieux cargo de sa cave, qui ne s'use jamais.
 import { PORTS, PORT_IDS } from '../../data/ports.js';
@@ -19,6 +20,7 @@ import { moveOrder, orderOf } from '../order.js';
 import { isSeasonal } from '../ice.js';
 import { allWorth, draw, harbourOwner, rounded } from './kit.js';
 import { lightWorks } from './light.js';
+import { giveMandate, mandateWorth } from './mandate.js';
 import { openFar } from '../far.js';
 
 const WET = ['liquide', 'chimique', 'gpl', 'gnl']; // jamais un pétrolier (choix du propriétaire)
@@ -103,7 +105,8 @@ export function givePrize(state, ctx, cid, host, opt = {}, { ship = null, last =
     const side = opt.side === 'chaos' ? 'chaos' : 'order', before = Math.round(orderOf(state));
     moveOrder(state, 'trident', cid, side === 'chaos' ? -TRIDENT.compass : TRIDENT.compass);
     if (side === 'order') changeVirtue(c, TRIDENT.compassVirtue, 'Trident des Sept Mers');
-    return { host, side, before, after: Math.round(orderOf(state)) };
+    giveMandate(state, c); // et sa parole : un an de contrats du Conseil maritime
+    return { host, side, before, after: Math.round(orderOf(state)), council: true };
   }
   // Viktor
   const favour = ch.favours.includes(opt.favour) ? opt.favour : 'trust';
@@ -134,7 +137,7 @@ export function aiPrize(state, cid, host, last = null) {
 }
 // Ce que vaut un prix pour n'importe quelle compagnie de l'ordinateur : l'argent de Leo et de Max ; les autres pèsent une part de ce
 // qu'elle vaut. Un dirigeant y ajoute ce que le prix apporte à la victoire qu'il vise (aims.js).
-export const plainWorth = (state, c, host) => (host === 'leo' || host === 'max' ? tenth(state) : host === 'augustin' ? 4e6 : 1e6 + 0.02 * Math.max(0, netWorth(state, c.id)));
+export const plainWorth = (state, c, host) => (host === 'leo' || host === 'max' ? tenth(state) : host === 'augustin' ? 4e6 : 1e6 + 0.02 * Math.max(0, netWorth(state, c.id)) + (host === 'grace' ? mandateWorth(state, c) : 0));
 // Le second prix d'un ordinateur à partir de sa quatrième victoire : celui qui vaut le plus pour lui, sauf celui du soir.
 export function aiSecond(state, cid, host) {
   const c = state.companies[cid], worth = (h) => plainWorth(state, c, h) + aimOf(state, c, h).v;

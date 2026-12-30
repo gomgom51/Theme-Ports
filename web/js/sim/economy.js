@@ -538,7 +538,7 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
 }
 
 // Une cargaison promise à la marine (navy, sim/navy.js) ne se voit et ne se prend que par la compagnie qui l'a promise.
-export const cargoOpen = (c, cid) => c.navy == null || c.reservedFor === cid;
+export const cargoOpen = (c, cid) => (c.navy == null && !c.council) || c.reservedFor === cid;
 
 export const GOLDEN_CHANCE = 0.03; // part des contrats qui sont une affaire en or
 // Affaire en or express (un tiers environ) : le chargeur exige un navire plus rapide que celui de référence
@@ -589,7 +589,7 @@ export function keepGoldenAhead(state, ctx, c) {
 // peut prendre, avec son bénéfice par jour. Rend l'ensemble des id de celles qui battent d'au moins GOLDEN_LEAD.shown
 // chaque contrat ordinaire de la liste (deux affaires en or peuvent l'être toutes les deux).
 export function goldenShown(rows) {
-  const plain = Math.max(0, ...rows.filter((r) => !r.c.golden && !r.c.special).map((r) => r.perDay));
+  const plain = Math.max(0, ...rows.filter((r) => !r.c.golden && !r.c.special && !r.c.council).map((r) => r.perDay));
   return new Set(rows.filter((r) => r.c.golden && r.perDay > 0 && r.perDay >= (1 + GOLDEN_LEAD.shown) * plain).map((r) => r.c.id));
 }
 export function refreshContracts(state, ctx, rng, fill = false) {
