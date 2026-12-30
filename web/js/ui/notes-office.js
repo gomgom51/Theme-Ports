@@ -45,7 +45,7 @@ function honourNote(app, n, q) {
     variant: { office, item, logo, slot: honourSpot(tier, shadow, kind, n.record, held[kind]), id: n.record }, buttons: seeKey(label, 'ghost'),
   }, onSee(open));
 }
-// Trésorerie sous BANK.lowCash, la banque qui tire sur votre crédit, l'impôt annoncé une semaine
+// Trésorerie sous BANK.lowCash, le crédit libre qui paie une caisse vide, l'impôt annoncé une semaine
 // avant (plus que la trésorerie : le temps s'arrête si l'arrêt automatique est choisi) : un mot, et le Bureau à portée de main.
 function moneyAlert(app, n, q) {
   if (n.kind === 'taxWarn') q.autoPause();
@@ -90,6 +90,7 @@ export const OFFICE_NOTES = {
   },
 
   lowCash: moneyAlert, bankDraw: moneyAlert, taxWarn: moneyAlert,
+  loanPaid(app, n) { say(app, n, { kind: 'money', timeout: 9000, action: 'Bureau', onAction: goOffice(app, n, 'finances') }); }, // le prêt qui se rembourse tout seul (sim/loan.js)
   // Pacte des actionnaires (sim/pact.js), réunion de fin juin : le film du verdict (tenue, à la limite, rompue), ou à la première
   // (an 1) celui où le conseil se présente ; la fenêtre du choix, puis le chèque s'il y en a un et le tampon sur la promesse
   // choisie ; le temps s'arrête. « Plus tard » : la promesse reste à choisir, au Bureau, jusqu'à la date dite.

@@ -628,7 +628,7 @@ debt and a rival close to winning; nothing before the end of the first month, no
 
 | Value | Warns when | Counts as back when | Subject |
 |---|---|---|---|
-| Cash | under `cash.days` (30) days of last month's costs; below zero « La caisse est vide » speaks instead | 60 days | `cash` |
+| Cash | under `cash.days` (30) days of last month's costs; below zero, or while the free credit pays (`dry`), « La caisse est vide » speaks instead | 60 days | `cash` |
 | A rival close to winning | the official 75 %, then 90 %, of a victory | none is | `rival` |
 | Debt | `debt.share` (70 %) of the credit limit | 50 % | `debt` |
 | June promise | under `promise.pace` (75 %) of its pace, from a quarter of the year on; honours are counted one by one | on pace | `board` |
@@ -794,12 +794,12 @@ four embargoed countries: rewrite them if those change. Old lines stay in `i18n/
 **Money before « buy »** (owner's pick 2026-12-24, `moneyMood`, `buying`): a stage that makes the player buy (`buying`: ship places,
 trading up, a level, ship families) is said three ways, each once: the normal line; « pay cash, not credit » when the average freight rate is
 `WATCH.freight.fall` (5 %) under the one of `WATCH.freight.days` (60) days before (`state.marketHistory`, the curves of the Markets page, so
-nothing the player cannot see; true 10 to 33 % of the time on the 28 saves of `tests/saves`); « buy nothing » when the cash is below zero. « Fill your places » always adds to keep
+nothing the player cannot see; true 10 to 33 % of the time on the 28 saves of `tests/saves`); « buy nothing » when the cash is below zero or lives on credit (`dry` in `sim/core.js`). « Fill your places » always adds to keep
 enough for fuel and repairs (2026-12-28: four blind players out of five were below zero by the end of May), and the broker's cards say what is left after buying (`purchase` in `ui/shipbuy.js`). The warning on the least cost-effective ship waits too.
 
-**The cash is gone** (`brokeLine`, title « La caisse est vide », owner's pick 2026-12-24): the day the cash goes below zero, whatever the advisor
+**The cash is gone** (`brokeLine`, title « La caisse est vide », owner's pick 2026-12-24): the day the cash goes below zero, whether the free credit pays or not (`dry`, [12](12-finance-bank.md)), whatever the advisor
 and also before the choice in a guided first game: a laden ship stuck at the quay → send it off more slowly, within the deadline; an empty one → a
-short contract where a ship already waits; all at sea → buy nothing before the next delivery (`BANK.overdraft` a year). Once per
+short contract where a ship already waits; all at sea → buy nothing before the next delivery (what it costs a year: `loanRate`, or `BANK.overdraft` once no credit is left). Once per
 game; the alert on low cash (`BANK.lowCash`) stays.
 
 **Off the road** (`offRoad`, title « Hors de la route », owner's pick 2026-12-24): said the same day, once, with what brings the player back.

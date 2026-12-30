@@ -3,14 +3,13 @@ import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import { clientDemand, clientDown, clientRel, clientState, imageFactor, LOYAL, relationOf, RESERVE_LOYALTY } from '../sim/clients.js';
 import {
-  assetWorth, BANK, BOOK_LABELS, bookNow, bookTotal, cargoLoans, creditLimit, creditRoom, creditShare, fleetValue, imageValue, interestRate, netWorth,
+  assetWorth, BANK, BOOK_LABELS, bookNow, bookTotal, cargoLoans, fleetValue, imageValue, netWorth,
   portName, repLimit, SHADOW_LENDER, shadowRateAt, shadowStar, shipsOf, standing, trustCap, virtueCap, netCash } from '../sim/core.js';
 import { pctOf } from '../sim/format.js';
 import { embargoedPort, greenTaxCut, HOME, homeKind, setLender, taxDateText, taxDue, taxRate } from '../sim/home.js';
 import { honoursHeld, IMAGE, recordsHeld } from '../sim/honours.js';
 import { fleetPremium, PLAN_IDS, planOf, PLANS } from '../sim/insurance.js';
 import { periodOf } from '../sim/periods.js';
-import { creditBonus, loanCut, PERKS } from '../sim/perks.js';
 import { BLACKLIST } from '../sim/shadow.js';
 import { CLIENTS } from '../data/clients.js';
 import { GOODS } from '../data/goods.js';
@@ -26,6 +25,7 @@ import { jukeboxDialog } from './jukebox.js';
 import { respectSummary } from './lowrespect.js';
 import { onOfficeArt } from './officepx.js';
 import { officeRoom } from './officeroom.js';
+import { loanBox } from './loan.js';
 import { pactTab } from './pact.js';
 import { badge, kv } from './panel-kit.js';
 import { clientLine, loyaltyDots } from './payment.js';
@@ -203,60 +203,27 @@ function lenderCard(app, c) {
   ]), h('div.card-side', [h('button.btn.small', { onclick: () => app.act(() => setLender(state, c, !L)) }, L ? 'Revenir à la banque' : 'Passer au prêteur')])]);
 }
 
-// Quand la dette serait remboursée au rythme du mois dernier (au survol du taux).
-function repayPace(c) {
-  const profit = bookTotal(c.lastMonth), months = profit > 0 ? Math.ceil(c.debt / profit) : null;
-  return months == null ? 'Au rythme du mois dernier, vos bénéfices ne suffisent pas encore à le rembourser.'
-    : months > 120 ? `Au rythme du mois dernier (${money(profit)} de bénéfice), il faudrait plus de dix ans pour le rembourser.`
-      : `Au rythme du mois dernier (${money(profit)} de bénéfice), il serait remboursé en ${months} mois environ.`;
-}
-
 // Bureau → Argent (choix du propriétaire, 2026-12-22 : Finances et Résultats en une page) : ce qui a compté le mois dernier,
-// quatre chiffres (le reste au survol), l'impôt qui vient, emprunter, rembourser, l'assurance en une ligne, puis les comptes.
+// la trésorerie et la valeur nette (le reste au survol), le prêt sur sa barre (ui/loan.js), l'impôt qui vient, l'assurance en une ligne, puis les comptes.
 // Les paiements à encaisser sont dans la Flotte ; ce que rapporte chaque navire aussi (Gains et revente).
 function moneyTab(app) {
   const { state } = app;
   const c = app.company();
-  const limit = creditLimit(state, c), room = creditRoom(state, c), rate = interestRate(c);
   const loans = cargoLoans(state, c.id), net = netCash(state, c), n = honoursHeld(state, c);
-  // La part de la flotte que prête la banque : celle du pacte des actionnaires, du prêteur de l'ombre ou de la banque de
-  // l'ombre de la liste noire (sim/core.js creditShare).
-  const share = pctOf(creditShare(state, c)), who = c.blacklisted ? 'la banque de l\'ombre de la liste noire, qui ignore le pacte des actionnaires' : c.lender ? 'le prêteur de l\'ombre, qui ignore le pacte des actionnaires' : c.pact?.bank != null ? 'votre pacte des actionnaires (Bureau → Actionnaires)' : 'la règle d\'avant le pacte, jusqu\'à la réunion de fin juin';
   const tile = (label, value, sub, tip) => h('div.stat', { title: tip }, [h('div.stat-label', label), h('div.stat-value', value), sub ? h('div.stat-sub', sub) : null]);
-  const box = h('div.money-page', [
+  return h('div.money-page', [
     monthRecap(c),
-    h('div.ship-stats', [
+    h('div.ship-stats.two', [
       tile('Trésorerie', h('span', { class: c.cash < 0 ? 'neg' : '' }, money(c.cash)), Math.abs(net - c.cash) >= 1 ? h('span', { class: net < 0 ? 'neg' : '' }, `nette : ${money(net)}`) : null,
         tips([`Trésorerie nette : ${money(net)}. Liquidités moins dette bancaire et prêts sur cargaison (${money(loans)}) : ce qui paie un rachat, comptant.`,
-          `Un découvert coûte 20 %/an ; trop profond, la banque tire sur votre crédit libre, puis vous laisse ${BANK.noticeDays} jours avant de saisir un navire.`])),
-      tile('Dette bancaire', money(c.debt), loans ? `+ ${money(loans)} sur cargaisons · plafond ${money(limit)}` : `plafond ${money(limit)}`,
-        tips([`La banque prête jusqu'à ${share} de la valeur de votre flotte (${who}), plus une part selon votre confiance.`,
-          'Un seul plafond pour la banque et les prêts sur cargaison : ce que vous devez sur des marchandises ne s\'emprunte plus pour un navire, et l\'inverse.',
-          creditBonus(c) ? `✨ Haut fait « Sans tache » : la banque vous prête ${pctOf(PERKS.credit)} de votre flotte en plus, compris dans ce crédit.` : null])),
+          `Sous zéro, votre crédit libre paie la suite au taux de votre prêt. Une fois épuisé, le découvert coûte ${pctOf(BANK.overdraft)} par an ; trop profond, la banque vous laisse ${BANK.noticeDays} jours avant de saisir un navire.`])),
       tile('Valeur nette', money(netWorth(state, c.id)), `flotte ${money(fleetValue(state, c.id))}`,
         tips([`Dont image : ${money(imageValue(state, c))}, pour ${n} distinction${n > 1 ? 's' : ''}.`,
           `Image : chaque haut fait, record ou méfait tenu ajoute ${pctOf(IMAGE.k)} × n² de vos actifs à votre valeur (1 : ${pctOf(IMAGE.k)}, 3 : ${pctOf(IMAGE.k * 9)}, au plus ${pctOf(IMAGE.cap)}). Elle compte pour le classement et les rachats, pas pour la banque ni le bureau.`,
           'En fin de partie, la dette restante est déduite de votre valeur nette.'])),
-      tile('Taux d\'intérêt', `${num1(rate * 100)} %/an`, c.debt ? `≈ ${money(c.debt * rate / 12)} par mois` : null,
-        tips(['Prêt « intérêts seuls » : le capital est remboursable quand vous voulez.', c.debt ? repayPace(c) : `Environ ${money(1e6 * rate / 12)} par mois pour 1 M$ emprunté.`,
-          loanCut(c) ? `⚖️ Haut fait « Le Juste » : ${num(PERKS.loan * 100)} points de moins sur votre taux, compris.` : null])),
     ]),
-    taxLine(state, c), fleetHint(state, c.id), lenderCard(app, c),
+    loanBox(app, c), taxLine(state, c), fleetHint(state, c.id), lenderCard(app, c), insuranceSection(app), ...accounts(app, c),
   ]);
-  box.append(h('h3', 'Emprunter'));
-  const borrowAmounts = [1e6, 5e6, 20e6].filter((a) => a <= room);
-  box.append(room >= 10000 ? h('div.chips', [
-    ...borrowAmounts.map((a) => h('button.btn.small', { title: `Emprunter ${money(a)}`, onclick: () => app.act(() => act.borrow(state, c.id, a)) }, `+ ${money(a)}`)),
-    h('button.btn.small', { title: `Emprunter ${money(room)}, tout votre crédit libre`, onclick: () => app.act(() => act.borrow(state, c.id, room)) }, `Maximum · ${money(room)}`),
-  ]) : h('p.muted', loans ? 'Plafond atteint, prêts sur cargaison compris.' : 'Plafond atteint.'));
-  box.append(h('h3', 'Rembourser'));
-  const repayable = Math.min(c.debt, Math.max(0, c.cash));
-  box.append(repayable >= 10000 ? h('div.chips', [
-    ...[1e6, 5e6].filter((a) => a <= repayable).map((a) => h('button.btn.small', { title: `Rembourser ${money(a)}`, onclick: () => app.act(() => act.repay(state, c.id, a)) }, `− ${money(a)}`)),
-    h('button.btn.small', { title: `Rembourser ${money(repayable)}`, onclick: () => app.act(() => act.repay(state, c.id, repayable)) }, `Tout · ${money(repayable)}`),
-  ]) : h('p.muted', c.debt ? 'Pas assez de trésorerie.' : 'Aucune dette.'));
-  box.append(insuranceSection(app), ...accounts(app, c));
-  return box;
 }
 
 // Les comptes de la compagnie, par mois ou par an : les mêmes trois colonnes, un seul des deux à la fois.

@@ -278,12 +278,12 @@ app.withRng = (fn) => {
   if (app.state.settings.hardcore) autoSave(app.state); // issues définitives : le résultat est gardé avant d'être montré
   return r;
 };
-// Exécute une action et affiche son erreur éventuelle. Lancée par une touche qui fait payer (.btn.pay), sa cloche sonne, sauf si
-// `sound` dit un autre son (null : aucun) ; `bell: false`, rien n'est encore payé (une enchère).
+// Exécute une action et affiche son erreur éventuelle. Lancée par une touche qui fait payer (.btn.pay), sa cloche sonne ; par celle qui
+// emprunte (.btn.sign), le stylo signe ; sauf si `sound` dit un autre son (null : aucun). `bell: false`, rien n'est encore payé (une enchère).
 app.act = (fn, opts = {}) => {
   const r = fn();
-  const paid = r?.ok && opts.bell !== false && ringPaid();
-  const { sound = paid ? 'pay' : null } = opts;
+  const paid = r?.ok && opts.bell !== false ? ringPaid() : null;
+  const { sound = paid } = opts;
   if (r && r.ok === false) toast(r.msg, { kind: 'bad' });
   if (r?.ok === false && r.why === 'carburant-fonds') app.audio.play('nofuel'); // pas de quoi payer le plein
   if (r?.ok && sound) app.audio.play(typeof sound === 'function' ? sound(r) : sound);

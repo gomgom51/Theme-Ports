@@ -9,7 +9,7 @@ import { SHIP_TYPES, SHIP_CATEGORIES, CREW_LEVELS, SURVEY } from '../data/ships.
 import { GOODS, OIL_GOODS, HOLD_NEEDS } from '../data/goods.js';
 import * as eco from './economy.js';
 import {
-  boxLeft, book, news, shipById, contractById, companyOf, creditRoom, interestRate, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, changeVirtue, oilVirtueLoss, costStat, hasCargo,
+  boxLeft, book, news, shipById, contractById, companyOf, creditRoom, borrowCost, heavyDebt, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, changeVirtue, oilVirtueLoss, costStat, hasCargo,
 } from './core.js';
 import { boardHeld, forcedOn, heldWhy } from './pact.js';
 import { LENT } from '../data/trident.js';
@@ -1076,7 +1076,9 @@ export function borrow(state, companyId, amount) {
 export function buyingPower(state, company, price) {
   const room = creditRoom(state, company);
   const miss = Math.ceil(Math.max(0, price - company.cash) / 10000) * 10000; // la banque prête par tranches de 10 000
-  return { room, miss, short: Math.max(0, miss - Math.floor(room / 10000) * 10000), interestDay: (miss * interestRate(company)) / 365 };
+  // interestDay : ce que l'emprunt ajoute aux intérêts d'un jour ; heavy : il fait passer la dette dans la zone chère (core.loanRate).
+  const heavy = miss > 0 && heavyDebt(state, company, company.debt + miss) && !heavyDebt(state, company);
+  return { room, miss, short: Math.max(0, miss - Math.floor(room / 10000) * 10000), interestDay: borrowCost(state, company)(miss) / 365, heavy };
 }
 // Emprunter juste ce qu'il manque pour un achat (bouton « Emprunter X et acheter »).
 export function borrowFor(state, companyId, price) {

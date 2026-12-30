@@ -8,6 +8,10 @@ caisse-achat.mp3  l'argent sort, à chaque touche qui fait payer : le tiroir-cai
             ding », universfield, Pixabay n° 559401 : utilisation libre, choix de Clement 2026-12-29, à la place de la cloche
             de bord de la v0.112), fourni par l'auteur du jeu. Silence de tête retiré, 1,9 s, fondu de 0,5 s, -18 LUFS (le
             niveau de caisse.mp3 dans le jeu), joué au gain 1
+signature.mp3  on emprunte à la banque : un stylo qui signe (« signature », oxidvideos, Pixabay n° 189086, d'après le nom du fichier),
+            fourni par l'auteur du jeu (2026-12-30). Très bas à l'origine (-42 LUFS) : silences de tête et de fin retirés, monté de
+            20 dB (-22 LUFS), 1,5 s, joué au gain 1. Ses trois gestes (0,02 à 0,32 s, 0,46 à 1,06 s, 1,10 à 1,26 s) sont ceux de
+            l'encre à l'écran (STROKES, web/js/ui/signature.js) : un autre fichier demande d'autres temps
 cloche.mp3  trois coups de cloche quand le temps s'arrête (« opening bell », u_7xr5ffk4oq, Pixabay :
             utilisation libre), fourni par l'auteur du jeu
             Son premier coup seul, joué un peu plus aigu, quand un conseiller surgit (en attendant son son à lui)

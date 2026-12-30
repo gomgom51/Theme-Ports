@@ -1,7 +1,7 @@
 // Fiche d'un navire, onglet Négoce : acheter une cargaison à son compte et la revendre, lots douteux, prêt sur cargaison.
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
-import { boxLeft, cargoLoans, contractById, creditLimit, creditRoom, interestRate, LOAN_FEE, loanOwedAt, portName } from '../sim/core.js';
+import { boxLeft, cargoLoans, contractById, creditLimit, creditRoom, heavyDebt, loanRate, LOAN_FEE, loanOwedAt, portName } from '../sim/core.js';
 import { familyDiscount, gradeBonus } from '../sim/home.js';
 import { partnerCut } from '../sim/mafia.js';
 import { orderK } from '../sim/order.js';
@@ -31,6 +31,7 @@ import { piracyLine } from './piracy.js';
 import { routeChip } from './route.js';
 import { receivedTip, saleReceipt, saleReceiptOn } from './salereceipt.js';
 import { riskWords } from './shady.js';
+import { heavyLine } from './shipbuy.js';
 import { but, lockEl, pro, reasonsEl, risk } from './tile.js';
 
 // ---------- Négoce ----------
@@ -447,7 +448,7 @@ async function buyDialog(app, ship, g, q, dests) {
       option('cash', purse != null ? 'La caisse du bord' : 'Comptant', [`Vous payez ${money(quote.total)} maintenant.`], null, quote.total <= Math.min(company.cash, purse ?? Infinity), purse != null && purse < company.cash ? `Il n'y reste que ${money(Math.max(0, purse))}.` : `Trésorerie insuffisante (${money(company.cash)}).`),
       purse != null ? null : option('origin', `Négociants de ${portName(ship.port)} (${origin.label})`, [finLine(origin), 'Vous vendez où vous voulez.'], origin, !origin.why && downOk(origin), finWhy(origin)),
       purse != null ? null : option('dest', `Acheteurs de ${portName(dest)} (${buyer.label})`, [finLine(buyer), `À condition de vendre à ${portName(dest)} avant le ${date(state.t + FINANCE.dueDays * 24, true)} : ailleurs, ${pct(FINANCE.destFee * 100)} du prêt en frais.`], buyer, !buyer.why && downOk(buyer), finWhy(buyer)),
-      bankNeed > 0 && purse == null ? option('bank', 'Votre banque', [`Emprunt de ${money(bankNeed)} à ${pct(interestRate(company) * 100)}/an (intérêts seuls, remboursable quand vous voulez).`], null, room >= bankNeed, `Plafond de crédit atteint (marge : ${money(Math.max(0, room))}).`) : null,
+      bankNeed > 0 && purse == null ? option('bank', 'Votre banque', [`Emprunt de ${money(bankNeed)} à ${pct(loanRate(state, company, company.debt + bankNeed) * 100)}/an (intérêts seuls, remboursable quand vous voulez).`], null, room >= bankNeed, `Plafond de crédit atteint (marge : ${money(Math.max(0, room))}).`) : null,
     ].filter(Boolean);
     if (!mode || !opts.some((o) => o.querySelector('input:not(:disabled)')?.value === mode)) {
       const first = opts.map((o) => o.querySelector('input:not(:disabled)')).find(Boolean);
@@ -479,6 +480,8 @@ async function buyDialog(app, ship, g, q, dests) {
     // Ce qui reste en caisse après l'achat, selon le paiement choisi, face à ce que coûte le voyage jusqu'à la vente.
     const left = !mode ? null : company.cash - quote.total + (mode === 'origin' ? lent(origin) : mode === 'dest' ? lent(buyer) : mode === 'bank' ? bankNeed : 0);
     const trip = tripCash(state, ship, e.d.est);
+    const more = mode === 'origin' ? lent(origin) : mode === 'dest' ? lent(buyer) : mode === 'bank' ? bankNeed : 0; // ce que ce paiement ajoute à ce qu'on doit
+    const heavier = company.debt + (mode === 'bank' ? more : 0) > 0 && !heavyDebt(state, company) && heavyDebt(state, company, company.debt + more);
     short = shortCash(left, trip);
     sync();
     // Le même résultat une fois payé le prêt choisi : ses intérêts et ses frais de prêt court.
@@ -507,6 +510,7 @@ async function buyDialog(app, ship, g, q, dests) {
       mode ? null : h('p.neg', 'Aucun paiement possible pour cette quantité : choisissez-en une plus petite.'),
       short ? h('p.neg', `⛽ ${short}.`) : left == null ? null : h('p.small', `Après l'achat, il vous reste ${money(left)}. Le voyage en prendra ${money(trip.total)} avant la vente.`),
       h('p.small.muted', `Crédit utilisé : ${money(company.debt)} à la banque et ${money(loans)} sur des cargaisons, pour un plafond commun de ${money(creditLimit(state, company))}.`),
+      heavier ? heavyLine() : null,
       h('p.hint', { title: `Un prêt sur cargaison doit être remboursé dans les ${FINANCE.dueDays} jours (par la vente) ; au-delà, il devient une dette bancaire, majorée de ${pct(FINANCE.lateFee * 100)}. Si la cargaison est perdue, le prêt reste dû (l'assurance rembourse sa part de la marchandise).` }, `Prêt à rembourser sous ${FINANCE.dueDays} jours, par la vente ; dû même si la cargaison est perdue.`),
     ].filter(Boolean));
     // Après un changement de tri, la destination choisie reste en vue ; sinon le défilement ne bouge pas.

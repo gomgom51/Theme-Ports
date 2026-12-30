@@ -22,7 +22,7 @@ import { SHIP_TYPES, SURVEY } from '../../data/ships.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
 import { monthIndex } from '../util.js';
-import { boxLeft, shipStock, netWorth, assetWorth, standing, contractById, creditLimit, creditRoom, fleetValue, bookTotal, interestRate, shipYield, tradeStock, cargoLoans, seizureLimit, oilVirtueLoss } from '../core.js';
+import { boxLeft, shipStock, netWorth, assetWorth, standing, contractById, creditLimit, creditRoom, fleetValue, bookTotal, loanRate, shipYield, tradeStock, cargoLoans, seizureLimit, oilVirtueLoss } from '../core.js';
 import { closeness, recordReach } from '../closeness.js';
 import { DEEDS, DEED_IDS, RECORD_IDS, hon } from '../honours.js';
 import { outcome as pactOutcome, tierGives, saleDue, meetingShips, pickPact, PACT } from '../pact.js';
@@ -115,7 +115,7 @@ export class Planner extends Expert {
     const day = Math.floor(this.st.t / D);
     if (this._purse?.day === day) return this._purse;
     const { st, c } = this, have = Math.max(0, Math.max(0, c.cash - this.floor()) + tradeStock(st, this.cid) + this.credit());
-    const { need, back } = this.spread(this.ships, have), bank = interestRate(c) / 365, short = need > 0 ? Math.max(0, Math.min(1, 1 - have / need)) : 0;
+    const { need, back } = this.spread(this.ships, have), bank = loanRate(st, c) / 365, short = need > 0 ? Math.max(0, Math.min(1, 1 - have / need)) : 0;
     this._purse = { day, have, need, back, short, bank, lambda: Math.max(c.debt > 0 || short > 0 ? bank : 0, back) };
     return this._purse;
   }

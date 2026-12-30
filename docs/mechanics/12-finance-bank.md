@@ -1,12 +1,12 @@
 # 12 · Finance, bank, books, net worth
 
 Files: `sim/core.js` (`book`, books, `netWorth`, `creditLimit`, `interestRate`, `SHADOW_LENDER`, `BANK`, `seizureLimit`),
-`game.daily/monthly/checkBank/taxWarn`, `actions.borrow/repay`, `sim/home.js` (shadow lender; taxes: `taxRate`, `taxDue`, `TAX`),
+`game.daily/monthly/checkBank/taxWarn`, `actions.borrow/repay`, `sim/loan.js` (free credit below zero, the loan that repays itself), `sim/home.js` (shadow lender; taxes: `taxRate`, `taxDue`, `TAX`),
 `sim/trade.js` (cargo loans), `sim/pact.js` (the shareholders' pact: ship limit, bank ceiling, the shareholders' cut),
-UI Office → Money (`ui/panel-office.js`), Office → Actionnaires and the meeting (`ui/pact.js`, films `ui/bigboard.js`), results `ui/shipresults.js`
+UI Office → Money (`ui/panel-office.js`; the loan: `ui/loan.js`, the credit contract to sign: `ui/signature.js`), Office → Actionnaires and the meeting (`ui/pact.js`, films `ui/bigboard.js`), results `ui/shipresults.js`
 (Fleet → Earnings and resale: goods bought and not yet sold count at their purchase price, `ship.cargo.cost`, not as a
 loss, so a ship carrying its own trade cargo doesn't show « −1 908 %/yr » until the sale). Office → Money opens on
-the last month in words, then cash, debt, worth and rate (exact figures on hover), the next tax, borrowing, the insurance
+the last month in words, then cash and worth (exact figures on hover), the next tax, the bank loan (one bar), the insurance
 folded, and the accounts by month or by year (« Par mois », « Par année »: `sim/periods.js`, [18](18-first-game.md)).
 
 ## Books (`BOOK_LABELS`)
@@ -42,12 +42,13 @@ netWorth = assetWorth + imageValue             (image: honours held, below)
 netCash  = cash − debt − cargoLoans            (takeovers are paid from this, never borrowed)
 ```
 
-Office → Money gives cash (net cash under it when it differs, cargo loans on hover), bank debt with its ceiling, net worth
-and the rate in four tiles (`moneyTab` in `ui/panel-office.js`; cargo loans beside the bank debt when there are some), so they
-add up with the top bar, whose « emprunté » beside the cash is bank debt + cargo loans (`paintDebt` in `ui/ribbon.js`). Under it (owner's pick
+Office → Money gives cash (net cash under it when it differs, cargo loans on hover) and net worth in two tiles (`moneyTab` in
+`ui/panel-office.js`), then the bank loan as one bar (« The loan on screen » below; the bank debt and the rate were two more tiles until
+2026-12-29). They add up with the top bar, whose « emprunté » beside the cash is bank debt + cargo loans (`paintDebt` in `ui/ribbon.js`). Under it (owner's pick
 2026-12-29, « so it's helping a bit more »): a bar that fills up to the credit limit and what is left to borrow (`creditRoom`,
-the same sum as « Maximum » on the Money tab), orange from `BANK.near` (85 %) of the limit, the share at which the
-important notifications warn too, red once the bank lends nothing more. The bubble gives the interest a month, the cargo loans
+the same sum as « il en reste » on the loan's bar), orange from `BANK.near` (85 %) of the limit, the share at which the
+important notifications warn too and the loan costs 3 points more, red once the bank lends nothing more. The bubble gives the interest a month (and
+why it costs more), the cargo loans
 and the limit; a click opens Office → Money. Nothing shows while nothing is owed.
 
 **Image** (owner's pick 2026-12-09, "image also has value"; `imageShare` and `IMAGE` in `sim/honours.js`, `imageValue`
@@ -68,7 +69,7 @@ largest acceptable embargo fine, the money a war room move costs (`warPrice`, 2 
   - blacklisted: the shadow bank, which ignores the pact: `SHADOW_BANK.credit` 40 % of the fleet, `SHADOW_BANK.full`
     60 % for the holder of the misdeed « Ennemi public numéro un » (owner's pick 2026-12-20, « make it 40% and this perk
     will raise it to 60% »; before: the pact's share halved, the whole share for the first company on the blacklist,
-    [15](15-victories-honours.md)). The credit hint in Office → Money names it.
+    [15](15-victories-honours.md)). Office → Money names it under the bar.
   - plus `PERKS.credit` (10 % of the fleet) for a company with the deed « Sans tache », whatever the lender, above the
     pact's ceiling (`creditBonus` in `sim/perks.js`; owner's pick 2026-12-20). Office → Money says it under the
     credit line; the pact's « Plafond bancaire » shows the ceiling with « +10 % Sans tache » beside it.
@@ -81,19 +82,34 @@ largest acceptable embargo fine, the money a war room move costs (`warPrice`, 2 
   in any gang city. Minus 2 points with the deed
   « Le Juste » (`loanCut`, floor 1 %, [15](15-victories-honours.md)). Charged daily on debt. Before 2026-12-19 the
   shadow added the trust term and +15 points for the blacklist: Lucía, blacklisted with low trust, paid 27-35 %.
+- **Heavy debt costs more** (owner's pick 2026-12-29, « heavy debt costs more »; not balance-tested): while bank debt + cargo loans pass
+  `BANK.near` (85 %) of the credit limit, the **whole** bank loan costs `BANK.dear` (3 points) more a year; it stops the day it is back under. Every
+  lender (the shadow's too) and every company, computers included. `interestRate(company)` is the base rate, never what is charged: read
+  `loanRate(state, company, debt?)` (today's debt, or the one about to be owed), `heavyDebt`, `heavyFrom` (the bank debt it starts at) and
+  `borrowCost(state, company)(more)` (what borrowing `more` adds a year, the 3 points on the old debt included) in `sim/core.js`. Said before the
+  decision (rule 1): orange zone with its rate on the bar, a line in the window that confirms a purchase (`heavyLine` in `ui/shipbuy.js`; the
+  broker's card shows the interest a day, which already counts it), the bank option of a trade purchase, the « Borrowed » bubble. Cargo loans keep their own rates.
 - **What is left to borrow** = credit limit − bank debt − cargo loans (`creditRoom`, one limit for both since 2026-12-24,
   owner: « If your shareholders limit your financing, why are you still able to get credits to buy goods instead of the
-  rest? »). It answers for the bank (`borrow`, `buyingPower`, the draw of `checkBank`), for cargo loans (`financedShare`,
+  rest? »). It answers for the bank (`borrow`, `buyingPower`, `coverCash`), for cargo loans (`financedShare`,
   [06](06-trade-tenders-finance.md)) and for the computer players. Being *over* the limit (a claim, `overLimit`; an empty company,
   `checkEmpty`) still reads the bank debt alone: goods on their way pay their own loan back.
 - `borrow` up to that room (rounded to 10 k); `repay` from cash.
-- **Overdraft**: negative cash costs `BANK.overdraft` (20 %) a year, daily. Your advisor says what to do the day the cash goes
-  below zero ([15](15-victories-honours.md), `brokeLine`).
+- **Below zero, the free credit pays first** (`coverCash` in `sim/loan.js`, every day after the interest and the large-fleet costs; owner's pick
+  2026-12-29): a player's cash below zero is brought back by borrowing, rounded up to 10 k$, at the loan's rate, while there is room. Note `bankDraw`
+  the first day, then silent until the cash has been back above `BANK.lowCash` (`company.creditOn`). Before: 20 % at once, and the bank only drew on the
+  credit past `seizureLimit`, so « Repay all » cost an overdraft the next day while millions of credit stayed free. Computers borrow by themselves.
+- **The loan that repays itself** (`company.autoRepay`: 0 = off, the default, or 1, 2, 3 months; `loansMonthly`, `LOAN` in `sim/loan.js`; owner's pick
+  2026-12-29): on the 1st, after the tax and the shareholders' cut, the cash above the kept part repays the loan (note `loanPaid`, a line that does not stop
+  time). Kept: that many months of costs (`monthCosts`: 30 × `dayCosts`, last month's books, at least `LOAN.floor` 200 k$) **plus** what was promised to the
+  shareholders for June (`promisedCash`), or repaying would break the promise.
+- **Overdraft**: what the credit no longer covers costs `BANK.overdraft` (20 %) a year, daily. Your advisor says what to do the day the cash goes
+  below zero, covered or not (`dry` in `sim/core.js`) ([15](15-victories-honours.md), `brokeLine`).
 - `checkBank` daily (knobs `BANK` in `sim/core.js`): limit = `seizureLimit` = `BANK.limit` (300 000) +
   `BANK.limitFleet` (10 %) × fleetValue. Warning note `banker` at −`BANK.warn` (300 k, with the limit and the notice).
 - **Players** (owner's pick 2026-12-04, rules 1 and 2), below −limit:
-  1. the bank first draws on the unused credit line (`actions.borrow`, up to clearing the overdraft; note `bankDraw`);
-  2. still below → a notice of `BANK.noticeDays` (14) days, `company.bankNotice` = deadline (note `banker`, office
+  1. the credit is used up by then (`coverCash` above);
+  2. a notice of `BANK.noticeDays` (14) days, `company.bankNotice` = deadline (note `banker`, office
      scene; countdown in the important notifications). Back above −limit at a daily check clears it;
   3. deadline passed and still below → the bank first has the home-port warehouse's stock sold at market (`liquidateDepot`,
      note `depotBank`, a loss note that stops time, [06](06-trade-tenders-finance.md)); still below → it seizes one ship a day: the cheapest **empty** ship while one is left,
@@ -121,6 +137,15 @@ largest acceptable embargo fine, the money a war room move costs (`warPrice`, 2 
   sails off without you while the crew stays on the quay with their kit bags. No chain, padlock or stamp: those mean
   a detention or a confiscation, where the ship stays yours.
 - Cargo loans unpaid at 60 days or on a lost ship turn into debt.
+
+**The loan on screen** (`loanBox` in `ui/loan.js`, owner's pick 2026-12-29; it replaces two rows of amounts and two tiles): one bar up to the credit
+limit, a brass handle on today's loan. Pull right = borrow, left = repay, by round sums (`STEPS`: 100 k$, more for a large company; arrow keys too); amount, rate, interest a month, what is left and
+the cash follow while you pull, nothing is done before the key under the bar. Cargo loans take their share at the left end (brown, hatched), the zone
+above 85 % is orange with its rate printed. The pull is `app.form.loanWant`, never saved.
+- **Borrowing is signed**: `.btn.sign` is a credit contract on pale blue cheque paper with a fountain pen; once `app.act` has gone through, a copy of it is signed for 1.7 s
+  in time with `sons/signature.mp3` (his file; `STROKES` in `ui/signature.js` = the three strokes and when each is heard, change both together).
+- **Repaying** is a plain navy key, no sound.
+- **« Se rembourse tout seul le 1er »**: the switch and 1 / 2 / 3 months of costs, with the sum kept.
 
 ## Taxes
 
@@ -432,3 +457,7 @@ above say how the code does it). Keep them up to date with the code like the res
   offer. A kept « rachats » promise now adds its attempts to
   the ones left; a broken one grants none and takes none back. « Not both » (ships or buyouts) is unchanged. The size rule
   moved the same day, from 2.5 to 2 times ([14](14-rivalry-takeovers.md)).
+- The bank loan (owner 2026-12-29: « can someone work on improving banking credit and reimbursing? »): one bar, a loan that repays itself, free credit
+  before the 20 % overdraft, and « heavy debt costs more » (picked over the same thing without the 3 points). Borrowing is signed, buying is not: « I would
+  probably like the signing buttons to borrow, the ones we dismissed to buy. can you make them look like you are signing a credit contract? », then « we need a
+  signing sound » (his recording). « Emprunter X et acheter » stays a buying key: it buys.

@@ -1,14 +1,14 @@
 // La barre du haut (choix du propriétaire, 2026-12-24) : un ruban blanc sur le temps qui passe. Ici, l'argent, la date et le
 // navire sélectionné : les deux premiers sur des plaques qui basculent (ui/flap.js, son choix du 2026-12-29), le navire sur un tambour (ui/drum.js). Autour : la réputation (main.js), la touche 📰 et
 // les nouvelles (ui/worldnow.js), la plume et son papier (ui/hudpen.js), la promesse (ui/pact.js), les touches du temps (ui/timekeys.js).
-import { h, money, num, num1, tips } from './dom.js';
+import { h, money, num, num1, pctOf, tips } from './dom.js';
 import { isSail } from '../sim/tech.js';
 import { counter, drum, signs, unroll } from './drum.js';
 import { FLAP } from './flap.js';
 import { wearAt } from './wear.js';
 import { etaOf } from './panel-ship-kit.js';
 import { shownTier } from '../data/offices.js';
-import { BANK, assetWorth, cargoLoans, creditLimit, creditRoom, interestRate, shipById, portName } from '../sim/core.js';
+import { BANK, assetWorth, cargoLoans, creditLimit, creditRoom, heavyDebt, loanRate, shipById, portName } from '../sim/core.js';
 import { fuelToFinish } from '../sim/actions.js';
 import { formatDate, formatDay, dateOf, HOURS_PER_DAY } from '../sim/util.js';
 import { PORTS } from '../data/ports.js';
@@ -95,16 +95,17 @@ function paintDebt(s, c, quiet) {
     const left = tr(money(room)), key = [money(owed), money(c.debt), money(limit), left, getLang()].join('|');
     if (el.dataset.key !== key) {
       el.dataset.key = key;
-      el.classList.toggle('near', !none && used >= BANK.near);
+      el.classList.toggle('near', !none && heavyDebt(s, c));
       el.classList.toggle('none', none);
       const [before, after = ''] = none ? [tr('plus rien')] : tr(`reste ${money(room)}`).split(left);
       el.replaceChildren(
         h('span', [`${tr('emprunté')} `, h('b', tr(money(owed)))]),
         h('span.hud-credit', [h('i', { style: `--used:${(used * 100).toFixed(1)}%` }), h('span', none ? before : [before, h('b', left), after])]));
       el.title = tips([
-        c.debt >= 1000 ? `Banque : ${money(c.debt)}, intérêts ${money((c.debt * interestRate(c)) / 12)} par mois` : null,
+        c.debt >= 1000 ? `Banque : ${money(c.debt)}, intérêts ${money((c.debt * loanRate(s, c)) / 12)} par mois` : null,
         loans ? `Prêts sur cargaison : ${money(loans)}, rendus à la vente` : null,
         `Plafond : ${money(limit)}, selon flotte et confiance`,
+        `Au-delà de ${pctOf(BANK.near)} du plafond, le prêt coûte ${num(100 * BANK.dear)} points de plus par an.`,
         'Cliquer pour emprunter ou rembourser',
       ]);
     }

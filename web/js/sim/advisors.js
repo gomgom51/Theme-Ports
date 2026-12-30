@@ -19,7 +19,7 @@ import { WARN } from '../data/advisorwatch.js';
 import { SUBJECTS } from '../data/advisorbook.js';
 import { WATCHES, watchDaily, watchAnew, warned, freightFalls, loadedRun, oneWay, rankOf } from './advisorwatch.js';
 import { cheersDaily, passCheers, cheered, praiseLine, CHEER, monthsLeft, heldMonths } from './advisorcheer.js';
-import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit, repCap, TRUST, activeCompanies } from './core.js';
+import { netWorth, assetWorth, shipsOf, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit, loanRate, dry, repCap, TRUST, activeCompanies } from './core.js';
 import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, shadowLead, shadowReady, legendFrozen, dominationRivals } from './victory.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
@@ -246,10 +246,10 @@ function councilAdvice(state, c) {
 // Choix du propriétaire 2026-12-24 : un conseiller regarde la caisse, la dette et le fret avant de pousser à acheter ou à
 // emprunter. Le fret : freightFalls (sim/advisorwatch.js) rend null, ou { cheaper } : le prix des navires baisse aussi.
 // 'broke' : la caisse est vide ; 'falling' : le fret baisse ; null : rien qui retienne d'acheter.
-const moneyMood = (state, c) => (c.cash < 0 ? 'broke' : freightFalls(state) ? 'falling' : null);
+const moneyMood = (state, c) => (dry(c) ? 'broke' : freightFalls(state) ? 'falling' : null);
 // Une parole qui fait acheter, dite selon l'argent : la parole normale, « comptant », ou « n'achetez rien ».
 function buying(state, c, id, key, x) {
-  if (c.cash < 0) return sayOf(id, 'noBuy');
+  if (dry(c)) return sayOf(id, 'noBuy');
   const fall = freightFalls(state);
   return fall ? sayOf(id, 'cash', fall) : sayOf(id, key, x);
 }
@@ -974,17 +974,17 @@ function viktorCustoms(state, notes, c) {
 }
 
 // ---------- La caisse est vide ----------
-// Choix du propriétaire 2026-12-24 : le jour où la trésorerie passe sous zéro, quoi faire, pendant la première partie aussi ; une
+// Choix du propriétaire 2026-12-24 : le jour où la trésorerie passe sous zéro (que le crédit libre paie ou non), quoi faire, pendant la première partie aussi ; une
 // fois par partie. Le navire à faire partir d'abord : un navire chargé d'un contrat resté à quai (à court d'argent pour le
 // fuel : plus lent, il en brûle moins), sinon un navire vide.
 function brokeLine(state, notes, c) {
   const A = c.advisor;
-  if (c.cash >= 0 || !fresh(A, 'broke')) return;
+  if (!dry(c) || !fresh(A, 'broke')) return;
   const ships = shipsOf(state, c.id).filter((s) => s.status !== 'laidup' && !s.seized && !s.hijacked);
   if (!ships.length) return;
   const docked = ships.filter((s) => s.status === 'port' && !s.busyWhat && !s.plan && !s.pendingDelivery);
   const laden = docked.find((s) => s.cargo?.contractId), idle = docked.find((s) => !s.cargo);
-  speak(state, notes, c, sayOf(A.id, laden ? 'brokeLoaded' : idle ? 'brokeIdle' : 'brokeSea', { s: laden?.name, rate: pctOf(BANK.overdraft) }), 'La caisse est vide',
+  speak(state, notes, c, sayOf(A.id, laden ? 'brokeLoaded' : idle ? 'brokeIdle' : 'brokeSea', { s: laden?.name, rate: pctOf(c.cash < 0 ? BANK.overdraft : loanRate(state, c)) }), 'La caisse est vide',
     { go: laden ? `ship:${laden.id}` : idle ? `load:${idle.id}` : 'finance' });
 }
 
