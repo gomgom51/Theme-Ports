@@ -23,6 +23,8 @@ Sticky (`company.level` never goes down). Gates: takeovers and claims (they open
 and 3 it is a different room, not the honest one recoloured (owner's pick 2026-12-24: « do things a bit different for level 2 and 3?
 maybe less red »): level 2 in bottle green (blinds, billiard lamp, swordfish, bottles in the bookcase, smuggled crates), level 3 in violet and
 ebony (velvet curtains, black panther, the hat man's portrait between two sconces); the desk and the honours stay in the same place.
+The Bureau button of the control panel shows the company's building at the same level (shed, house, brick headquarters, clock tower, glass tower; `ui/railoffice.js`,
+owner's pick 2026-12-30); it is the honest one on the blacklist too.
 A new level plays the elevator film (`office`, `ui/bigoffice.js`, owner's pick 2026-11-30, redone 2026-12-24): the old
 captain rides up with his box, one floor slab per level gained (and the rooms in between), a brass floor dial lights the new
 level, the lamps come on as he crosses the dark room, he sits at his new desk and raises his mug, confetti. On the blacklist he wears a purple cap with a silver badge (owner's ask 2026-12-24) and raises a glass. The office turning ostentatious on the blacklist plays the departure-board scene

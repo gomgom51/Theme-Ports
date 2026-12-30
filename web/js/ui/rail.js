@@ -7,6 +7,9 @@ import { animationsOn } from './motion.js';
 import { localRect, pixelRatio } from './scale.js';
 import { shownStyle } from './portraits.js';
 import { $ } from './dom.js';
+import { shownTier } from '../data/offices.js';
+import { assetWorth } from '../sim/core.js';
+import { HOURS_PER_DAY } from '../sim/util.js';
 
 const DOT = 1.5, STEP = 54, MEDAL = 57; // la taille d'un point ; d'un bouton au suivant ; d'une médaille à la suivante
 const HEIGHT = 678; // ce que tout demande, en points : un écran 16:9
@@ -14,6 +17,7 @@ const TIGHT = { step: 42, height: 418 }; // écran très bas (téléphone couch�
 const KEY_X = 15, RING_X = 8;
 
 let layout = '', pushed = null, swing = null;
+let office = { key: '', tier: 0 }; // la maison peinte sur le bouton Bureau
 
 // Un dessin à la taille voulue (px de l'écran) : agrandi net, puis réduit en douceur quand ce n'est pas un nombre rond.
 function fitted(src, k) {
@@ -66,15 +70,18 @@ export function paintRail(app) {
   const rail = $('.rail'), c = app.mode === 'game' ? app.company() : null;
   if (!rail || !c) return;
   place(rail);
+  // La maison suit le bureau affiché, relu une fois par jour, comme l'usure des plaques du ruban (ui/ribbon.js).
+  const s = app.state, day = `${s.seed}|${c.id}|${c.level}|${Math.floor(s.t / HOURS_PER_DAY)}`;
+  if (office.key !== day) office = { key: day, tier: shownTier(c, assetWorth(s, c.id)) };
   const open = app.ui.panel;
   for (const b of rail.querySelectorAll('.rail-key')) {
     const k = b.dataset.panel, on = open?.type === k, down = on || pushed === b, lit = on || (k === 'alerts' && !$('#badge-alerts').hidden);
     if (b.hidden) continue;
-    const look = { down, lit, color: c.color, advisor: c.advisor?.id };
+    const look = { down, lit, color: c.color, advisor: c.advisor?.id, office: office.tier };
     b.classList.toggle('lit', lit);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.style.setProperty('--halo', HALO[k]);
-    show(b, 'rail-art', [layout, down, lit, k === 'fleet' || k === 'office' ? c.color : '', k === 'advisor' ? `${look.advisor} ${shownStyle()}` : ''].join('|'), () => key(k, look));
+    show(b, 'rail-art', [layout, down, lit, k === 'fleet' || k === 'office' ? c.color : '', k === 'office' ? office.tier : '', k === 'advisor' ? `${look.advisor} ${shownStyle()}` : ''].join('|'), () => key(k, look));
   }
   for (const b of rail.querySelectorAll('.vic-btn')) {
     const k = b.dataset.victory, on = open?.type === 'victory' && open.id === k, p = b.classList.contains('off') ? 0 : +b.dataset.p || 0;
