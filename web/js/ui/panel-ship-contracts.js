@@ -155,8 +155,8 @@ export function mapOffers() {
   if (!lastRows) return null;
   const { state, ship, ok, gold, advised } = lastRows, by = new Map(), first = (id) => id === advised;
   for (const r of ok) if (r.profit > 0 && !first(by.get(r.c.to)?.c.id) && (first(r.c.id) || !(by.get(r.c.to)?.perDay >= r.perDay))) by.set(r.c.to, r);
-  const list = [...by.values()].map(({ c, est, profit, perDay, late }) => ({
-    id: c.id, to: c.to, points: est.route.points, money: money(profit), perDay, days: `${Math.max(1, Math.round(est.totalDays))} j`, icon: GOODS[c.good].icon, gold: gold.has(c.id),
+  const list = [...by.values()].map(({ c, est, perDay, late }) => ({
+    id: c.id, to: c.to, points: est.route.points, pay: money(contractPay(state, state.companies[ship.owner], c)), perDay, days: `${Math.max(1, Math.round(est.totalDays))} j`, icon: GOODS[c.good].icon, gold: gold.has(c.id),
     warn: late > 0 ? 'en retard' : c.embargo ? 'embargo' : jobWarn(state, ship, c),
   })).sort((a, b) => first(b.id) - first(a.id) || !!a.warn - !!b.warn || b.perDay - a.perDay).slice(0, MAP_OFFERS);
   if (!list.length) return null;

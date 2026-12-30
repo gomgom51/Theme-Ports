@@ -386,7 +386,9 @@ function renderPanel(auto = false) {
   document.body.classList.toggle('narrow-open', !!def.narrow); // la recherche de ports, plus étroite : la carte voit loin
   app.map.setMatchPorts(def.mapPorts || null); // les ports trouvés par la recherche s'allument sur la carte (ui/portsearch.js)
   document.body.classList.add('panel-open');
-  app.map.setOffers(p.type === 'ship' && tabId === 'contrats' ? mapOffers() : null, !!motion); // ses contrats, sur la carte
+  const cargoes = p.type === 'ship' && tabId === 'contrats';
+  if (cargoes && motion) app.setPreview(null); // la ville choisie dans Appareiller passerait pour le contrat sous le pointeur
+  app.map.setOffers(cargoes ? mapOffers() : null, !!motion); // ses contrats, sur la carte
   panelEl._mount = def.mount ? () => def.mount(body) : null;
   panelEl._mount?.(); // la pièce se mesure une fois le panneau affiché
   if (motion === 'in' || (motion === 'swap' && outMs >= 0)) gripAfter(drawerIn(panelEl, Math.max(0, outMs))?.finished);

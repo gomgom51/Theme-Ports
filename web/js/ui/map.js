@@ -825,8 +825,8 @@ export class MapView {
         g.beginPath(); g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.moveTo(x + 4, y - 4); g.lineTo(x - 4, y + 4); g.stroke();
       }
 
-      // Route prévisualisée (onglet « Appareiller »).
-      const ahead = this.preview && [this.preview.points, 0, C.preview, [7, 5], 2.4];
+      // Route prévisualisée (onglet « Appareiller ») ; celle d'un contrat pointé dans l'onglet Contrats : ui/mapoffers.js.
+      const ahead = this.preview && !offers && [this.preview.points, 0, C.preview, [7, 5], 2.4];
       if (ahead) {
         this.polyline(g, ...ahead);
         insideZones(this, g, zones, () => this.polyline(g, ahead[0], 0, nightInk.preview, ahead[3], ahead[4]));
@@ -852,8 +852,8 @@ export class MapView {
         sailing.push(leg);
         drawRoute(this, g, ...leg, darkMode());
       }
-      if (sailing.length || this.preview) nightRoutes(this, g, (lg) => {
-        if (this.preview) {
+      if (sailing.length || ahead) nightRoutes(this, g, (lg) => {
+        if (ahead) {
           const [points, from, color, dash, width] = ahead;
           this.polyline(lg, points, from, 'rgba(251,248,241,0.85)', dash, width + 2.4);
           this.polyline(lg, points, from, color, dash, width);
