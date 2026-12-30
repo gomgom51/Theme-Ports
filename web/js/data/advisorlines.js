@@ -51,7 +51,7 @@ export const ADVISOR_LINES = {
     // Conseils du mois
     idleFull: (x) => `Échangez un petit navire contre un plus gros. … ${x.sum} dorment en caisse. Réveillez-les.`,
     idleSlot: (x) => `Remplissez votre place de navire vide. … ${x.sum} dorment en caisse. Un quai vide m'agace.`,
-    oneWay: 'Au cas où : certains navires spécialisés ne trouvent pas de contrat à l\'arrivée. Leur paie en tient compte. Vous vous y ferez.', // ses mots à lui (2026-12-30)
+    oneWay: 'Au cas où : certains navires spécialisés ne trouvent pas de contrat à l\'arrivée. Leur paie en tient compte. Vous vous y ferez.', // mots du propriétaire (2026-12-30)
     lossTrust: (x) => `… ${x.n} points de confiance en moins (${x.why}).`,
     lossVirtue: (x) => `… ${x.n} points de vertu en moins (${x.why}).`,
     // Caisse vide : un navire vide à quai, un navire chargé à quai, tous en mer
@@ -116,7 +116,7 @@ export const ADVISOR_LINES = {
     lead: (x) => `Elle mène vers « ${x.p} », capitaine !`,
     hit: 'Tenez bon, capitaine !',
     road: (x) => `Voyez ${x.who} pour « ${x.p} », capitaine : vous y êtes dans la course !`,
-    lag: { 'Concurrents éliminés': (x) => `Vous pesez ${x.have} fois ${x.o}, à ${x.need} fois l'affaire est faite : achetez plus gros, capitaine ! ${x.r} est loin devant !` }, // ses mots à lui (2026-12-30)
+    lag: { 'Concurrents éliminés': (x) => `Vous pesez ${x.have} fois ${x.o}, à ${x.need} fois l'affaire est faite : achetez plus gros, capitaine ! ${x.r} est loin devant !` }, // mots du propriétaire (2026-12-30)
     far: (x) => (x.here ? `Ici, ${x.r} est loin devant !` : `${x.r} est loin devant !`),
   },
 
@@ -224,7 +224,7 @@ export const ADVISOR_LINES = {
     lead: (x) => `Elle mène vers « ${x.p} ». Pour l'instant.`,
     hit: 'J\'ai connu ça.',
     road: (x) => `Voyez ${x.who} pour « ${x.p} » : vous y êtes dans la course.`,
-    lag: { 'Records détenus': (x) => (x.k === 1 ? `${x.r} a 1 record, vous ${x.n}. Inadmissible. Allez chercher « ${x.p} », le plus proche.` // ses mots à lui (2026-12-30)
+    lag: { 'Records détenus': (x) => (x.k === 1 ? `${x.r} a 1 record, vous ${x.n}. Inadmissible. Allez chercher « ${x.p} », le plus proche.` // mots du propriétaire (2026-12-30)
       : `${x.r} a ${x.k} records, vous ${x.n}. Inadmissible. Allez chercher « ${x.p} », le plus proche.`) },
     far: (x) => (x.here ? `Ici, ${x.r} est loin devant. Inadmissible.` : `${x.r} est loin devant. Inadmissible.`),
   },

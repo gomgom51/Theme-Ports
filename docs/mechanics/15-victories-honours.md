@@ -799,7 +799,7 @@ the next right move comes first, flavour is added on top. So for every line:
 
 A line is a text or a function of the names and numbers of the moment. What all five say with the same facts is in `SHARED` (what to
 do about a falling score `fall` / `fallUp`, how to slow the leader `block` / `blockEarly`, a War room hit `hit`, the lagging part of the shadow fleet `lag`, « finish this step first » `lagStep`); each
-adds its own end (`lossTrust`, `lead`, `hit`, `far`). Far behind a leader, each has his own whole line for the part of his victory that lags (`lag` on his page, numbers from `lagFacts`). Numbers written as words in a few of Viktor's lines (« deux services et un
+adds its own end (`lossTrust`, `lead`, `hit`, `far`). Far behind a leader, each has a whole line of their own for the part of the victory that lags (`lag` on their page, numbers from `lagFacts`). Numbers written as words in a few of Viktor's lines (« deux services et un
 colis », « trois affaires », « quatre pays ») follow `MAFIA.ladder` and `DARK_FLAGS` (`sim/mafia.js`), and his stage goals name the
 four embargoed countries: rewrite them if those change. Old lines stay in `i18n/en.js`: the log of a saved game still shows them.
 
@@ -1230,7 +1230,7 @@ above say how the code does it). Keep them up to date with the code like the res
   half-years (arithmetic, not measured in games). No waiting time was added anywhere: each condition gives something to do.
 - Every sentence of an advisor adds something (owner, 2026-12-30): « look into all the sentences the advisors have for the players, and make sure they : 1. just
   make sense. 2. match the personality 3. Add something by being said. (there's nothing worse than an advisor saying something like : You have to go to the
-  broker to buy new ships. After year 3. » 922 sentences were read, 76 judged weak and shown beside a new version. He kept two old ones, wrote five himself and took the others. His two rules on the
+  broker to buy new ships. After year 3. » 922 sentences were read, 76 judged weak and shown beside a new version. The owner kept two old ones, wrote five and took the others. Two rules given on the
   way: « I would rather tell the player to chose one of his smaller ships to trade or sell than naming it : Maybe the smallest ship actually is assigned a specific job, or has specific crew
   skills », so any smaller ship replaced now finishes Petruța's step; « I have nothing to add is actually adding something. it's a sentence paradox. And it's effective. » Proposed and not
   answered, so not built: from year three, a new advisor skips the beginner steps (on time, not empty, fill the places).
