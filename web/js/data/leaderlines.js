@@ -2,8 +2,8 @@
 // « quand ils agissent contre vous, quand ils parent vos coups, ou quand ils les subissent ; certaines réponses doivent
 // parler de ce que vous avez fait ; et ils se vantent quand ils approchent de la victoire : ils le disent à tout le
 // monde »). Une parole par dirigeant et par moment (trois pour les moments ajoutés le 2026-12-29, en listes), dans sa voix (data/leaders.js) ; sim/leadersay.js décide quand.
-// x : { days, record, ship, goal, what, port, home } selon le moment (jours laissés par une créance, nom d'un record, d'un navire,
-// d'une victoire, de l'affaire prise et de son port, de son port d'attache). Ce dont ils se souviennent : data/leadermemory.js.
+// x : { days, record, ship, goal, what, port } selon le moment (jours laissés par une créance, nom d'un record, d'un navire,
+// d'une victoire, de l'affaire prise et de son port). Ce dont ils se souviennent : data/leadermemory.js.
 // Les moments :
 // - contre vous : counter (il se met à vous contrer : vous menez), bid (offre de rachat sur vous), claim (il dépose une
 //   créance sur votre compagnie), record (il vous prend un record), exposed (son coup sous la table contre vous a fait
@@ -12,8 +12,8 @@
 //   créance sur lui), seized (votre tuyau a fait saisir sa cargaison, il ne sait pas qui), bidOn (votre offre de rachat sur lui) ;
 // - il se vante : brag1, brag2 (les alertes officielles à 75 et 90 %, sim/victory.js : sa voix, pour tout le monde) ;
 // - depuis le 2026-12-29 : passed (il vous dépasse au classement), overtaken (vous le dépassez), took (il prend l'affaire que vous
-//   regardiez), tookShip (le navire), official (un coup du QG stratégique signé contre vous), trident (il gagne le Trident),
-//   lostTrident (vous le gagnez), bought (sa phrase dans le film de son achat).
+//   regardiez), tookShip (le navire), official (un coup du QG stratégique signé contre vous), lostTrident (vous
+//   gagnez le Trident ; quand c'est lui, sa phrase du soir : data/leadertrident.js), bought (sa phrase dans le film de son achat).
 export const LEADER_LINES = {
   // Prince Zafir « l'Acheteur » : très aimable, « mon très cher ami », tout s'achète.
   zafir: {
@@ -53,11 +53,6 @@ export const LEADER_LINES = {
       () => 'Vous allez trop bien, mon très cher ami. Je vous rends la chose un peu plus chère.',
       () => 'Ce coup-là porte mon nom, mon très cher ami. Chez moi, même les ennuis arrivent avec une carte de visite.',
       () => 'J\'ai payé cher pour vous gêner. Prenez-le comme un compliment.',
-    ],
-    trident: [
-      () => 'Un trident, et je n\'ai même pas eu à l\'acheter. C\'est presque décevant.',
-      () => 'J\'ai gagné, mon très cher ami. Sans payer. Je ne m\'en remets pas.',
-      (x) => `Le trident ira dans le hall, à ${x.home}. Il faudra agrandir le hall.`,
     ],
     lostTrident: [
       () => 'Vous avez gagné, mon très cher ami. Un prix pour ce trident ? N\'importe lequel.',
@@ -109,11 +104,6 @@ export const LEADER_LINES = {
       () => 'C\'est signé de ma main. Je préviens toujours avant d\'avancer.',
       () => 'Je ne tends pas de pièges. Je me mets sur votre chemin, et je vous regarde en face.',
     ],
-    trident: [
-      (x) => `Le trident part pour ${x.home}. Mes anciens gardiens vont chanter toute la nuit.`,
-      () => 'J\'ai gagné cet été. La mer a été patiente avec moi, et moi avec elle.',
-      () => 'Un trident. Pour une fois, je rapporte un trophée, et aucune bête n\'en a souffert.',
-    ],
     lostTrident: [
       () => 'Bien joué. Vous l\'avez gagné en mer, pas derrière un bureau. Je respecte ça.',
       () => 'Le trident est à vous. Prenez-en soin, et la mer s\'en souviendra.',
@@ -163,11 +153,6 @@ export const LEADER_LINES = {
       () => 'Oui, c\'est moi, et j\'ai signé. Je veux que vous sachiez qui remercier.',
       () => 'Pas de mystère aujourd\'hui, querido. C\'est moi, c\'est signé, et c\'est affectueux.',
       () => 'J\'aurais pu me cacher. J\'ai préféré que vous pensiez à moi, querido.',
-    ],
-    trident: [
-      () => 'Le trident fait très bien dans mon bureau, querido. Venez le voir. Sans toucher.',
-      () => 'Trois pointes, querido. Une pour chaque excuse que vous allez me donner.',
-      () => 'J\'ai gagné, et tout le monde a applaudi. Surtout ceux qui tiennent à leurs navires.',
     ],
     lostTrident: [
       () => 'Profitez de votre trident, querido. L\'été revient tous les ans. Moi aussi.',
@@ -219,11 +204,6 @@ export const LEADER_LINES = {
       () => '… Vous allez recevoir une lettre. Elle est de moi. J\'ai signé chaque page.',
       () => 'C\'est officiel. Il y a un tampon. J\'aime bien les tampons.',
       () => 'Ce coup est daté, signé, rangé. … Il reste de la place à côté pour le vôtre.',
-    ],
-    trident: [
-      () => 'Un trident. … L\'été en valait la peine.',
-      () => '… J\'ai gagné. Je l\'ai posé sur l\'étagère du milieu. Elle attendait.',
-      () => 'Le trident a trois pointes. Je les ai mesurées. Elles sont égales.',
     ],
     lostTrident: [
       () => 'Vous avez le trident. Il y a une place vide sur mon étagère. Je l\'ai mesurée.',

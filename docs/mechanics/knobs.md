@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-544 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+546 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -1433,6 +1433,14 @@ Les dirigeants de l'ordinateur (choix du propriétaire, 2026-12-18 : « des pers
 |---|---|---|
 | `LEADER_ROSTER` | Les dirigeants de l'ordinateur (choix du propriétaire, 2026-12-18 : « des personnalités, comme les dirigeants de Civilization ») : chacun a sa compagnie, son port d'attache, sa devise et ses plans | `zafir`, `akinyi`, `lucia`, `hector` |
 
+### `data/leadertrident.js`
+
+La phrase du dirigeant de l'ordinateur qui gagne le Trident des Sept Mers, sur la carte du soir (choix du propriétaire, 2026-12-30 : « Other rivals should brag about winning the trident »)
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `TRIDENT_BRAGS` | La phrase du dirigeant de l'ordinateur qui gagne le Trident des Sept Mers, sur la carte du soir (choix du propriétaire, 2026-12-30 : « Other rivals should brag about winning the trident ») | `zafir`, `akinyi`, `lucia`, `hector` |
+
 ### `data/names.js`
 
 Noms propres du monde, selon le pays : noms de navires (par langue du port d'attache de l'armateur, ou du port où le courtier le propose) et noms des compagnies de l'ordinateur (tirés de leur ville)
@@ -1552,7 +1560,7 @@ Le Trident des Sept Mers (choix du propriétaire, 2026-12-26) : chaque été, un
 
 ### `data/tridentpress.js`
 
-L'édition spéciale du « Perroquet bourré », le jour où le défi de l'été est joué (ui/specialedition.js) : pour chaque jeu (data/trident.js), le titre, ce que dit l'hôte et la brève du bas de page ; `won` avec un vainqueur, `none` sans
+L'édition spéciale du « Perroquet bourré », le jour où le défi de l'été est joué (ui/specialedition.js) : pour chaque jeu (data/trident.js), le titre, ce que dit l'hôte et la brève du bas de page ; `won` avec un vainqueur, `none` sans (bare : le titre si pas…
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|

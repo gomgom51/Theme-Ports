@@ -3843,6 +3843,12 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-pick.on { border-color: var(--navy); background: color-mix(in srgb, var(--navy) 10%, var(--paper)); }
 .tri-ports + .btn { margin-top: 10px; }
 .tri-won b { display: block; margin-bottom: 2px; color: var(--ink); }
+/* La carte du soir : le rival qui gagne parle, au-dessus du classement. */
+.tri-brag { display: flex; align-items: center; gap: 18px; margin: 14px 0 18px; }
+.tri-brag-who { display: flex; align-items: baseline; gap: 10px; }
+.tri-brag-who b { font: 700 22px/1.1 var(--stencil); color: var(--navy); }
+.tri-brag-who span { font-size: 15px; font-weight: 600; font-style: italic; color: var(--ink-2); }
+.tri-brag p { margin: 6px 0 0; font-size: 19px; font-weight: 500; line-height: 1.45; color: var(--ink); }
 .tri-ranks + .tri-won { margin-top: 18px; }
 .tri-won.pos, .tri-won.neg { font-weight: 600; }
 .tri-next { display: flex; align-items: center; gap: 12px; }

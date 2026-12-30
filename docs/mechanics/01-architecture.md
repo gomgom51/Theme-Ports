@@ -15,7 +15,7 @@ web/                     static site (no build step), also wrapped by android/ (
                          that depends on the victory path)
   js/data/               static data: ports, flags, ships, goods, clients, equipment, defects (the logbook), offices,
                          sanctions (and port gangs), names (ship names by language, AI company names, trading houses), depot (warehouse knobs),
-                         leaders (the computer leaders' roster), leaderlines (what they say to players), leadermemory (what they remember of each player),
+                         leaders (the computer leaders' roster), leaderlines (what they say to players), leadermemory (what they remember of each player), leadertrident (what they say when they win the Trident),
                          advisorlines (what the five advisors say, one page per character),
                          works (the Grands travaux projects), sequels (what follows an opportunity: knobs and texts),
                          alliances (colour families of the political map), reefs (the six coral reefs and their knobs);

@@ -29,7 +29,7 @@ game, the prizes, what a company does, the computer companies), `ui/challenge.js
 
 `state.trident = { next, now, last, wins, done, ships, summer, mark, built, known, far, boxes }`: `next` the host named in September (and Leo's ship),
 `now` this summer's challenge (`{ year, host, game, t0, end, gala, closed, rows, won, profit, ship, data }`), `last` the last evening
-(prizes given, `pending` choices, `crate`), `wins` every victory `{ year, host, game, cid }`, `done` games already used, `ships` Leo's
+(prizes given, `pending` choices, `crate`, `brag`: what the winning leader says), `wins` every victory `{ year, host, game, cid }`, `done` games already used, `ships` Leo's
 past ships, `summer` each company's profit last summer, `mark` its books on 1 June, `built` the ports a summer enlarged, `known`, `far` and
 `boxes`: « A passing host » below. `now.data` belongs to the game; `last.boat` is the sailing ship the race's winner keeps.
 
@@ -162,7 +162,9 @@ windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/pa
   films start (`EVENING` too, `playCue`), music on or off; « Passer » cuts them. No crowd for Viktor's favour; prize fireworks for Leo, Petruța and Max.
   Skipped or not, the card (`nightCard`) always comes: the ranking, then one line per prize that names who gains and who pays, « vous » when it
   is you, green when you gain, red when you are the one who pays (`prizeLine`).
-- **After the evening**: a computer leader who took part says a word when it won, or when you did (`leaderTrident` in `sim/leadersay.js`, [16](16-ai.md)).
+- **A computer leader who wins brags on that card**, above the ranking: portrait, name, one line for the game it won (`last.brag`, `TRIDENT_BRAGS` in
+  `data/leadertrident.js`, owner 2026-12-30; when it speaks: [16](16-ai.md)). A new game needs its line for each of the four leaders, or the winner says nothing.
+- **After the evening**: when you win, a computer leader who took part says a word in its box (`leaderTrident` in `sim/leadersay.js`, [16](16-ai.md)).
 - **In the war room** (`ui/wartridents.js`, owner's pick 2026-12-26): from your first trident on, a console replaces the four chairs along
   the far wall. One place per host, in the order of `AT`; a bare base says whose trident is still to win. In the middle a globe, until the
   record « Le grand capitaine » is yours: the great Trident then stands there, and leaves again if a rival takes the record. Only your own

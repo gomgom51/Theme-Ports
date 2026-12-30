@@ -15,7 +15,7 @@ import { HOURS_PER_DAY, formatDate, formatDay, monthName, rand01, yearOf } from 
 import { LEADER_LINES } from '../data/leaderlines.js';
 import { LEADER_MEMORY, BETWEEN } from '../data/leadermemory.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
-import { PORTS } from '../data/ports.js';
+import { TRIDENT_BRAGS } from '../data/leadertrident.js';
 
 // gap : jours entre deux paroles d'un dirigeant au même joueur ; apart : entre deux dirigeants ; quiet : le silence du début de
 // partie ; keep : combien de moments chacun garde en mémoire ; back : jusqu'où il remonte.
@@ -53,12 +53,19 @@ function remembers(state, L, to, event, x, used) {
   const m = monthOf(state, p.t);
   if (before) return M.turned[event]({ ...x, m, now: monthName(state.t) });
   used[`then:${p.k}`] = 1;
-  return `${then[p.k]({ m, record: p.n, move: p.n })} ${((p.k === 'lostTrident' && M.now[`${event}Again`]) || M.now[event])(x)}`;
+  return `${then[p.k]({ m, record: p.n, move: p.n })} ${M.now[event](x)}`;
 }
 // Pas le mois même (« En mai » se dirait en mai) ; un trident se rappelle d'un été à l'autre (« l'été dernier »).
 const farEnough = (state, o) => state.t - o.t <= LEADER_TALK.back * D
   && (/trident/i.test(o.k) ? yearOf(o.t) !== yearOf(state.t) : monthOf(state, o.t) !== monthName(state.t));
 const monthOf = (state, t) => (yearOf(t) === yearOf(state.t) ? monthName(t) : `${monthName(t)} de l'an dernier`);
+
+// Ce qui se passe entre lui et un joueur, gardé.
+function keep(L, to, moment) {
+  const past = (L.past[to.id] ??= []);
+  past.push(moment);
+  if (past.length > LEADER_TALK.keep) past.shift();
+}
 
 // `from` (compagnie d'un dirigeant) parle à `to` (un joueur humain) : vrai si la parole part. x : { days, record, ship, move, port,
 // what, goal, t (quand c'est arrivé) } ; notes : la liste du jour (sinon la parole part le lendemain, après la note qui dit les faits).
@@ -66,11 +73,7 @@ export function leaderSay(state, from, to, event, x = {}, notes = null) {
   const L = from?.ai?.leader;
   if (!L || from.bankrupt || !to?.human || to.bankrupt) return false;
   const text = mayTalk(state, L, to, event) ? words(state, L, to, event, x) : null;
-  if (BETWEEN[event]) {
-    const past = (L.past[to.id] ??= []);
-    past.push({ k: event, t: x.t ?? state.t, n: x.record ?? x.move ?? x.ship ?? x.port ?? null, said: !!text });
-    if (past.length > LEADER_TALK.keep) past.shift();
-  }
+  if (BETWEEN[event]) keep(L, to, { k: event, t: x.t ?? state.t, n: x.record ?? x.move ?? x.ship ?? x.port ?? null, said: !!text });
   if (!text) return false;
   L.said[to.id] = state.t;
   (notes || (state.queuedNotes ??= [])).push({ kind: 'leader', company: to.id, leader: L.id, by: from.id, path: L.plan, event, text });
@@ -83,13 +86,24 @@ export function leaderSigned(state, payers, target, move) {
 }
 
 // La nuit du Trident (sim/trident.js gala), pour ceux qui y ont tous les deux pris part (une ligne qui compte au tableau de l'été) :
-// il l'a gagné, ou vous. winners : le vainqueur, ou toute son équipe.
+// vous l'avez gagné, il le dit ; lui, il s'en souvient seulement, sa phrase est sur la carte du soir (tridentBrag). winners : le
+// vainqueur, ou toute son équipe.
 export function leaderTrident(state, winners, rows, notes) {
   const joined = new Set([...winners, ...rows.filter((r) => r.ok || r.v > 0).flatMap((r) => r.all || [r.cid])]), won = (c) => winners.includes(c.id);
   for (const from of rulers(state)) for (const to of players(state)) {
     if (!joined.has(from.id) || !joined.has(to.id) || won(from) === won(to)) continue;
-    leaderSay(state, from, to, won(from) ? 'trident' : 'lostTrident', { home: PORTS[from.homePort].name }, notes);
+    if (won(from)) keep(from.ai.leader, to, { k: 'trident', t: state.t, n: null, said: true });
+    else leaderSay(state, from, to, 'lostTrident', {}, notes);
   }
+}
+// La phrase du dirigeant qui gagne le Trident, pour la carte du soir (ui/challenge.js nightCard) : toujours, sans attente, que les
+// joueurs aient pris part ou non ; dans une équipe, celui qui en est. null : pas de dirigeant, ou un joueur a gagné avec lui.
+// Il vient de parler : LEADER_TALK compte à partir de là. key : le jeu (data/leadertrident.js).
+export function tridentBrag(state, winners, key) {
+  const team = winners.map((id) => state.companies[id]), L = team.find((c) => c.ai?.leader)?.ai.leader, text = TRIDENT_BRAGS[L?.id]?.[key];
+  if (!text || team.some((c) => c.human)) return null;
+  for (const c of players(state)) L.said[c.id] = state.t;
+  return { leader: L.id, text };
 }
 
 // Le classement (valeur nette), à chaque relevé de la semaine (sim/game.js recordHistory) : une place gagnée ou perdue compte quand

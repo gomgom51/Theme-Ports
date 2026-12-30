@@ -21,7 +21,6 @@ export const LEADER_MEMORY = {
       took: (x) => `Aujourd'hui, je vous prends cette cargaison de ${x.port}. Un simple remboursement.`,
       tookShip: (x) => `Aujourd'hui, je vous prends le ${x.ship}. Disons que je me fais un cadeau.`,
       official: () => 'Aujourd\'hui, c\'est mon tour, et j\'ai signé.',
-      trident: () => 'Aujourd\'hui, le trident est à moi. Voyez comme tout s\'arrange.',
     },
     turned: {
       overtaken: (x) => `En ${x.m}, j'étais devant vous, mon très cher ami. Aujourd'hui, c'est vous. Je vais devoir ouvrir mon portefeuille.`,
@@ -46,8 +45,6 @@ export const LEADER_MEMORY = {
       took: (x) => `Aujourd'hui, cette cargaison de ${x.port} est partie avec moi.`,
       tookShip: (x) => `Aujourd'hui, le ${x.ship} est parti avec moi.`,
       official: () => 'Aujourd\'hui, je réponds, et je signe.',
-      trident: () => 'Aujourd\'hui, le trident est à moi. La patience, ça paie.',
-      tridentAgain: () => 'Celui-ci est à moi.',
     },
     turned: {
       overtaken: (x) => `En ${x.m}, vous suiviez mes traces. Aujourd'hui, je suis les vôtres. La piste tourne.`,
@@ -72,7 +69,6 @@ export const LEADER_MEMORY = {
       took: (x) => `Aujourd'hui, votre cargaison de ${x.port} est à moi. J'efface une ligne de l'ardoise.`,
       tookShip: (x) => `Aujourd'hui, le ${x.ship} est à moi. Une dette de moins.`,
       official: () => 'Aujourd\'hui, je réponds. Et je signe, pour que vous le sachiez.',
-      trident: () => 'Aujourd\'hui, le trident est à moi. Applaudissez.',
     },
     turned: {
       overtaken: (x) => `En ${x.m}, vous regardiez mon dos. En ${x.now}, je regarde le vôtre. Je n'oublie jamais une date, querido.`,
@@ -97,7 +93,6 @@ export const LEADER_MEMORY = {
       took: (x) => `Aujourd'hui, j'ai pris cette cargaison de ${x.port}. Je raye une ligne.`,
       tookShip: (x) => `Aujourd'hui, j'ai pris le ${x.ship}. Nous sommes quittes.`,
       official: () => 'Aujourd\'hui, c\'est moi. Tout est signé.',
-      trident: () => 'Aujourd\'hui, le trident est à moi. Il était temps.',
     },
     turned: {
       overtaken: (x) => `… En ${x.m}, je vous ai dépassé. Aujourd'hui, c'est vous. Mon carnet manque de pages.`,
