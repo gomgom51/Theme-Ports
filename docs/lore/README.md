@@ -65,7 +65,8 @@ all of them say « Me! » when asked who decides [G].
 1. **Whose mouth is it?** Read the character's page. The idea must fit the character too: « How doest this idea align with Grace, representant of
    reputation and order? » [O] (he refused a prize because it was not like her).
 2. **Useful first, colour second.** An advisor's line gives the next move, then the reason, then maybe five words of colour. « i don't want to see someone
-   blablling about a fictive life of buying coffee » [O].
+   blablling about a fictive life of buying coffee » [O]. And if the player learns nothing, feels nothing or does nothing after it, it is not worth a pop-up:
+   « there's nothing worse than an advisor saying something like : You have to go to the broker to buy new ships. After year 3. » [O]
 3. **A character is a way of looking, not a catchphrase.** If the line only sounds like the person because of a pet word, write it again. « Why is Lucia
    ALWAYS using quiero? », « and Prince Always My dear friend? » [O]. Counts in [rivals.md](rivals.md).
 4. **Read the line alone,** as a box that pops up days later. Does it say what it is about?
@@ -104,7 +105,7 @@ Found while reading everything for this folder. What gets corrected in the game 
 
 - **The rivals' own stories never reach the player.** The game shows a name, a nickname, a company, a motto and the usual goal; the rest comes from their
   lines. Amani's lines do tell hers (« I tracked poachers for twenty years »). Hector's age and his family, and Lucía not being as frightening as she would like, are backstage only.
-- **The films forget who you picked.** They show the old captain, even to a player who chose the red-haired one. Waits for the owner ⏳.
+- **The films forget who you picked.** They show the old captain, even to a player who chose the red-haired one. Decided on 2026-12-30: they will follow the pick, in a change of their own.
 - **Leo says his collections are still his** (« Commencez par ce que personne ne peut reprendre. J'ai encore les miens »), while the game gives each
   collection to the first company that completes it. It reads as records of his own time; nothing says so.
 

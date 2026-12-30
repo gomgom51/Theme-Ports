@@ -11,6 +11,9 @@ Texts: `web/js/data/advisorlines.js` (what they say), `advisorbook.js` (what eac
   deserves better (Grace), a season that ends (Leo), a reason to be noticed (Viktor).
 - About fifteen words, eighteen at most; twenty-five for a victory, a praise or an opinion. Never the same advice twice [O].
 - A praise names the deed first [O]. A danger is said before the choice, never after.
+- Every sentence adds something by being said [O]: the name of the record, the country or the step, and the sum. Saying « I have nothing to add » adds something too: « it's a sentence
+  paradox. And it's effective. » [O]
+- They never tell you which ship to sell: « maybe the smallest ship actually is assigned a specific job, or has specific crew skills » [O]. « One of your small ships », and you choose.
 - They help you play. They never tell their life: one short boast is the most they allow themselves.
 
 ## Petruța Marinescu « DG »
