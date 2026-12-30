@@ -4,6 +4,73 @@ What each release changes for players, newest first. Every release bundle adds i
 included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
 before v0.010: [catalogue.md](catalogue.md).
 
+## v0.114
+
+Screens with fewer words, a fleet page that shows each ship on her route, a bank loan in one bar that you sign, crew training that takes time, and tidier
+code. **Not balance-tested**: crew training and the bank loan (« Rule changes »); no full game was played for them, computer players included.
+**Not seen in Firefox yet**, except the date tile's sound.
+
+### New: less to read
+
+- **Icons and short values instead of sentences** on contracts, opportunity cards, the crew page, second-hand ships and the shareholders' page. The whole
+  sentence is on hover; every warning stays written. On the same save, characters before and after: contracts 1,655 → 884, crew 4,019 → 1,494, second-hand
+  ships 962 → 517, shareholders 2,089 → 731, thirteen opportunity cards 2,397 → 1,912.
+- **Repair and Refuel are back beside the ship's picture,** and where she is stands next to her type.
+- **A logo for each of the 30 shippers,** on contracts and in Office → Reputation. The dot beside the name says if they pay well; the reason is on hover.
+- **World news waits until your advisor has finished talking.** The answer to one of your clicks shows at once. A deal you can't afford comes without sound
+  or flash.
+- **The sea stands still while the game is paused,** and the reefs are a little paler.
+
+### New: what you see and hear
+
+- **The fleet page shows each ship on her route:** port left, port ahead, day of arrival, and the ship at the point she has reached. Next arrivals first,
+  profit per day for each ship and for the fleet. The arrival turns red when the contract will be late.
+- **On a ship's Contracts tab, the map draws in bold the contract under your pointer,** and its tags show the payment, not the margin. The best contract keeps
+  its green tag.
+- **The Broker and Office buttons are redrawn:** a ship in a bottle with a price tag, and your company's own building, which grows at each office level.
+- **The advisor's page shows the whole portrait,** in the fine drawing of the style you picked.
+- **The Trident's cards name the ports to deliver to, as buttons** that open the port: the empty granary, « Two cities, one harbour » and « The great work ».
+- **Clearer words from the advisors:** 51 new congratulations that name what they are about, new lines for Grace in the summer of the granary, and a June cheer
+  that says it is the promise to the shareholders you signed.
+- **Thirteen real seagull cries,** never the same twice in a row, and fewer of them.
+- **The date tile is heard at every speed.** It used to be heard at speed 1 only.
+- More hidden names, with their voices.
+
+### Rule changes
+
+- **Crew training takes time.** The levels are now Basic, Advanced and Elite training (they were basic, experienced and veteran). Advanced takes 5 days, Elite
+  10 more, in port or at sea, and the ship keeps working. The price is the same, paid at the start; the new level and its wage begin at the end. Computer
+  players follow the same rule.
+- **Heavy debt costs more.** While you owe more than 85 % of your credit limit, cargo loans included, the whole bank loan costs 3 points more a year. The bar
+  shows it in orange, and a purchase that takes you there says it first. Every company and every lender, computer players and the shadow bank included.
+- **Below zero, your free credit pays first,** at your loan's rate. The 20 % overdraft begins only once no credit is left.
+- **The loan can repay itself on the 1st of the month** (off by default). It keeps 1, 2 or 3 months of costs, plus the money promised to the shareholders.
+- **One bar to borrow or repay,** in Office → Money, instead of two rows of amounts. Borrowing is a credit contract that a fountain pen signs.
+
+### Bug fixes
+
+- **« All » on the bank loan took all the cash,** and the company was overdrawn at 20 % the next day while its credit stayed free. Cause: the bank only used the
+  credit far below zero. Guard: the free credit pays from the first day below zero (`coverCash`, `sim/loan.js`).
+- **A new ship could push the fleet's profit per day far too high.** Cause: ships followed for a few days counted. Guard: under 15 days a ship is left out, the
+  limit under which the game already says it is too early to judge her.
+- **In a first game, Petruța's gold frame could point at a poor cargo:** 2,982 $ in 23 days beside 81 k$ in 4. Cause: she took the safest shippers first,
+  whatever they paid. Guard: the contract she frames earns at least half of the best one a day, and she frames nothing when none is worth it.
+- **In a first game, a number was drawn cut in the top left corner** after the first delivery on time. Cause: it was meant for a bar not yet on screen. It now
+  waits for the bar.
+- **A city picked in Set sail stayed drawn on the map when Contracts opened,** as if it were pointed at.
+- **A port clicked in the granary's window only flashed on the map hidden behind it.** Now the window closes and the port opens.
+- **A granary filled in part was said to have « stayed empty ».** That word is kept for a granary where not one tonne arrived.
+- **« The whole screen is open », at the end of the first game, was not true yet:** three victory medals and the Moral compass came later. They now come with the card.
+- **Max cheered « First fight, first win! » when a rival had gone without you.** Guard: a step passed because of someone else gets no cheer.
+- **On the advisor's page, the Anime and Sailor tattoo portraits were in big pixels.** Cause: a cut-out made for the small button was enlarged.
+- **A few hidden names recognised you, then stayed silent.** Cause: a second sound was looked for in two languages when it has only one. Guard: a check now finds
+  every sound that every hidden name asks for (`tests/qa-bugs.test.mjs`).
+
+### For those who read the code
+
+- **Tidier code:** the notices, the ship sheet and the panels are one file per subject, about sixty copies of small calculations are one of each, and
+  [knobs.md](mechanics/knobs.md) lists every setting. Nothing changes on screen. New checks keep it that way ([code-health.md](code-health.md)).
+
 ## v0.113
 
 A lighter game for small computers, a Moral compass that takes one small line and whose resting point can move for good, storms that really turn, and
