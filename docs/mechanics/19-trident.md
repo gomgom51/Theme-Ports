@@ -140,7 +140,7 @@ year starts afresh). **Not balance-tested.**
 - **One at a time per company**: while one is aboard (`councilAboard`), the others stay in the list, greyed, with the reason (`contractBlock` key `council`).
 - **On time**: `council.trust` (2) and `council.virtue` (2) through `earnTrust` / `earnVirtue`, so about 1 each at 55 and less near the top, on top of what every
   delivery gives. The card shows the exact figure (`councilGain`, a useful cargo's own virtue in the same sign). Late: the usual penalty and nothing more.
-- **On screen**: first in the ship's Contracts tab, navy edge, the council's plaque (`conseil` in `ui/shipperlogo.js`, a first sketch until the owner picks one),
+- **On screen**: first in the ship's Contracts tab, navy edge, the council's plaque (`conseil` in `ui/shipperlogo.js`: the compass rose of its room's floor, brass and cream on navy, owner's pick 2026-12-30),
   « payé 50 % de plus ». It does not count against a golden deal (`goldenShown`). A note says when the year is over and how many arrived on time.
 - **Computer companies** get the same offers and weigh them like any contract; the respect brain counts their trust and virtue. What the year is worth when they
   decide how hard to play Grace's game: the extra pay on what their best ship able to carry clean goods earned on contracts in the last year (`mandateWorth`).
