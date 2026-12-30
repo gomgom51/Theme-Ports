@@ -49,6 +49,7 @@ import { auctionOpen, nextBid, auctionBid } from '../auction.js';
 import { yardDealOpen, yardDealPrice, takeYardDeal } from '../yarddeal.js';
 import { stuntsLeft, stuntStays } from '../stunts.js';
 import { stuntSells, stuntsDay } from './stunts.js';
+import { granarySells } from '../trident/grainplan.js';
 import { watch, counterGain, counterReposition, counterDay, counterKeepsWorking, clockOf } from './counter.js';
 import { noteLines, recordWorth, hullWorth, raceGain, contestPick } from './records.js';
 import { worthOfPorts, laneDeal, lanesOf, marketOf, legOf, AHEAD, IX } from './ahead.js';
@@ -314,7 +315,7 @@ export class Planner extends Expert {
       if (k && this.sail(ship, k.to, T.speed)) return;
       pause(12); return;
     }
-    if (stuntSells(c, ship) && act.sellCargo(st, ctx, ship.id).ok) return; // le tour du monde de la légende (brains/stunts.js)
+    if ((stuntSells(c, ship) || granarySells(st, ship)) && act.sellCargo(st, ctx, ship.id).ok) return; // le tour du monde de la légende (brains/stunts.js)
     if (ship.cargo) { if (!this.outlet(ship)) pause(24); return; }
     if (this.repair(ship, false) || this.fixNow(ship)) return;
     if (ship.condition < 52 && PORTS[here].repair < 2 && this.toYard(ship, 2)) return;

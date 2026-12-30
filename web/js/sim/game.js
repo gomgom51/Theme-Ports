@@ -447,7 +447,7 @@ function portHour(state, ctx, rng, ship, notes) {
     if (what === 'réparation' || what === 'détention' || what === 'refonte') finishRepairs(state, ship);
     // Navire retenu par les inspecteurs : la remise en état commence après le déchargement.
     if (ship.detention) { act.startBusy(state, ship, 'détention', ship.detention.hours); ship.detentionStart = state.t; ship.detention = null; return; }
-    if (errandOnArrival(state, ship, ctx)) return; // un port à fouiller, une pièce à charger pour le défi : avant le départ programmé
+    if (errandOnArrival(state, ship)) return; // un port à fouiller, une pièce à charger pour le défi : avant le départ programmé
     // Port fermé par un ouragan (sim/hurricanes.js) : le départ programmé attend la réouverture.
     if (ship.plan && portClosed(state, ship.port)) { ship.busyWhat = 'abri'; ship.busyUntil = portStormOf(state, ship.port).until; return; }
     if (ship.plan) {
@@ -881,7 +881,7 @@ function arrive(state, ctx, ship, notes, rng) {
     act.startBusy(state, ship, 'détention', ship.detention.hours);
     ship.detentionStart = state.t;
     ship.detention = null;
-  } else if (!errandOnArrival(state, ship, ctx) && !lotOnArrival(state, ctx, ship, notes)) {
+  } else if (!errandOnArrival(state, ship) && !lotOnArrival(state, ctx, ship, notes)) {
     offerFamily(state, ctx, rng, ship);
     note(state, notes, 'idle', ship, `Le ${ship.name} est arrivé à ${portName(to)}.`);
   }

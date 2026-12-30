@@ -411,7 +411,7 @@ function launch(state, ctx, ship, plan) {
     changeVirtue(company, -oilVirtueLoss(company), 'pétrole');
   }
   ship.via = null;
-  if (ship.errand && !ship.errand.next && ship.errand.port !== plan.to) ship.errand = null; // la course du défi (drapeau, fouille) était pour un autre port ; next : pour après ce voyage (carryGrain)
+  if (ship.errand && ship.errand.port !== plan.to) ship.errand = null; // la course du défi (drapeau, fouille) était pour un autre port
   shipLog(state, ship, `Départ de ${portName(ship.port)} pour ${portName(plan.to)} (${Math.round(p.nm)} milles, ${p.speed} nœuds)`);
   ship.status = 'sea';
   ship.port = null;

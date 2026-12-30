@@ -11,16 +11,16 @@ import { GOODS } from '../data/goods.js';
 import { TRIDENT, TRIDENT_GAMES, TRIDENT_HOSTS } from '../data/trident.js';
 import { TRIDENT_PRESS } from '../data/tridentpress.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
-import { cratePending, buyWreck, crateChoice, carryGrain, grainRun, loadWhy, searchPort, setErrand, starTowns, wreckPort } from '../sim/trident/acts.js';
+import { cratePending, buyWreck, crateChoice, loadWhy, searchPort, starTowns, wreckPort } from '../sim/trident/acts.js';
 import { namesOf, prizePending, takePrize, tridentNow, tridentRows } from '../sim/trident.js';
 import { enterCount, enteredIds, enterOpen } from '../sim/trident/enter.js';
 import { oddLoad } from '../sim/trident/cargo.js';
 import { flagsLeft, standing as flagsUp } from '../sim/trident/ten.js';
-import { GRAIN_PORTS, grainAboard } from '../sim/trident/granary.js';
+import { GRAIN_PORTS, ownGrain } from '../sim/trident/granary.js';
 import { promiseNeed, sealPromise, sealWhy } from '../sim/trident/promise.js';
 import { searchWhy, searchesLeft } from '../sim/trident/crate.js';
 import { enterMakeover, makeoverOpen, makeoverResult } from '../sim/trident/makeover.js';
-import { holdFor, newShipPrice } from '../sim/economy.js';
+import { newShipPrice } from '../sim/economy.js';
 import { prizeChoices, tenth } from '../sim/trident/prizes.js';
 import { alive, harbourOwner, live, summerProfit } from '../sim/trident/kit.js';
 import { genNow } from '../sim/tech.js';
@@ -77,23 +77,6 @@ export function rankingEl(state, now, cid) {
 // La place d'une compagnie : 1 et plus, ou null si elle n'est pas au classement ou si rien ne se dit encore.
 const placeOf = (state, now, cid) => { if (now.game === 'promise' && !now.closed) return null; const i = tridentRows(state, now).findIndex((r) => has(r, cid) && ranked(now, r)); return i < 0 ? null : i + 1; };
 
-// ---------- Porter du grain (le grenier vide) ----------
-// Un seul bouton, le même dans la fenêtre de Grace et sur la page du navire : il va chercher le grain et le porte tout seul. Un navire
-// occupé s'y mettra dès qu'il sera libre.
-const free = (s) => isIdle(s) && !s.cargo && !s.dark;
-const grainRoad = (from, to) => `Du grain de ${portName(from)} à ${portName(to)}`;
-const lossText = (run) => (run.loss > 0 ? `Perte ≈ ${money(run.loss)}` : `Marge ≈ ${money(-run.loss)}`);
-const runFacts = (run) => h('span.small', [`livré le ${date(run.eta, true)} · `, h('span', { class: run.loss > 0 ? 'neg' : 'pos' }, lossText(run))]);
-const carryButton = (app, ship, run, after = null) => h('button.btn.small.primary', { 'data-grain': ship.id, title: `Payé ${money(run.pay)}. ${lossText(run)}, voyage à vide compris.`, onclick: () => {
-  const r = app.act(() => carryGrain(app.state, app.ctx, ship.id), { sound: run.from === ship.port ? 'crates' : null });
-  if (!r?.ok) return;
-  app.toast(r.next ? `Dès qu'il sera libre, le ${ship.name} portera du grain de ${portName(r.run.from)} à ${portName(r.run.to)}.` : r.run.from === ship.port ? `Le ${ship.name} charge du grain et partira tout seul pour ${portName(r.run.to)}.` : `Le ${ship.name} va chercher du grain à ${portName(r.run.from)}, puis part tout seul pour ${portName(r.run.to)}.`);
-  after?.();
-} }, free(ship) ? 'Porter du grain' : 'Porter du grain ensuite');
-// L'ordre donné : pour l'instant (le port où il charge), ou pour après son voyage (sim/trident/acts.js carryGrain).
-const grainOrder = (state, ctx, ship) => { const E = ship.errand?.k === 'grain' && !(ship.errand.next && free(ship)) ? ship.errand : null, run = E?.next ? grainRun(state, ctx, ship) : E && { from: E.port, to: E.to }; return run && { road: grainRoad(run.from, run.to), next: !!E.next }; };
-const dropButton = (app, ship, after = null) => h('button.btn.small.ghost', { title: 'Il finit son voyage, sans charger de grain.', onclick: () => { app.act(() => setErrand(app.state, ship.id, null, false)); after?.(); } }, 'Annuler');
-
 // ---------- Ce qu'un navire peut faire ----------
 // Le défi sur la page d'un navire (ui/panel-ship.js), ou null.
 export function shipChallenge(app, ship) {
@@ -111,14 +94,9 @@ export function shipChallenge(app, ship) {
     return p?.ship === ship.id ? line('🔱 ', h('b', `La seconde jeunesse : ${signed(makeoverResult(state, ship, p.price).k * 100)}`), h('span', { class: ship.condition < TRIDENT.makeover.need ? 'neg' : 'pos' }, ` · état ${num(ship.condition)} % sur ${TRIDENT.makeover.need} % exigés le 31 août`)) : null;
   }
   if (now.game === 'granary') {
-    const load = grainAboard(state, now, ship);
-    if (load) return line('🔱 ', h('span', ship.port === load.to && !ship.cargo.contractId ? `Vendu ici, ce grain compte pour le grenier : ${tonnes(load.qty)}` : `Ce grain compte pour le grenier : ${tonnes(load.qty)}`));
-    if (ship.cargo?.good === 'cereales' && !ship.cargo.contractId) return line('🔱 ', h('span', `Ce grain comptera pour le grenier à ${now.data.ports.map(portName).join(', ')}.`));
-    const order = grainOrder(state, app.ctx, ship);
-    if (order) return line('🔱 ', order.next ? h('span', 'Ensuite :') : null, order.next ? ' ' : null, h('span', order.road), h('span.tri-carry', dropButton(app, ship)));
-    const run = free(ship) ? grainRun(state, app.ctx, ship) : null;
-    // Dans le port où il chargerait, la même cargaison est en tête de ses contrats (ui/panel-ship.js) : pas deux fois.
-    return run && !run.late && run.from !== ship.port ? line('🔱 ', h('span', `${grainRoad(run.from, run.to)} · ${tonnes(run.qty)}`), h('span.tri-carry', [carryButton(app, ship, run), runFacts(run)])) : null;
+    const load = ownGrain(now, ship);
+    if (!load) return null;
+    return line('🔱 ', h('span', load.feeds && ship.status !== 'sea' && !ship.plan ? `Vendu ici, ce grain compte pour le grenier : ${tonnes(load.qty)}` : `Ce grain comptera pour le grenier à ${(load.feeds ? [load.to] : now.data.ports).map(portName).join(', ')}.`));
   }
   const tick = to ? errandTick(app, ship, to) : null;
   if (now.game === 'crate' && isIdle(ship) && !to) {
@@ -150,33 +128,17 @@ const ACTIONS = {
       up.length ? h('p.small', [h('b', 'Debout :'), ' ', h('span', up.map(portName).join(', '))]) : h('p.muted.small', 'Aucun drapeau debout. Cochez la case d\'un navire qui va livrer : le drapeau se plante au déchargement.'),
       going.length ? h('h3', 'Vos navires en route') : null, ...going.map(({ s, to }) => row(state, s, whereIs(state, s), errandTick(app, s, to)))];
   },
-  granary(app, now, cid, redraw) {
-    const { state, ctx } = app, X = now.data, fill = Math.min(1, X.got / X.goal), mine = shipsOf(state, cid).filter((s) => holdFor(s.type, 'cereales') && !s.seized && !s.hijacked);
-    const busy = [], rows = [];
-    // Chaque navire, dans l'ordre où l'on s'en sert : libre, en train de porter du grain, occupé (le même bouton, pour après), trop tard.
-    // En une ligne : ceux qui ne peuvent pas y aller (désarmé, cargaison noire, trop loin).
-    for (const s of mine) {
-      const load = grainAboard(state, now, s), order = grainOrder(state, ctx, s), run = order ? null : grainRun(state, ctx, s), idle = free(s);
-      // Où il est (et le grain qu'il porte déjà), puis ce qu'il porterait ou portera : tout de suite, ou ensuite.
-      const at = load ? `${whereIs(state, s)} · ${tonnes(load.qty)}` : whereIs(state, s), here = load && isIdle(s) && !s.cargo.contractId && s.port === load.to;
-      const sub = (road, next) => [h('div', at), h('div', next ? [h('span', 'Ensuite :'), ' ', h('span', road)] : road)];
-      if (here) rows.push([1, row(state, s, at, h('button.btn.small.primary', { onclick: () => { closeWindow(); app.open('ship', s.id, 'negoce'); } }, 'Vendre ici'), 'on')]);
-      else if (order) rows.push([1, row(state, s, sub(order.road, order.next), dropButton(app, s, redraw), 'on')]);
-      else if (run && !run.late) rows.push([load ? 1 : idle ? 0 : 2, row(state, s, sub(`${grainRoad(run.from, run.to)} · ${tonnes(run.qty)}`, !idle), h('div.tri-carry', [carryButton(app, s, run, redraw), runFacts(run)]), load ? 'on' : '')]);
-      else if (load) rows.push([1, row(state, s, at, null, 'on')]);
-      else if (run) rows.push([3, row(state, s, at, h('span.small.muted', 'Trop tard : il arriverait après le 31 août'))]);
-      else busy.push(s);
-    }
+  // Rien à commander ici : le grain s'achète et se vend comme toujours, sur la page du navire (choix du propriétaire, 2026-12-30).
+  granary(app, now, cid) {
+    const { state } = app, X = now.data, fill = Math.min(1, X.got / X.goal);
+    const loads = shipsOf(state, cid).map((s) => ({ s, load: ownGrain(now, s) })).filter((x) => x.load);
     return [h('h3', 'Le grenier, pour tout le monde'), h('div.tri-fill', [bar(fill, { good: 0, warn: 0 }), h('b', `${tonnes(X.got)} sur ${tonnes(X.goal)}`)]),
       h('div.tri-ports', [GOODS.cereales.icon, h('b', 'Livrer à'), ...X.ports.map((p) => portButton(app, p))]),
+      h('div.tri-ports', [h('span.small.muted', 'Le grain s\'achète ici :'), ...GRAIN_PORTS.map((p) => portButton(app, p))]),
       h('p.small', X.full != null ? `Plein : ${TRIDENT.granary.virtue} points de vertu fin août pour tous ceux qui ont aidé, et ${TRIDENT.granary.xp} jours d'expérience à l'équipage pour chaque voyage. Le prix se joue encore jusque-là.`
         : `S'il se remplit : ${TRIDENT.granary.virtue} points de vertu pour tous ceux qui ont aidé, et ${TRIDENT.granary.xp} jours d'expérience à l'équipage pour chaque voyage.`),
       X.full != null ? null : h('p.small.warn-text', `⚠ S'il n'est pas plein le 31 août : personne ne gagne, et des pirates s'installent un an autour de ces trois ports.`),
-      h('h3', 'Vos navires'),
-      ...rows.sort((a, b) => a[0] - b[0]).map(([, el]) => el),
-      busy.length ? h('div.tri-ports', [h('span.small.muted', 'Pas disponibles :'), ...busy.map((s) => h('button.tri-port', { 'data-no-tr': '', title: tr(whereIs(state, s)), onclick: () => leaveTo(app, 'ship', s.id) }, s.name))]) : null,
-      mine.length ? null : h('p.muted.small', 'Aucun de vos navires ne peut porter de grain.'),
-      h('p.muted.small', 'Le grain se charge ici, par un navire qui peut en porter :'), h('div.tri-ports', GRAIN_PORTS.map((p) => portButton(app, p)))];
+      ...(loads.length ? [h('h3', 'Votre grain à bord'), ...loads.map(({ s, load }) => row(state, s, `${whereIs(state, s)} · ${tonnes(load.qty)}`, load.feeds || !headed(state, s) ? null : h('span.small.muted', 'Ce port n\'est pas dans le grenier'), load.feeds ? 'on' : ''))] : [])];
   },
   promise(app, now, cid, redraw) {
     const { state } = app, c = state.companies[cid], sealed = now.data.sealed[cid], why = sealWhy(state, cid), base = promiseNeed(now, cid, 0);

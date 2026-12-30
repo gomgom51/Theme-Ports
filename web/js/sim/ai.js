@@ -36,6 +36,7 @@ import { hullBanned } from './pollution.js';
 import { pointCost, partOf } from './defects.js';
 import { sellOwn, tridentLure, tridentMove } from './trident/minds.js';
 import { stuntMove, stuntsDay, stuntSells } from './brains/stunts.js';
+import { granarySells } from './trident/grainplan.js';
 import { SHOW, showOf, showOpen, entered, reachT, leaveShow, afterRepair, showAnchors } from './boatshow.js';
 import { jobRiskCost, hireGuards, withJob } from './seajobs.js';
 
@@ -159,7 +160,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   }
 
   // 1. Marchandise à bord : vendre ici ou aller la vendre ailleurs (le tour du monde de la légende vend à chaque escale).
-  if (stuntSells(company, ship) && act.sellCargo(state, ctx, ship.id).ok) return;
+  if ((stuntSells(company, ship) || granarySells(state, ship)) && act.sellCargo(state, ctx, ship.id).ok) return;
   if (ship.cargo && !ship.cargo.contractId) {
     const best = bestOutlet(state, ctx, ship, { avoidEmbargo: avoidsEmbargo(state, company) });
     if (best.port !== here && act.depart(state, ctx, ship.id, best.port, T.speed, true).ok) { carryCargo(ship, here); return; }
