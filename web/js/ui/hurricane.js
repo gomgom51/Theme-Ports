@@ -91,18 +91,16 @@ export async function hurricaneWindow(app, shipId) {
 export function hurricaneSetting(app, ship) {
   const cur = ship.hurricane || null;
   const opts = [[null, 'Me demander'], ['avoid', 'Toujours contourner'], ['cross', 'Toujours traverser']];
-  return h('div.crew-decide', [
-    h('div.crew-decide-row', [
-      h('span.crew-decide-label', 'Ouragan sur la route'),
-      h('div.seg', { role: 'radiogroup', 'aria-label': 'Ouragan sur la route' }, opts.map(([id, label]) => h('button', {
-        type: 'button', class: cur === id ? 'active' : '', 'aria-pressed': cur === id ? 'true' : 'false',
-        onclick: () => app.act(() => setHurricaneChoice(app.state, ship.id, id)),
-      }, label))),
-    ]),
-    h('p.hint', ship.orders?.kind === 'captain'
-      ? 'Capitaine à la barre : il choisit seul le moins cher, sans jamais risquer le navire.'
-      : `Contourner : du temps et du carburant, aucun dégât. Traverser : 80 % de la vitesse, mais la coque et la cargaison souffrent. L'équipage vous redemande si traverser peut faire passer la coque sous ${STORM_SINK_BELOW} %, ou si le détour met en retard un contrat que traverser livrerait à l'heure.`),
-  ]);
+  // Ce que coûte chaque choix : au survol (choix du propriétaire, 2026-12-29).
+  const tip = ship.orders?.kind === 'captain' ? 'Capitaine à la barre : il choisit seul le moins cher, sans jamais risquer le navire.'
+    : `Contourner : du temps et du carburant, aucun dégât. Traverser : 80 % de la vitesse, mais la coque et la cargaison souffrent. L'équipage vous redemande si traverser peut faire passer la coque sous ${STORM_SINK_BELOW} %, ou si le détour met en retard un contrat que traverser livrerait à l'heure.`;
+  return h('div.crew-decide', { title: tip }, [h('div.crew-decide-row', [
+    h('span.crew-decide-label', 'Ouragan sur la route'),
+    h('div.seg', { role: 'radiogroup', 'aria-label': 'Ouragan sur la route' }, opts.map(([id, label]) => h('button', {
+      type: 'button', class: cur === id ? 'active' : '', 'aria-pressed': cur === id ? 'true' : 'false',
+      onclick: () => app.act(() => setHurricaneChoice(app.state, ship.id, id)),
+    }, label))),
+  ])]);
 }
 
 // Port fermé par un ouragan, annoncé ou engorgé : une phrase (page du port, onglet Chantier, risques du départ), ou null.

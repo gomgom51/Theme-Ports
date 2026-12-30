@@ -1,5 +1,5 @@
 // Renseignements sur les affaires : ce qu'un navire peut gagner, et où. Une seule estimation, partagée
-// par la spécialité « Vieux briscards » (fiche du navire), la liste des destinations (équipage chevronné)
+// par la spécialité « Vieux briscards » (fiche du navire), la liste des destinations (équipage d'élite)
 // et les cartes d'opportunités : les chiffres concordent partout.
 //
 // Coûts comptés comme l'estimation d'un voyage (fiche du navire) : carburant, frais de port et de canal,

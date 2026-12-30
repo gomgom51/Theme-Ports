@@ -22,7 +22,7 @@ import { defectLoss, sailWords } from './gauge.js';
 import { justWarn } from './risk.js';
 import { routeChip } from './route.js';
 import { speedStrip } from './speedstrip.js';
-import { risk } from './tile.js';
+import { risk, signBad } from './tile.js';
 import { longPress } from './tooltip.js';
 
 // Commercer avec un pays sous embargo marque le navire un an : on demande avant, si le
@@ -65,6 +65,13 @@ export async function embargoOk(app, ship, port, value, gain, after = 'une fois 
 
 export const STATUS_ICON = { sea: '🌊', port: '⚓', laidup: '💤' };
 
+// Où il est, en deux mots, à côté de son nom : « ⚓ Valdez », « 🌊 En mer » ; null quand il fait autre chose (shipStatusText le dit alors,
+// en entier, sur la fiche).
+export function shipWhere(ship) {
+  if (ship.seized || ship.hijacked || ship.busyWhat || onOrders(ship)) return null;
+  if (ship.status === 'port') return ship.iced ? null : `⚓ ${portName(ship.port)}`;
+  return ship.status === 'sea' && !ship.voyage.waitCanal && !ship.voyage.stalledUntil ? '🌊 En mer' : null;
+}
 export function shipStatusText(state, ctx, ship) {
   if (ship.seized) return ship.seized.by === 'justice' ? `Confisqué par la justice à ${portName(ship.port)} — caution de ${money(ship.seized.ransom)}`
     : ship.seized.kind === 'crew' ? `Équipage enlevé à ${portName(ship.port)} — rançon de ${money(ship.seized.ransom)}` : `Aux mains d'un gang à ${portName(ship.port)} — rançon de ${money(ship.seized.ransom)}`;
@@ -142,6 +149,11 @@ export function tripEstimate(app, ship, to, speed, qty = 0, hold = null) {
 export const slowButton = (app, ship, v, attrs = {}) => h('button.btn.small.primary', { ...attrs, title: 'Plus lentement, il brûle moins de carburant et le voyage dure plus longtemps.', onclick: () => { app.form.speed[ship.id] = ship.pace = v; app.refresh(); } }, `Ralentir à ${num1(v)} nœuds`);
 
 export const embargoRisk = (state, ship) => risk('⚖', taintActive(state, ship) ? 'Pays sous embargo : le navire reste marqué un an de plus' : 'Pays sous embargo : une amende est possible pendant un an', 'Fret bien payé, mais le navire sera marqué un an : amendes possibles dans les pays qui appliquent les sanctions.');
+// Le même, en signe, sur un contrat : l'amende reste écrite (règle n° 1).
+export function embargoSign(state, ship) {
+  const r = embargoRisk(state, ship);
+  return signBad('⚖', taintActive(state, ship) ? 'embargo : amende possible, un an de plus' : 'embargo : amende possible pendant un an', r.text, r.title);
+}
 export const goodsTitle = (c) => [h('span.good-icon', GOODS[c.good].icon), `${GOODS[c.good].name} — ${tonnes(c.qty)}`];
 
 // Filtre du négoce (revue débutants, 2026-11-30, demandé par le propriétaire) : écarter les ports sous embargo des
@@ -193,29 +205,26 @@ export function defectLossLine(state, ship, need, legDays, port = null) {
     port && !isSail(ship) ? `🔧 Avaries sur ce trajet : ${what} (≈ ${money(x.fuel * eco.fuelPrice(state, port, ship))})` : `🔧 Avaries sur ce trajet : ${what}`);
 }
 // Vitesse du prochain départ, propre à chaque navire (app.form.speed) : la même réglette dans Appareiller et en tête
-// des contrats (choix de Clement, 2026-12-05), avec la ligne de l'allure économique. destNm : milles du trajet, ou 0.
-
+// des contrats (choix de Clement, 2026-12-05). destNm : milles du trajet, ou 0.
 export function speedControl(app, ship, speed, destNm) {
   const T = SHIP_TYPES[ship.type];
-  if (T.sail) return [h('div.speed-row.later', { title: sailWords() }, destNm ? [h('span', 'Vitesse : '), h('b', `${num1(speed)} nœuds`), h('span.muted.small', 'le vent de ce trajet')] : [h('span', 'Vitesse : '), h('span.muted.small', `le vent décide, ${num(TRIDENT.race.bad)} à ${num(TRIDENT.race.good)} nœuds selon le trajet`)]), null];
+  if (T.sail) return h('div.speed-row.later', { title: sailWords() }, destNm ? [h('span', 'Vitesse : '), h('b', `${num1(speed)} nœuds`), h('span.muted.small', 'le vent de ce trajet')] : [h('span', 'Vitesse : '), h('span.muted.small', `le vent décide, ${num(TRIDENT.race.bad)} à ${num(TRIDENT.race.good)} nœuds selon le trajet`)]), null;
   const company = app.state.companies[ship.owner];
   const speedOut = h('b', `${num1(speed)} nœuds`);
-  // Allure économique : moins d'émissions, un peu de vertu à l'arrivée (affiché en direct).
-  const ecoLine = h('p.eco-line.small'); // cachée au tout début d'une première partie, comme la réglette (.later, .eco-line)
-  const showEco = (v) => {
-    const share = slowShare(v, T.speed);
-    if (share <= 0) { ecoLine.className = 'eco-line small muted'; ecoLine.textContent = `💚 Sous ${num1(T.speed * VIRTUE_SOURCES.slowStart)} nœuds, l'allure économique rapporte un peu de vertu : moins d'émissions.`; return; }
-    const cut = Math.round((1 - (v / T.speed) ** 2) * 100);
-    const sv = slowVirtue(company, v, T.speed, destNm ? destNm / (24 * v) : VIRTUE_SOURCES.slowDays);
-    ecoLine.className = 'eco-line small good';
-    ecoLine.textContent = destNm
-      ? `💚 Allure économique : environ ${cut} % d'émissions en moins par mille ; vertu +${num1(sv)} à l'arrivée.`
+  // Au survol de la rangée (choix du propriétaire, 2026-12-29 ; deux lignes avant) : ralentir, l'allure économique et sa vertu (les
+  // cœurs de la réglette la montrent), l'allure de service et la plus haute.
+  const row = h('div.speed-row.later');
+  const ecoWords = (v) => {
+    if (slowShare(v, T.speed) <= 0) return `💚 Sous ${num1(T.speed * VIRTUE_SOURCES.slowStart)} nœuds, l'allure économique rapporte un peu de vertu : moins d'émissions.`;
+    const cut = Math.round((1 - (v / T.speed) ** 2) * 100), sv = slowVirtue(company, v, T.speed, destNm ? destNm / (24 * v) : VIRTUE_SOURCES.slowDays);
+    return destNm ? `💚 Allure économique : environ ${cut} % d'émissions en moins par mille ; vertu +${num1(sv)} à l'arrivée.`
       : `💚 Allure économique : environ ${cut} % d'émissions en moins par mille ; vertu jusqu'à +${num1(sv)} à l'arrivée (voyage de ${VIRTUE_SOURCES.slowDays} jours de mer ou plus).`;
   };
-  showEco(speed);
+  const showTip = (v) => { row.title = tips(['Ralentir économise beaucoup de carburant (consommation ∝ vitesse³) mais allonge le voyage et les frais fixes.', ecoWords(v), `Vitesse de service : ${num1(T.speed)} nœuds · au plus : ${num1(T.maxSpeed)} nœuds.`]); };
+  showTip(speed);
   const slider = speedStrip(app, ship, { min: act.speedMin(T), max: T.maxSpeed, step: 0.5, service: T.speed, value: speed, label: 'Vitesse',
-    oninput: (v) => { speedOut.textContent = `${num1(v)} nœuds`; showEco(v); }, onchange: (v) => { app.form.speed[ship.id] = ship.pace = v; app.refresh(); } }); // pace : retrouvée au chargement
-  // Ralentir : la consommation suit le cube de la vitesse (dit au survol de la rangée).
-  return [h('div.speed-row.later', { title: 'Ralentir économise beaucoup de carburant (consommation ∝ vitesse³) mais allonge le voyage et les frais fixes.' }, [h('span', 'Vitesse : '), speedOut, slider, h('span.muted.small', `service ${num1(T.speed)} · max ${num1(T.maxSpeed)}`),
-    techKnots(ship) > 0 ? h('span.small.good', { title: 'Moteurs de sa génération ou moteur renforcé : ce gain s\'ajoute en mer, pour le même carburant.' }, techKnots(ship) >= 2 ? `+${num(techKnots(ship))} nœuds` : `+${num(techKnots(ship))} nœud`) : null]), ecoLine];
+    oninput: (v) => { speedOut.textContent = `${num1(v)} nœuds`; showTip(v); }, onchange: (v) => { app.form.speed[ship.id] = ship.pace = v; app.refresh(); } }); // pace : retrouvée au chargement
+  row.append(h('span', 'Vitesse : '), speedOut, slider);
+  if (techKnots(ship) > 0) row.append(h('span.small.good', { title: 'Moteurs de sa génération ou moteur renforcé : ce gain s\'ajoute en mer, pour le même carburant.' }, techKnots(ship) >= 2 ? `+${num(techKnots(ship))} nœuds` : `+${num(techKnots(ship))} nœud`));
+  return row;
 }

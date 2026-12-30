@@ -316,7 +316,7 @@ owed(t) = amount + amount × rate × max(1, days)/365              (simple inter
 
 ## Intel estimates (`sim/intel.js`)
 
-One estimator shared by the Vieux briscards advice and the Set sail list (veteran crew; the opportunity cards show no
+One estimator shared by the Vieux briscards advice and the Set sail list (elite crew; the opportunity cards show no
 source or outlet, owner's call, except the Vieux briscards' « Préparer » button below),
 so the numbers agree. Costs as a voyage estimate (fuel, port and canal fees, fixed costs over sea and handling time),
 distances from the tables (`legEstimate`). A ship is free where it is, or at its arrival port (`freeAt`).

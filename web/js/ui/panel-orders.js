@@ -13,7 +13,7 @@ import { SHIP_TYPES, yardLook } from '../data/ships.js';
 import { BUILD_OPTIONS, ELECTRIC } from '../data/tech.js';
 import { typePick } from './cargolist.js';
 import { bar, date, dialog, h, money, num1, payText, pct, tonnes } from './dom.js';
-import { fleetHint } from './fleetcost.js';
+import { fleetTags } from './fleetcost.js';
 import { freightLine } from './panel-markets.js';
 import { shipMarkup } from './shipart.js';
 import { buyFoot, compareSets, inspectBody, purchase, resaleEl, shortLock, typeSpecs } from './shipbuy.js';
@@ -41,7 +41,7 @@ export function newTab(app) {
   if (yardK(state, company.id) < 1) box.append(h('p.hint', `🏆 Record « La flotte complète » : vos navires neufs coûtent ${pctOf(PERKS.newShip)} de moins et sont livrés ${pctOf(PERKS.yard)} plus vite, compris dans ces prix et délais.`));
   const lead = electricLead(company); // ville verte : l'électrique en avance (sim/home.js)
   if (lead) box.append(h('p.hint', `🌿 Ville verte : vos chantiers ont ${lead} ans d'avance sur l'électrique (dès ${ELECTRIC.from - lead}, les gros navires dès ${ELECTRIC.bigFrom - lead}, batterie d'avance d'autant).`));
-  box.append(fleetHint(state, company.id));
+  box.append(h('div.chips.broker-means', fleetTags(state, company.id)));
   for (const [id, T] of Object.entries(SHIP_TYPES)) {
     if (T.vintage) continue; // plus construit
     const { price, aid, opts: gift } = act.newBuildQuote(state, company, id, yard); // sans option, sauf celle offerte par le chantier

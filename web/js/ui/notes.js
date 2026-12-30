@@ -10,7 +10,7 @@
 //     Ce qui arrête le temps : q.autoPause(), q.pauseFor(), PAUSE_KINDS et isLoss (ui/pause.js).
 import { depart } from '../sim/actions.js';
 import { shipById } from '../sim/core.js';
-import { num1, toast } from './dom.js';
+import { asNews, num1, toast } from './dom.js';
 import { brawlVoices } from './eggs.js';
 import { quietNote } from './firstgame.js';
 import { PLAIN, companyColor, front, noteShip, onSee, ownOf, parcelOf, sceneOpts, textOf } from './notekit.js';
@@ -57,7 +57,7 @@ function batch(app, notes) {
 // décision a pu passer à la trappe.
 export function showNotes(app, notes) {
   const at = { note: null };
-  try { return showAll(app, notes, at); } catch (e) {
+  try { return asNews(() => showAll(app, notes, at)); } catch (e) {
     caught(e, `note ${at.note?.kind ?? ''}`);
     const rest = notes.slice(notes.indexOf(at.note) + 1);
     if (at.note && rest.length) showNotes(app, rest);

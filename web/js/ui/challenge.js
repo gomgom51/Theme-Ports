@@ -34,7 +34,7 @@ import { homeTag, wonBonusBox } from './homebonus.js';
 import { artKey } from './futureships.js';
 import { flagSVG } from './flags.js';
 import { scenesOn } from './scenes.js';
-import { but, lockEl, pro, reasonsEl } from './tile.js';
+import { but, factIcon, lockEl, pro, reasonsEl, sign, risk } from './tile.js';
 import { h, bar, date, dialog, money, num, num1, tonnes, payText } from './dom.js';
 import { openStage } from './challengefilm.js';
 import { tridentFilm, tridentYear } from './tridentfilm.js';
@@ -250,8 +250,8 @@ export function challengeCard(app, o) {
     head: [h('span.opp-icon', '🔱'), h('b', G.name)],
     sum, sub: h('span', sub),
     shut: null,
-    reasons: [pro(H.prize), todo ? but(todo) : null].filter(Boolean),
-    facts: `Le défi de ${H.name}, encore ${daysLeft(state, now.end)} j`,
+    reasons: [sign('🏆', H.prize, H.prize, H.what || null), todo ? risk('⏰', todo) : null].filter(Boolean),
+    facts: factIcon('⏳', `${daysLeft(state, now.end)} j`, `Le défi de ${H.name}, encore ${daysLeft(state, now.end)} j`),
     actions: [h('button.btn.small.primary', { type: 'button', onclick: () => challengeDialog(app) }, 'Voir')],
     more: [h('b', `Le Trident des Sept Mers ${now.year}`), h('div', G.win), h('div', G.limit), h('div', 'Ne pas jouer ne coûte rien.')],
   };

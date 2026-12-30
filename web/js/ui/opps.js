@@ -9,6 +9,7 @@ import { GOODS, isCleanGood } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import * as eco from '../sim/economy.js';
 import { portName, shipsOf, VIRTUE_SOURCES } from '../sim/core.js';
+import { formatDay } from '../sim/util.js';
 import { getLang } from '../i18n.js';
 import { aidVirtue, CHARITY } from '../sim/dark.js';
 import { NAVY, navyOp, navyDone, navyName } from '../sim/navy.js';
@@ -27,7 +28,7 @@ import { yardMark } from './yardlogos.js';
 import { optionName } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { h, money, tonnes, date, days, pct, pctOf, numMax1 } from './dom.js';
-import { reasonsEl, lockEl, pro, but, risk } from './tile.js';
+import { tellEl, lockEl, sign, but, risk, leftFact } from './tile.js';
 import { buyingPower } from '../sim/actions.js';
 import { etaOf } from './panel-ship-kit.js';
 import { localRect, viewport } from './scale.js';
@@ -171,31 +172,39 @@ function shipsFor(state, cid, c) {
 // « 7 jours restants », « Dernier jour » : le temps qu'il reste, en mots ; la date au survol.
 const daysLeft = (state, t) => { const n = Math.ceil((t - state.t) / D); return n > 1 ? `${n} jours restants` : 'Dernier jour'; };
 const until = (state, t) => h('span', { title: `Jusqu'au ${date(t, true)}` }, daysLeft(state, t));
-const factsLine = (state, t, text = null) => [text ? h('span', text) : null, text ? ' · ' : null, until(state, t)];
-const tooLate = (t) => `Aucun navire ne peut y être avant le ${date(t, true)}`;
+const factsLine = (state, t, ...before) => [...before, leftFact(state, t)];
+const tooLate = (t) => `Trop loin pour le ${formatDay(t)}`;
 // Pourquoi aucun navire ne peut : la cause la plus durable d'abord (cale, taille, port, vitesse), puis le temps, puis « occupés ».
 // n = le rang de la cause : d'une aide à plusieurs cargaisons, la carte dit celle qui a failli marcher.
 function noShip(state, cid, { good, qty = 0, ports, minSpeed = 0, until: end, late }) {
   let list = shipsOf(state, cid).filter((s) => eco.holdFor(s.type, good));
-  if (!list.length) return { n: 0, text: 'Aucun de vos navires ne porte cette cargaison' };
+  if (!list.length) return { n: 0, text: 'Aucun navire pour cette cargaison' };
   list = list.filter((s) => shipDwt(s) >= qty);
-  if (!list.length) return { n: 1, text: `Vos navires sont trop petits : il faut porter ${tonnes(qty)}` };
+  if (!list.length) return { n: 1, text: `Navires trop petits : ${tonnes(qty)} à porter` };
   list = list.filter((s) => ports.every((p) => eco.fitsPort(p, s) && eco.portHandles(p, eco.holdFor(s.type, good))));
-  if (!list.length) return { n: 2, text: ports.length > 1 ? 'Vos navires qui la portent n\'entrent pas dans ces ports' : `Vos navires qui la portent n'entrent pas à ${portName(ports[0])}` };
-  if (!list.some((s) => SHIP_TYPES[s.type].maxSpeed >= minSpeed)) return { n: 3, text: 'Vos navires qui la portent sont trop lents' };
-  return late ? { n: 5, text: tooLate(end) } : { n: 4, text: 'Vos navires qui la portent sont occupés ou à l\'arrêt' };
+  if (!list.length) return { n: 2, text: ports.length > 1 ? 'Vos navires n\'entrent pas dans ces ports' : `Vos navires n'entrent pas à ${portName(ports[0])}` };
+  if (!list.some((s) => SHIP_TYPES[s.type].maxSpeed >= minSpeed)) return { n: 3, text: 'Navires trop lents' };
+  return late ? { n: 5, text: tooLate(end) } : { n: 4, text: 'Navires occupés ou à l\'arrêt' };
 }
 // Les quantités déjà promises : les vôtres (rassurent), celles des autres (à savoir ; tout promis, c'est dit à coup sûr).
 const promised = (list, cid, mine) => list.filter((c) => (c.company === cid) === mine).reduce((s, c) => s + c.qty, 0);
-const forYou = (x) => pro(`Pour vous seul jusqu'au ${date(x.pub, true)}`, 'La suite de votre affaire : aucun concurrent ne la voit avant cette date.');
-const allPromised = () => risk('–', 'Tout est promis à d\'autres, arrivez avant eux', 'Premier arrivé, premier servi. Le détail se lit plus bas.');
+const forYou = (x) => sign('⭐', 'pour vous seul', `Pour vous seul jusqu'au ${date(x.pub, true)}`, 'La suite de votre affaire : aucun concurrent ne la voit avant cette date.');
+const FIRST = 'Premier arrivé, premier servi. Le détail se lit plus bas.';
+// La part déjà promise aux concurrents.
+const othersBut = (others, left) => (others >= left ? but('Tout est promis à d\'autres, arrivez avant eux', FIRST) : others > 0 ? but(`${tonnes(others)} déjà promises à d'autres`, FIRST) : null);
+// Ce que l'affaire fait monter : 🤝 ▲, 💚 ▲ ; la flèche est plus petite quand le bonus a déjà baissé (livraisons répétées).
+const arrow = (k) => h('b.pos', k < 1 ? '▴' : '▲');
+const trustUp = (k = 1) => sign('🤝', arrow(k), k < 1 ? 'Relève encore un peu votre confiance' : 'Relève votre confiance');
+const virtueUp = (k = 1) => sign('💚', arrow(k), k < 1 ? 'Relève encore un peu votre vertu' : 'Relève votre vertu');
+// « 20 % sous le cours », sous la somme et sur la page du conseiller (gain).
+const underSub = (text) => ({ sub: h('span.pos', text), gain: h('span.pos', text) });
 const under = (unit, market) => Math.max(0, Math.round((1 - unit / market) * 100));
 const when = (d) => (d < 0.5 ? 'sur place' : days(d));
 export const thereIn = (ship, days) => { const n = Math.round(days); return days < 0.5 ? `${ship.name} : déjà sur place` : n > 1 ? `${ship.name} : sur place dans ${n} jours` : `${ship.name} : sur place demain`; };
-// Le navire le plus proche, en une raison : « Polarstern : sur place dans 4 jours ».
-function shipPro(r, title = null) {
+// Le navire le plus proche : « 🚢 Polarstern · 4 j », « 🚢 Polarstern ⚓ » s'il est déjà sur place.
+function shipSign(r, title = null) {
   if (!r) return null;
-  return pro(thereIn(r.ship, r.days), title);
+  return sign('🚢', [h('b', { 'data-no-tr': '' }, r.ship.name), ' ', h('span', r.days < 0.5 ? '⚓' : `${Math.max(1, Math.round(r.days))} j`)], thereIn(r.ship, r.days), title);
 }
 // Un navire : nom, type, délai pour être sur place.
 const shipBits = (r) => [h('b', { 'data-no-tr': '' }, r.ship.name), ' · ', h('span', SHIP_TYPES[r.ship.type].name), ' · ', h('span', when(r.days))];
@@ -207,10 +216,13 @@ function shipsMore(list) {
 const usable = (state, cid) => shipsOf(state, cid).filter((s) => s.status !== 'laidup' && !s.seized && !s.hijacked);
 
 // Chaque carte est une tuile claire (ui/tile.js, choix du propriétaire 2026-12-22) : { head, sum, sub, reasons, facts,
-// actions, more, shut, gone }. sum = la somme en grand, sub = ce qu'elle vaut ; reasons = deux ou trois raisons, un risque
-// n'est jamais écarté ; follow = la suite de quelle histoire, warn = ce qui arrive si personne ne vient (sim/sequels.js),
-// dit même sur une carte fermée ; shut = la phrase qui dit pourquoi vous ne pouvez pas (🔒, ni raisons ni bouton, rangée après les
-// autres) ; gone = terminée ; more = les chiffres exacts, qui se déplient au survol.
+// actions, more, shut, gone }. sum = la somme en grand, sub = ce qu'elle vaut ; reasons = ses signes (une icône et un mot, la
+// phrase au survol), puis ce qui met en garde, écrit en toutes lettres (« most of the cards content can actually be done with clear
+// icons », puis « some things still need a bit of phrasing. Also the warnings need to be written », 2026-12-29) : l'icône seule reste à
+// 🤝, 💚, au navire avec ses jours et à ⏳ ;
+// gain = ce qu'en dit la page du conseiller, en mots ; follow = la suite de quelle histoire, warn = ce qui arrive si personne ne
+// vient, dit même sur une carte fermée ; shut = la phrase qui dit pourquoi vous ne pouvez pas (🔒, ni signes ni bouton, rangée après
+// les autres) ; gone = terminée ; more = les phrases et les chiffres exacts, qui se déplient au survol.
 // Bonus des livraisons répétées (appel d'offres, aide d'urgence) : « 40 %, 16 %… » (VIRTUE_SOURCES.repeat).
 const repeatSteps = () => `${pctOf(VIRTUE_SOURCES.repeat)}, ${pctOf(VIRTUE_SOURCES.repeat ** 2)}…`;
 function aidCard(app, o) {
@@ -231,10 +243,10 @@ function aidCard(app, o) {
   const goTo = (p) => { app.open('port', p); app.map.centerOn(PORTS[p].lon, PORTS[p].lat, Math.max(app.map.view.scale, 4)); };
   return {
     head: [h('span.opp-icon', '❤'), h('b', `Aide · ${portName(o.to)}`)],
-    ...(o.charity.step ? { follow: 'la ville attend toujours de l\'aide', warn: sequelWarn(null) } : {}),
-    sum: `💚 +${numMax1(Math.max(...o.list.map((c) => aidVirtue(state, state.companies[cid], c))))}`, sub: h('span', 'de vertu'),
+    ...(o.charity.step ? { follow: 'la ville attend toujours de l\'aide', warn: risk('⚠', sequelWarn(null)) } : {}),
+    sum: `💚 +${numMax1(Math.max(...o.list.map((c) => aidVirtue(state, state.companies[cid], c))))}`,
     shut: why,
-    reasons: [shipPro(able[0]), refund ? pro('« Main tendue » : le coût du voyage vous est payé') : but('Payée moins que le coût du voyage : vous y perdez de l\'argent')],
+    reasons: [shipSign(able[0]), refund ? sign('💰', 'voyage payé', '« Main tendue » : le coût du voyage vous est payé') : but('Payée moins que le coût du voyage', 'Vous y perdez de l\'argent.')],
     // Les ports où charger : un toucher ouvre le port.
     row: h('div.opp-from', [...new Set(o.list.map((c) => c.from))].map((p) => {
       const here = o.list.filter((c) => c.from === p);
@@ -259,15 +271,15 @@ function navyCard(app, o) {
   const able = [...best.values()].sort((a, b) => a.days - b.days);
   return {
     head: [h('span.opp-icon', '🚷'), h('b', `Marine · ${navyDone(op)} sur ${op.cargoes.length} arrivées`)],
-    sum: money(o.list.reduce((a, c) => a + c.pay, 0)), sub: h('span', o.list.length > 1 ? `pour ${o.list.length} cargaisons à prendre` : 'pour la dernière à prendre'),
-    shut: able.length ? null : 'Vos navires qui la portent sont occupés ou à l\'arrêt',
-    reasons: [shipPro(able[0]), pro(`Toutes livrées à temps : ${NAVY.order} points de cap moral`), op.price ? but(`S'il en manque une, vos ${money(op.price)} sont perdus`) : null],
+    sum: money(o.list.reduce((a, c) => a + c.pay, 0)), sub: h('span', o.list.length > 1 ? `${o.list.length} cargaisons` : '1 cargaison'),
+    shut: able.length ? null : 'Navires occupés ou à l\'arrêt',
+    reasons: [shipSign(able[0]), sign('🧭', `cap moral +${NAVY.order}`, `Toutes livrées à temps : ${NAVY.order} points de cap moral`), op.price ? but(`S'il en manque une, vos ${money(op.price)} sont perdus`) : null],
     row: h('div.opp-from', o.list.map((c) => {
       const s = able.find((r) => r.ship.status === 'port' && r.ship.port === c.from)?.ship;
       return h('button.opp-port', { type: 'button', title: `${GOODS[c.good].name} · ${tonnes(c.qty)} de ${portName(c.from)} à ${portName(c.to)} · ${money(c.pay)}`,
         onclick: () => { if (s) { app.open('ship', s.id, 'contrats'); app.focusShip(s.id); } else { app.open('port', c.from); app.map.centerOn(PORTS[c.from].lon, PORTS[c.from].lat, Math.max(app.map.view.scale, 4)); } } }, `${GOODS[c.good].icon} ${portName(c.from)}`);
     })),
-    facts: factsLine(state, op.until, navyName(op)),
+    facts: factsLine(state, op.until, h('span', navyName(op))),
     actions: [],
     more: [h('b', 'Opération de la marine'),
       ...o.list.map((c) => h('div', `${GOODS[c.good].name} · ${tonnes(c.qty)} de ${portName(c.from)} à ${portName(c.to)} · ${money(c.pay)}`)),
@@ -281,14 +293,14 @@ function reefCard(app, o) {
   const ship = c ? reachList(state, app.ctx, shipsFor(state, cid, c), c.from)[0] : null;
   return {
     head: [reefIcon(18, true), h('b', reefName(o.id))],
-    sum: `💚 +${REEF.payVirtue}`, sub: h('span', 'de vertu'),
+    sum: `💚 +${REEF.payVirtue}`,
     shut: no && !ship ? no : null,
-    reasons: [no ? null : pro(`Replanter le récif : ${money(REEF.pay)}`), ship ? pro(`Ou le ${ship.ship.name} y apporte de jeunes coraux`) : null, but('Seule la première compagnie gagne la vertu')],
+    reasons: [no ? null : sign('💰', `replanter : ${money(REEF.pay)}`, `Replanter le récif : ${money(REEF.pay)}`), ship ? sign('🚢', [h('b', { 'data-no-tr': '' }, ship.ship.name), ' ', h('span', 'peut le replanter')], `Ou le ${ship.ship.name} y apporte de jeunes coraux`) : null, but('Seule la première compagnie gagne la vertu')],
     facts: h('span', `Récif gris jusqu'au ${date(o.r.until, true)}`),
     actions: [h('button.btn.small', { onclick: () => openReef(app, o.id) }, 'Voir')],
     more: [
       h('b', 'Récif à replanter'), h('div', reefCause(state, o.r)),
-      h('div', `Replanté, il retrouve ses couleurs en ${Math.round(REEF.heal / 30)} mois.`),
+      h('div', `Replanté, il retrouve ses couleurs en ${Math.round(REEF.heal / 30)} mois. Seule la première compagnie gagne la vertu.`),
       h('div.muted', 'Cette carte fermée, le pavillon gris du récif, sur la carte, ouvre la même fenêtre.'),
     ],
   };
@@ -318,11 +330,12 @@ function leadCard(app, o) {
     head: [h('span.opp-icon', '📋'), fromTo(c)],
     sum: money(c.pay), sub: h('span', `${tonnes(c.qty)} ${G.icon}`),
     shut: best ? null : noShip(state, cid, { ...c, ports: [c.from, c.to], until: c.reservedUntil, late: all.length > 0 }).text,
-    reasons: [shipPro(best), pro('Réservé pour vous : aucun concurrent ne peut le prendre')],
+    reasons: [shipSign(best), sign('⭐', 'réservé pour vous', 'Réservé pour vous : aucun concurrent ne peut le prendre')],
     facts: factsLine(state, c.reservedUntil),
     actions: [contractGo(app, c, best?.ship)],
     more: [
       h('b', 'Piste de démarchage'), h('div', `${G.name} · ${tonnes(c.qty)} de ${portName(c.from)} à ${portName(c.to)}`),
+      h('div', 'Réservé pour vous : aucun concurrent ne peut le prendre.'),
       ...shipsMore(able),
     ],
   };
@@ -339,10 +352,10 @@ function jobCard(app, o) {
   const stamped = !free.length && c.special.kind === 'state' && shipsFor(state, cid, c).some((s) => taintActive(state, s));
   return {
     head: [h('span.opp-icon', JOB_ICON[c.special.kind]), h('b', jobTitle(c)), ' · ', fromTo(c)],
-    sum: money(c.pay), sub: h('span.pos', jobMore(c)),
-    shut: best ? null : stamped ? 'Vos navires qui la portent ont le tampon d\'un pays sous embargo' : noShip(state, cid, { ...c, ports: [c.from, c.to], until: c.expires, late: all.length > 0 }).text,
-    reasons: best ? [shipPro(best), ...jobReasons(state, ship, c, route, speed)] : [],
-    facts: factsLine(state, c.expires, `${G.name}, ${tonnes(c.qty)}`),
+    sum: money(c.pay), sub: jobMore(c),
+    shut: best ? null : stamped ? 'Vos navires ont le tampon d\'un pays sous embargo' : noShip(state, cid, { ...c, ports: [c.from, c.to], until: c.expires, late: all.length > 0 }).text,
+    reasons: best ? [shipSign(best), ...jobReasons(state, ship, c, route, speed)] : [],
+    facts: factsLine(state, c.expires, h('span', `${G.name}, ${tonnes(c.qty)}`)),
     actions: [contractGo(app, c, ship)],
     more: best ? [
       h('b', jobTitle(c)),
@@ -387,18 +400,17 @@ function tenderCard(app, o) {
   const share = tenderBonusShare(t, cid), both = t.need || isCleanGood(t.good); // la vertu : ville dans le besoin, ou marchandise propre
   return {
     head: [h('span.opp-icon', '📣'), h('b', `${portName(t.port)} achète`), ' ', h('span', G.icon), ' ', h('b', G.name)],
-    follow: t.step ? t.why : null, warn: t.step === 'again' ? sequelWarn(t.good) : null,
+    follow: t.step ? t.why : null, warn: t.step === 'again' ? risk('⚠', sequelWarn(t.good)) : null,
     sum: `${money(t.unit)}/t`, sub: h('span', { class: up >= 0 ? 'pos' : 'neg' }, up >= 0 ? `${up} % au-dessus du cours` : `${-up} % sous le cours`),
     gone: o.open ? null : t.left <= 0 ? 'Complet.' : 'Terminé.',
     shut: first && !late ? null : mine ? null : noShip(state, cid, { good: t.good, ports: [t.port], until: t.until, late: !!late }).text,
     reasons: [
       // L'oreille des villes (port d'attache) : vu avant les concurrents, jusqu'à sa date publique.
-      t.first === cid && t.pub > state.t ? forYou(t) : t.pub > state.t ? pro('Vos concurrents ne le voient pas encore', `L'oreille des villes : public le ${date(t.pub, true)}.`) : null,
-      mine ? pro(`Vos navires en livreront ${tonnes(mine)}`) : shipPro(first, first?.ship.cargo?.good === t.good ? null : 'Sans compter le détour pour acheter la marchandise.'),
-      both ? pro(share < 1 ? 'Relève encore un peu votre confiance 🤝 et votre vertu 💚' : 'Relève votre confiance 🤝 et votre vertu 💚') : pro(share < 1 ? 'Relève encore un peu votre confiance 🤝' : 'Relève votre confiance 🤝'),
-      others >= t.left ? allPromised() : others > 0 ? but(`${tonnes(others)} déjà promises par d'autres`) : null,
+      t.first === cid && t.pub > state.t ? forYou(t) : t.pub > state.t ? sign('⭐', 'pour vous seul', 'Vos concurrents ne le voient pas encore', `L'oreille des villes : public le ${date(t.pub, true)}.`) : null,
+      mine ? sign('🚢', `vous livrez ${tonnes(mine)}`, `Vos navires en livreront ${tonnes(mine)}`) : shipSign(first, first?.ship.cargo?.good === t.good ? null : 'Sans compter le détour pour acheter la marchandise.'),
+      trustUp(share), both ? virtueUp(share) : null, othersBut(others, t.left),
     ],
-    facts: factsLine(state, t.until, `${tonnes(t.left)} demandées`),
+    facts: factsLine(state, t.until, h('span', `${tonnes(t.left)} demandées`)),
     actions: o.open ? [prep ? h('button.btn.small.opp-prep', { onclick: prepare }, `Préparer ${prep.ship.name}`) : null, h('button.btn.small', { title: `Les ports qui vendent ${G.name.toLowerCase()} (Marchés)`, onclick: look }, 'Où acheter')].filter(Boolean) : [],
     more: o.open ? [
       h('b', 'Appel d\'offres'),
@@ -444,11 +456,11 @@ function lotCard(app, o) {
   return {
     head: [h('span.opp-icon', '💰'), h('b', `${portName(l.port)} solde`), ' ', h('span', G.icon), ' ', h('b', G.name)],
     follow: l.step ? lotStory(l) : null,
-    sum: `${money(l.unit)}/t`, sub: h('span.pos', `${under(l.unit, market)} % sous le cours`),
+    sum: `${money(l.unit)}/t`, ...underSub(`${under(l.unit, market)} % sous le cours`),
     gone: o.open ? null : l.left <= 0 ? 'Épuisé.' : 'Terminé.',
     shut: first || mine ? null : lotShut(state, ctx, cid, l),
-    reasons: [l.first === cid && l.pub > state.t ? forYou(l) : null, mine ? pro(`Vos navires viennent en prendre ${tonnes(mine)}`) : shipPro(able[0]), pro('Relève un peu votre confiance 🤝'), others >= l.left ? allPromised() : others > 0 ? but(`${tonnes(others)} déjà promises à d'autres`) : null],
-    facts: factsLine(state, l.until, `${tonnes(l.left)} à vendre`),
+    reasons: [l.first === cid && l.pub > state.t ? forYou(l) : null, mine ? sign('🚢', `vous prenez ${tonnes(mine)}`, `Vos navires viennent en prendre ${tonnes(mine)}`) : shipSign(able[0]), trustUp(), othersBut(others, l.left)],
+    facts: factsLine(state, l.until, h('span', `${tonnes(l.left)} à vendre`)),
     actions: o.open ? [lotGo(app, l, first, true)] : [],
     more: o.open ? [
       h('b', 'Lot soldé'),
@@ -473,10 +485,10 @@ function dubiousCard(app, o) {
   const first = able[0]?.ship;
   return {
     head: [h('span.opp-icon', '🕴'), h('b', `${portName(l.port)} · lot louche`), ' ', h('span', G.icon), ' ', h('b', G.name)],
-    sum: `${money(l.unit)}/t`, sub: h('span.pos', `${under(l.unit, market)} % sous le cours`),
+    sum: `${money(l.unit)}/t`, ...underSub(`${under(l.unit, market)} % sous le cours`),
     shut: first ? null : lotShut(state, ctx, cid, l),
-    reasons: [shipPro(able[0]), but('Tel quel, ne se revend que dans un port louche'), risk('⚠', 'Sans papiers : saisie et amende si on vous prend')],
-    facts: factsLine(state, l.until, `${tonnes(l.left)} à vendre`),
+    reasons: [shipSign(able[0]), but('Tel quel, ne se revend que dans un port louche'), risk('⚠', 'Sans papiers : saisie et amende si on vous prend')],
+    facts: factsLine(state, l.until, h('span', `${tonnes(l.left)} à vendre`)),
     actions: [lotGo(app, l, first, false)],
     more: [
       h('b', 'Lot louche'),
@@ -490,20 +502,22 @@ function dubiousCard(app, o) {
   };
 }
 
+// Ce qui manque à une compagnie pour l'enchère en cours (comptant) ou la commande annulée (crédit compris) ; 0 ou moins : à sa portée. Aussi
+// pour ne pas sonner devant une affaire trop chère (ui/notes-offers.js ; choix du propriétaire, 2026-12-29).
+export const shortOf = (state, c, kind) => (kind === 'auction' ? nextBid(state.auction) - c.cash : buyingPower(state, c, yardDealPrice(state, state.yardDeal, c.id)).short);
 // Vente aux enchères : un navire sans armateur, à quai ; les enchères s'ouvrent quand on clique.
 function auctionCard(app, o) {
   const { state } = app;
-  const a = o.a, T = SHIP_TYPES[a.type], bid = nextBid(a), short = bid - app.company().cash, resale = auctionResale(state, a);
+  const a = o.a, T = SHIP_TYPES[a.type], bid = nextBid(a), short = shortOf(state, app.company(), 'auction'), resale = auctionResale(state, a);
   return {
     head: [h('span.opp-icon', '🏛'), h('b', `Enchères · ${portName(a.port)}`)],
     sum: money(a.leader ? a.price : a.start), sub: h('span', a.leader ? 'enchère en cours' : 'mise à prix'),
-    shut: short > 0 ? `Il manque ${money(short)} pour enchérir (payé comptant)` : null,
+    shut: short > 0 ? `Il manque ${money(short)} comptant` : null,
     reasons: [
-      resale > bid ? pro(`Revente ≈ ${money(resale)}`) : but(`Revente ≈ ${money(resale)}`),
-      a.condition >= 70 ? pro(`En bon état : ${pct(a.condition)}`) : but(`À réparer : état ${pct(a.condition)}`),
-      but('D\'autres acheteurs vont surenchérir'),
+      resale > bid ? sign('🔁', `revente ≈ ${money(resale)}`, `Revente ≈ ${money(resale)}`) : but(`Revente ≈ ${money(resale)}`),
+      a.condition >= 70 ? sign('🔧', `bon état, ${pct(a.condition)}`, `En bon état : ${pct(a.condition)}`) : but(`À réparer : état ${pct(a.condition)}`),
     ],
-    facts: factsLine(state, a.until, `${T.name}, ${Math.round(a.age)} ans`),
+    facts: factsLine(state, a.until, h('span', `${T.name}, ${Math.round(a.age)} ans`)),
     actions: [h('button.btn.small', { onclick: () => auctionDialog(app) }, 'Enchérir')],
     more: [
       h('b', 'Vente aux enchères'),
@@ -517,17 +531,16 @@ function auctionCard(app, o) {
 // Commande annulée : un navire à moitié construit, au chantier ; la fenêtre ouvre sa salle, bassin à moitié vidé.
 function yardDealCard(app, o) {
   const { state } = app;
-  const d = o.d, T = SHIP_TYPES[d.type], cid = app.ui.activeCompany, price = yardDealPrice(state, d, cid), short = buyingPower(state, app.company(), price).short;
+  const d = o.d, T = SHIP_TYPES[d.type], cid = app.ui.activeCompany, price = yardDealPrice(state, d, cid), short = shortOf(state, app.company(), 'yarddeal');
   return {
     head: [h('span.opp-icon.yard-mark', { html: yardMark(d.yard) }), h('b', 'Commande annulée'), h('span', ' · '), h('b', { 'data-no-tr': '' }, yardBrand(d.yard))],
-    sum: money(price), sub: h('span.pos', `${pctOf(YARD_DEAL.cut)} sous le prix neuf`),
+    sum: money(price), ...underSub(`${pctOf(YARD_DEAL.cut)} sous le prix neuf`),
     shut: short > 0 ? `Il manque ${money(short)}, crédit compris` : null,
     reasons: [
-      pro(`Livré en ${yardDealDays(state, d, cid)} jours, à moitié construit`),
-      d.opts.length ? pro(`Options comprises : ${d.opts.map((x) => optionName(x)).join(', ')}`) : null,
+      sign('🚧', `livré en ${yardDealDays(state, d, cid)} j`, `Livré en ${yardDealDays(state, d, cid)} jours, à moitié construit`),
       but('Vos concurrents peuvent l\'acheter avant vous'),
     ],
-    facts: factsLine(state, d.until, T.name),
+    facts: factsLine(state, d.until, h('span', [h('span', T.name), ...d.opts.flatMap((x) => [' · ', h('span', optionName(x))])])),
     actions: [h('button.btn.small', { onclick: () => dealWindow(app) }, 'Voir')],
     more: [
       h('b', 'Commande annulée'),
@@ -639,7 +652,7 @@ export function renderOpps(app) {
       .map((x) => ({ ...x, rank: x.k.gone ? 2 : x.k.shut ? 1 : 0 })).sort((a, b) => a.rank - b.rank).map(({ o, k, rank }) => {
       const card = h('div.opp', { class: `${o.kind}${rank === 2 ? ' gone' : rank === 1 ? ' unreach' : ''}${k.more && openKey === o.key ? ' open' : ''}`, 'data-key': o.key }, [
         k.follow ? followLine(k.follow) : null,
-        h('div.opp-main', [h('div.opp-head', k.head), ...(k.gone ? [h('div.card-facts', k.gone)] : [k.shut ? lockEl(k.shut) : null, reasonsEl([...(k.shut ? [] : k.reasons), k.warn ? risk('⚠', k.warn) : null], 3), k.shut ? null : k.row, h('div.card-facts', k.facts)])]),
+        h('div.opp-main', [h('div.opp-head', k.head), ...(k.gone ? [h('div.card-facts', k.gone)] : [k.shut ? lockEl(k.shut) : null, ...tellEl([...(k.shut ? [] : k.reasons), k.warn]), k.shut ? null : k.row, h('div.card-facts', k.facts)])]),
         h('div.opp-side', [h('button.opp-close', { type: 'button', 'aria-label': 'Fermer', title: 'Fermer', onclick: () => dismiss(o.key) }, '✕'), ...(k.gone ? [] : [h('div.price', k.sum), k.sub ? h('div.keep', k.sub) : null, ...(k.shut ? [] : k.actions)])]),
         k.more ? h('div.opp-more', [h('div.opp-more-in', [h('div.opp-more-body', k.more.filter(Boolean))])]) : null,
       ]);

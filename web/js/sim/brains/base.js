@@ -639,7 +639,7 @@ export class Expert {
       this.note(`vendra le ${weak.name} : sa dette dépasse sa limite de crédit`);
     }
   }
-  // Équipage : le niveau voulu par le cerveau (par défaut : chevronné sur les navires chers ou récents), et les points
+  // Équipage : le niveau voulu par le cerveau (par défaut : formation d'élite sur les navires chers ou récents), et les points
   // d'expérience dépensés aussitôt (écran Équipage).
   crew() {
     const { st, c } = this;

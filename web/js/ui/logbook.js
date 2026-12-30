@@ -17,6 +17,7 @@ import { ageYears, repairIndex } from '../sim/economy.js';
 import { portName } from '../sim/core.js';
 import { hasEquip } from '../sim/equipment.js';
 import { h, money, duration, dialog, pctOf, numMax1, numMax2, payText } from './dom.js';
+import { tr } from '../i18n.js';
 
 // ---------- Les effets, en ×N et en phrase ----------
 const x = (k) => `×${numMax1(k)}`;
@@ -78,17 +79,13 @@ function defectTotals(ship) {
   if (!Object.keys(by).length) return [];
   return effectsFor(all).map((x) => ({ ...x, by: by[x.cost] || null })).sort((a, b) => !!b.cost - !!a.cost);
 }
-// Sous la barre de coque de l'en-tête : la vitesse et le carburant perdus, puis le nombre des autres effets ; le détail
-// au survol, le carnet au clic (la case entière l'ouvre).
-export function defectTotalsEl(ship) {
-  const all = defectTotals(ship);
-  if (!all.length) return null;
-  const costs = all.filter((x) => x.cost), rest = all.filter((x) => !x.cost), n = rest.length;
-  return h('div.g-loss', [
-    ...costs.map((x) => h('span.g-cap.bad', { title: `${x.long}\nÀ réparer : ${x.by.join(', ')}.` }, x.short)),
-    n ? h('span.g-cap', { title: rest.map((x) => x.long).join('\n') }, costs.length ? (n > 1 ? `+${n} autres effets` : '+1 autre effet') : n > 1 ? `${n} effets d'avaries` : '1 effet d\'avarie') : null,
-  ]);
+// Sous la barre de coque de l'en-tête : la vitesse perdue seulement (choix du propriétaire, 2026-12-29 ; le carburant et le nombre des
+// autres effets y étaient depuis le 2026-12-22). Tous les effets se lisent au survol, le carnet au clic (la case entière l'ouvre).
+export function speedLossEl(ship) {
+  const x = defectTotals(ship).find((e) => e.cost === 'knots');
+  return x ? h('span.g-cap.bad', { title: `${tr(x.long)}\n${tr(`À réparer : ${x.by.join(', ')}.`)}` }, x.short) : null;
 }
+export const defectWords = (ship) => defectTotals(ship).map((x) => x.long);
 
 // ---------- Ce que protège le navire, partie par partie ----------
 function benefits(ship) {

@@ -14,7 +14,7 @@ import { pro, risk } from './tile.js';
 
 export const JOB_ICON = { convoy: '☠', state: '🏛' };
 export const jobTitle = (c) => (c.special.kind === 'convoy' ? 'Convoi de danger' : 'Cargaison d\'État');
-export const jobMore = (c) => `${pctOf(jobBonus(c))} de plus que d'habitude`;
+export const jobMore = (c) => h('span.pos', `${pctOf(jobBonus(c))} de plus que d'habitude`);
 export const jobTag = (c) => (c.special.kind === 'convoy'
   ? h('span.tag.job-convoy', { title: `Payé ${pctOf(jobBonus(c))} de plus que d'habitude : des pirates guettent sa route.` }, '☠ convoi de danger')
   : h('span.tag.job-state', { title: `Payée ${pctOf(jobBonus(c))} de plus que d'habitude : le navire est inspecté à coup sûr à l'arrivée.` }, '🏛 cargaison d\'État'));

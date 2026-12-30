@@ -744,12 +744,16 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .living canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
 .living-sea { aspect-ratio: 400 / 110; }
 .living-harbour { height: 200px; margin-bottom: 8px; border-radius: 10px; }
-/* En-tête de la fiche d'un navire, sur tous ses onglets (choix du propriétaire, 2026-12-24) : l'image sur toute la largeur,
-   bordée de noir comme les boutons du panneau de commande, puis l'état et le carburant sur une ligne. */
-.ship-glance { margin-bottom: 8px; }
-.ship-hero-art { border-radius: 8px; overflow: hidden; border: 2px solid #1c2a33; line-height: 0; }
-.ship-hero-art > * { width: 100%; max-height: 230px; } /* panneau élargi : l'image s'étale, elle ne repousse pas les listes */
-.ship-gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+/* En-tête de la fiche d'un navire, sur tous ses onglets : l'image, bordée de noir comme les boutons du panneau de commande, et à côté
+   d'elle l'état et le carburant avec leurs boutons (demande du propriétaire, 2026-12-29 ; dessous de la v0.104 à la v0.113). */
+.ship-glance { display: flex; gap: 8px; margin-bottom: 8px; }
+.ship-hero-art { flex: 1; min-width: 0; min-height: 196px; max-height: 230px; border-radius: 8px; overflow: hidden; border: 2px solid #1c2a33; line-height: 0; }
+.ship-hero-art > * { width: 100%; height: 100%; }
+.ship-hero-art .living-sea { aspect-ratio: auto; }
+.ship-gauges { flex: none; width: 168px; display: flex; flex-direction: column; gap: 6px; }
+.ship-gauges > .stat { flex: 1 0 auto; padding: 6px 9px; }
+.g-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.ship-gauges .g-fill { display: block; width: 100%; margin: 6px 0 2px; }
 /* Jauges (ui/gauge.js) : cuve graduée et barre de coque marquée aux seuils. */
 .tank-box { display: block; line-height: 0; flex: none; }
 .g-sail { display: block; flex: none; font-family: var(--icons), sans-serif; font-size: 26px; line-height: 1; text-align: center; } /* un voilier : pas de cuve */
@@ -768,15 +772,7 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .g-ic { font-family: var(--icons), sans-serif; font-style: normal; }
 .g-hull .hull-bar { margin: 4px 0 3px; }
 .g-hull .g-cap { display: block; }
-/* Ce que les avaries coûtent, sous la barre de coque (ui/logbook.js defectTotalsEl) : une ligne par effet. */
-.g-loss { margin-top: 3px; line-height: 1.25; }
-.g-loss .g-cap { white-space: normal; }
-.g-tankrow { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
-/* La case du carburant : la cuve et ses chiffres, la touche à droite (dessous dans un panneau étroit). */
-.g-fuel { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 0 8px; }
-.g-fuel .stat-label { flex: 0 0 100%; }
-.g-fuel .g-tankrow { flex: 1 1 auto; }
-.g-fill { margin: 6px 4px 4px auto; }
+.g-tankrow { display: flex; align-items: center; gap: 10px; }
 .g-tankinfo { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .g-tankinfo .g-cap { white-space: normal; }
 /* Une ligne de Ma flotte (ui/fleetrow.js) : le navire sur sa route. --done : la part du trajet faite ; --co : la couleur de la compagnie. */
@@ -933,6 +929,12 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 /* Sa note de dégustation sur chaque carte d'occasion : sa voix (Saira, comme sa bulle), en italique, filet de laiton. */
 .bk-taste { margin: 1px 0 3px; padding-left: 9px; border-left: 3px solid #b8913f; font-style: italic; font-weight: 500; font-size: 14px; line-height: 1.35; color: #5a4a2e; }
 /* la mise en garde du vieux pétrolier à simple coque (brokerTaste) : rouge, en gras */
+.bk-note b { white-space: nowrap; }
+.bk-note { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 10px; }
+.bk-note .bk-taste { margin: 0; font-size: 17px; }
+.broker-means { align-items: center; gap: 8px 12px; margin: 0 0 8px; }
+.broker-means:empty { display: none; }
+.pact-tip > .stat { height: 100%; }
 .bk-taste.warn { border-left-color: var(--bad); color: #8f3a22; font-weight: 600; cursor: help; }
 .rs-list { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
 .rs-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
@@ -1266,9 +1268,28 @@ html.no-motion .sal-reveal { animation: none; }
 .why-row { display: flex; align-items: baseline; }
 .why-sign { flex: none; width: 24px; font-weight: 800; } /* un risque garde son icône */
 .why-sign .emo, .why-sign svg { vertical-align: -3px; }
+/* Les signes d'une carte (ui/tile.js signsEl) : une icône et une valeur courte, sur le vert ou le brique des drapeaux. */
+.signs { display: flex; flex-wrap: wrap; gap: 4px 5px; margin: 5px 0 2px; }
+.sg { --flag: var(--flag-good); display: inline-flex; max-width: 100%; align-items: center; gap: 5px; min-height: 26px; padding: 1px 8px 1px 6px; border-radius: 7px; background: color-mix(in srgb, var(--flag) 15%, transparent); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--flag) 60%, transparent); font-size: 13.5px; font-weight: 600; line-height: 1.2; cursor: help; }
+.sg-con { --flag: var(--flag-bad); }
+.sg-i { font-size: 16px; line-height: 1; }
+.sg-fact { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; cursor: help; }
+.sg-fact .sg-i { font-size: 14px; }
 .keep { font-size: 13px; font-weight: 600; white-space: nowrap; text-align: right; margin-top: -4px; }
 .keep b { font-weight: 800; }
 .keep-day { font-size: 12px; color: var(--muted); margin-top: -4px; white-space: nowrap; }
+/* Le chargeur : son nom sur la couleur de son tempérament, puis les signes du contrat. */
+.contract-signs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 5px; }
+.contract-signs .signs { margin: 0; }
+.risk-line + .list { margin-top: 8px; }
+.shipper { display: inline-flex; align-items: center; gap: 6px; padding: 1px 10px 1px 3px; border: 1px solid var(--line-2); border-radius: 9px; font-size: 12.5px; font-weight: 700; cursor: help; }
+.shipper-logo { width: 24px; height: 24px; flex: none; }
+.shipper .shipper-logo { order: -1; }
+.client .shipper-logo { vertical-align: middle; margin-right: 6px; }
+.shipper::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--good); }
+.shipper.wary::before { background: #e0a02c; }
+.shipper.bad::before { background: var(--bad); }
+.shipper.loyal { border-color: var(--good); }
 .card.contract { position: relative; }
 .card.contract .price { font-size: 19px; }
 .card.advised { position: relative; border: 2px solid #f0b429; background: linear-gradient(180deg, #fffaf0, var(--paper)); margin-top: 10px; }
@@ -1300,7 +1321,15 @@ html.no-motion .sal-reveal { animation: none; }
   0%, 100% { box-shadow: 0 0 0 2px rgba(224, 184, 74, 0.35); }
   50% { box-shadow: 0 0 0 4px rgba(255, 200, 50, 0.95), 0 0 18px rgba(255, 200, 50, 0.75); background: #fff1bf; }
 }
-.xp-line { display: grid; gap: 4px; margin: 6px 0 10px; font-size: 13px; color: var(--ink-2); }
+.xp-line { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.xp-line .bar { flex: 1; }
+/* Une spécialité en une ligne : les barres du niveau, ce qu'il donne ; le 3e niveau à la suite. */
+.sk-line { display: flex; flex-wrap: wrap; gap: 2px 16px; }
+.sk-gain { display: inline-flex; align-items: baseline; gap: 6px; }
+.sk-gain .grade { align-self: center; }
+.sk-gain.has { color: var(--good); }
+.sk-gain.top { color: var(--ink); font-weight: 600; }
+.locked-orders { margin-top: 10px; }
 /* Échelle de notation du jeu (ui/grade.js) : barres montantes, la même partout. */
 .grade { display: inline-flex; vertical-align: -1px; color: var(--teal); line-height: 0; }
 .grade.good { color: var(--good); }
@@ -1309,7 +1338,6 @@ html.no-motion .sal-reveal { animation: none; }
 .grade-svg .grade-full { fill: currentColor; }
 .card-title .grade { margin-left: 4px; }
 .card-title .nm { font-size: 16px; font-weight: 700; }
-.pay-risk { font-size: 12.5px; }
 .client-row .client .tag { margin-left: 4px; }
 .stars { color: #b07d16; letter-spacing: 1px; font-size: 12px; }
 .row {
@@ -1438,10 +1466,10 @@ html.no-motion .btn.sign:hover:not(:disabled) .pen { animation: none; }
 /* Ordres permanents (ui/orders.js) */
 .chip.locked { opacity: 0.45; }
 .orders-row { align-items: center; margin: 4px 0 2px; }
-/* Pastille d'état (« À quai à … ») en tête de la rangée de la cargaison, à la hauteur de « À bord : … ». */
+/* Pastille d'état (« Chargement à … ») en tête de la rangée de la cargaison, à la hauteur de « À bord : … ». */
 .orders-row .status-pill { font-size: 13px; padding: 4px 10px; line-height: 1.3; min-width: 0; }
 .orders-label { font-weight: 600; color: var(--muted); margin-right: 2px; }
-.orders-hold { margin-left: auto; display: inline-flex; gap: 5px; align-items: center; font-size: 13px; padding: 4px 10px; }
+.orders-hold { display: inline-flex; gap: 5px; align-items: center; font-size: 13px; padding: 4px 10px; }
 .orders-hold-label { color: var(--muted); font-weight: 600; }
 .orders-hold.vide { color: var(--muted); }
 .orders-box { margin: 4px 0 8px; }
@@ -1636,6 +1664,7 @@ html.no-motion .verdict-seal { animation: none; }
 .toast.bad { border-left-color: var(--bad); }
 .toast.warn { border-left-color: var(--warn); }
 .toast.money { border-left-color: var(--good); }
+.toast[data-wait] { display: none; } /* une nouvelle attend que le conseiller ait fini (ui/dom.js waitToasts) */
 .toast-text { flex: 1; }
 .toast-close {
   /* Une cible d'au moins 28 px (revue des boutons, 2026-12-07) ; la marge négative garde la hauteur du message. */
@@ -1704,7 +1733,7 @@ html.no-motion .verdict-seal { animation: none; }
 .pb-kind { padding: 6px 2px; align-self: center; }
 .pb-kind-name { font-weight: 800; font-size: 15px; text-transform: capitalize; display: flex; align-items: center; gap: 6px; }
 .pb-icon { font-size: 18px; }
-.pb-cell { --pc: var(--muted); --pb: var(--paper-2); --pl: var(--line); display: flex; flex-direction: column; justify-content: flex-start; width: 100%; text-align: left; font: inherit; color: var(--ink);
+.pb-cell { --pc: var(--muted); --pb: var(--paper-2); --pl: var(--line); display: flex; flex-direction: column; justify-content: center; width: 100%; text-align: left; font: inherit; color: var(--ink);
   background: var(--pb); border: 1px solid var(--pl); border-radius: 10px; padding: 7px 10px 8px; }
 /* Case unie : seule l'étiquette porte la couleur du risque (propriétaire 2026-12-21 « remove the coloring, and keep only the tag »). */
 .pb-cell.safe { --pc: #1d5e37; }
@@ -1724,17 +1753,6 @@ button.pb-cell:hover, button.pb-cell:focus-visible { transform: translateY(-2px)
 .pb-big.t2 { background: #0c2c45; color: #fff; }
 .pb-tag { font-size: 12px; font-weight: 800; padding: 1px 9px; border-radius: 999px; background: var(--pc); color: #fff; white-space: nowrap; }
 .pb-small { font-size: 12px; color: var(--ink-2); margin-top: 2px; line-height: 1.3; }
-.pb-legend { font-size: 12px; color: var(--ink-2); margin: 4px 0; }
-.pb-legend > span:first-child { margin-right: 4px; }
-.pb-leg { white-space: nowrap; }
-.pb-leg + .pb-leg::before { content: ' · '; }
-.pb-leg .pb-key { margin-right: 4px; }
-.pb-key { display: inline-block; font-weight: 800; padding: 0 7px; border-radius: 999px; color: #fff; }
-.pb-key.safe { background: #1d5e37; }
-.pb-key.kept { background: var(--good); }
-.pb-key.far { background: #8a1f19; }
-.pb-key.short { background: var(--warn); }
-.pb-key.broken { background: var(--bad); }
 /* La promesse en cours, à suivre toute l'année (ui/pact.js promiseCard) : teintée par ce qui s'annonce. */
 .pact-track { --pc: var(--good); --pb: #eef6f0; --pl: #b9dcc6; background: var(--pb); border: 1px solid var(--pl); border-left: 6px solid var(--pc);
   border-radius: 12px; padding: 10px 14px 12px; margin: 10px 0; }
@@ -2399,7 +2417,7 @@ body.first :is(#hud-rep, #hud-pact) { animation: hud-push 0.6s ease-in-out; }
 html.no-motion body.first :is(#hud-news, #hud-star svg, #hud-virtue, #hud-quote, #hud-rep, #hud-pact) { animation: none; }
 @keyframes hud-draw { from { clip-path: inset(-6px 100% -6px -6px); } to { clip-path: inset(-6px); } }
 @keyframes hud-push { from { max-width: 0; min-width: 0; padding-left: 0; overflow: hidden; } to { max-width: 400px; overflow: hidden; } }
-body.first:not(.o-port) #panel .tabs:has([data-tab="contrats"], [data-tab="voyage"], [data-tab="attente"]):not(:has([data-tab="discret"].active)), body.first:not(.o-port) :is(.ship-gauges, .later, .eco-line), body.first:not(.o-trade) .ship-gear,
+body.first:not(.o-port) #panel .tabs:has([data-tab="contrats"], [data-tab="voyage"], [data-tab="attente"]):not(:has([data-tab="discret"].active)), body.first:not(.o-port) :is(.ship-gauges, .later), body.first:not(.o-trade) .ship-gear,
 body.first:not(.o-port) #panel .tabs [data-tab="journal"], body.first:not(.o-trade) #panel .tabs [data-tab="negoce"], body.first:not(.o-crew) #panel .tabs [data-tab="equipage"],
 body.first:not(.o-trade) #panel .tabs:has([data-tab="gains"]),
 body.first:not(.o-fleet) #panel .tabs:has([data-tab="occasion"]) { display: none !important; }
@@ -2435,17 +2453,10 @@ body[data-medal="legend"] .vic-rail [data-victory="legend"], body[data-medal="sh
 }
 /* Animations coupées (☰ → Animations, motion.js) */ html.no-motion .guide-target { animation: none; }
 
-/* ---------- Fiche d'un navire : sur un même rang, l'informateur du port et ses offres discrètes ---------- */
-.services-link {
-  display: flex; align-items: center; gap: 10px; min-width: 0; padding: 5px 12px; text-align: left;
-  background: var(--paper-2); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); cursor: var(--cursor-click);
-}
+/* ---------- Fiche d'un navire : l'informateur du port et ses offres discrètes, sur la ligne de la cargaison ---------- */
+.services-link { display: inline-flex; align-items: center; gap: 7px; padding: 3px 12px; font-size: 13.5px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 999px; color: var(--ink); cursor: var(--cursor-click); }
 .services-link:hover { border-color: var(--teal); }
-.services-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0; }
-.services-row:empty { display: none; }
-.services-link .grow { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.services-icon { font-size: 18px; flex: none; }
-.services-go { flex: none; font-weight: 800; color: var(--teal); white-space: nowrap; }
+.services-icon { font-size: 17px; flex: none; }
 .services-count { flex: none; min-width: 20px; padding: 0 5px; border-radius: 10px; background: var(--navy); color: #fff; font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; }
 .focus-flash { animation: focus-flash 2.2s ease-out; border-radius: 8px; }
 @keyframes focus-flash { 0%, 30% { background: rgba(245, 194, 107, 0.45); box-shadow: 0 0 0 6px rgba(245, 194, 107, 0.45); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
@@ -2609,7 +2620,8 @@ html.no-motion .opp-flash { display: none; }
 /* ---------- Démarcher les chargeurs ---------- */
 .card.prospect { border-style: dashed; }
 .list + :is(.card.prospect, .fleet-insurance) { margin-top: 8px; }
-.prospect-part { white-space: nowrap; font-size: 12px; color: var(--ink-2); }
+.prospect-part { white-space: nowrap; font-size: 12.5px; font-weight: 400; color: var(--ink-2); }
+.prospect-odds { font-size: 16px; }
 
 /* ---------- Victoires et trophées ---------- */
 .victories { display: grid; gap: 10px; }
@@ -2710,15 +2722,11 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 /* Capitaine (onglet Équipage). */
 .captain-line { margin: 4px 0 8px; padding-left: 13px; display: flex; align-items: center; gap: 6px; } /* portrait aligné sur ceux des cartes */
 .captain-line .crew-pic { margin-right: 4px; }
-.captain-card { margin-bottom: 10px; }
-.captain-form { display: flex; gap: 6px; margin-top: 6px; }
+.captain-form { margin-bottom: 10px; }
 .captain-form .input { flex: 1; min-width: 0; }
 .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Crise mondiale du raffinage (onglet Contrats des pétroliers). */
 .card.warn-card { border-color: #d9a441; background: #fbf1dc; margin-bottom: 8px; }
-/* Allure économique (onglet Appareiller) et gains des opportunités. */
-.eco-line { margin: 2px 0 8px; }
-.eco-line.good { color: var(--good, #2e7d4f); }
 /* Guide des victoires, hauts faits, trophées et méfaits. */
 .rec-progress { margin-top: 3px; }
 .rec-missing div { margin-top: 3px; line-height: 1.5; }
@@ -3632,7 +3640,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .opp .why-sign { width: 19px; }
 .opp .lock { flex: none; margin-top: 4px; } .opp .lock-why { font-size: 13px; }
 .opp .keep { font-size: 12px; margin-top: -3px; white-space: nowrap; }
-.opp .card-facts { font-size: 12.5px; margin-top: 4px; }
+.opp .card-facts { display: flex; flex-wrap: wrap; gap: 0 11px; font-size: 12.5px; margin-top: 4px; }
 .opp .opp-side .btn { margin-top: auto; }
 
 /* Les couleurs du chantier dans la fenêtre de commande (ui/panels.js paintPicker). */
@@ -3668,11 +3676,9 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .sf-text .scene-you { margin-top: 3px; font-weight: 600; color: var(--ink); }
 .sf-says .btn { flex: none; }
 
-/* Des points d'équipage à attribuer (ui/panel-ship.js) : le rappel au pied de l'en-tête de la fiche, sur chaque onglet. */
-.crew-due { display: flex; align-items: center; gap: 12px; width: 100%; margin: 8px 0 10px; padding: 8px 12px; text-align: left; font: inherit; color: var(--ink); background: #fdf3d3; border: 1px solid #e2c56d; border-left: 5px solid var(--star); border-radius: 10px; cursor: var(--cursor-click); }
+/* Des points d'équipage à attribuer (ui/panel-ship-head.js) : une pastille dorée sur la ligne de la cargaison, sur chaque onglet. */
+.crew-due { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; font: inherit; font-size: 13.5px; color: var(--ink); background: #fdf3d3; border: 1px solid #e2c56d; border-radius: 999px; cursor: var(--cursor-click); }
 .crew-due:is(:hover, :focus-visible) { border-color: var(--star); }
-.crew-due-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13.5px; line-height: 1.3; color: var(--ink-2); }
-.crew-due-text b { font-size: 15.5px; color: var(--ink); }
 
 /* ---------- Le Trident des Sept Mers (ui/challenge.js, ui/challengefilm.js) ---------- */
 /* La fenêtre du défi : l'hôte et sa phrase sur sa couleur, la règle, puis ce que l'on fait à gauche et le classement à droite. */

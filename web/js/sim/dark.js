@@ -470,7 +470,7 @@ export function resolveSeized(state, ctx, rng, shipId, choice) {
   }
   if (s.kind === 'crew') {
     ship.seized = null;
-    ship.crew = 0; ship.xp = newCrewXp(company); ship.skills = {}; // un nouvel équipage (haut fait « École de la mer » : avec de l'expérience)
+    ship.crew = 0; ship.training = null; ship.xp = newCrewXp(company); ship.skills = {}; // un nouvel équipage (haut fait « École de la mer » : avec de l'expérience)
     const hire = 60000;
     book(state, company, -hire, 'divers', ship);
     ship.busyWhat = 'recrutement';

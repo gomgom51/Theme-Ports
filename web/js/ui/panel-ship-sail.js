@@ -110,10 +110,10 @@ export function departTab(app, ship) {
   // remonter après avoir fait défiler la liste. Navire chargé pour un contrat : cap imposé, pas de liste.
   const box = h('div');
   const destNm = dest ? (ctx.distanceInfo(ship.port, dest, ctx.closedCanals(state, ship))?.nm || 0) : 0;
-  const [speedRow, ecoLine] = speedControl(app, ship, speed, dest ? destNm : 0);
+  const speedRow = speedControl(app, ship, speed, dest ? destNm : 0);
   // Avec une ville choisie dans la liste, la vitesse passe dans la carte du départ (elle change sa durée et ses risques).
   const inList = !!dest && !contract;
-  if (!inList) box.append(...[speedRow, ecoLine].filter(Boolean)); // un voilier n'a pas d'allure économique
+  if (!inList) box.append(speedRow);
   else speedRow.dataset.hold = `${ship.id}:${dest}`; // la réglette reste sous la souris quand le panneau se redessine (main.js panelPlace)
   const searchKey = `destSearch${ship.id}`; // propre à chaque navire, effacée une fois la destination choisie
   // Ville déjà choisie (achat, « Y aller », appel d'offres, carte d'opportunité, double clic sur la carte…) :
@@ -142,7 +142,6 @@ export function departTab(app, ship) {
         h('div.card-title', `Cap sur ${portName(dest)}`),
         est.error ? null : routeChip(dest, { eta: est.eta, deadline: contract?.deadline ?? null, late: !!contract && est.eta > contract.deadline }),
         inList ? speedRow : null,
-        inList ? ecoLine : null,
         est.error ? h('div.card-why', est.error) : h('div.card-sub', [
           `${num(est.nm)} milles · ${days(est.seaDays)} de mer`,
           h('br'),
@@ -243,7 +242,7 @@ export function departTab(app, ship) {
   }; };
   // Ce que rapporte chaque port, chiffré selon l'équipage (avec une phrase qui le rappelle quand il ne chiffre pas tout).
   const pay = destPayInfo(app, ship);
-  if (!hasCargo(ship) && pay.info < 2) box.append(h('p.hint.small', pay.info === 0 ? 'Un équipage plus expérimenté saurait chiffrer ce que paient ces contrats.' : 'Un équipage chevronné saurait chiffrer le bénéfice par jour de chaque port.'));
+  if (!hasCargo(ship) && pay.info < 2) box.append(h('p.hint.small', pay.info === 0 ? 'Un équipage mieux formé saurait chiffrer ce que paient ces contrats.' : 'Un équipage d\'élite saurait chiffrer le bénéfice par jour de chaque port.'));
   const search = searchBox(app.form, searchKey);
   box.append(search.input);
   const destList = h('div.list.compact.dest-list', { 'data-scroll': `dest${ship.id}` }, rows.map((r) => { const hover = hoverOf(r); return pressRoute(app, h('button.row.selectable.sail-dest', {

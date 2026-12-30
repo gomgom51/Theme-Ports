@@ -9,7 +9,8 @@ same PR, or says in the PR body why none is needed (PR template checkbox). At re
 every included PR for this and fixes small gaps in the bundle.
 
 **Changelog (owner's rule):** every release bundle adds its entry to `docs/changelog.md`: what is new and every bug
-fix (symptom for the player, cause, guard against a repeat).
+fix (symptom for the player, cause, guard against a repeat). A screen whose words changed says how many it had before
+and after, in one short line (owner's pick 2026-12-29, `docs/conventions.md`).
 
 **Where the rest lives (owner's pick 2026-12-17: this file holds the rules every task needs; each system's design picks
 live once, in its doc):**

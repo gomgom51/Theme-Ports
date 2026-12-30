@@ -68,6 +68,7 @@ export const SHIP_NOTES = {
     if (q.scenes) playScene(app, 'charity', sceneOpts(app, n)); else say(app, n, { kind: 'money', timeout: 9000 });
   },
   reef(app, n) { app.audio.play('cash'); say(app, n, { kind: 'money', timeout: 9000 }); }, // jeunes coraux livrés (sim/reefs.js)
+  trained(app, n) { say(app, n, { kind: 'money', timeout: 7000, action: 'Équipage', onAction: goShip(app, n, 'equipage') }); }, // une formation finie (sim/crew.js)
   crew(app, n, q) { q.crewUps.push(n); }, // un point de spécialité gagné : une scène par compagnie, à la fin (crewScenes)
 
   hijack(app, n, q) {

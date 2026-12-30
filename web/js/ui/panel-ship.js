@@ -21,6 +21,7 @@ import { ordersTab } from './orders.js';
 import { contractsTab } from './panel-ship-contracts.js';
 import { crewSkillsTab } from './panel-ship-crew.js';
 import { shipHead } from './panel-ship-head.js';
+import { shipWhere } from './panel-ship-kit.js';
 import { departTab, voyageTab } from './panel-ship-sail.js';
 import { tradeTab } from './panel-ship-trade.js';
 import { busyTab, laidUpTab, shipDetails, shipPage, yardTab } from './panel-ship-yard.js';
@@ -58,6 +59,9 @@ function gearStrip(app, ship, mine) {
 // Le nom du navire centre la carte sur lui (demande du propriétaire 2026-12-19, à la place du bouton ◎).
 const shipTitle = (app, ship) => h('button.ship-locate', { title: 'Centrer sur la carte', onclick: () => app.focusShip(ship.id) }, ship.name);
 
+// Où il est, après sa compagnie (choix du propriétaire, 2026-12-29 : « beside the ship's name »).
+const whereBits = (ship) => { const w = shipWhere(ship); return w ? [' · ', h('span', w)] : []; };
+
 export function shipPanel(app, id, tab) {
   const { state, ctx } = app;
   const ship = shipById(state, id);
@@ -71,7 +75,7 @@ export function shipPanel(app, id, tab) {
   const { titlePrev, titleNext } = shipFlipBtns(app, ship); // ❮ avant le nom, ❯ après le nom (et le tampon)
   if (!mine) {
     return {
-      title: shipTitle(app, ship), titleStamp, titlePrev, titleNext, subtitle: [typePick(state, 'span', T.name, ship.type, { gen: ship.gen || 0, key: `h${ship.id}` }), ` — ${company.name}`], color: company.color,
+      title: shipTitle(app, ship), titleStamp, titlePrev, titleNext, subtitle: [typePick(state, 'span', T.name, ship.type, { gen: ship.gen || 0, key: `h${ship.id}` }), ` — ${company.name}`, ...whereBits(ship)], color: company.color,
       headerActions: [gearStrip(app, ship, false)].filter(Boolean),
       body: h('div', [header, shipDetails(state, ship), h('p.muted', 'Ce navire appartient à une autre compagnie.')]),
     };
@@ -114,7 +118,7 @@ export function shipPanel(app, id, tab) {
     titleStamp,
     titlePrev,
     titleNext,
-    subtitle: [typePick(state, 'span', T.name, ship.type, { gen: ship.gen || 0, key: `h${ship.id}` }), ` — ${company.name}`],
+    subtitle: [typePick(state, 'span', T.name, ship.type, { gen: ship.gen || 0, key: `h${ship.id}` }), ` — ${company.name}`, ...whereBits(ship)],
     color: company.color,
     badge: [company.logo, company.color],
     headerActions: [

@@ -26,7 +26,7 @@ import { respectLine, respectReason } from './lowrespect.js';
 import { gangCutLine, partnerLine, partnerReason, partnerTag } from './mafia.js';
 import { stat } from './panel-kit.js';
 import { EMBARGO_TAG, embargoFilter, embargoOk, embargoRisk, pirateReason, pressRoute, shortCash, tripCash, tripEstimate } from './panel-ship-kit.js';
-import { gradeTag, virtueLine } from './panel-ship-tags.js';
+import { gradeTag, virtueSign } from './panel-ship-tags.js';
 import { piracyLine } from './piracy.js';
 import { routeChip } from './route.js';
 import { receivedTip, saleReceipt, saleReceiptOn } from './salereceipt.js';
@@ -338,7 +338,7 @@ function tradeSlider(app, ship, g, full, dests) {
       short ? risk('⛽', short) : null,
       respectReason(company, ship.port, d.p),
       partnerReason(state, company, d.p),
-      oil ? virtueLine({ good: g }) : null,
+      oil ? { ...virtueSign({ good: g }), text: '▼', title: 'Pétrole : chaque départ chargé coûte un peu de vertu (l\'image d\'un transporteur de pétrole).' } : null,
     ], oil ? 4 : 3) || '');
     sum.className = `price ${d.after >= 0 ? 'pos' : 'neg'}`; sum.textContent = money(d.after, true);
     forQty.replaceChildren(h('span', d.after === d.net ? {} : { title: shortTip() }, d.after === d.net ? (d.net >= 0 ? 'de bénéfice estimé' : 'de perte estimée') : d.after >= 0 ? 'de bénéfice estimé, prêt payé' : 'de perte estimée, prêt payé'));

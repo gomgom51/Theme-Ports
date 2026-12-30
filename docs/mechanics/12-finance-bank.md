@@ -188,7 +188,7 @@ counts, laid-up ones included; yard orders count once delivered. Charged each da
 under `siege`, for players and rivals alike.
 
 What the player has to learn: twelve ships are free, a bigger fleet is a choice whose price is on every offer. Rule 1,
-the cost is shown before every purchase (`ui/fleetcost.js`): one line at the top of the broker's Used and New tabs and in
+the cost is shown before every purchase (`ui/fleetcost.js`): two tags at the top of the broker's Used and New tabs (`fleetTags`, sentences on hover) and one line in
 Office → Money (`fleetHint`: what the fleet pays, what the next ship would add, counting yard orders), one line in
 the inspection window, where the purchase is confirmed, and in the auction room once the next ship is past the twelfth
 (`fleetFee`: « Navire n° 14 : + 500 k$ de frais de grande flotte par mois »; not repeated on every card of the list), and the buyout window shows the fleet and its
@@ -329,6 +329,9 @@ master): the promises are shares of the company's own assets, or reputation poin
   points and honours; last year's profit and cash as a share of today's assets, the base of the new promise (until
   v0.053 the profit was divided by the assets at the start of the closed year, so a company that had grown saw a profit
   promise as safe when it wasn't). Computer players still read `risky` (= not kept), unchanged.
+  *Fewer words* (owner's picks 2026-12-29): the shareholders page has three tiles (ships, takeover attempts, next meeting), a fourth in red once you
+  are over the limit; what the shareholders take per ship too many is on the hover of « Navires », and at the broker's before you buy; where you stand is written « Actuellement : 5,90 M$ » (« You with a number doesnt mean anything »); what each coloured
+  tag means is on its hover, no legend.
   *Following the promise all year* (owner 2026-12-21: « How can i follow up on this promise all year round? »; `track` in
   `sim/pact.js`, `promiseCard` / `trackText` in `ui/pact.js`): Office → Actionnaires shows the promise card, tinted « en
   bonne voie » / « à la limite » / « en retard » (at the year's pace; the dividend against today's cash, amber until
