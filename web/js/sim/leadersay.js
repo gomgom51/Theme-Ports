@@ -31,9 +31,12 @@ function mayTalk(state, L, to, event) {
   return rulers(state).every((c) => state.t - (c.ai.leader.said[to.id] ?? -1e9) >= LEADER_TALK.apart * D);
 }
 
+// Le joueur a choisi la capitaine rousse (company.mood : herJolly, herFierce… ; ui/captains.js) : on lui parle au féminin.
+const isHer = (c) => !!c.mood?.startsWith('her');
+
 // Ce qu'il dit de ce moment : un souvenir qui s'y prête, sinon une de ses phrases, jamais deux fois la même ; null : il se tait.
-function words(state, L, to, event, x) {
-  const used = (L.used[to.id] ??= {}), kept = remembers(state, L, to, event, x, used);
+function words(state, L, to, event, facts) {
+  const x = { ...facts, her: isHer(to) }, used = (L.used[to.id] ??= {}), kept = remembers(state, L, to, event, x, used);
   if (kept) return kept;
   const lines = LEADER_LINES[L.id]?.[event];
   if (!Array.isArray(lines)) return lines?.(x) ?? null;
@@ -100,10 +103,10 @@ export function leaderTrident(state, winners, rows, notes) {
 // joueurs aient pris part ou non ; dans une équipe, celui qui en est. null : pas de dirigeant, ou un joueur a gagné avec lui.
 // Il vient de parler : LEADER_TALK compte à partir de là. key : le jeu (data/leadertrident.js).
 export function tridentBrag(state, winners, key) {
-  const team = winners.map((id) => state.companies[id]), L = team.find((c) => c.ai?.leader)?.ai.leader, text = TRIDENT_BRAGS[L?.id]?.[key];
-  if (!text || team.some((c) => c.human)) return null;
+  const team = winners.map((id) => state.companies[id]), L = team.find((c) => c.ai?.leader)?.ai.leader, line = TRIDENT_BRAGS[L?.id]?.[key];
+  if (!line || team.some((c) => c.human)) return null;
   for (const c of players(state)) L.said[c.id] = state.t;
-  return { leader: L.id, text };
+  return { leader: L.id, text: typeof line === 'function' ? line({ her: players(state).every(isHer) }) : line }; // la carte est la même pour tous les joueurs
 }
 
 // Le classement (valeur nette), à chaque relevé de la semaine (sim/game.js recordHistory) : une place gagnée ou perdue compte quand

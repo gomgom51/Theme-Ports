@@ -1,6 +1,7 @@
 // La phrase du dirigeant de l'ordinateur qui gagne le Trident des Sept Mers, sur la carte du soir (choix du propriétaire, 2026-12-30 :
 // « Other rivals should brag about winning the trident »). Une par jeu, dans sa voix : ce qu'il a gagné et comment, puis son
 // caractère ; 25 mots au plus, et jamais un tic (un mot doux ne sert qu'une fois en vingt phrases).
+// (x) => … quand elle s'adresse à vous par un mot doux (x.her, comme data/leaderlines.js).
 // Les clés : les jeux de data/trident.js ; paintOwner : personne n'a trouvé le tableau, il était à bord d'un de ses navires.
 // sim/leadersay.js (tridentBrag) la choisit, ui/challenge.js (nightCard) la montre. Un jeu ajouté sans phrase : le vainqueur se tait.
 export const TRIDENT_BRAGS = {
@@ -21,7 +22,8 @@ export const TRIDENT_BRAGS = {
     brief: 'C\'est à mon bord que la mallette de Viktor a navigué le plus. Elle avait la plus belle cabine, et n\'a pas dit un mot.',
     paint: 'J\'ai deviné le premier quel navire cachait le tableau. Racheter toute la liste aurait été plus rapide, mais tellement moins amusant.',
     paintOwner: 'Personne n\'a trouvé le tableau, et il était sur l\'un de mes navires. Je possède tant de choses que je ne l\'avais pas remarqué.',
-    makeover: 'De cette épave, j\'ai fait la meilleure affaire de l\'été. Proposez-moi un prix, mon très cher ami, que j\'aie le plaisir de refuser.',
+    makeover: (x) => (x.her ? 'De cette épave, j\'ai fait la meilleure affaire de l\'été. Proposez-moi un prix, ma très chère amie, que j\'aie le plaisir de refuser.'
+      : 'De cette épave, j\'ai fait la meilleure affaire de l\'été. Proposez-moi un prix, mon très cher ami, que j\'aie le plaisir de refuser.'),
     bottle: 'Avec un vieux caboteur et une petite caisse, j\'ai gagné plus que personne. J\'ai joué au pauvre tout un été, et j\'ai adoré cela.',
     dance: 'Mon vieux navire a gagné le bal d\'Augustin, un contrat à l\'heure après l\'autre. On me conseillait d\'en acheter un neuf. J\'ai changé de conseiller.',
     ducks: 'Aucune bouteille n\'est allée aussi loin que la mienne. J\'y avais glissé une offre d\'achat, et j\'attends toujours la réponse.',

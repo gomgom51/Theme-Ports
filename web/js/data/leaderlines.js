@@ -15,12 +15,14 @@
 //   regardiez), tookShip (le navire), official (un coup du QG stratégique signé contre vous), lostTrident (vous
 //   gagnez le Trident ; quand c'est lui, sa phrase du soir : data/leadertrident.js), bought (sa phrase dans le film de son achat).
 // Un mot doux n'est pas une voix (choix du propriétaire, 2026-12-30) : « mon très cher ami » trois fois ici, « querido » deux, le silence
-// « … » d'Hector quatre ; jamais comme signature. Des phrases entières, et une devise ne se répète pas.
+// « … » d'Hector quatre ; jamais comme signature. Des phrases entières, et une devise ne se répète pas. x.her : le joueur a choisi la
+// capitaine rousse (sim/leadersay.js) ; un mot doux a donc ses deux formes, chacune avec son anglais dans i18n/en.js.
 export const LEADER_LINES = {
   // Prince Zafir « l'Acheteur » : très aimable, l'hôte parfait ; il regarde à qui est la chose, et ce qu'elle coûte.
   zafir: {
     counter: (x) => `Vous voilà tout près de « ${x.goal} ». Permettez que je m'en mêle : même une avance peut s'acheter.`,
-    bid: () => 'Mon très cher ami, ne le prenez pas mal : votre compagnie me plaît. J\'ai fait une offre à vos actionnaires.',
+    bid: (x) => (x.her ? 'Ma très chère amie, ne le prenez pas mal : votre compagnie me plaît. J\'ai fait une offre à vos actionnaires.'
+      : 'Mon très cher ami, ne le prenez pas mal : votre compagnie me plaît. J\'ai fait une offre à vos actionnaires.'),
     claim: (x) => `Votre dette dépasse vos moyens, et elle m'a plu. J'ai déposé une créance : vous avez ${x.days} jours.`,
     record: (x) => `Le record « ${x.record} » ? Je me le suis offert, comme le reste.`,
     exposed: () => 'Vous savez donc que c\'était moi. Ce n\'étaient que des affaires, et je vous estime toujours autant.',
@@ -28,7 +30,8 @@ export const LEADER_LINES = {
     claimOn: () => 'Une créance sur moi ? Je rembourse toujours, et avec les intérêts.',
     lostRecord: (x) => `Mon record « ${x.record} » ! Dites-moi votre prix pour me le rendre.`,
     seized: (x) => `La douane a fouillé le ${x.ship}, parce que quelqu'un a parlé. Je paierai ce qu'il faut pour connaître son nom.`,
-    bidOn: () => 'Une offre sur ma compagnie ? Mon très cher ami, je suis flatté. Mais je suis celui qui achète.',
+    bidOn: (x) => (x.her ? 'Une offre sur ma compagnie ? Ma très chère amie, je suis flatté. Mais je suis celui qui achète.'
+      : 'Une offre sur ma compagnie ? Mon très cher ami, je suis flatté. Mais je suis celui qui achète.'),
     brag1: (x) => `Mes très chers amis, « ${x.goal} » est presque à moi. Il est encore temps de me vendre ce qui vous reste.`,
     brag2: (x) => `Encore un peu, et « ${x.goal} » est à moi. Je vous ferai à tous une offre pour la suite.`,
     passed: [
@@ -137,7 +140,8 @@ export const LEADER_LINES = {
       () => 'Je suis devant vous. Souriez : de là où vous êtes, vous me voyez très bien.',
     ],
     overtaken: [
-      () => 'Vous m\'avez doublée, querido. Je souris. C\'est quand je souris qu\'il faut s\'inquiéter.',
+      (x) => (x.her ? 'Vous m\'avez doublée, querida. Je souris. C\'est quand je souris qu\'il faut s\'inquiéter.'
+        : 'Vous m\'avez doublée, querido. Je souris. C\'est quand je souris qu\'il faut s\'inquiéter.'),
       () => 'Il faut du cran pour passer devant moi, et j\'aime ça. J\'aime aussi vous voir de dos.',
       () => 'J\'espère que ma place était encore chaude. N\'y prenez pas goût.',
     ],
@@ -159,7 +163,8 @@ export const LEADER_LINES = {
     lostTrident: [
       () => 'Profitez de votre trident. L\'été revient tous les ans, et moi aussi.',
       () => 'On m\'a dit que vous aviez gagné. J\'ai posé mon verre très doucement.',
-      () => 'Félicitations, querido. Dormez bien. Moi, je prépare déjà l\'été prochain.',
+      (x) => (x.her ? 'Félicitations, querida. Dormez bien. Moi, je prépare déjà l\'été prochain.'
+        : 'Félicitations, querido. Dormez bien. Moi, je prépare déjà l\'été prochain.'),
     ],
     bought: [
       () => 'La famille s\'agrandit.',
