@@ -39,7 +39,7 @@ import { paintBigCap, paintBigWheel } from './bighelm.js';
 import { paintBigNewGood } from './bigwares.js';
 import { paintBigNewGear } from './biggear.js';
 import { paintBigWorks } from './bigworks.js';
-import { rehearse } from './bigfilm.js';
+import { rehearse, skipperOf } from './bigfilm.js';
 import { timeKeys, paintTimeKeys } from './timekeys.js';
 
 // Silhouette d'un modèle pour les scènes : pétrolier, vraquier ou cargo / porte-conteneurs.
@@ -155,7 +155,7 @@ export const SCENES = {
   // vote: la couleur des cartons levés ; 'table' : la mesure d'un autre, son emblème et sa couleur ; logo }.
   // grand : fenêtre plus large, pour que l'assemblée se lise (choix du propriétaire : « l'écran qu'on attend »).
   council: { title: 'Conseil maritime', mood: 'info', big: true, grand: true,
-    draw(g, t, o) { const v = o.variant || {}; paintCouncil(g, t, { view: v.view, vote: v.vote, logo: v.logo, color: o.color }); } },
+    draw(g, t, o) { const v = o.variant || {}; paintCouncil(g, t, { captain: o.captain, view: v.view, vote: v.vote, logo: v.logo, color: o.color }); } },
   newGood: { title: 'Nouvelle marchandise', mood: 'good', draw: paintBigNewGood }, // variant : la marchandise (data/goods.js)
   newGear: { title: 'Nouvel équipement', mood: 'good', draw: paintBigNewGear }, // variant : 'ia', 'rotors', 'nanos'
   portWorks: { title: 'Grands travaux', mood: 'good', draw: paintBigWorks }, // variant : la note works (sim/works.js)
@@ -237,7 +237,7 @@ export function showScene(app, kind, { title, text = '', content = null, color =
     document.addEventListener('keydown', onKey, true);
     let t0 = performance.now(), heard = false, last = null, ready = false;
     const song = app.audio?.sceneSong?.(kind, variant);
-    const paint = (t) => drawFilm(g, kind, t, { ...more, color, variant, force, ship });
+    const captain = skipperOf(app.company?.()), paint = (t) => drawFilm(g, kind, t, { captain, ...more, color, variant, force, ship });
     const frame = (now) => {
       if (!wrap.isConnected) { close(null); return; } // retirée autrement (bouton retour Android)
       if (!ready) { // le décor se peint par morceaux, l'image encore noire ; le film part ensuite

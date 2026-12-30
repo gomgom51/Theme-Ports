@@ -1,8 +1,10 @@
 // « Au soleil couchant », la fête : les gens du port dansent sur le quai, la nuit durant, jusqu'au grand soleil ; personne ne dort. Suite de
 // sunsetquay.js (mêmes gens, mêmes temps forts), jouée par bigend-soleil.js.
 import { hash, R } from './pixel.js';
-import { GW, GH, grad, shine, orb, starry, bank, path, vessel, tint, rim, sail, human, frame, mine, smooth, span, calm, mirror, burst, confetti, gull, mug, SKINS, oval, wire, lite, dark } from './bigfilm.js';
-import { captain, bankman, eyes, zoom } from './bigcast.js';
+import { GW, GH, grad, shine, orb, starry, bank, path, vessel, tint, rim, sail, human, frame, mine, smooth, span, calm, mirror, burst, confetti, gull, SKINS, oval, wire, lite, dark } from './bigfilm.js';
+import { bankman, eyes, zoom } from './bigcast.js';
+import { mug } from './bigitems.js';
+import { captain, looseCap } from './bigcaptain.js';
 import { fiddling } from './bigend-saga.js';
 import { CUT, CAST, beatOf, folk, pup, chest, stones } from './sunsetquay.js';
 
@@ -59,7 +61,7 @@ export function timLine(g, t, o) { // de plus près : la farandole lève la jamb
   [5, 1, -1, -2, 4, 2, 6].forEach((i, j) => { const x = 34 + j * 88 + sway, y = 322 - f * 9 - (j % 2) * 2, p = { arms: [1.62, 1.62], kick: L ? [0, 0.15 + f * 1.15] : [0.15 + f * 1.15, 0], sing: f > 0.35 ? 1 : 0.4, rimC, side: x < 300 ? 1 : -1 }, d = L ? 1 : -1; if (i === -1) { captain(g, x, y, s, p); eyes(g, x, y, s, d * 0.8, 0.2); } else if (i === -2) merry(g, x, y, s, T, p); else folk(g, i, x, y, s, { ...p, look: [d * 0.8, 0] }); });
   { const q = up(T, 0.5); folk(g, 0, 78 + sway, 352 - q * 16, 6.8, { arms: [2.6, 2.6], sing: 1, look: [0.8, -0.8], rimC }); pup(g, 470, 338, 3.6, T, { d: -1, run: true, hop: up(T) * 16 }); } if (boom > 0.02) shine(g, 300, 120, 420, 240, '#ffe0c0', 0.22 * boom); confetti(g, T, [mine(o), '#ffd86a', '#ffffff', '#ff9ab0'], 46); frame(g, 0.55);
 }
-const flying = (g, x, y, s, c, brim, i) => { if (i === 6) { R(g, x - 2.6 * s, y - 2 * s, 6 * s, 3 * s, c); R(g, x - 3.2 * s, y - 6 * s, 7.4 * s, 4.4 * s, c); R(g, x - 3.2 * s, y - 6 * s, 1.4 * s, 4.4 * s, '#d8dce4'); return; } R(g, x - 3 * s, y - 2 * s, 7 * s, 2.4 * s, c); R(g, x - (brim ? 4 : 3) * s, y, (brim ? 9 : 7) * s, s, dark(c, 0.7)); R(g, x - 3 * s, y - 2 * s, 7 * s, 0.5 * s, lite(c, 0.3)); if (i === -1) { R(g, x - 3 * s, y, 7 * s, s, '#1a2440'); R(g, x, y - 1.4 * s, s, s, '#f2cf4a'); } };
+const flying = (g, x, y, s, c, brim, i) => { if (i === -1) { looseCap(g, x + 0.5 * s, y + s, s); return; } if (i === 6) { R(g, x - 2.6 * s, y - 2 * s, 6 * s, 3 * s, c); R(g, x - 3.2 * s, y - 6 * s, 7.4 * s, 4.4 * s, c); R(g, x - 3.2 * s, y - 6 * s, 1.4 * s, 4.4 * s, '#d8dce4'); return; } R(g, x - 3 * s, y - 2 * s, 7 * s, 2.4 * s, c); R(g, x - (brim ? 4 : 3) * s, y, (brim ? 9 : 7) * s, s, dark(c, 0.7)); R(g, x - 3 * s, y - 2 * s, 7 * s, 0.5 * s, lite(c, 0.3)); };
 export function timMorning(g, t, o) { // jusqu'au matin : la chenille fait le tour du quai, le soleil se lève, les chapeaux s'envolent
   const T = t + CUT.aube, d = smooth(span(T, 49.4, 54)), sun = smooth(span(T, 52.4, 57.5)), end = T > 55.3, u = T - 55.3; g.drawImage(grad(NIGHT, GW, 210), 0, 0); starry(g, T, Math.round(70 * (1 - d)), GW, 120); g.save(); g.globalAlpha = 0.25 + 0.75 * d; g.drawImage(grad(['#4a74b4', '#8c9ecc', '#dca4ac', '#f8b48c', '#ffd89c'], GW, 210), 0, 0); g.restore();
   const sx = 300, sy = 222 - sun * 62; shine(g, sx, 200, 300, 150, '#ffb060', 0.2 + 0.45 * d); if (T > 53.03) { const k = smooth(span(T, 53.03, 53.8)); g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 13; i++) { const a = PI + (i + 0.5) / 13 * PI + Math.sin(T * 0.3) * 0.06; for (let r = 40; r < 420; r += 6) { g.globalAlpha = 0.07 * k * (1 - r / 420); const w = r * 0.13; R(g, sx + Math.cos(a) * r - w / 2, sy + Math.sin(a) * r, w, 6, '#ffe0a0'); } } g.restore(); } if (sun > 0) orb(g, sx, sy, 30, '#fffdf0', '#ffe4a0');

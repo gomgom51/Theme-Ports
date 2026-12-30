@@ -17,6 +17,7 @@ import { officeShot, officeReady, officeLayers, officeLeft, drawOfficeShot } fro
 import { honourSVG, deedIcon } from './trophyart.js';
 import { logoBadge, shareCertificate } from './logos.js';
 import { registerShipNames } from './shipnames.js';
+import { skipperOf } from './bigfilm.js';
 import { fairSea, mastTitle } from './newspaper.js';
 import { viewport } from './scale.js';
 import { shipsOf, assetWorth } from '../sim/core.js';
@@ -125,7 +126,7 @@ async function storiesOf(state, co) {
   if (first) {
     const T = SHIP_TYPES[first.type];
     out.push({ id: 'first', t: first.t, head: `Tout commence avec le ${first.name}`, line: `${co.name} prend la mer avec son premier navire (${T?.name || first.type}).`,
-      pic: () => still('buyship', 10, { ship: lookOf(state, co, first), color: co.color }), names: [first.name] });
+      pic: () => still('buyship', 10, { captain: skipperOf(co), ship: lookOf(state, co, first), color: co.color }), names: [first.name] });
   }
   // Les navires perdus en mer (la chronique ; pour une partie d'avant 0.059, aussi les 30 derniers départs) : le dernier.
   const sunk = (co.chron || []).filter((e) => e.k === 'sunk');
@@ -134,7 +135,7 @@ async function storiesOf(state, co) {
   const lost = [...sunk, ...older].sort((a, b) => b.t - a.t)[0];
   if (lost) {
     const line = lost.to ? `En route pour ${port(lost.to)}, il coule après ${num(lost.n || 0)} voyages. L'équipage est sauf.` : `Il coule après ${num(lost.n || 0)} voyages. L'équipage est sauf.`;
-    out.push({ id: 'sunk', t: lost.t, head: `Le ${lost.name} sombre`, line, pic: () => still('sunk', 5.2, { ship: lookOf(state, co, lost), color: co.color }), names: [lost.name] });
+    out.push({ id: 'sunk', t: lost.t, head: `Le ${lost.name} sombre`, line, pic: () => still('sunk', 5.2, { captain: skipperOf(co), ship: lookOf(state, co, lost), color: co.color }), names: [lost.name] });
   }
   const lead = takesLead(state, co);
   if (lead) {
@@ -161,14 +162,14 @@ async function storiesOf(state, co) {
       : A.broken ? `Les créanciers de ${bought.name} la cèdent à ${co.name} pour ${round(A.price)}.`
         : `Les actionnaires de ${bought.name} acceptent ${round(A.price)} : sa flotte passe sous les couleurs de ${co.name}.`;
     out.push({ id: 'buy', t: A.t, head: `${co.name} rachète ${bought.name}`, line,
-      pic: () => still('vote', 8.6, { color: co.color, variant: { yes: true, buyer: { color: co.color, logo: co.logo }, target: { color: bought.color, logo: bought.logo } } }) });
+      pic: () => still('vote', 8.6, { captain: skipperOf(co), color: co.color, variant: { yes: true, buyer: { color: co.color, logo: co.logo }, target: { color: bought.color, logo: bought.logo } } }) });
   }
   // Une offre de rachat repoussée (la chronique) : la dernière.
   const bid = (co.chron || []).filter((e) => e.k === 'bid').at(-1);
   if (bid && !co.absorbed) {
     const by = state.companies[bid.by];
     out.push({ id: 'bid', t: bid.t, head: `${co.name} ne se vend pas`, line: `Ses actionnaires repoussent l'offre de rachat de ${by?.name || '?'}.`,
-      pic: () => still('vote', 8.6, { color: co.color, variant: { yes: false, buyer: { color: by?.color, logo: by?.logo }, target: { color: co.color, logo: co.logo } } }) });
+      pic: () => still('vote', 8.6, { captain: skipperOf(co), color: co.color, variant: { yes: false, buyer: { color: by?.color, logo: by?.logo }, target: { color: co.color, logo: co.logo } } }) });
   }
   const kept = out.sort((a, b) => WEIGHT.indexOf(a.id) - WEIGHT.indexOf(b.id)).slice(0, STORIES);
   return kept.sort((a, b) => a.t - b.t);
@@ -213,11 +214,11 @@ async function leadOf(state, co, r) {
     const by = state.companies[co.absorbed.by] || {};
     const cert = await loadImg(shareCertificate(by.logo, by.color)), office = officeOf(state, co, tier);
     await officeReady(office);
-    pic = () => still('hostile', 4.2, { color: co.color, variant: { office, cert, rival: by.color } });
+    pic = () => still('hostile', 4.2, { captain: skipperOf(co), color: co.color, variant: { office, cert, rival: by.color } });
   } else if ((won || over.winner === co.id) && tier > 0) {
     const rooms = [officeOf(state, co, tier - 1), officeOf(state, co, tier)];
     await officeReady(...rooms, officeLayers(rooms[1])); // le film s'y joue : ses couches aussi
-    pic = () => still('office', 9, { color: co.color, variant: { rooms, from: tier - 1, to: tier, levels: OFFICE_TIERS.length } });
+    pic = () => still('office', 9, { captain: skipperOf(co), color: co.color, variant: { rooms, from: tier - 1, to: tier, levels: OFFICE_TIERS.length } });
   } else {
     const shot = officeOf(state, co, tier);
     await officeReady(shot);

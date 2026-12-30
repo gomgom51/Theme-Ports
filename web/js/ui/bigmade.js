@@ -1,8 +1,9 @@
 // La quatrième étoile du gang : vous êtes de la famille. Un rite par pays, autour de son emblème : l'anneau au loup (Russie), le sang sur la
 // statuette (Iran), le serpent tatoué autour de votre ancre (Corée du Nord), le jaguar dans le soleil, à l'aube (Venezuela).
 import { R, hash } from './pixel.js';
-import { keep, sheet, GW, GH, grad, wire, shine, starry, lite, dark, human, SKINS, smooth, span, oval, bigFilm, frame } from './bigfilm.js';
-import { step, arm, eyes, shutEyes, beam, wet, fade, captain, cut, tilted, pop, glints, COAT, MATES, profile } from './bigcast.js';
+import { keep, sheet, GW, GH, grad, wire, shine, starry, lite, dark, human, SKINS, smooth, span, oval, bigFilm, frame, skipper } from './bigfilm.js';
+import { step, arm, eyes, shutEyes, beam, wet, fade, cut, tilted, pop, glints, MATES, profile } from './bigcast.js';
+import { captain, COAT } from './bigcaptain.js';
 import { AMBER, boss, BOSS, BOSS_COAT, lids, goon, felt } from './bigmob.js';
 import { mark, stamp, bleed, EMBLEM } from './bigmarks.js';
 import { lampOf, landOf, parlour, chief, starBadge } from './bigabroad.js';
@@ -135,9 +136,12 @@ function tribunal(g, t, f) { // la longue table ; vous, debout devant, de dos
   if (say > 0) { arm(g, 320, 214, 336 + say * 14, 222, 15, coatOf(f), skinOf(f)); const X = 356 + (1 - say) * 26; R(g, X, 224, 30, 9, '#b8bcc4'); R(g, X + 30, 221, 14, 13, '#5a6270'); R(g, X - 13, 227, 13, 3, '#e8ecf0'); R(g, X + 2, 214, 10, 11, '#3c2c74'); glints(g, t, X - 12, 228, 10, 3, '#ffffff'); } // il pousse l'aiguille et l'encre
   captain(g, 236, 372, 7.6, { back: true, arms: [0.2, 0.2] }); if (t > 2.7) pop(g, 242, 150, 3); frame(g, 0.55);
 }
+// Elle porte la marinière sous sa veste : l'ancre est au-dessus de l'encolure. (x, y) : le milieu de l'encolure ; b : une rayure.
+const singlet = (g, x, y, w, h, b, c) => { R(g, x - w / 2, y, w, h, '#f0ece0'); R(g, x - w / 2, y, w, Math.max(1, b * 0.4), '#cfc9b8'); for (let j = b * 0.9; j < h; j += b * 1.8) R(g, x - w / 2, y + j, w, Math.min(b * 0.8, h - j), c); };
 function inkShot(g, t, f) { // votre poitrine : la vieille ancre, et le serpent qui l'enserre, de la queue à la tête
   const d = t - IN.ink, S = ME, D = dark(S, 0.84), buzz = d > 0.5 && d < 3.9 ? (Math.floor(t * 40) % 2) * 2 : 0, X = 300, Y = 158, N = 196, top = Y - N / 2 - 2, k = span(d, 0.5, 3.8), row = Math.round(Y + N / 2 - k * N * 0.99);
-  R(g, 0, 0, GW, GH, S); for (let j = 0; j < GH; j += 2) { R(g, 0, j, 150 - j * 0.1, 2, D); R(g, 297, j, 6, 2, D); } R(g, 170, 282, 110, 5, D); R(g, 320, 282, 116, 5, D); for (let i = 0; i < 90; i++) { const x = 230 + hash(i, 1) % 150, y = 250 + hash(i, 2) % 80; R(g, x, y, 2, 7, i % 2 ? '#c8c4bc' : '#a8a49c'); }
+  R(g, 0, 0, GW, GH, S); for (let j = 0; j < GH; j += 2) { R(g, 0, j, 150 - j * 0.1, 2, D); if (!skipper.her) R(g, 297, j, 6, 2, D); }
+  if (skipper.her) { R(g, 164, 30, 112, 4, D); R(g, 324, 30, 112, 4, D); singlet(g, 300, 266, 400, 70, 22, '#2c4a7a'); } else { R(g, 170, 282, 110, 5, D); R(g, 320, 282, 116, 5, D); } if (!skipper.her) for (let i = 0; i < 90; i++) { const x = 230 + hash(i, 1) % 150, y = 250 + hash(i, 2) % 80; R(g, x, y, 2, 7, i % 2 ? '#c8c4bc' : '#a8a49c'); }
   const band = (S1, y0, y1) => { if (y1 > y0) g.drawImage(S1, 0, y0 - top, S1.width, y1 - y0, Math.round(X - S1.width / 2), y0, S1.width, y1 - y0); }, A = mark('anchor', N, '#7890a0'), B = mark('coil', N, 'tattoo'), F = mark('coil', N, 'fresh'), end = top + B.height; band(A, top, Math.min(row, end)); band(B, Math.max(top, row), end); if (k < 1) band(F, Math.max(top, row), Math.min(end, row + 5));
   for (let j = 0; j < GH; j += 2) { const w = 120 - Math.abs(j - 170) * 0.16; R(g, 0, j, w + 14, 2, '#f0ece0'); R(g, 0, j, w, 2, COAT); R(g, w - 14, j, 4, 2, '#f2cf4a'); R(g, GW - w - 14, j, w + 14, 2, '#f0ece0'); R(g, GW - w, j, w, 2, lite(COAT, 0.1)); R(g, GW - w + 10, j, 4, 2, '#f2cf4a'); }
   const off = smooth(span(d, 3.8, 4.3)) + (1 - smooth(span(d, 0, 0.5))); if (off < 1) { const x = X + Math.sin(d * 11) * (k > 0.8 ? 14 : 26) + (k > 0.8 ? 10 : 0) + off * 260, y = row + off * 160 + buzz; beam(g, x + 2, y + 1, x + 22, y + 13, 5, '#e8ecf0'); beam(g, x + 22, y + 13, x + 70, y + 42, 20, '#b8bcc4'); beam(g, x + 58, y + 20, x + 82, y + 32, 26, '#5a6270'); beam(g, x + 110, y + 78, x + 260, y + 194, 66, BOSS_COAT); R(g, x + 52, y + 32, 66, 58, BOSS); for (let i = 0; i < 3; i++) { R(g, x + 38 + i * 12, y + 24 + i * 15, 34, 14, BOSS); R(g, x + 38 + i * 12, y + 36 + i * 15, 34, 2, '#b88a66'); } }
@@ -148,7 +152,7 @@ function sameStar(g, t, f) { // un par un, ils ouvrent leur chemise
   const row = [[204, 3, 1, 288], [122, 1, 3, 294], [48, 5, 5, 300], [474, 4, 2, 288], [552, 0, 4, 294]]; row.forEach(([x, k, i, y]) => { const q = on(i), a = q > 0 ? null : 0.2; goon(g, x, y, 4.8, { k, arms: [a, a] }); shirtOpen(g, x, y, 4.8, SKINS[k], q, 10); if (q > 0) tugging(g, x, y, 4.8, '#1a1a20', SKINS[k], q); });
   const h = on(1), c = on(0); boss(g, t, 402, 290, 5, { arms: h > 0 ? [null, null] : [0.2, 0.2], side: -1, grin: h > 0.9, smoke: false }); lids(g, 402, 290, 5, -1, 0); shirtOpen(g, 402, 290, 5, BOSS, h, 11); if (h > 0) tugging(g, 402, 290, 5, BOSS_COAT, BOSS, h);
   const cx = 322, y = 324, s = 6.2; { chief(g, t, 250, 296, 5.4, f, { arms: c > 0 ? [null, null] : [0.2, 0.2], look: 1, smile: c > 0.5 }); shirtOpen(g, 250, 296, 5.4, skinOf(f), c, 12); if (c > 0) tugging(g, 250, 296, 5.4, coatOf(f), skinOf(f), c); }
-  captain(g, cx, y, s, { arms: [0.2, d > 0.4 ? 2.2 : 0.2] }); eyes(g, cx, y, s, t > IN.all && t < IN.star ? (Math.floor(t * 2.6) % 2 ? 1 : -1) : 0, 0); shirtOpen(g, cx, y, s, ME, 1, 15); if (d < 0.9) glints(g, t, cx + 3, y - 80, 26, 5, '#ffffff'); if (t > IN.all) starTop(g, t, IN.star, 300, 58, 44); frame(g, 0.5);
+  captain(g, cx, y, s, { arms: [0.2, d > 0.4 ? 2.2 : 0.2] }); eyes(g, cx, y, s, t > IN.all && t < IN.star ? (Math.floor(t * 2.6) % 2 ? 1 : -1) : 0, 0); shirtOpen(g, cx, y, s, ME, 1, skipper.her ? 11.5 : 15); if (skipper.her) singlet(g, cx + 0.5 * s, y - 11 * s, 6 * s, 2 * s, 3, '#2c4a7a'); if (d < 0.9) glints(g, t, cx + 3, y - 80, 26, 5, '#ffffff'); if (t > IN.all) starTop(g, t, IN.star, 300, 58, 44); frame(g, 0.5);
 }
 export const paintBigInk = bigFilm((g, t, o) => { const f = landOf(o.variant); (t < IN.ink ? tribunal : t < IN.show ? inkShot : sameStar)(g, t, f); cut(g, t, IN.ink, IN.show); });
 

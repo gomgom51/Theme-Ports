@@ -1,7 +1,10 @@
 // Fin « Le quai désert » (partie perdue), en grand écran.
 import { hash, clamp01, ease, R } from './pixel.js';
-import { GW, smooth, span, keep, sheet, grad, shine, bank, calm, path, mirror, gull, downpour, wire, crane, bollard, frame, mine, vessel, tint, sail, lampPost, oval, human, GH } from './bigfilm.js';
+import { GW, smooth, span, keep, sheet, grad, shine, bank, calm, path, mirror, gull, downpour, wire, crane, frame, mine, vessel, tint, sail, lampPost, oval, human, GH } from './bigfilm.js';
 import { officeShot } from './officescene.js';
+import { captain } from './bigcaptain.js';
+import { eyes } from './bigcast.js';
+import { bollard, suitcase } from './bigitems.js';
 
 // ---------- 6. Partie perdue : « Le quai désert » ----------
 function losHope(g, t, o) { // la pluie sur le quai vide ; puis elle cesse, un rayon tombe, un bateau de papier prend la mer
@@ -54,7 +57,7 @@ function losBanker(g, t, o) { // le banquier emporte le pavillon plié ; les vol
   // le banquier : melon, parapluie, votre pavillon sous le bras ; il ne se retourne pas
   { const x = 350 + t * 9.5, y = 316, st = 1 + Math.floor(t * 2.6) % 2; human(g, x, y - (st === 1 ? 1 : 0), { s: 4, k: 0, coat: '#23262e', legs: '#1a1c22', hat: 'bare', hair: '#8a8a8a', scarf: '#7a2a2a', arms: [0.35, 0.9], hold: [null, umbrella(t)], step: st, rimC: '#a8b4bc', side: 1 }); R(g, x - 11, y - 100, 24, 9, '#14161c'); R(g, x - 17, y - 92, 36, 3, '#14161c'); const c = mine(o); R(g, x - 36, y - 60, 30, 20, c); R(g, x - 36, y - 60, 30, 2, 'rgba(255,255,255,0.45)'); R(g, x - 36, y - 51, 30, 1, 'rgba(0,0,0,0.4)'); R(g, x - 36, y - 46, 30, 1, 'rgba(0,0,0,0.4)'); R(g, x - 36, y - 42, 30, 2, 'rgba(0,0,0,0.35)'); R(g, x - 20, y - 48, 7, 7, '#e8b98f'); }
   // vous, sur votre valise, sous la pluie ; le chien vient s'asseoir contre vous
-  { const x = 236, y = 326; R(g, x - 34, y - 34, 62, 34, '#6a4428'); R(g, x - 34, y - 34, 62, 3, '#a87848'); R(g, x - 24, y - 34, 5, 34, '#3a2414'); R(g, x + 14, y - 34, 5, 34, '#3a2414'); R(g, x - 18, y - 74, 34, 42, '#1d2f55'); R(g, x + 12, y - 74, 4, 42, '#3a5080'); R(g, x - 16, y - 34, 12, 26, '#141c30'); R(g, x + 4, y - 34, 12, 26, '#141c30'); R(g, x - 20, y - 8, 18, 7, '#0e1016'); R(g, x + 3, y - 8, 18, 7, '#0e1016'); const h = Math.sin(t * 0.9); R(g, x - 10, y - 95 + h, 22, 22, '#e8b98f'); R(g, x - 8, y - 82 + h, 20, 11, '#c8c4bc'); R(g, x - 6, y - 88 + h, 4, 2, '#20161a'); R(g, x + 4, y - 88 + h, 4, 2, '#20161a'); R(g, x - 13, y - 104 + h, 28, 11, '#d8d4c8'); R(g, x - 13, y - 94 + h, 28, 3, '#1a2440'); R(g, x - 26, y - 66, 10, 30, '#1d2f55'); R(g, x + 14, y - 66, 10, 30, '#24386a'); R(g, x - 14, y - 40, 13, 8, '#e8b98f'); R(g, x + 2, y - 40, 13, 8, '#e8b98f');
+  { const x = 236, y = 326; suitcase(g, x - 3, y, 3.4); R(g, x - 16, y - 34, 12, 26, '#141c30'); R(g, x + 4, y - 34, 12, 26, '#141c30'); R(g, x - 20, y - 8, 18, 7, '#0e1016'); R(g, x + 3, y - 8, 18, 7, '#0e1016'); const h = Math.round(Math.sin(t * 0.9)); g.save(); g.beginPath(); g.rect(0, 0, GW, y - 32); g.clip(); captain(g, x - 2, y - 4 + h, 4, { arms: [null, null] }); eyes(g, x - 2, y - 4 + h, 4, 0, 1); g.restore(); R(g, x - 26, y - 66, 10, 30, '#1d2f55'); R(g, x + 14, y - 66, 10, 30, '#24386a'); R(g, x - 14, y - 40, 13, 8, '#e8b98f'); R(g, x + 2, y - 40, 13, 8, '#e8b98f');
     const dk = smooth(span(t, 10, 14)), X = 20 + dk * 146, wk = dk > 0 && dk < 1, Y = 326; if (dk > 0) { if (wk) { R(g, X - 16, Y - 22, 30, 12, '#7c5a40'); for (const [a, b] of [[-14, 0], [-8, 1], [6, 1], [11, 0]]) R(g, X + a + (Math.floor(t * 7) % 2 === b ? 2 : -2), Y - 11, 4, 11, '#6a4c36'); oval(g, X + 20, Y - 27, 8, 7, '#7c5a40'); R(g, X + 26, Y - 27, 7, 4, '#94704e'); R(g, X + 14, Y - 31, 4, 9, '#4a3424'); } else dog(g, X, Y, t, 1.15); } }
   downpour(g, t, 190, { a: 0.4, c: '#b8c4cc' }); downpour(g, t + 3, 70, { a: 0.55, c: '#dce6ec', len: 15, speed: 560 }); frame(g, 0.55);
 }

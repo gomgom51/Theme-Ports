@@ -2,8 +2,9 @@
 // l'homme au feutre trinque avec le passeur. Pour bigend-ombre.js.
 import { R, hash } from './pixel.js';
 import { GW, GH, keep, sheet, grad, calm, vessel, sail, tint, shine, oval, human, smooth, span, frame, starry, SKINS } from './bigfilm.js';
-import { bankman, arm, notes, beam, glints } from './bigcast.js';
+import { bankman, arm, beam, glints } from './bigcast.js';
 import { boss, BOSS, BOSS_COAT, felt, lids } from './bigmob.js';
+import { notes } from './bigitems.js';
 import { stood, HOOD } from './bigmeet.js';
 
 // Les coups du gros tambour, en secondes, mesurés sur victoire-ombre.mp3 (il se tait de 34,7 à 43,1).

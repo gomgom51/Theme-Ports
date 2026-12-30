@@ -3,7 +3,8 @@
 import { officeLeft, spotRect } from './officescene.js';
 import { R, hash, clamp01 } from './pixel.js';
 import { GW, GH, smooth, shine, frame, lite, dark, human, bigFilm, span, wire, SKINS, keep, sheet, grad, oval, zed, confetti } from './bigfilm.js';
-import { glints, captain, arm, beam, eyes, tilted, step, COAT, pop, fade, horned } from './bigcast.js';
+import { glints, arm, beam, eyes, tilted, step, pop, fade, horned } from './bigcast.js';
+import { captain, COAT } from './bigcaptain.js';
 
 const ok = (i) => i && i.complete && i.naturalWidth > 0;
 const pic = (g, i, x, y, w, h) => { if (!ok(i)) return; const s = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.drawImage(i, x, y, w, h); g.imageSmoothingEnabled = s; };

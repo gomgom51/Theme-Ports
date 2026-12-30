@@ -4,7 +4,8 @@
 import { R } from './pixel.js';
 import { oval, keep, sheet } from './bigfilm.js';
 import { beam, tilted } from './bigcast.js';
-import { parcel } from './bigmob.js';
+import { parcel } from './bigitems.js';
+
 import { parcelSprite } from './parcelart.js';
 
 // Par emballage, pour une petite, une moyenne et une grosse paie : le dessin pris (0 à 2) et son agrandissement, pour un homme de 1,75 m

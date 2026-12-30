@@ -10,7 +10,7 @@
 //   suivant attend qu'elle soit rangée (et le temps garde sa vitesse).
 import { h, keyText, toast, windowOpen } from './dom.js';
 import { SCENES, drawFilm, filmCanvas, filmLength } from './scenes.js';
-import { rehearse } from './bigfilm.js';
+import { rehearse, skipperOf } from './bigfilm.js';
 import { animationsOn } from './motion.js';
 import { localRect, viewport } from './scale.js';
 
@@ -27,7 +27,7 @@ export function keepSpeed() { if (cur || queue.length) { kept = true; back = 0; 
 
 // o : les options d'une scène (showScene). after(valeur) : la suite d'un bouton ; elle rend true pour garder le temps arrêté.
 export function smallFilm(app, kind, o, after = null) {
-  const film = { game: app.state, kind, o, after };
+  const film = { game: app.state, kind, o: { captain: skipperOf(app.company()), ...o }, after };
   if (queue.length < QUEUE + (cur ? 0 : 1)) { queue.push(film); return; }
   const b = o.buttons?.[0], mood = SCENES[kind].mood;
   toast(h('span', words(o).flatMap((x) => [h('span', typeof x === 'string' ? x : x.textContent), ' '])), {

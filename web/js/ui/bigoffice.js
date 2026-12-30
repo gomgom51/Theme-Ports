@@ -6,7 +6,8 @@
 // variant : { rooms (une pièce par niveau, de l'ancien au nouveau, officeShot), from, to (niveaux 0..n-1), levels (nombre de niveaux) }.
 import { hash, R, clamp01 } from './pixel.js';
 import { GW, GH, span, smooth, keep, sheet, grad, shine, oval, dark, lite, bigFilm } from './bigfilm.js';
-import { captain, eyes, shutEyes, beam, tune, COAT } from './bigcast.js';
+import { eyes, shutEyes, beam, tune } from './bigcast.js';
+import { captain, COAT } from './bigcaptain.js';
 import { officeLayers } from './officescene.js';
 import { officeView, PHOTO } from './officeview.js';
 import { Stage } from './livingstage.js';
