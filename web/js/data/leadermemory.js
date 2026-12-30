@@ -6,12 +6,12 @@
 export const LEADER_MEMORY = {
   zafir: {
     then: {
-      bidOn: (x) => `En ${x.m}, vous avez fait une offre sur ma compagnie, mon très cher ami.`,
-      claimOn: (x) => `En ${x.m}, vous avez déposé une créance sur moi, mon très cher ami.`,
-      lostRecord: (x) => `En ${x.m}, vous m'avez pris « ${x.record} », mon très cher ami.`,
-      overtaken: (x) => `En ${x.m}, vous me regardiez de haut, mon très cher ami.`,
-      moveOn: (x) => `En ${x.m}, vous avez joué « ${x.move} » contre moi, mon très cher ami.`,
-      lostTrident: () => 'L\'été dernier, vous avez soulevé le trident sous mon nez, mon très cher ami.',
+      bidOn: (x) => `En ${x.m}, vous avez fait une offre sur ma compagnie.`,
+      claimOn: (x) => `En ${x.m}, vous avez déposé une créance sur moi.`,
+      lostRecord: (x) => `En ${x.m}, vous m'avez pris « ${x.record} ».`,
+      overtaken: (x) => `En ${x.m}, vous me regardiez de haut.`,
+      moveOn: (x) => `En ${x.m}, vous avez joué « ${x.move} » contre moi.`,
+      lostTrident: () => 'L\'été dernier, vous avez soulevé le trident sous mon nez.',
     },
     now: {
       bid: () => 'Permettez que je vous rende la politesse : j\'ai fait une offre à vos actionnaires.',
@@ -23,9 +23,9 @@ export const LEADER_MEMORY = {
       official: () => 'Aujourd\'hui, c\'est mon tour, et j\'ai signé.',
     },
     turned: {
-      overtaken: (x) => `En ${x.m}, j'étais devant vous, mon très cher ami. Aujourd'hui, c'est vous. Je vais devoir ouvrir mon portefeuille.`,
-      lostRecord: (x) => `En ${x.m}, je vous ai pris un record. Aujourd'hui, vous me prenez « ${x.record} ». Mon très cher ami, et si nous faisions simplement un échange ?`,
-      lostTrident: () => 'L\'été dernier, c\'était moi. Cet été, c\'est vous, mon très cher ami. Je n\'aime pas partager.',
+      overtaken: (x) => `En ${x.m}, j'étais devant vous. Aujourd'hui, c'est vous, et je vais devoir ouvrir mon portefeuille.`,
+      lostRecord: (x) => `En ${x.m}, je vous ai pris un record. Aujourd'hui, vous me prenez « ${x.record} ». Et si nous faisions simplement un échange ?`,
+      lostTrident: () => 'L\'été dernier, c\'était moi. Cet été, c\'est vous. Je n\'aime pas partager.',
     },
   },
   akinyi: {
@@ -54,12 +54,12 @@ export const LEADER_MEMORY = {
   },
   lucia: {
     then: {
-      bidOn: (x) => `En ${x.m}, vous avez fait une offre à mes actionnaires, querido. J'ai gardé la lettre.`,
-      claimOn: (x) => `En ${x.m}, vous avez posé une créance sur moi, querido. Une dette, ça se rend.`,
-      lostRecord: (x) => `En ${x.m}, vous m'avez pris « ${x.record} », querido. Ça ne m'a pas plu.`,
-      overtaken: (x) => `En ${x.m}, vous m'avez doublée, querido. J'ai souri, et j'ai attendu.`,
-      moveOn: (x) => `En ${x.m}, vous avez joué « ${x.move} » contre moi, querido. J'ai gardé le reçu.`,
-      lostTrident: () => 'L\'été dernier, vous m\'avez pris le trident, querido. J\'ai compté les jours.',
+      bidOn: (x) => `En ${x.m}, vous avez fait une offre à mes actionnaires. J'ai gardé la lettre.`,
+      claimOn: (x) => `En ${x.m}, vous avez posé une créance sur moi. Une dette, ça se rend.`,
+      lostRecord: (x) => `En ${x.m}, vous m'avez pris « ${x.record} ». Ça ne m'a pas plu.`,
+      overtaken: (x) => `En ${x.m}, vous m'avez doublée. J'ai souri, et j'ai attendu.`,
+      moveOn: (x) => `En ${x.m}, vous avez joué « ${x.move} » contre moi. J'ai gardé le reçu.`,
+      lostTrident: () => 'L\'été dernier, vous m\'avez pris le trident. J\'ai compté les jours.',
     },
     now: {
       bid: () => 'Aujourd\'hui, c\'est moi qui parle à vos actionnaires. Je leur ai fait une offre.',
@@ -71,19 +71,19 @@ export const LEADER_MEMORY = {
       official: () => 'Aujourd\'hui, je réponds. Et je signe, pour que vous le sachiez.',
     },
     turned: {
-      overtaken: (x) => `En ${x.m}, vous regardiez mon dos. En ${x.now}, je regarde le vôtre. Je n'oublie jamais une date, querido.`,
-      lostRecord: (x) => `En ${x.m}, je vous ai pris un record. Aujourd'hui, vous me prenez « ${x.record} ». Vous apprenez vite, querido.`,
-      lostTrident: () => 'L\'été dernier, c\'était moi. Cet été, c\'est vous. On se revoit en juin, querido.',
+      overtaken: (x) => `En ${x.m}, vous regardiez mon dos. En ${x.now}, je regarde le vôtre. Je n'oublie jamais une date.`,
+      lostRecord: (x) => `En ${x.m}, je vous ai pris un record. Aujourd'hui, vous me prenez « ${x.record} ». Vous apprenez vite.`,
+      lostTrident: () => 'L\'été dernier, c\'était moi. Cet été, c\'est vous. On se revoit en juin.',
     },
   },
   hector: {
     then: {
-      bidOn: (x) => `… En ${x.m}, vous avez fait une offre sur ma compagnie. C'est noté.`,
-      claimOn: (x) => `… En ${x.m}, vous avez déposé une créance sur moi. C'est noté.`,
-      lostRecord: (x) => `… En ${x.m}, vous m'avez pris « ${x.record} ».`,
-      overtaken: (x) => `… En ${x.m}, vous m'avez dépassé. J'ai noté la date.`,
-      moveOn: (x) => `… En ${x.m}, vous avez joué « ${x.move} » contre moi. J'ai tout classé.`,
-      lostTrident: () => '… L\'été dernier, vous avez gagné le trident. J\'ai gardé l\'étagère vide.',
+      bidOn: (x) => `En ${x.m}, vous avez fait une offre sur ma compagnie. C'est à la page trois de mon carnet.`,
+      claimOn: (x) => `En ${x.m}, vous avez déposé une créance sur moi. J'ai souligné la date.`,
+      lostRecord: (x) => `En ${x.m}, vous m'avez pris « ${x.record} ».`,
+      overtaken: (x) => `En ${x.m}, vous m'avez dépassé. J'ai noté la date.`,
+      moveOn: (x) => `En ${x.m}, vous avez joué « ${x.move} » contre moi. J'ai tout classé.`,
+      lostTrident: () => 'L\'été dernier, vous avez gagné le trident. J\'ai gardé l\'étagère vide.',
     },
     now: {
       bid: () => 'Aujourd\'hui, j\'ai fait une offre à vos actionnaires. Ça s\'équilibre.',
@@ -95,9 +95,9 @@ export const LEADER_MEMORY = {
       official: () => 'Aujourd\'hui, c\'est moi. Tout est signé.',
     },
     turned: {
-      overtaken: (x) => `… En ${x.m}, je vous ai dépassé. Aujourd'hui, c'est vous. Mon carnet manque de pages.`,
-      lostRecord: (x) => `… En ${x.m}, je vous ai pris un record. Aujourd'hui, vous me prenez « ${x.record} ». Un partout.`,
-      lostTrident: () => '… L\'été dernier, moi. Cet été, vous. J\'ai fait une colonne pour chacun.',
+      overtaken: (x) => `En ${x.m}, je suis passé devant vous. Aujourd'hui, c'est vous, et mon carnet manque de pages.`,
+      lostRecord: (x) => `En ${x.m}, je vous ai pris un record. Aujourd'hui, vous me prenez « ${x.record} ». Cela fait un partout.`,
+      lostTrident: () => 'L\'été dernier, c\'était moi. Cet été, c\'est vous. J\'ai fait une colonne pour chacun.',
     },
   },
 };
