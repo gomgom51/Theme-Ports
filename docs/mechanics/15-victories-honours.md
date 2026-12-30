@@ -706,7 +706,7 @@ From top to bottom:
 - **« Vos chances aujourd'hui »** (`ui/chances.js`): what the game offers today for that step, three rows at most, each with the ship that
   can do it, what it brings and a button that goes there. `STEPS` gives each step its finders: contracts the ships deliver on time
   (`contractOffers`; a ship at sea counts from its arrival; no embargoed port, except for Viktor), opportunity cards (`openCards`), the
-  broker, the shareholders' meeting, the nearest deeds and records, the rivals within reach, payments to collect, routes where guards
+  broker or, with no free place, the two smallest ships and what each would sell for (`SMALL`; the player picks which one goes), the shareholders' meeting, the nearest deeds and records, the rivals within reach, payments to collect, routes where guards
   repel pirates (both chances shown), parcels, dark jobs, favours, what each country's gang still asks for. When the current step has
   fewer than three, `ALSO` adds what serves the same victory and does not last. Nothing: one sentence says where the chance will come
   from (`NONE`). The same calculations as the screens the buttons open: nothing is promised, no rule changes.
@@ -1232,5 +1232,5 @@ above say how the code does it). Keep them up to date with the code like the res
   make sense. 2. match the personality 3. Add something by being said. (there's nothing worse than an advisor saying something like : You have to go to the
   broker to buy new ships. After year 3. » 922 sentences were read, 76 judged weak and shown beside a new version. The owner kept two old ones, wrote five and took the others. Two rules given on the
   way: « I would rather tell the player to chose one of his smaller ships to trade or sell than naming it : Maybe the smallest ship actually is assigned a specific job, or has specific crew
-  skills », so any smaller ship replaced now finishes Petruța's step; « I have nothing to add is actually adding something. it's a sentence paradox. And it's effective. » Proposed and not
+  skills », so any smaller ship replaced now finishes Petruța's step, and the advisor's page shows the two smallest instead of one (« give the 2 smallest (3 would bloat it) »); « I have nothing to add is actually adding something. it's a sentence paradox. And it's effective. » Proposed and not
   answered, so not built: from year three, a new advisor skips the beginner steps (on time, not empty, fill the places).

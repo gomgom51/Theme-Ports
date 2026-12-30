@@ -8803,6 +8803,7 @@ export default {
   "Une place libre, et le crédit compris": "A free ship place, credit included",
   "dès {0}": "from {0}",
   "Le plus petit :": "The smallest:",
+  "Le suivant :": "The next one:",
   "Un plus gros tiendrait dans la même place": "A bigger one would fit in the same place",
   "Vendu : {0}": "Sold: {0}",
   "Fin juin : vous y signez votre promesse": "End of June: you sign your promise there",

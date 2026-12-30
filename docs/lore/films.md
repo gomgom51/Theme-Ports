@@ -9,8 +9,8 @@ A film shows **one** thing that has just happened to **this** company. It is whe
 
 These are the owner's rules, from his reviews. The full list is in conventions.md; these are the ones that touch the story.
 
-1. It starts on **his** ship or on the old captain, then goes inside.
-2. The captain in the film is the player. Today it is the old one, even when the red-haired one was picked; she will be in her own films (the owner's pick, 2026-12-30), as plain as he is: the same big pixels, two dots for eyes, her hair the same on both sides [O]. Nobody else looks like him, and other owners' ships never wear the company's colour.
+1. It starts on **the player's** ship or captain, then goes inside.
+2. The captain in the film is the one the player picked, old or red-haired (« Yes, when the player picks her » [O], 2026-12-30): the same story, the same gestures, the same big pixels. One picture differs: under the needle of the snake tattoo (North Korea, fourth star) she wears a striped sailor's top under her open coat [S]. Nobody else looks like either of them, and other owners' ships never wear the company's colour.
 3. One plain visual gag, or one slow zoom out. A joke that needs explaining is redrawn.
 4. Every face has eyes. No real person, no blacked-out face.
 5. The Mafia is scary. Weapons, drugs and passengers are sober: no gag at all.

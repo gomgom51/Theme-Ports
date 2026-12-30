@@ -21,8 +21,8 @@ of different people was refused [O].
 - **The old captain** (2026-12-22): white cap with a gold badge, square grey beard, navy coat. Eight moods: jolly, proud, fierce, shady, angry, tired, sleepy, scared.
 - **The red-haired captain** (2026-12-30, « female versions of the captain » [O]): the same white cap and navy coat, about forty, weathered and freckled, green eyes, no make-up, fiery red hair
   loose and blown to one side, a scarf [S]. Four moods for now: jolly, fierce in the storm, angry, asleep. In anime she looks younger; the owner saw it and kept it.
-- **The films show the old captain only,** for now. They will follow the pick (« Yes, when the player picks her » [O], 2026-12-30), in a change of their own.
-- Nobody else looks like the old captain [O], with one exception made on purpose: an old sea dog who has just been given his captain's cap ([films.md](films.md) « His first captain »).
+- **The films show the one the player picked** (« Yes, when the player picks her » [O], 2026-12-30). Another ship's captain never takes the player's face.
+- Nobody else looks like either of them [O], with one exception made on purpose: an old sea dog who has just been given his captain's cap ([films.md](films.md) « His first captain »).
 - The company's emblem is on the cap, its colour on something worn or held [O].
 - **In words the captain has no gender in French.** The player may be looking at a man or at a woman, so a masculine line is now wrong on screen too.
 - Neither has a name, a past or a family, and nothing links one to the other. The songs give the only biography there is: three coins, a rusty coaster, and a home port the captain always comes back to [G]
