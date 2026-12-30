@@ -72,6 +72,9 @@ Texts: `web/js/data/advisorlines.js` (what they say), `advisorbook.js` (what eac
   from someone or taxes the others [O].
 - **Seen [S]:** pearls, a bright dress, a pen in her hand, in the council chamber with the great sea chart behind her. In the prize film she leads the council with that pen.
 - **Her answer at the Trident:** « The one the world can count on. »
+- **Her prize is her word.** She vouches for you, and for a year the maritime council trusts you with its contracts: the idea is the owner's [O]. If you sell the council's confidential cargo to a gang, she takes the
+  blame, in a letter of two sentences: « J'ai dit au Conseil que l'erreur venait de moi. Ils m'ont crue. » / “I told the Council the mistake was mine. They believed me.” [G] No reproach, and her word can be won
+  again. The council, on the other hand, never trusts you with that cargo twice.
 
 | French | English |
 |---|---|

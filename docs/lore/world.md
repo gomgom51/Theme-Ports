@@ -75,7 +75,8 @@ country and built around the gang's emblem [O]:
 
 When you lose a star, he turns his back and the star cracks. He explains nothing.
 
-**What they give and what it costs.** They will hush up a first catch, for a favour you will owe [G]. A late job brings a grudge [G].
+**What they give and what it costs.** They notice what customs lets through: a ship under the maritime council's seal finds the go-between on the quay, « Customs never even looked up. The boss did. » [G] He never asks
+what is inside. The cash goes to an embargoed city, and its port grows: « A city where $ cash is now king again » [O]. They will hush up a first catch, for a favour you will owe [G]. A late job brings a grudge [G].
 
 « La famille » means this world. When Lucía says it, she means her fleet ([rivals.md](rivals.md)): keep the two apart.
 

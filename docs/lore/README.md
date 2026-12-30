@@ -94,6 +94,7 @@ Nobody has written these anywhere in the game, its docs or its notes. The last c
 | Is Lucía linked to the gang of her own town? | Puerto La Cruz belongs to la Cofradía del Jaguar [G]. Neither ever names the other |
 | Does Amani know the gang of her own town? | She hunts smugglers, and Mombasa has a gang of its own, la Bande du Vieux-Port [G] |
 | What is Hector's old family house? | « Heir of an old house » is backstage only, with no name and no parent |
+| What is in the maritime council's confidential cargo? | Unsaid on purpose, in the game and in every document: sealed, never opened. Keep it so |
 | Where do Max, Grace, Leo and Viktor come from? | Nothing but their names, faces and backdrops. Only Petruța has a home town |
 | What sport or stage made Leo famous? | He speaks of stadiums, sets, shows and television, never of one sport. It works as it is |
 | Who runs the newspaper? | A parrot on the title. No editor, no owner |
