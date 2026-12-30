@@ -6,6 +6,7 @@ import { eggDue } from './eggs.js';
 import { getLang } from '../i18n.js';
 import { HOME } from '../sim/home.js';
 import * as S from './sounds.js';
+import { gull, gullRested, loadGulls, GULLS } from './gulls.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { unlockTracks } from './profile.js';
 import { KEYS, readJSON, writeJSON } from './storage.js';
@@ -354,6 +355,7 @@ export class AudioManager {
         this.buffers[name] = await this.ctx.decodeAudioData(await res.arrayBuffer());
       } catch { /* on garde la version synthétisée */ }
     }));
+    loadGulls(this.ctx);
     for (const f of HORN_FILES) this.loadHorn(`corne-${f}`); // en arrière-plan : prêtes au premier départ
   }
 
@@ -620,8 +622,10 @@ export class AudioManager {
       if (egg?.iceBell && HOME.winter.includes(arg.voyage?.to)) setTimeout(() => this.playSample('bell', { gain: 0.45, fadeOut: 0.2 }), (len + 0.6) * 1000);
       return len;
     } else if (name === 'arrive') {
-      S.gull(c, out, t, { calls: 3, pan: -0.3, distance: 0.25, gain: 0.2 });
-      S.slap(c, out, t + 0.4, { gain: 0.2 });
+      // Une mouette (ui/gulls.js), si l'on n'en a pas entendu depuis un moment ; sinon l'eau qui claque deux fois contre la coque.
+      const cries = gullRested(t, GULLS.rest) && gull(c, out, t, { near: 0.6, reverb: r });
+      S.slap(c, out, t + (cries ? 0.4 : 0), { gain: 0.2 });
+      if (!cries) S.slap(c, out, t + 0.45 + Math.random() * 0.25, { gain: 0.15, pan: 0.3 });
       const egg = arg ? voiceEggFor(arg.name, 'ship') : null;
       const cap = arg ? eggFor(arg.captainName, 'captain') : null;
       const sound = egg?.on?.includes('arrive');

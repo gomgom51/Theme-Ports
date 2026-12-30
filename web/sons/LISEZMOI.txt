@@ -211,7 +211,17 @@ billets-comptes.mp3  l'enveloppe d'une cargaison noire (« Empocher l'enveloppe 
             0,95 s) raccordé à la fin du comptage et à l'arrêt de la machine (5,45 s à 6,35 s), fondu final de
             0,12 s ; la caisse tombe quand le comptage s'arrête (0,95 s). -21 LUFS, joué au gain 0,7.
 
-Les autres bruitages (mer, mouettes, caisses, corne…) sont synthétisés par le jeu.
+mouettes/*.mp3  treize cris de mouettes, à la place du cri synthétisé (Clement, 2026-12-29 : « nothing beats real » ; ui/gulls.js). Coupés
+            dans trois enregistrements qu'il a fournis (Pixabay : utilisation libre) :
+            « seagulls in coastal village », jonathanslattermusic, n° 486871 : aigu-1 (37,25 à 37,90 s), aigu-2 (43,96 à 44,62 s),
+            long-2 (1,13 à 2,36 s), long-3 (32,31 à 33,67 s), rire-3 (30,55 à 31,69 s) ;
+            « seagull sound effect », u_up4clmd95a, n° 2726951 : long-1 (1,22 à 2,62 s), long-4 (10,22 à 10,92 s), seul-1 (0,58 à
+            0,90 s), seul-2 (8,22 à 8,66 s), rire-1 (2,59 à 3,75 s), rire-2 (5,57 à 6,52 s), duo (16,22 à 17,22 s) ;
+            « seagulls », dammafra, n° 435999 : bande (0,10 à 4,60 s).
+            Graves coupés (700 Hz ; 2400 Hz pour les deux aigus), souffle réduit, fondus courts, tous à la même force à l'oreille,
+            mono. Un cri manquant : un cri de moins, sans remplaçant synthétisé.
+
+Les autres bruitages (mer, caisses, corne…) sont synthétisés par le jeu.
 Si un fichier manque, le jeu utilise sa version synthétisée.
 
 Cornes de départ
