@@ -46,7 +46,7 @@ let net = null;
 function caustics() {
   if (net) return net;
   const rng = new Rng(41), N = 11, cell = TILE / N, P = Array.from({ length: N * N }, () => [rng.next(), rng.next()]);
-  const bend = tiledNoise(new Rng(5), TILE, [[6, 1]]), soft = tiledNoise(new Rng(9), TILE, [[4, 1]]), [c, g] = sheet(TILE, TILE), im = new ImageData(TILE, TILE);
+  const bend = tiledNoise(new Rng(5), TILE, [[6, 1]]), soft = tiledNoise(new Rng(9), TILE, [[4, 1]]), [c, g] = sheet(TILE, TILE, true), im = new ImageData(TILE, TILE);
   for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
     const X = (x + 26 * (bend(x, y) - 0.5)) / cell, Y = (y + 26 * (bend(y + 70, x) - 0.5)) / cell, i = Math.floor(X), j = Math.floor(Y);
     let f1 = 9, f2 = 9; // les deux germes les plus proches
@@ -64,7 +64,7 @@ function netOf(S, color, a, pix) {
   const key = `${S}|${color}|${a}|${pix}`;
   if (nets.has(key)) return nets.get(key);
   if (nets.size > 40) nets.clear();
-  const [c, g] = sheet(S, S, pix);
+  const [c, g] = sheet(S, S, true); // par le processeur : posé aussi sur l'eau des petits récifs (code-health.md, « Two kinds of canvas »)
   g.imageSmoothingQuality = 'high'; g.drawImage(caustics(), 0, 0, S, S);
   if (pix) crisp(g, S, S, 70);
   g.globalCompositeOperation = 'source-in'; g.globalAlpha = a; g.fillStyle = color; g.fillRect(0, 0, S, S);

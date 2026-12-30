@@ -60,15 +60,15 @@ function cloth(g, i, x, w, tall) {
   }
   g.restore();
 }
-const sheet = (q, tall) => {
-  const c = document.createElement('canvas'), g = c.getContext('2d');
+const sheet = (q, tall, cpu) => {
+  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: cpu });
   c.width = Math.round(LONG * q); c.height = Math.round(tall * q);
   g.scale(c.width / LONG, c.height / tall);
   return [c, g];
 };
 // La bande, à q pixels par unité ; win : le trait d'argent de la flotte fantôme (null : cette victoire est coupée).
-function printed(q, tall, win) {
-  const [c, g] = sheet(q, tall), ends = g.createLinearGradient(0, 0, LONG, 0);
+function printed(q, tall, win, cpu) {
+  const [c, g] = sheet(q, tall, cpu), ends = g.createLinearGradient(0, 0, LONG, 0);
   for (const [k, col] of [[0, '#3b2a5c'], [PAD / LONG, '#1c0f33'], [1 - PAD / LONG, '#c79c48'], [1, '#e2cf9c']]) ends.addColorStop(k, col);
   g.fillStyle = ends; g.fillRect(0, 0, LONG, tall);
   for (let i = 0; i < 5; i++) cloth(g, i, at(EDGES[i]), (EDGES[i + 1] - EDGES[i]) * PX, tall);
@@ -86,8 +86,8 @@ function printed(q, tall, win) {
   return c;
 }
 // La même, hachurée le long de ses traits : ce que le mois a parcouru.
-function hatched(base, q, tall) {
-  const [c, g] = sheet(q, tall);
+function hatched(base, q, tall, cpu) {
+  const [c, g] = sheet(q, tall, cpu);
   g.drawImage(base, 0, 0, LONG, tall);
   g.beginPath(); g.rect(0, tall - 22, LONG, 20); g.clip();
   g.fillStyle = 'rgba(28,42,51,0.4)'; g.fillRect(0, 0, LONG, tall);
@@ -136,9 +136,9 @@ function curve(x, tall) {
 // ---------- Le compas ----------
 // frame(now, S) à chaque image. S : v (la valeur), from (le 1er du mois), rest (le point neutre), names (les cinq paliers, traduits),
 // win (l'étoile d'argent, null sans cette victoire), dark (mode sombre). Rend la place des deux étoiles et du pied de l'aiguille
-// (unités), ou null si rien n'est redessiné.
-export function moralCompass(cv) {
-  const g = cv.getContext('2d'), faded = new Map(); // ce qui paraît ou s'efface : 0 à 1
+// (unités), ou null si rien n'est redessiné. cpu : peint par le processeur (voir smallCompass).
+export function moralCompass(cv, cpu = false) {
+  const g = cv.getContext('2d', { willReadFrequently: cpu }), faded = new Map(); // ce qui paraît ou s'efface : 0 à 1
   let tapes = null, tapeKey = '', still = '', last = 0, inked = false;
   let turn = null, speed = 0, foot = 0, lean = 0, home = null; // la bande (en points), sa vitesse, le pied de l'aiguille, son penchant, le point neutre
   Promise.all([document.fonts.load(NAME(30)), document.fonts.load(FIGURE)]).then(() => { inked = true; }, () => {});
@@ -238,7 +238,7 @@ export function moralCompass(cv) {
     frame(now, S) {
       const k = cv.width / WIDE, tall = cv.height / k - TOP - FOOT, calm = !animationsOn();
       const q = Math.min(2.5, k), key = `${q}|${tall}|${S.win}`;
-      if (key !== tapeKey) { const base = printed(q, tall, S.win); tapes = [base, hatched(base, q, tall)]; tapeKey = key; still = ''; last = 0; }
+      if (key !== tapeKey) { const base = printed(q, tall, S.win, cpu); tapes = [base, hatched(base, q, tall, cpu)]; tapeKey = key; still = ''; last = 0; }
       const goal = clamp(S.v, ...STOPS), sig = `${S.v}|${S.from}|${S.rest}|${S.names}|${S.dark}|${inked}`;
       home ??= S.rest;
       if (turn === null || calm) {
@@ -266,8 +266,10 @@ export const headingOf = ({ v, from }) => (Math.abs(v - from) < 0.05 ? 0 : Math.
 // La bande autour de l'aiguille, sans le nom des paliers (écrit à côté) ni les montants : le même dessin, réduit et découpé.
 const SMALL = { k: 0.465, tall: 100, sill: 8 }; // px par unité ; unités : la hauteur du compas entier, son bord du bas qu'on ne voit pas
 const NONE = ['', '', '', '', ''];
+// Tout par le processeur : une toile aussi petite que cv l'est toujours dans Firefox, et y copier une toile de la carte graphique
+// fige la page jusqu'à ce que la carte ait fini tout son travail (dix fois par seconde ici ; docs/code-health.md, « Two kinds of canvas »).
 export function smallCompass(cv) {
-  const all = document.createElement('canvas'), compass = moralCompass(all), g = cv.getContext('2d');
+  const all = document.createElement('canvas'), compass = moralCompass(all, true), g = cv.getContext('2d');
   return {
     jump: compass.jump,
     // q : pixels de l'écran par px de l'interface ; cv est déjà à sa taille.

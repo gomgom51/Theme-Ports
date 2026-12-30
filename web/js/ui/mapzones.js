@@ -70,6 +70,7 @@ export function insideZones(map, g, zones, draw) {
 }
 
 // ---------- La houle : deux motifs qui se répètent (crêtes, creux), peints une fois ----------
+// Par le processeur, comme les motifs qu'on en tire sur les cartes en pixels (code-health.md, « Two kinds of canvas »).
 const TILE = 256;
 let master = null;
 function swell() {
@@ -77,7 +78,7 @@ function swell() {
   const rng = new Rng(77), bend = tiledNoise(rng, TILE, [[8, 1]]), slow = tiledNoise(rng, TILE, [[4, 1]]);
   const waves = tiledNoise(rng, TILE, [[9, 0.62, 26], [17, 0.38, 48]]); // plus larges que hautes
   const height = (x, y) => waves(x + 20 * (bend(x, y + 60) - 0.5), y + 15 * (bend(x + 90, y) - 0.5));
-  const [crests, cg] = sheet(TILE, TILE), [troughs, tg] = sheet(TILE, TILE), ci = new ImageData(TILE, TILE), ti = new ImageData(TILE, TILE);
+  const [crests, cg] = sheet(TILE, TILE, true), [troughs, tg] = sheet(TILE, TILE, true), ci = new ImageData(TILE, TILE), ti = new ImageData(TILE, TILE);
   for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
     const o = (y * TILE + x) * 4 + 3, h = height(x, y), fall = h - height(x, y + 2.2);
     ci.data[o] = 255 * smooth(0.05, 0.2, fall) * smooth(0.42, 0.75, h) * (0.25 + 0.75 * smooth(0.3, 0.7, slow(x, y + 11)));
