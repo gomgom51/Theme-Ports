@@ -1,10 +1,11 @@
 // Le panneau de commande à droite de la carte, peint (choix du propriétaire, 2026-12-23) : une tôle d'acier brossé et sa ligne
 // de rivets, sept boutons-poussoirs lumineux (verre de couleur, cadre noir, un dessin au pixel), l'interrupteur de la musique et
 // les lampes autour des quatre médailles. Rien ici ne lit la partie : ui/rail.js pose ces dessins et dit lesquels sont allumés.
-// On compte en points : 1 point = 2 pixels de l'écran en 2560 × 1440. Le visage du conseiller, l'interrupteur et les lampes
-// sont peints au demi-point, un pixel de l'écran.
+// On compte en points : 1 point = 2 pixels de l'écran en 2560 × 1440. Le visage du conseiller, la maison de
+// la compagnie (ui/railoffice.js), l'interrupteur et les lampes sont peints au demi-point, un pixel de l'écran.
 import { mix } from './advisorkit.js';
 import { cutImage } from './portraits.js';
+import { OFFICE_ART, drawOffice, noise } from './railoffice.js';
 
 export const PANEL_W = 66;
 export const KEY = { w: 46, h: 39 }; // un bouton entier
@@ -16,7 +17,6 @@ const INK = '#1c2a33', BLACK = '#0b0e10';
 
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const pen = (c) => { const g = c.getContext('2d'); return (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); }; };
-const noise = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
 
 // ---------- La tôle ----------
 const STEEL = { base: '#a9b1b5', hi: '#dfe5e7', lo: '#7d868b', dark: '#4b545a' };
@@ -90,7 +90,7 @@ class Pen {
 // blancs, bureau gris, marchés vert clair, ports au coucher du soleil et halo violet).
 const GLASS = { alerts: '#e2402f', fleet: '#8fcdf2', broker: '#f6f3ea', office: '#a9b0b5', markets: '#a5dc8c', ports: '#e8694f', advisor: '#f6f3ea' };
 export const HALO = { alerts: '#ff5a43', fleet: '#8fd4ff', broker: '#ffffff', office: '#e4ebef', markets: '#a8f08a', ports: '#a45cff', advisor: '#ffffff' };
-// Un dessin par bouton ; col : la couleur de la compagnie.
+// Un dessin par bouton ; col : la couleur de la compagnie. Le Bureau a le sien dans ui/railoffice.js.
 const DRAW = {
   // la cloche du bord, qui sonne
   alerts(o) {
@@ -150,17 +150,6 @@ const DRAW = {
     o.line(29, 14, 31, 17, '#8a2a22').put((l) => l.rows('#fff3c9', [[17, 30, 32], [18, 29, 33], [19, 28, 34], [20, 28, 34], [21, 28, 34], [22, 28, 34], [23, 28, 34], [24, 28, 34], [25, 28, 34]]).r(34, 19, 1, 7, '#d9c48a'));
     o.p('#8a2a22', [31, 18]).rows('#b3261e', [[20, 30, 32], [21, 30, 30], [22, 30, 32], [23, 32, 32], [24, 30, 32]]).p('#b3261e', [31, 19], [31, 25]);
   },
-  // le bureau de brique, votre pavillon sur le toit
-  office(o, col) {
-    o.put((l) => {
-      l.r(7, 11, 24, 16, '#b5593a').r(25, 11, 6, 16, '#96452a').r(7, 11, 24, 1, '#8a3f26');
-      for (let y = 13; y < 27; y += 3) for (let x = 8 + (y % 2); x < 30; x += 5) l.r(x, y, 2, 1, '#cc7250');
-      l.r(5, 8, 28, 3, '#f1e6cb').r(5, 8, 28, 1, '#fffaf0').r(5, 10, 28, 1, '#c9b78c');
-    });
-    o.r(18, 1, 1, 7, INK).put((l) => l.r(19, 2, 9, 4, col).r(19, 2, 9, 1, '#ffffff66'));
-    for (const [x, y, on] of [[9, 12, 1], [15, 12, 0], [20, 12, 1], [26, 12, 1], [9, 20, 0], [26, 20, 1]]) o.r(x, y, 4, 5, INK).r(x + 1, y + 1, 2, 3, on ? '#ffd982' : '#7fb0d2').r(x, y + 5, 4, 1, '#f1e6cb');
-    o.r(14, 18, 10, 9, INK).r(15, 19, 8, 8, '#f1e6cb').r(16, 20, 6, 7, '#2b4d6e').r(16, 20, 3, 7, '#4a78a4').r(19, 20, 1, 7, INK).p('#f6d679', [18, 24], [20, 24]).r(4, 27, 30, 1, INK);
-  },
   // le tableau des cours : des barres, une flèche qui monte
   markets(o) {
     o.r(4, 3, 1, 24, INK).r(4, 26, 31, 1, INK);
@@ -182,8 +171,9 @@ const DRAW = {
 };
 function face(id) { const c = canvas(80, 80); c.getContext('2d').putImageData(cutImage(id), 0, 0); return c; }
 
-// Un bouton. down : enfoncé ; lit : allumé de l'intérieur ; color : la compagnie ; advisor : qui conseille.
-export function key(k, { down, lit, color, advisor }) {
+// Un bouton. down : enfoncé ; lit : allumé de l'intérieur ; color : la compagnie ; advisor : qui conseille ; office : le niveau
+// du bureau, de 0 à 4.
+export function key(k, { down, lit, color, advisor, office }) {
   const { w, h } = KEY, lw = LENS.w, lh = LENS.h, c = canvas(w * 2, h * 2), g = c.getContext('2d'), glass = GLASS[k];
   const r = (x, y, a, b, col) => { g.fillStyle = col; g.fillRect(x * 2, y * 2, a * 2, b * 2); };
   g.imageSmoothingEnabled = false;
@@ -198,6 +188,7 @@ export function key(k, { down, lit, color, advisor }) {
     for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) { const d = ((x - 18.5) / 19) ** 2 + ((y - 14) / 16) ** 2 + ((x + y) & 1) * 0.08; if (d < 0.95) r(x0 + x, y0 + y, 1, 1, d < 0.45 ? hot : warm); }
   }
   if (k === 'advisor') g.drawImage(face(advisor), 2, 0, lw * 2, lh * 2, x0 * 2, y0 * 2, lw * 2, lh * 2);
+  else if (k === 'office') { const o = canvas(OFFICE_ART.w, OFFICE_ART.h); drawOffice(o.getContext('2d'), office, color); g.drawImage(o, x0 * 2, y0 * 2); }
   else { const o = new Pen(); DRAW[k](o, color); g.drawImage(o.c, x0 * 2, y0 * 2, lw * 2, lh * 2); }
   if (lit) { g.globalCompositeOperation = 'soft-light'; r(x0, y0, lw, lh, 'rgba(255,250,225,.38)'); g.globalCompositeOperation = 'source-over'; } else r(x0, y0, lw, lh, 'rgba(16,22,28,.035)');
   g.globalAlpha = lit ? 0.85 : 0.6; r(x0, y0, lw, 1, '#ffffff'); r(x0, y0, 1, lh, '#ffffff');
