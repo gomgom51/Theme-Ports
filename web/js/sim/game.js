@@ -9,7 +9,7 @@ import * as eco from './economy.js';
 import * as act from './actions.js';
 import {
   book, news, emptyBook, bookTotal, closeStock, companyOf, shipsOf, ownShips, isIdle, netWorth, loanRate,
-  changeTrust, changeVirtue, earnVirtue, TRUST, START_TRUST, startVirtue, slowVirtue, VIRTUE_SOURCES, createShip, shipLog, portName, removeShip, contractById, pickShipName, costStat,
+  changeTrust, changeVirtue, earnVirtue, TRUST, START_TRUST, startVirtue, slowVirtue, VIRTUE_SOURCES, createShip, shipLog, takeCrew, portName, removeShip, contractById, pickShipName, costStat,
   shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET, creditLimit, creditRoom, isEmpty, hasCargo,
 } from './core.js';
 import { dailyEvents, dailyStorms, moveStorms, weatherAt, embargoDaily, embargoMonthly } from './events.js';
@@ -181,6 +181,7 @@ export function newGame(opts, ctx) {
       favour: null, // un ami de Viktor : la prochaine punition effacée (sim/trident/favour.js)
       rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, helms: 0, family: { until: {}, next: {} }, papersT: [], partner: {}, cover: null, trustQ: { start: START_TRUST, vStart: startVirtue(flag), onTime: 0, late: 0, byClient: {}, vBy: {}, vPay: 0 },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), stockMark: 0, history: [], marks: null, lastLetter: null,
+      ashore: [], // les équipages qui attendent un navire (sim/crewmove.js)
       chron: [], // les grands moments, pour « La une de la partie » à la fin (sim/core.js chron)
       // Certaines compagnies de l'ordinateur sont « audacieuses » : elles prennent des colis discrets (selon leur style).
       ai: c.human ? null : { skill: diff.aiSkill, nextFleet: rng.int(1, 5) * D, daring: leaning === 'ombre' || (leaning !== 'vertueux' && rng.chance(styleOf({ ai: { style } }).daring)), leaning, style, leader: c.leader ? newLeader(c.leader, c.plan) : null },
@@ -1070,6 +1071,7 @@ function deliverOrder(state, rng, order, notes) {
   winterKit(company, ship); // port d'hiver : classe glace offerte
   ship.fuel = tankOf(ship) * (order.fullTank ? 1 : 0.6); // Singapour : livré soutes pleines
   shipLog(state, ship, `Livré neuf par le chantier de ${portName(order.yard)}`);
+  takeCrew(state, ship); // l'équipage qui attendait un navire (sim/crewmove.js)
   news(state, `${company.name} prend livraison du ${ship.name}, ${SHIP_TYPES[order.type].name.toLowerCase()} neuf, à ${portName(order.yard)}.`, { company: company.id, kind: 'fleet' });
   const n0 = notes.length;
   note(state, notes, 'idle', ship, `Le ${ship.name} sort du chantier de ${portName(order.yard)} : il attend vos ordres.`);

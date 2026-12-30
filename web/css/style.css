@@ -2722,6 +2722,9 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 /* Capitaine (onglet Équipage). */
 .captain-line { margin: 4px 0 8px; padding-left: 13px; display: flex; align-items: center; gap: 6px; } /* portrait aligné sur ceux des cartes */
 .captain-line .crew-pic { margin-right: 4px; }
+/* L'équipage qui reste quand son navire s'en va (ui/crewnext.js), et la fenêtre de vente (ui/sellship.js) */
+.crew-next { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.sell-life { display: flex; justify-content: space-between; gap: 16px; margin: 10px 2px; }
 .captain-form { margin-bottom: 10px; }
 .captain-form .input { flex: 1; min-width: 0; }
 .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

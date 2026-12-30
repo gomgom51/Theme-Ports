@@ -2,9 +2,11 @@
 // somme, la confirmation et l'avertissement du dernier navire. Grisé, il dit pourquoi au survol.
 import * as act from '../sim/actions.js';
 import { salePrice, aidOwed } from '../sim/economy.js';
-import { hasCargo } from '../sim/core.js';
-import { h, money, confirmBox } from './dom.js';
+import { hasCargo, shipTrack, shipYield } from '../sim/core.js';
+import { crewAfterSale } from './crewnext.js';
+import { confirmBox, date, h, money, num, plural } from './dom.js';
 import { lastShipWarn } from './risk.js';
+import { artForShip } from './shipart.js';
 
 const SELL_WHY = 'Pour le vendre : à quai, inoccupé et cales vides.';
 // Se vend-il maintenant ? (à quai ou désarmé, sans opération en cours, cales vides : sim/actions.js sellShip)
@@ -13,6 +15,22 @@ export function sellButton(app, ship, { close = false } = {}) {
   const { state, ctx } = app, can = canSell(ship), v = salePrice(state, ship), aid = aidOwed(state, ship);
   const held = ship.busyWhat === 'détention'; // retenu par les inspecteurs : l'onglet « En cours » le vend en l'état
   return h('button.btn.small.danger', { disabled: !can, title: can ? (aid > 0 ? `Aide de l'État à rembourser : ${money(aid)} (déjà déduite)` : null) : held ? 'Retenu par les inspecteurs : l\'onglet « En cours » le vend en l\'état.' : SELL_WHY, onclick: async () => {
-    if (await confirmBox(`Vendre le ${ship.name} ?`, h('div', [h('p', `Le courtier en offre ${money(v)}.`), lastShipWarn(state, ship)]), 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close });
+    if (await sellWindow(app, ship, `Vendre le ${ship.name} ?`, `Le courtier en offre ${money(v)}.`)) app.act(() => act.sellShip(state, ctx, ship.id), { close });
   } }, `Vendre · ${money(v)}`);
+}
+// L'adieu (choix du propriétaire, 2026-12-30) : le navire une dernière fois, ce qu'il a fait pour la compagnie, l'offre, et où va son équipage.
+export function sellWindow(app, ship, title, offer) {
+  const { state } = app, company = state.companies[ship.owner], s = shipTrack(state, ship), won = shipYield(state, ship).result;
+  const first = company.chron.find((e) => e.k === 'ship'), since = date(s.since);
+  return confirmBox(title, h('div.sell-ship', [
+    h('div.inspect-art', { html: artForShip(state, ship, { slot: 'big' }) }),
+    h('div.sell-life', [
+      h('span', first && first.t === ship.boughtT && first.type === ship.type ? `Votre premier navire, le ${since}` : `Dans la flotte depuis le ${since}`),
+      h('span', `${num(s.n)} ${plural(s.n, 'voyage', 'voyages')}`),
+      h('b', { class: won >= 0 ? 'pos' : 'neg' }, money(won, true)),
+    ]),
+    h('p', offer),
+    crewAfterSale(state, ship),
+    lastShipWarn(state, ship),
+  ]), 'Vendre');
 }

@@ -100,7 +100,8 @@ in the comments of `web/js` and in `tools/`: each mention « `x` in `ui/y.js` »
 | A repair quote at a port (logbook jobs, warranty) and the logbook shown to the player | `eco.repairCost(state, ship, port, target, ids)`; `logbookEl`, `openLogbook`, `listingLogbook`, `listingLine` | `sim/economy.js`; `ui/logbook.js` |
 | Fuel to buy for a voyage and its price here; the fastest speed that reaches a port (`paid`: with fuel the cash can pay); the slowest of the slider | `fuelToBuy(ship, need)`, `fuelBill(state, ship, need)`; `topSpeed(state, ctx, ship, to, speed, paid)`; `speedMin(type)` | `sim/actions.js` |
 | The fuel pump (a window, from the fuel tile of the ship header) | `openPump` | `ui/pump.js` |
-| Selling a ship to the broker (sum, confirmation, last-ship warning, why not) | `sellButton(app, ship)`, `canSell(ship)` | `ui/sellship.js` |
+| Selling a ship to the broker (sum, confirmation, last-ship warning, why not); the window alone | `sellButton(app, ship)`, `canSell(ship)`; `sellWindow(app, ship, title, offer)` | `ui/sellship.js` |
+| A ship joins a company for good: her crew may be waiting (call it once she is complete, never for a loan) | `takeCrew(state, ship)`, after `createShip` | `sim/core.js` |
 | A screen that took over a tab: where an old tab name leads (page, part to scroll to, fold to open) | `place(type, tab)`, one line per old name; `app.open` calls it | `ui/places.js` |
 | Open a ship's Set sail tab on a city picked by another screen (sets the city, opens, plays the sail); never `form.dest` + `open` by hand | `app.sailTo(ship, port)` | `main.js` |
 | Text folded under one line; `children` may be a function, built at the first opening (long lists, charts) | `fold(key, summary, children, { open, cls })`, `setFold` | `ui/dom.js` |

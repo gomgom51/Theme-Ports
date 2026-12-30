@@ -764,6 +764,25 @@ A point earned by a player's crew plays the `crewxp` scene, its crew lined up by
 [01](01-architecture.md). The point that makes them vieux briscards plays the `helm` scene: the ship gets her captain.
 
 Crew XP is lost if the crew is abandoned to kidnappers or poached by the `crew` attack (−1 point).
+
+### Crews that outlive their ship (`sim/crewmove.js`, owner's pick 2026-12-30)
+
+A ship sold, taken by the bank, sold by the shareholders, sunk or blown up at the quay (`CREW_STAYS`: the game says the crew is safe) leaves her
+crew to the company, if they have earned a point beyond what a new crew starts with. Nobody manages anything:
+
+1. `crewNext`: they go aboard at once a ship of the same kind whose crew has learned nothing yet (no point, none placed, no standing order;
+   the last one bought first), and keep everything. That crew of beginners leaves.
+2. Otherwise they wait, unpaid and with no time limit, in `company.ashore`. The next ship that joins the company takes them (`takeCrew` in `sim/core.js`:
+   bought, won at auction, delivered by a yard, Augustin's wreck, a Trident prize; never a ship lent for the summer). `crewFor` picks the crew:
+   those of the same kind first, then the most experienced, and only if they are worth more points there than a new crew.
+
+What they keep (`crewOn`): on the same kind of ship (the broker's six kinds, `SHIP_CATEGORIES`), everything. On another kind, `CREW_MOVE.keep` half of
+their experience and `CREW_MOVE.level` one level of training less; the points lost come off the least advanced skill, Vieux briscards last. The points of an
+IA de bord stay with the ship. The captain's name and the limits he had at the helm come with them; the helm itself is given again by the player.
+A forced sale (war room) still takes the crew with the ship, and a crew kidnapped or gone with the ship is lost. Computer players follow the same rule.
+
+On screen: one line in the sell window (`crewAfterSale`) and one in the window of a second-hand ship (`crewOnBuying`), both in `ui/crewnext.js`; a message when
+they move without the player having just read it (new build delivered, sinking, bank, shareholders, auction, prize). No list of the pool anywhere, on purpose.
 `loseBriscardPoint(ship)`: −1 Vieux briscards rank and XP back one step (to earn again at sea); used when the player
 takes control back from the captain at the helm (automation).
 Fully trained crews feed the "École de la mer" deed.
@@ -900,6 +919,11 @@ above say how the code does it). Keep them up to date with the code like the res
   ships come with the transponder (always on once fitted, owner's pick 2026-12-13: no switch, no gap in the track). Owner's call: no built-in hiding places (players can
   commit further by fitting them). To check in the final pass: `BALLAST_HOLD` pays the empty-return premium on every
   oil, gas and fruit contract, even when the ship chains loaded legs (refined products: 22 exporters, 29 importers).
+- Crews that outlive their ship (owner's pick 2026-12-30, thought of « since we introduced skill points »; what held him back: « i didn't want to add complexity to
+  the already management intensive game. this needs to be almost seamless »). « The crew pool is fine, i just mean that it needs to be fully automated »: no player should
+  wonder « where's my crew pool? where are those guys that were good with this? ». « a caboteur crew cannot just be top level on a panamax tanker »: half their experience on
+  another kind of ship. The half and the level of training lost are the thread's numbers, shown to him, not balance-tested.
+- The sell window (same day) shows the ship a last time, since when she was in the fleet, her voyages and what she brought in; before, it was the price and two buttons.
 - The Fleet list (owner's pick 2026-12-29, « Voyages »; a player had found the panel « a bit bland »): ships on their route, next
   arrivals first, tank and hull bar kept, profit per day of each ship and of the fleet. Turned down on the same card: « Name boards »
   (two large cards a row, the name on a board in the hull's colour). The ships stay bare, without sea or sky behind them (2026-12-24).

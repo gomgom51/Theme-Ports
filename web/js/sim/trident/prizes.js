@@ -11,7 +11,7 @@ import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES, yardLook } from '../../data/ships.js';
 import { TRIDENT, TRIDENT_HOST_IDS } from '../../data/trident.js';
 import * as eco from '../economy.js';
-import { book, changeTrust, changeVirtue, createShip, netWorth, portName, rivalsOf, shipLog, shipsOf, standing, pickShipName } from '../core.js';
+import { book, changeTrust, changeVirtue, createShip, netWorth, portName, rivalsOf, shipLog, shipsOf, standing, takeCrew, pickShipName } from '../core.js';
 import { Rng } from '../util.js';
 import { genNow, tankOf } from '../tech.js';
 import { startPort } from '../home.js';
@@ -54,6 +54,7 @@ function giveShip(state, ctx, company, { type, name, gen = genNow(state), wearK 
   ship.gift = from; // hors du compte du pacte des actionnaires (sim/pact.js pactShips) : un prix ne doit rien coûter
   ship.fuel = tankOf(ship);
   shipLog(state, ship, `Gagné la nuit du Trident, à ${portName(port)}`);
+  takeCrew(state, ship); // l'équipage qui attendait un navire (sim/crewmove.js)
   return ship;
 }
 

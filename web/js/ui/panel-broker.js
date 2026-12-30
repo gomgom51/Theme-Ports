@@ -12,6 +12,7 @@ import { alertLabel, alertPicker } from './alertmenu.js';
 import { BOTTLE } from './bottlepx.js';
 import { BROKER, brokerDesk, brokerLine, brokerTaste } from './broker.js';
 import { typePick } from './cargolist.js';
+import { crewOnBuying } from './crewnext.js';
 import { date, h, money, num, payText, pct, tips, tonnes } from './dom.js';
 import { adviceRibbon, adviseShips } from './firstgame.js';
 import { fleetTags } from './fleetcost.js';
@@ -192,7 +193,7 @@ function usedTab(app) {
       const taste = brokerTaste(l, listingVisit(state, l), listingRisk(state, look).level, tasted);
       const buy = async () => {
         looked(state, company, l);
-        const v = await inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)} (revente ${money(resale)}). Il vous attend dans ce port.`, extra: h('div', [h('div.bk-note', [h('b', BROKER.name), taste.cloneNode(true)]), listingSurvey(state, l), listingLogbook(state, l)]), note: p.note?.cloneNode(true), buy: p.ok ? { label: p.dialogLabel } : null });
+        const v = await inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)} (revente ${money(resale)}). Il vous attend dans ce port.`, extra: h('div', [h('div.bk-note', [h('b', BROKER.name), taste.cloneNode(true)]), listingSurvey(state, l), listingLogbook(state, l), crewOnBuying(company, l.type)]), note: p.note?.cloneNode(true), buy: p.ok ? { label: p.dialogLabel } : null });
         if (v !== 'buy') return;
         const r = app.act(() => app.withRng((rng) => act.buyUsedShip(state, ctx, rng, company.id, l.id, { loan: p.loan })), { sound: 'pay' });
         if (r?.ok) { app.open('ship', r.ship.id); app.focusShip(r.ship.id, { quiet: true }); app.boughtShip?.(r.ship); }

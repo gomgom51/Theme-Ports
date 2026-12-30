@@ -29,8 +29,8 @@ import { shipStatusText } from './panel-ship-kit.js';
 import { portPlaque } from './portplaque.js';
 import { radarEl, shipStats } from './radar.js';
 import { shipRecap } from './recap.js';
-import { crewInfo, justWarn, lastShipWarn } from './risk.js';
-import { canSell, sellButton } from './sellship.js';
+import { crewInfo, justWarn } from './risk.js';
+import { canSell, sellButton, sellWindow } from './sellship.js';
 import { rolesEl } from './shiproles.js';
 import { SHIP_ART } from './shipshapes.js';
 import { but, pro, reasonsEl } from './tile.js';
@@ -283,7 +283,7 @@ export function busyTab(app, ship) {
       const refund = ship.detentionCost ? ship.detentionCost * left / Math.max(1, ship.busyUntil - (ship.detentionStart ?? state.t)) : 0;
       const value = eco.salePrice(state, ship);
       box.append(h('div.chips', [h('button.btn.small.danger', { disabled: hasCargo(ship), onclick: async () => {
-        if (await confirmBox(`Vendre le ${ship.name} en l'état ?`, h('div', [h('p', `Le courtier en offre ${money(value)}, plus ${money(refund)} de réparations remboursées.`), lastShipWarn(state, ship)]), 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
+        if (await sellWindow(app, ship, `Vendre le ${ship.name} en l'état ?`, `Le courtier en offre ${money(value)}, plus ${money(refund)} de réparations remboursées.`)) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
       } }, `Vendre en l'état · ${money(value + refund)}`)]));
     }
   }

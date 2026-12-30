@@ -12,7 +12,7 @@ import { SHIP_TYPES, SURVEY, pickLook } from '../data/ships.js';
 import { embargoOn } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate, yearOf } from './util.js';
 import * as eco from './economy.js';
-import { news, portName, createShip, pickShipName, shipLog } from './core.js';
+import { news, portName, createShip, pickShipName, shipLog, takeCrew } from './core.js';
 import { isSeasonal } from './ice.js';
 import { winterKit } from './home.js';
 import { oppsFull } from './trade.js';
@@ -119,6 +119,7 @@ export function auctionBid(state, rng, companyId) {
   ship.paid = bid;
   winterKit(company, ship); // port d'hiver : classe glace offerte
   a.closed = true;
+  takeCrew(state, ship); // l'équipage qui attendait un navire (sim/crewmove.js)
   shipLog(state, ship, `Acheté aux enchères à ${portName(a.port)} pour ${money(bid)}`);
   news(state, `Enchères à ${portName(a.port)} : ${company.name} emporte le ${ship.name} (${SHIP_TYPES[a.type].name.toLowerCase()}) pour ${money(bid)}.`, { company: companyId, kind: 'fleet' });
   return { ok: true, outcome: 'won', price: bid, dropped: dropped.map((b) => b.who), ship };
