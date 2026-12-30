@@ -3706,7 +3706,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-art { display: block; width: 84px; line-height: 0; border-radius: 6px; overflow: hidden; background: var(--paper-2); }
 .tri-art > * { width: 100%; height: auto; }
 .tri-name { font-family: var(--stencil); font-size: 17px; letter-spacing: 0.03em; line-height: 1.15; }
-.tri-flags, .tri-ports, .tri-pins { display: flex; flex-wrap: wrap; gap: 6px; }
+.tri-flags, .tri-ports, .tri-pins { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tri-flag { width: 34px; line-height: 0; border: 1px solid var(--line-2); }
 .tri-flag > * { width: 100%; height: auto; }
 .tri-port { border: 1px solid var(--line-2); background: var(--paper-2); border-radius: 999px; padding: 3px 11px; font: inherit; font-size: 13px; color: var(--ink); }
