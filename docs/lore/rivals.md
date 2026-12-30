@@ -46,8 +46,8 @@ without them (« done », nothing changed on the page), and how often each one s
 | Lucía, « querido » | It puts you one step below her, with a pat on the cheek | You have annoyed her, and she hides it [O] | 2: when you pass her, when you win the Trident |
 | Hector, « … » | He is gathering the courage to speak | People and feelings. Never before a figure or a list: there he is at ease ⏳ | 4: found out, a cargo you wanted too, a place left for your signature, your Trident. Once more in his Trident lines |
 
-« Querido » and « mon très cher ami » make the player a man, and the player may now be the red-haired captain ([world.md](world.md) « The captain »): five lines are concerned, what they say to her
-waits for the owner ⏳. Petruța's « … » is another silence: hers comes before a verdict.
+« Querido » and « mon très cher ami » are for the old captain. To a player who picked the red-haired one ([world.md](world.md) « The captain ») they say « querida » and « ma très chère amie » ⏳: a line
+with a pet word needs both forms. Petruța's « … » is another silence: hers comes before a verdict.
 
 ## Prince Zafir « l'Acheteur »
 

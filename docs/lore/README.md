@@ -104,8 +104,6 @@ Found while reading everything for this folder. What gets corrected in the game 
 
 - **The rivals' own stories never reach the player.** The game shows a name, a nickname, a company, a motto and the usual goal; the rest comes from their
   lines. Amani's lines do tell hers (« I tracked poachers for twenty years »). Hector's age and his family, and Lucía not being as frightening as she would like, are backstage only.
-- **Five lines call the red-haired captain a man.** The Prince's « mon très cher ami » and Lucía's « querido » ([rivals.md](rivals.md) « Pet words ») do not
-  look at who the player picked. Waits for the owner ⏳.
 - **The films forget who you picked.** They show the old captain, even to a player who chose the red-haired one. Waits for the owner ⏳.
 - **Leo says his collections are still his** (« Commencez par ce que personne ne peut reprendre. J'ai encore les miens »), while the game gives each
   collection to the first company that completes it. It reads as records of his own time; nothing says so.
