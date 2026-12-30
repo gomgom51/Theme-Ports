@@ -459,7 +459,7 @@ export function cardSays(app, id, card, ps, key, { draw = null, again = false } 
   if ((told.has(key) && !again) || !ps.length) return 0;
   told.add(key);
   if (!animationsOn()) return 0;
-  const face = card.querySelector('.calm-face .adv-face, .adv-cut'), show = draw || ((st) => paint(face, id, st));
+  const face = card.querySelector('.calm-face .adv-face, .adv-view'), show = draw || ((st) => paint(face, id, st));
   let text = '';
   const parts = ps.map((p) => {
     // kept : déjà traduite, ses mots sont des liens (ui/keywords.js)
