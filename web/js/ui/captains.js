@@ -1,7 +1,8 @@
 // Le capitaine du joueur (choix du propriétaire, 2026-12-22, repeint le 2026-12-24 dans le style des autres portraits) : le vieux capitaine des
-// films (barbe grise, casquette blanche, caban marine), huit humeurs du même homme. L'emblème de la compagnie est l'insigne de sa
-// casquette ; sa couleur est sur la cravate, la couverture ou la bouée. Il tient la place du portrait d'un joueur au Classement et au
-// QG stratégique (ui/figures.js) ; l'humeur se choisit à l'écran « Nouvelle partie », puis quand on veut (ui/identity.js). Dessins : tools/portraits/captains.py.
+// films (barbe grise, casquette blanche, caban marine), huit humeurs du même homme ; puis la capitaine rousse (son choix, 2026-12-30), quatre
+// humeurs de la même femme. L'emblème de la compagnie est l'insigne de la casquette ; sa couleur est sur la cravate, le foulard, la couverture
+// ou la bouée. Le portrait choisi tient la place de celui d'un joueur au Classement et au QG stratégique (ui/figures.js) ; il se choisit à
+// l'écran « Nouvelle partie », puis quand on veut (ui/identity.js). Dessins : tools/portraits/captains.py.
 import { hex } from './advisorkit.js';
 import { badgeAt } from './capbadge.js';
 import { drawing, framed, inks, palette, unpack } from './portraits.js';
@@ -9,6 +10,7 @@ import { drawing, framed, inks, palette, unpack } from './portraits.js';
 // Le nom de chaque humeur, au survol de son image ; la clé est gardée dans la partie (company.mood).
 export const CAPTAIN_MOODS = {
   jolly: 'Jovial', proud: 'Fier', fierce: 'Farouche', shady: 'Louche', angry: 'En colère', weary: 'Épuisé', sleepy: 'Endormi', afraid: 'Effrayé',
+  herJolly: 'Joviale', herFierce: 'Farouche', herAngry: 'En colère', herSleepy: 'Endormie',
 };
 
 // Le bleu peint devient la couleur de la compagnie, plus clair ou plus sombre comme lui.

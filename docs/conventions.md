@@ -292,11 +292,16 @@ Read the bullet for what you are changing before you start; a change to one of t
   green, gold, blue), solid black shadows, plain cream paper with no backdrop, and two or three small emblems that belong to the person (Lucía's
   rose and swallow, Viktor's iceberg and anchor); each keeps their own skin tone, never the colour of the paper. In 160 × 160 and in 80 × 80:
   small places show the whole picture in 80, eyes and mouths redrawn by hand, never a close-up.
-- The player (owner's picks 2026-12-22) is always the same man, the old captain of the films: « we understand it's a personification ». Same style
-  as the other portraits since 2026-12-24: one clear mood per picture, charisma (a hero, never an extra), the emblem on his cap (it can be small),
-  the company colour on something he wears or holds. A cast of different people was refused. Eight moods (`ui/captains.js`): jolly, proud,
+- The player is the old captain of the films (owner's picks 2026-12-22, « we understand it's a personification ») or, since 2026-12-30, the red-haired
+  captain (« female versions of the captain »): one man and one woman. Same style
+  as the other portraits since 2026-12-24: one clear mood per picture, charisma (a hero, never an extra), the emblem on the cap (it can be small),
+  the company colour on something worn or held. A cast of different people was refused. His eight moods (`ui/captains.js`): jolly, proud,
   fierce, shady, angry, tired, sleepy, scared (four on 2026-12-24, « for now »; the four others again since 2026-12-27, « we need to also generate
-  the other 4 captains that we used to have »).
+  the other 4 captains that we used to have »). Hers, four for now: jolly, fierce, angry, sleepy, in the same scenes as his.
+  She is about forty, weathered and freckled, green eyes, no make-up, fiery red hair loose and blown to one side, a scarf in the company's
+  colour. In anime she alone is drawn in the style of today (« I would have liked to see a more modern anime style for her »), which makes
+  her look younger (kept by the owner); everyone else keeps the faces of the 1990s. Freckles and green eyes are lost by every reduction: put back
+  by hand (`tools/portraits/herstills.py`). In the films the player stays the old captain until her own films are decided.
 - A portrait the player picks from is always shown whole, at every screen size (owner, 2026-12-27: « The captain's portraits are cut on the image
   selection », « on the gaming creation, all portraits should be displayed », « also the other rival's portraits »): `whole` in `fitFace`. The
   close-up of the comic is for small places where nobody chooses.
