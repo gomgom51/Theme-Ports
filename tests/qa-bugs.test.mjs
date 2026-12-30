@@ -1,7 +1,7 @@
 // Une petite vérification par bug trouvé par l'équipe QA (docs/testing/qa.md) et corrigé dans les règles du jeu : ce que le
 // joueur voyait, rejoué en quelques jours de jeu. Un bug corrigé en laisse une ici ; ceux de l'écran sont dans
 // tools/qa/saboteur.mjs. Usage : node tests/qa-bugs.test.mjs [mot du nom] ; QA_WEB=chemin/vers/web vérifie une autre version.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -172,6 +172,35 @@ const CHECKS = {
       tick(st, ctx, 2 * D);
       if (id !== 'viktor') same(me.advisor.tip?.key, 'far', `parole de ${id}`); // sur le chemin de l'ombre, personne ne devance assez dans cette sauvegarde
     }
+  },
+  // Le cri de Luffy au baptême : ses deux prises de langue cherchées, son fichier unique jamais trouvé, le silence (v0.044 à
+  // v0.113). Chaque son demandé par un nom reconnu (baptême, couple, départ, arrivée…) doit trouver son
+  // fichier, sauf s'il a un son synthétisé de secours (`synth`).
+  async 'chaque nom reconnu trouve ses sons'() {
+    const [{ EASTER_EGGS, comboFor }, eggs, { AudioManager }] = await Promise.all(['data/eggs.js', 'ui/eggs.js', 'ui/audio.js'].map(js));
+    const st = load(), ship = core.shipsOf(st, 0)[0], asked = [], real = globalThis.fetch;
+    st.companies[0].human = true;
+    const audio = Object.assign(Object.create(AudioManager.prototype), {
+      ctx: { state: 'running', currentTime: 0, decodeAudioData: async () => ({ duration: 1 }) }, settings: { sfx: true }, play() {}, playSong() {}, playSample() {},
+      playEgg(egg, delay, other) { if (!egg.synth) asked.push([`${egg.id} (${other?.file || egg.file})`, AudioManager.prototype.playEgg.call(audio, egg, delay, other)]); },
+    });
+    const app = { state: st, ctx, audio, toast() {}, sailTo() {} };
+    const name = (s, c) => { Object.assign(ship, { name: s || 'Essai', captainName: c || null }); if (s) eggs.shipNamed(app, ship); if (c) eggs.captainNamed(app, ship); };
+    globalThis.fetch = async (url) => ({ ok: existsSync(`${WEB}/${url}`), arrayBuffer: async () => null });
+    try {
+      const of = (kind) => EASTER_EGGS.filter((e) => e.kind === kind && !e.song), ships = of('ship'), captains = of('captain'); // une chanson passe par le juke-box
+      for (const e of ships) name(e.names[0]);
+      for (const e of captains) { name(null, e.names[0]); name(e.names[0]); } // un nom de capitaine donne aussi sa voix à un navire
+      for (const s of ships) for (const c of captains) if (comboFor(s, c)?.file) name(s.names[0], c.names[0]);
+      for (const e of EASTER_EGGS) {
+        if (e.file) audio.playEgg(e, 0);
+        for (const f of ['home', 'arrive', 'repel', 'fight', 'lose', 'breath']) if (e[`${f}File`]) audio.playEgg(e, 0, { file: e[`${f}File`], voice: e[`${f}Voice`] });
+      }
+      const silent = [];
+      for (const [what, len] of asked) if (!(await len)) silent.push(what);
+      same([...new Set(silent)].join(', '), '', 'sons introuvables');
+      if (!asked.some(([what]) => what === 'luffy (luffy)')) throw new Error('le cri de Luffy n\'est plus demandé');
+    } finally { globalThis.fetch = real; }
   },
 };
 

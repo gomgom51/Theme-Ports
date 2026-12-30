@@ -367,8 +367,10 @@ export class AudioManager {
   // Œuf de Pâques (data/eggs.js) : sons/oeufs/<file>.mp3 s'il existe (chargé à la première fois ; une voix : la prise
   // de la langue du joueur, <file>-fr.mp3 ou <file>-en.mp3, l'autre tant qu'elle manque), sinon son
   // synthétisé de secours. `delay` : secondes avant de jouer (après la corne). `file` / `voice` : un autre son de l'œuf
-  // (sa voix de baptême, `nameFile`). Rend la durée du son en secondes (0 s'il ne joue rien).
-  async playEgg(egg, delay = 0, { file: base = egg?.file, voice = egg?.voice } = {}) {
+  // (sa voix de baptême, `nameFile`) ; `voice` va avec `file` : sans lui, une seule prise pour les deux langues, même si le
+  // son ordinaire de l'œuf est une voix (Luffy). Rend la durée du son en secondes (0 s'il ne joue rien).
+  async playEgg(egg, delay = 0, other = {}) {
+    const { file: base, voice } = other.file ? other : egg || {};
     const c = this.ctx;
     if (!egg || !c || !this.settings.sfx || c.state !== 'running') return 0;
     this.buffers ??= {};
