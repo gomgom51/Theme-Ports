@@ -393,7 +393,7 @@ change. Then « Point neutre : 55 », the rule in one paragraph (`neutralRule`, 
 Under it, while the shadow victory is on: « Qui l'a fait descendre (12 derniers mois) », every company's pull (`pullOf`,
 `ORDER.pullMonths`), biggest first, with a purple « en lice » pill for a company that can win it (`shadowReady` in `sim/victory.js`).
 
-In a guided first game the card stays hidden until the gauge first leaves Équilibre, and appears open that day ([18](18-first-game.md)). No ⚖ anywhere on the card: it means
+In a guided first game the card stays hidden until the gauge first leaves Équilibre, or until the last card of the guide (mid-July), and appears open that day ([18](18-first-game.md)). No ⚖ anywhere on the card: it means
 embargo. A new cause key for `moveOrder` gets its label in `WHY` and its short word in `SHORT`; a world event added to `ORDER.world.events` gets
 both in `WORLD` (its title in the month's list, a short word on the tile).
 

@@ -10351,7 +10351,7 @@ export default {
   "Tous les comptes": "All the accounts",
   "Tout est à l'écran dès le premier jour.": "Everything is on screen from day one.",
   "Tout l'écran est ouvert. Le menu ☰ permet de reprendre la première partie guidée.": "The whole screen is open. The ☰ menu lets you restart the guided first game.",
-  "Tout l'écran est ouvert. Votre conseiller vous dira la suite, une étape à la fois. L'aide complète est dans le menu ☰.": "The whole screen is open. Your advisor will tell you what comes next, one step at a time. The full help is in the ☰ menu.",
+  "Tout l'écran est ouvert. Je vous dirai la suite, une étape à la fois. L'aide complète est dans le menu ☰.": "The whole screen is open. I will tell you what comes next, one step at a time. The full help is in the ☰ menu.",
   "Tout montrer": "Show everything",
   "Transporte presque tout": "Carries almost anything",
   "Travailler avec les gangs et régner dans l'ombre.": "Work with the gangs and rule from the shadows.",
