@@ -1,6 +1,6 @@
 // Moteur économique : cours mondiaux, marchés locaux (offre et demande),
 // carburant, réparations, valeur des navires, contrats de fret.
-import { GOODS, GOOD_IDS, OIL_GOODS, FUTURE_GOODS, FUTURE_ROUTES, ROLL_ON_GOODS } from '../data/goods.js';
+import { GOODS, GOOD_IDS, isSealed, OIL_GOODS, FUTURE_GOODS, FUTURE_ROUTES, ROLL_ON_GOODS } from '../data/goods.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_DAY_COST, CREW_LEVELS } from '../data/ships.js';
 import { CLIENTS } from '../data/clients.js';
@@ -309,6 +309,7 @@ export const servesType = (p, typeId) => fitsPort(p, typeId) && SHIP_TYPES[typeI
 // Cale utilisée par un navire pour une marchandise (null si impossible).
 export function holdFor(typeId, good) {
   const T = SHIP_TYPES[typeId];
+  if (isSealed(good)) return GOODS[good].holds[0]; // la cargaison confidentielle du Conseil maritime : des colis, sur n'importe quel navire
   return GOODS[good].holds.find((h) => T.holds.includes(h)) || null;
 }
 export function portHandles(p, hold) { return PORTS[p].terminals.includes(hold); }
@@ -571,7 +572,7 @@ function refPerDay(state, ctx, id, o) {
 // ni une aide d'urgence, ni une mission spéciale. Le fret ne fait que monter.
 // Délai de livraison compté depuis la signature (heures) : aide d'urgence (sim/dark.js) et missions spéciales (sim/seajobs.js) ;
 // 0 : date fixe, comme tout autre contrat.
-export const legOf = (c) => c.charity?.leg || c.special?.leg || 0;
+export const legOf = (c) => c.charity?.leg || c.special?.leg || c.leg || 0; // c.leg : la cargaison confidentielle (sim/trident/mandate.js)
 export function keepGoldenAhead(state, ctx, c) {
   if (!c.golden || c.takenBy !== null) return;
   const ref = refVoyage(state, ctx, c.from, c.to, c.good, c.qty);

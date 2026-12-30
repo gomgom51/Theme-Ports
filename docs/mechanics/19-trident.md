@@ -129,7 +129,7 @@ windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/pa
 
 ### The maritime council's contracts (`sim/trident/mandate.js`)
 
-Grace's word opens the council's contracts to the winner for `council.days` (365) days from the night (`company.mandate` { until, done }; won again, the
+Grace's word opens the council's contracts to the winner for `council.days` (365) days from the night (`company.mandate` { until, done, pay, signed }; won again, the
 year starts afresh). **Not balance-tested.**
 
 - **The offer** (`councilContract` in `sim/prospect.js`, called by `offerReserved` in `sim/game.js` on arrival, when a ship is free again and every day):
@@ -146,6 +146,22 @@ year starts afresh). **Not balance-tested.**
   decide how hard to play Grace's game: the extra pay on what their best ship able to carry clean goods earned on contracts in the last year (`mandateWorth`).
 - What it can bring, offers drawn on saves, no game played: at most about 3 M$ in the first year for a one-ship company worth 5 to 6 (Max's bag: 3.8), 18 to 21 M$ with
   thirteen ships in years 6 to 10 (bag 56 to 77). With every ship carrying one at once, up to 13 M$ in the first year: hence one at a time.
+
+**The confidential cargo** (`c.sealed`, good `scelle` in `data/goods.js`: hidden from every list of goods, so no market, port or record sees it). Knobs:
+`council.sealed`. **Not balance-tested.**
+
+- **Once in the year**, after `after` (3) council contracts delivered on time (`mandate.done`, `sealedReady`); a message says so. Grace's prize does not announce it.
+- **It waits everywhere**: an offer in each port where one of the company's free ships calls (`sealedContract` in `sim/prospect.js`), except embargoed ports, until one ship signs
+  (`sealedSigned` removes the others) or the year ends. To a port `nm` (3,500 to 7,500) miles away, or as near that as the ship can go in one leg. Its deadline runs from
+  the signature (`c.leg`).
+- **Any ship, any quay** (tankers and gas carriers too): parcels, 40 t for the code alone. **The same pay for every ship**, fixed on the prize night (`mandate.pay`): `share` (2/3) of what
+  Max's bag would have been that evening. 2.5 M$ on the owner's save in the first year, 6 to 9 M$ in the third.
+- **Name and weight blacked out** everywhere (`goodsTitle` in `ui/panel-ship-kit.js`, `loadText` in `mandate.js`), and nobody, code included, knows what it is. Customs may not open it:
+  only a contract, so no search applies to it.
+- **On time**: `trust` (6), so about 3 at 55; no virtue, the press knows nothing. Late: the usual penalty. It counts as a council contract: one at a time with the others.
+- **What follows**: `news` (7 to 14) days after the delivery, one of six odd, kind news items about that city (`AFTER_NEWS`, through `state.aftermath` with `calm`,
+  published by `aftermathDaily` in `sim/dark.js`). It never names the company, the council or a cargo: the player guesses.
+- **Left to the player**: a regular line and a captain at the helm never sign it (`sim/orders.js`, `o.noJobs` in `sim/ai.js`). Computer companies weigh it like any contract.
 
 ## What several games share
 
@@ -282,6 +298,8 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
   His own design: « What if it allowed you to unlock Sea council contracts. These would be conracts only reachable for 1 year, that are paying more than the usual
   contracts, and that are also making you win more trust and virtue when done. the compass move is also kept. (so Shadow is still finding some interesting parts in
   this trident : early game, the extra trust and cash is appreciated, late game, the compass move is huge) »
+- The confidential cargo (2026-12-30): « could we also make one very lucrative contract that is a secret contract? (we do not know what we transport, it's
+  confidential) »; on the proposal: « this works... » Never write anywhere what it was.
 
 - Grace's words in the granary game (2026-12-30): « it doesnt make sense », « there's no coherent speech ». He wrote the lines himself, June, full, won and
   partly filled, French and English: keep his wording.

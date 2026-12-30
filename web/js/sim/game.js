@@ -47,7 +47,7 @@ import { piracyHour } from './piracy.js';
 import { tradeDaily, loansDaily, eventOpps } from './trade.js';
 import { auctionDaily } from './auction.js';
 import { yardDealDaily } from './yarddeal.js';
-import { councilContract, resolveProspect } from './prospect.js';
+import { councilContract, resolveProspect, sealedContract } from './prospect.js';
 import { coverage, premiumPerDay } from './insurance.js';
 import { patrolHour } from './patrols.js';
 import { gainXp, aiTrain, hullWear, pointsEarned, pointsFree, xpSteps, fastRepair, trainingHour } from './crew.js';
@@ -364,6 +364,7 @@ function lowCash(state, before, notes) {
 // Les contrats gardés pour un navire libre à quai : famille d'abord chez lui (home.js), vers un port qu'il atteint d'une traite ; ceux du
 // Conseil maritime partout, l'année qui suit la nuit du Trident de Grace (prospect.js councilContract).
 function offerReserved(state, ctx, rng, ship) {
+  sealedContract(state, ctx, rng, ship);
   councilContract(state, ctx, rng, ship);
   familyContract(state, ctx, rng, ship, (to) => act.legInReach(state, ctx, ship, ship.port, to));
 }
@@ -993,12 +994,12 @@ function deliverContract(state, ship, rng, notes) {
     company.trustQ.onTime++;
     if (c.client) company.trustQ.byClient[c.client] = (company.trustQ.byClient[c.client] || 0) + 1;
     if (USEFUL_GOODS.includes(c.good)) earnVirtue(company, VIRTUE_SOURCES.useful * greenVirtueK(company, c), 'marchandises utiles'); // marchandise utile (ville verte : × 2 ou 3 depuis ou vers chez soi)
-    councilDelivered(company, c, false); // Conseil maritime : confiance et vertu en plus (sim/trident/mandate.js)
     if (c.golden && isCleanGood(c.good)) earnVirtue(company, VIRTUE_SOURCES.opportunity, 'affaires propres'); // affaire en or propre
     // Contrat d'avenir livré à l'heure : compte pour le bonus de confiance (sim/tech.js techTrustBonuses), un an.
     if (c.future) company.futureDone = [...company.futureDone.filter((t) => state.t - t < TECH_TRUST.futureDays * D), state.t];
     shipLog(state, ship, `Livraison à ${portName(c.to)} : ${money(pay)}`);
   }
+  councilDelivered(state, company, c, penalty > 0, rng, notes); // Conseil maritime : confiance et vertu en plus à l'heure (sim/trident/mandate.js)
   payment.trust = company.confidence - trustWas; // ce que la livraison a fait à la confiance : dit à l'encaissement (ui/payment.js)
   state.contracts = state.contracts.filter((x) => x !== c);
 }

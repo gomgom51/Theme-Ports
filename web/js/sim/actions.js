@@ -6,7 +6,7 @@ import { slowHours, wayBy } from './waypoints.js';
 import { windKnots } from './sail.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, SHIP_CATEGORIES, CREW_LEVELS, SURVEY } from '../data/ships.js';
-import { GOODS, OIL_GOODS, HOLD_NEEDS } from '../data/goods.js';
+import { GOODS, isSealed, OIL_GOODS, HOLD_NEEDS } from '../data/goods.js';
 import * as eco from './economy.js';
 import {
   boxLeft, book, news, shipById, contractById, companyOf, creditRoom, borrowCost, heavyDebt, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, changeVirtue, oilVirtueLoss, costStat, hasCargo,
@@ -20,7 +20,7 @@ import { taintShip, isEmbargoed, taintActive, taintEnd } from './shady.js';
 import { burnMod } from './equipment.js';
 import { clientRefusal, imageFactor, trustedK, ABANDON, abandonFee, abandonGrudge } from './clients.js';
 import { foulPlay } from './payments.js';
-import { councilWait } from './trident/mandate.js';
+import { councilWait, sealedSigned } from './trident/mandate.js';
 import { contractK, yardK as yardTimeK, newShipK, tenderPayK, closedPassReady, closedPassAt } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, loanCost, tenderShare, deliverTender, commitOnDeparture, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
 import { skillHandling, wearAvg, rank, MAX_RANK, fuelDealOpen, fuelDealOn, crewGoal, startTraining } from './crew.js';
@@ -394,7 +394,7 @@ function launch(state, ctx, ship, plan) {
   st.trips.push({
     from: ship.port, to: plan.to, d0: state.t, d1: null, nm: Math.round(p.nm),
     kind: ship.dark ? 'noir' : ctr ? (ctr.charity ? 'aide' : 'contrat') : ship.cargo ? 'negoce' : 'lest',
-    good: ship.dark ? null : ship.cargo?.good || null, rev: null,
+    good: ship.dark || isSealed(ship.cargo?.good) ? null : ship.cargo?.good || null, rev: null, // la confidentielle ne compte pour aucune marchandise
     cost: Math.round(p.fuelCost + p.fees + (p.escortOut || 0)), // frais du voyage (record « Le coup de l'année »)
     fill: ship.cargo ? Math.round((ship.cargo.qty / Math.max(1, shipDwt(ship))) * 100) / 100 : 0, // cale remplie (ce qui compte pour les records)
     qty: ship.cargo?.qty || 0, // tonnes à bord (record « Tout l'avenir à bord »)
@@ -496,7 +496,7 @@ export function contractBlock(state, ctx, ship, contract) {
   const hold = eco.holdFor(ship.type, contract.good), to = portName(contract.to);
   if (!hold) return no('hold', HOLD_NEEDS[GOODS[contract.good].holds[0]]);
   if (contract.minGen && (ship.gen || 0) < contract.minGen) return no('gen', `Réservé aux navires neufs de ${contract.minGen} ou plus récents.`);
-  if (!eco.portHandles(contract.from, hold) || !eco.portHandles(contract.to, hold)) return no('port', `${portName(eco.portHandles(contract.from, hold) ? contract.to : contract.from)} n'a pas de terminal pour cette cargaison.`);
+  if (!contract.sealed && (!eco.portHandles(contract.from, hold) || !eco.portHandles(contract.to, hold))) return no('port', `${portName(eco.portHandles(contract.from, hold) ? contract.to : contract.from)} n'a pas de terminal pour cette cargaison.`);
   if (contract.qty > shipDwt(ship)) return no('size', `Trop lourd : ce navire porte ${num(shipDwt(ship))} t.`);
   if (bannedUntil(company, PORTS[contract.to].flag) > state.t) return no('closed', `${FLAGS[PORTS[contract.to].flag].name} interdit ses ports à votre compagnie (pollution).`);
   if (closedPort(company, contract.to)) return no('closed', `Liste noire : ${FLAGS[PORTS[contract.to].flag].name} saisirait le navire à son arrivée.`);
@@ -574,11 +574,12 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
     leaderTook(state, companyOf(state, ship), c.golden ? [`golden:${c.id}`] : [`convoy:${c.id}`, `state:${c.id}`], 'took', { what, port });
   }
   ship.cargo = { good: c.good, qty: c.qty, hold, contractId: c.id };
+  if (c.sealed) sealedSigned(state, companyOf(state, ship), c); // la cargaison confidentielle du Conseil : une seule fois
   if (c.special) ship.cargo.special = { kind: c.special.kind, zone: c.special.zone || null, to: c.to, t: state.t, hit: false }; // convoi de danger ou cargaison d'État : son risque voyage avec elle
   if (c.embargo) taintShip(state, ship, c.from, c.pay); // statut d'embargo du contrat (règle n° 1)
   startBusy(state, ship, 'chargement', eco.handlingHours(ship.port, hold, c.qty, ship.type));
   ship.plan = { to: c.to, speed: p.speed, autoRefuel: opts.autoRefuel ?? true };
-  shipLog(state, ship, `Contrat : ${num(c.qty)} t de ${GOODS[c.good].name.toLowerCase()} pour ${portName(c.to)} avant le ${formatDate(c.deadline)}`);
+  shipLog(state, ship, c.sealed ? `Contrat : une cargaison confidentielle pour ${portName(c.to)} avant le ${formatDate(c.deadline)}` : `Contrat : ${num(c.qty)} t de ${GOODS[c.good].name.toLowerCase()} pour ${portName(c.to)} avant le ${formatDate(c.deadline)}`);
   return { ok: true };
 }
 

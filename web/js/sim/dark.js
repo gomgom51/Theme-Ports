@@ -711,10 +711,10 @@ function aftermathDaily(state, notes) {
   state.aftermath = state.aftermath.filter((a) => a.due > state.t);
   for (const a of due) {
     const text = a.text.replace('{p}', portName(a.port));
-    news(state, text, { kind: 'disaster' });
+    news(state, text, { kind: a.calm ? 'event' : 'disaster' }); // calm : la cargaison confidentielle du Conseil maritime (sim/trident/mandate.js)
     if (state.companies[a.company]?.human) {
       // La nouvelle seule, sans lien explicite : le joueur sait ce qu'il a livré (choix du propriétaire, 2026-12-07).
-      notes.push({ kind: 'aftermath', company: a.company, port: a.port, dark: a.dark, key: a.key, text });
+      notes.push({ kind: 'aftermath', company: a.company, port: a.port, dark: a.dark, calm: !!a.calm, key: a.key, text });
     }
   }
 }

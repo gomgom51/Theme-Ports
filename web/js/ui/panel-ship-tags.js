@@ -27,9 +27,9 @@ export function navyTip(state, company) {
 }
 
 // Un contrat du Conseil maritime (la parole de Grace, sim/trident/mandate.js) : son fret, et ce que l'arrivée à l'heure ajoute.
-export const councilTag = (c) => h('span.tag.good', { title: `Le Conseil maritime vous le garde jusqu'au ${date(c.reservedUntil, true)}, sans exigence de confiance. Un seul à la fois.` }, `payé ${pctOf(TRIDENT.council.pay - 1)} de plus`);
+export const councilTag = (c) => (c.sealed ? null : h('span.tag.good', { title: `Le Conseil maritime vous le garde jusqu'au ${date(c.reservedUntil, true)}, sans exigence de confiance. Un seul à la fois.` }, `payé ${pctOf(TRIDENT.council.pay - 1)} de plus`));
 export function councilSigns(company, c) {
-  const g = councilGain(company, USEFUL_GOODS.includes(c.good) ? VIRTUE_SOURCES.useful * greenVirtueK(company, c) : 0), up = (v) => `+${numMax1(v)}`;
+  const g = councilGain(company, USEFUL_GOODS.includes(c.good) ? VIRTUE_SOURCES.useful * greenVirtueK(company, c) : 0, c.sealed), up = (v) => `+${numMax1(v)}`;
   return [g.trust >= 0.05 ? sign('🤝', up(g.trust), 'Livré à l\'heure : cette confiance en plus.') : null, g.virtue >= 0.05 ? sign('💚', up(g.virtue), 'Livré à l\'heure : cette vertu en plus.') : null];
 }
 

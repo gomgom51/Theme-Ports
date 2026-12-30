@@ -4,6 +4,7 @@
 // moins TRIDENT.guest.load de la cale. Le compte ne se montre pas (ui/guestgames.js).
 // state.trident.known : { p : { port: n }, r : { 'départ>arrivée': n }, g : { 'port:marchandise': n }, all : compté depuis le premier
 // jour de la partie }, tenu toute la partie (sim/trident.js).
+import { isSealed } from '../../data/goods.js';
 import { TRIDENT } from '../../data/trident.js';
 import { lastTrip } from '../core.js';
 import { alive } from './kit.js';
@@ -17,7 +18,7 @@ export function knownFrom(state) {
   return K;
 }
 export const sailed = (state, trip) => { if (trip) add(state.trident.known.r, `${trip.from}>${trip.to}`); };
-const goodOf = (what) => what.contract?.good || what.ship.cargo?.good || null; // null : une cargaison sans papiers
+const goodOf = (what) => { const g = what.contract?.good || what.ship.cargo?.good; return g && !isSealed(g) ? g : null; }; // null : une cargaison sans papiers
 // Ce que valait cette livraison avant elle (sa propre traversée est déjà comptée), puis elle compte à son tour.
 export function delivered(state, what) {
   const K = state.trident.known, tr = lastTrip(state, what.ship), good = goodOf(what), from = tr?.to === what.port ? tr.from : null, key = `${what.port}:${good}`;

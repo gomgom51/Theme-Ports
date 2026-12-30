@@ -105,7 +105,7 @@ export function givePrize(state, ctx, cid, host, opt = {}, { ship = null, last =
     const side = opt.side === 'chaos' ? 'chaos' : 'order', before = Math.round(orderOf(state));
     moveOrder(state, 'trident', cid, side === 'chaos' ? -TRIDENT.compass : TRIDENT.compass);
     if (side === 'order') changeVirtue(c, TRIDENT.compassVirtue, 'Trident des Sept Mers');
-    giveMandate(state, c); // et sa parole : un an de contrats du Conseil maritime
+    giveMandate(state, c, tenth(state)); // et sa parole : un an de contrats du Conseil maritime
     return { host, side, before, after: Math.round(orderOf(state)), council: true };
   }
   // Viktor

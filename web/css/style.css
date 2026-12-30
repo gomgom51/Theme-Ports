@@ -1315,6 +1315,9 @@ html.no-motion .sal-reveal { animation: none; }
 .out-what .good-icon { margin-right: 6px; }
 .out-pay { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 .card.contract.council { border-color: var(--navy); box-shadow: 0 0 0 2px rgba(36, 72, 110, 0.28); }
+/* La cargaison confidentielle du Conseil : son nom et son poids passés au noir, un tampon à côté (ui/panel-ship-kit.js goodsTitle). */
+.blackout { display: inline-block; height: .92em; border-radius: 1px; background: #15181c; vertical-align: -.12em; }
+.sealed-stamp { display: inline-block; margin-left: 10px; padding: 0 8px; border: 2px solid var(--navy); color: var(--navy); font-size: .8em; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; transform: rotate(-3deg); }
 .card.contract.golden { border-color: #e0b84a; box-shadow: 0 0 0 2px rgba(224, 184, 74, 0.35); background: linear-gradient(180deg, #fffaf0, var(--paper)); }
 /* Première apparition d'une affaire en or sur la fiche du navire : quatre pulsations dorées (2,4 s). */
 .card.contract.golden.blink { animation: gold-blink 0.6s ease-in-out 4; }

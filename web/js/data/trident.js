@@ -37,7 +37,7 @@ export const TRIDENT = {
   makeover: { lots: 5, under: 60, need: 85, age: [0.55, 0.8], condition: [36, 56] }, // cinq épaves, les mêmes pour tous ; état de départ sous `under`, état exigé fin août ; age : part de la vie du modèle
   // Prix de Grace, de Viktor.
   compass: 20, compassVirtue: 15,
-  council: { days: 365, pay: 1.5, trust: 2, virtue: 2 }, // la parole de Grace (sim/trident/mandate.js) : durée de l'année ; fret d'habitude × pay ; confiance et vertu d'une livraison à l'heure, avant ce qu'enlève une note déjà haute
+  council: { days: 365, pay: 1.5, trust: 2, virtue: 2, sealed: { after: 3, share: 2 / 3, trust: 6, nm: [3500, 7500], news: [7, 14] } }, // la parole de Grace (sim/trident/mandate.js) : durée de l'année ; fret d'habitude × pay ; confiance et vertu d'une livraison à l'heure, avant ce qu'enlève une note déjà haute ; sealed : la cargaison confidentielle, une fois dans l'année, après `after` livraisons du Conseil à l'heure : sa paie en part du prix de Max ce soir-là, sa confiance, la longueur du voyage en milles, les jours avant la nouvelle qui la suit
   trust: 20, trustFloor: 30,
 };
 

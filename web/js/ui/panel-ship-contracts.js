@@ -131,12 +131,13 @@ function contractsBase(app, ship) {
   const advised = adviseContract(app, ok); // première partie : celui que Petruța montre
   lastRows = { state, ship, ok, gold, advised };
   const card = (r) => contractCard(app, ship, r, speed, gold.has(r.c.id), r.c.id === advised);
-  const first = (r) => (r.c.id === advised ? 0 : r.c.council ? 1 : 2); // le contrat du Conseil maritime en tête (sim/trident/mandate.js)
+  const first = (r) => (r.c.id === advised ? 0 : r.c.sealed ? 1 : r.c.council ? 2 : 3); // le contrat du Conseil maritime en tête (sim/trident/mandate.js)
   const shown = [...[...ok].sort((a, b) => first(a) - first(b)), ...slow];
   // La porte la plus proche que la confiance ouvrira (tout le reste convient à ce navire) reste en vue : c'est ce qui montre
   // à quoi sert la confiance. Une seule, hors embargo si possible, la mieux payée à exigence égale. Le reste du port est dans
   // le repli, rangé par raison.
-  const doors = [...out.filter((r) => r.block.k === 'council').slice(0, 1), ...out.filter((r) => r.block.k === 'trust').sort((a, b) => (!!a.c.embargo - !!b.c.embargo) || a.block.need - b.block.need || b.c.pay - a.c.pay).slice(0, 1)];
+  const later = (sealed) => out.filter((r) => r.block.k === 'council' && !!r.c.sealed === sealed).slice(0, 1); // le Conseil attend une autre livraison
+  const doors = [...later(true), ...later(false), ...out.filter((r) => r.block.k === 'trust').sort((a, b) => (!!a.c.embargo - !!b.c.embargo) || a.block.need - b.block.need || b.c.pay - a.c.pay).slice(0, 1)];
   const others = out.filter((r) => !doors.includes(r) && r.block.k !== 'council');
   return [
     shown.length ? speedControl(app, ship, speed, 0) : null,
@@ -241,6 +242,7 @@ function contractCard(app, ship, { c, why, est, slow, worth, profit, perDay, lat
       why || c.special?.kind !== 'convoy' ? null : guardFixes(app, ship, est.route, speed, company, orderK(state, 'pirates'), piracyNow(state, withJob(ship, c)), withJob(ship, c)), // il part tout seul une fois chargé : les gardes se prennent ici
       ...(isSeasonal(c.to) || est?.canals?.includes('nsr') ? iceLines(state, ship, c.to, est && !est.why ? est : null) : []),
       c.charity ? h('div.card-sub', [c.charity.reef ? `❤ ${c.charity.name} : de jeunes coraux pour replanter un récif (${reefName(c.charity.reef)}), payés à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si le chargement arrive à l'heure.` : `❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si elle arrive à l'heure.`, virtueCap(company) < 100 ? ` Plafond de votre vertu : ${virtueCap(company)}.` : null]) : null,
+      c.sealed ? h('div.card-sub', 'Scellé : ni vous ni la douane ne l\'ouvrez.') : null, // la cargaison confidentielle (sim/trident/mandate.js)
       why ? null : foulLine(state, company, c),
       hullLine(ship, c.to),
       certLine(ship, c.to),

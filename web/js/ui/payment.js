@@ -1,12 +1,13 @@
 // Fenêtre d'encaissement d'un contrat livré.
 import { CLIENTS, STYLE_LABEL, STYLE_SAY, stars } from '../data/clients.js';
 import { GOODS } from '../data/goods.js';
+import { loadText } from '../sim/trident/mandate.js';
 import { portName } from '../sim/core.js';
 import { resolution, collect, paymentBase, arbitrationOdds, foulPlay } from '../sim/payments.js';
 import { seesFoulPlay } from '../sim/perks.js';
 import { rank, talkMaster } from '../sim/crew.js';
 import { oddsWords, crewHint } from './risk.js';
-import { h, money, num1, numMax2, tonnes, date, dialog, dropToasts, chance, tips } from './dom.js';
+import { h, money, num1, numMax2, date, dialog, dropToasts, chance, tips } from './dom.js';
 import { artForShip } from './shipart.js';
 import { gradeEl } from './grade.js';
 import { logoBadge } from './logos.js';
@@ -162,7 +163,7 @@ export async function openPayment(app, paymentId) {
     // Le navire qui a livré, bien en vue (son portrait s'il est toujours dans la flotte).
     h('div.pay-ship', [
       shipNow ? h('span.pay-ship-art', { html: artForShip(state, shipNow, { sky: false, slot: 'thumb' }) }) : null,
-      h('div', [h('div.pay-ship-name', { 'data-no-tr': '' }, p.shipName), h('div.pay-ship-sub', [h('span', `vient de livrer à ${portName(p.to)}`), ` · ${GOODS[p.good].icon} `, h('span', GOODS[p.good].name), ` · ${tonnes(p.qty)}`])]),
+      h('div', [h('div.pay-ship-name', { 'data-no-tr': '' }, p.shipName), h('div.pay-ship-sub', [h('span', `vient de livrer à ${portName(p.to)}`), ` · ${GOODS[p.good].icon} `, h('span', GOODS[p.good].name), ` · ${loadText(p)}`])]),
     ]),
     C ? h('p', ['Chargeur : ', clientLine(state, co, p.client)]) : p.council ? h('p', ['Chargeur : ', councilChip()]) : null,
     lines, total,
@@ -207,7 +208,7 @@ export function pendingList(app) {
   return h('div', [
     pays.length ? h('h3', `Paiements à encaisser (${pays.length})`) : null,
     pays.length ? h('div.list.compact', pays.map((p) => h('div.row', [
-      h('span.grow', [h('b', `${GOODS[p.good].icon} ${p.shipName}`), h('div.small.muted', [`${tonnes(p.qty)} livrées à ${portName(p.to)} · `, CLIENTS[p.client]?.name || (p.council ? 'Conseil maritime' : 'chargeur')])]),
+      h('span.grow', [h('b', `${GOODS[p.good].icon} ${p.shipName}`), h('div.small.muted', [`${loadText(p)} livrées à ${portName(p.to)} · `, CLIENTS[p.client]?.name || (p.council ? 'Conseil maritime' : 'chargeur')])]),
       h('b', money(paymentBase(p))),
       h('button.btn.primary.small', { onclick: () => openPayment(app, p.id) }, 'Encaisser'),
     ]))) : null,

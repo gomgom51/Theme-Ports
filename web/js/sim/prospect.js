@@ -14,10 +14,11 @@ import { portName, companyOf, shipLog } from './core.js';
 import { relationOf } from './clients.js';
 import { rank, talkMaster, TALK } from './crew.js';
 import { familyBlocked } from './home.js';
+import { isSeasonal } from './ice.js';
 import { num } from './format.js';
 import { shipDwt } from './tech.js';
 import { checkContract, contractBlock, legInReach } from './actions.js';
-import { mandateOn } from './trident/mandate.js';
+import { mandateOn, sealedReady } from './trident/mandate.js';
 import { TRIDENT } from '../data/trident.js';
 
 const D = HOURS_PER_DAY;
@@ -154,6 +155,32 @@ export function councilContract(state, ctx, rng, ship) {
       reservedFor: company.id, expires: Math.min(c.expires, company.mandate.until) });
     c.reservedUntil = c.expires;
     if (!fits(c)) continue;
+    state.contracts.push(c);
+    return c;
+  }
+  return null;
+}
+
+// La cargaison confidentielle du Conseil (sim/trident/mandate.js) : une offre dans chaque port où un navire libre passe, vers un port à une distance
+// ordinaire (SEALED.nm), ou au plus près de cette distance pour un petit navire. Des colis : n'importe quel navire, n'importe quel quai.
+const SEALED = TRIDENT.council.sealed;
+export function sealedContract(state, ctx, rng, ship) {
+  const company = companyOf(state, ship), from = ship.port;
+  if (!sealedReady(state, company) || ship.status !== 'port' || ship.cargo || ship.dark || ship.busyWhat || eco.isEmbargoedPort(from)) return null;
+  const fits = (c) => { const b = contractBlock(state, ctx, ship, c); return !b || b.k === 'council'; };
+  if (state.contracts.some((c) => c.sealed && c.from === from && c.reservedFor === company.id && c.takenBy === null && fits(c))) return null;
+  const closed = ctx.closedCanals(state, ship), [near, far] = SEALED.nm, until = company.mandate.until;
+  const off = (nm) => (nm < near ? near - nm : nm > far ? nm - far : rng.next()); // dans la fourchette : au hasard
+  const towns = PORT_IDS.filter((p) => p !== from && !eco.isEmbargoedPort(p) && !isSeasonal(p)).map((p) => ({ p, nm: ctx.distanceInfo(from, p, closed)?.nm })).filter((x) => x.nm)
+    .map((x) => ({ ...x, off: off(x.nm) })).sort((a, b) => a.off - b.off);
+  for (const { p: to, nm } of towns) {
+    if (!legInReach(state, ctx, ship, from, to)) continue;
+    const leg = Math.round((nm / (24 * SHIP_TYPES[ship.type].speed)) * 1.35 + 4) * D;
+    const c = { id: state.nextId, from, to, good: 'scelle', qty: 40, hold: 'divers', pay: company.mandate.pay, council: true, sealed: true, cutFor: ship.id, leg, deadline: state.t + leg, expires: until,
+      reservedFor: company.id, reservedUntil: until, takenBy: null, client: null, minRep: 0, clientRep: 0, minSpeed: 0, minGen: 0, nm: Math.round(nm), fuelAtStart: null, priceAtStart: null,
+      urgent: false, regional: false, big: false, giant: null, giantPay: false, embargo: false, ice: false, future: false, golden: false, express: false };
+    if (!fits(c)) continue;
+    state.nextId++;
     state.contracts.push(c);
     return c;
   }

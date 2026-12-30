@@ -7,34 +7,64 @@
 //   la confiance ni la liste noire ne la ferment.
 //  Un seul contrat à la fois par compagnie : les autres navires le voient fermé, avec la raison (sim/actions.js contractBlock).
 //  À l'heure : de la confiance et de la vertu en plus de ce que rapporte toute livraison (sim/game.js deliverContract).
-// L'état : company.mandate, { until, done } ou null. Le contrat : c.council. Pas mesuré en partie : les nombres sont des propositions montrées au propriétaire.
+//  La cargaison confidentielle (« one very lucrative contract that is a secret contract? (we do not know what we transport, it's confidential) »,
+//   le propriétaire, même jour) : une fois dans l'année, après `sealed.after` contrats du Conseil livrés à l'heure. Elle attend chaque navire libre,
+//   dans tous les ports où il passe, jusqu'à ce que l'un d'eux signe ; le même prix pour tous. Son nom et son poids restent noircis partout, et
+//   le code lui-même ne les connaît pas (GOODS.scelle). Une à deux semaines après l'arrivée, une nouvelle curieuse de cette ville : à chacun de deviner.
+// L'état : company.mandate, { until, done, pay, signed } ou null (pay : ce que paie la confidentielle ; signed : elle est prise, il n'y en a
+// qu'une). Le contrat : c.council, et c.sealed pour la confidentielle. Pas mesuré en partie : les nombres sont des propositions montrées au propriétaire.
 import { TRIDENT } from '../../data/trident.js';
 import { SHIP_TYPES } from '../../data/ships.js';
-import { GOODS, isCleanGood } from '../../data/goods.js';
-import { earnTrust, earnVirtue, ownShips, portName, standing } from '../core.js';
-import { HOURS_PER_DAY } from '../util.js';
+import { GOODS, isCleanGood, isSealed } from '../../data/goods.js';
+import { earnTrust, earnVirtue, ownShips, portName, standing, tellPlayer } from '../core.js';
+import { money, tonnes } from '../format.js';
+import { HOURS_PER_DAY, formatDate } from '../util.js';
 
-const D = HOURS_PER_DAY, M = TRIDENT.council, YEAR = M.days * D;
+const D = HOURS_PER_DAY, M = TRIDENT.council, S = M.sealed, YEAR = M.days * D;
 
-export const giveMandate = (state, company) => { company.mandate = { until: state.t + YEAR, done: 0 }; };
+// bag : le dixième que donnerait Max ce soir-là (prizes.js tenth).
+export const giveMandate = (state, company, bag) => { company.mandate = { until: state.t + YEAR, done: 0, pay: Math.round((bag * S.share) / 1e5) * 1e5, signed: false }; };
 export const mandateOn = (state, company) => !!company && !company.bankrupt && (company.mandate?.until ?? 0) > state.t;
 // Le contrat du Conseil déjà à bord d'un navire de la compagnie, ou null : tant qu'il court, pas d'autre.
 export const councilAboard = (state, cid) => state.contracts.find((c) => c.council && c.takenBy !== null && c.takenCo === cid) || null;
 export const councilWait = (state, cid) => { const c = councilAboard(state, cid); return c ? `Le Conseil maritime attend d'abord votre livraison à ${portName(c.to)}.` : null; };
+// La confidentielle attend : assez de livraisons, et personne ne l'a encore signée.
+export const sealedReady = (state, company) => mandateOn(state, company) && company.mandate.done >= S.after && !company.mandate.signed;
+// Un navire vient de la signer (sim/actions.js acceptContract) : elle n'attend plus ailleurs.
+export function sealedSigned(state, company, c) {
+  if (company.mandate) company.mandate.signed = true;
+  state.contracts = state.contracts.filter((x) => x === c || !x.sealed || x.reservedFor !== company.id || x.takenBy !== null);
+}
+// Le poids d'une cargaison, pour l'écran : noirci quand il est confidentiel.
+export const loadText = ({ good, qty }) => (isSealed(good) ? '███ t' : tonnes(qty));
+// La nouvelle qui suit, dans la ville d'arrivée ({p}). Jamais de lien dit avec la compagnie ni avec le Conseil, jamais la même sorte d'objet.
+const AFTER_NEWS = [
+  '{p} : un tableau disparu depuis soixante ans est de nouveau au mur. Le musée ne dit pas comment.',
+  '{p} : l\'horloge du vieux port, muette depuis quarante ans, a sonné midi. Personne ne sait qui a trouvé la pièce.',
+  '{p} : on a joué ce soir sur un violon que l\'on croyait brûlé. La salle est restée debout.',
+  '{p} : la bibliothèque retrouve sur son perron un livre emprunté en 1911. L\'amende était dans l\'enveloppe.',
+  '{p} : un pommier que l\'on disait perdu depuis un siècle pousse dans le jardin botanique. Le jardinier sourit, et se tait.',
+  '{p} : deux familles fâchées depuis trois générations ont dîné ensemble. On parle d\'un paquet arrivé par la mer.',
+];
 // Ce que gagne la compagnie à la prochaine livraison à l'heure : le même calcul que earnTrust et earnVirtue, pour l'écrire avant de signer.
 // useful : la vertu qu'une marchandise utile ajoute déjà, comptée dans le même signe.
-export function councilGain(company, useful = 0) {
+export function councilGain(company, useful = 0, sealed = false) {
   const s = standing(company), step = (base, now) => base * (1 - now / 110);
-  return { trust: step(M.trust, s.confidence), virtue: step(M.virtue + useful, s.virtue) };
+  return sealed ? { trust: step(S.trust, s.confidence), virtue: 0 } : { trust: step(M.trust, s.confidence), virtue: step(M.virtue + useful, s.virtue) };
 }
-export function councilDelivered(company, c, late) {
+export function councilDelivered(state, company, c, late, rng, notes) {
+  if (c.sealed) (state.aftermath ??= []).push({ due: state.t + rng.int(...S.news) * D, port: c.to, key: 'conseil', text: rng.pick(AFTER_NEWS), company: company.id, delivered: state.t, dark: false, calm: true }); // sim/dark.js aftermathDaily
   if (!c.council || late) return;
   if (company.mandate) company.mandate.done++;
-  earnTrust(company, M.trust, 'Conseil maritime');
-  earnVirtue(company, M.virtue, 'Conseil maritime');
+  earnTrust(company, c.sealed ? S.trust : M.trust, 'Conseil maritime');
+  if (!c.sealed) earnVirtue(company, M.virtue, 'Conseil maritime');
+  if (company.mandate?.done !== S.after || !sealedReady(state, company)) return;
+  const { pay, until } = company.mandate;
+  tellPlayer(state, company, 'info', `Le Conseil maritime a une cargaison confidentielle à vous confier, une seule fois : ${money(pay)}. Elle attend chacun de vos navires libres, dans tous les ports sans embargo, jusqu'au ${formatDate(until)}.`, notes);
 }
 // L'année finie : dit une fois au joueur, avec ce qu'il a livré.
 export function mandateDaily(state, notes) {
+  for (const c of state.contracts) if (c.sealed && c.takenBy === null) c.deadline = state.t + c.leg; // le délai court à partir de la signature
   for (const c of state.companies) {
     if (!c.mandate || c.mandate.until > state.t) continue;
     const n = c.mandate.done;

@@ -141,7 +141,7 @@ ice contract (end of season, ice class only) × ICE.iceContract (1.3)
 11. Refinery crisis: oil contracts return null unless embargoed (see [10](10-world-events.md)).
 
 Other contract sources: starter contracts (newGame, `minRep 0`), `familyContract`, prospect
-`tailored` contracts, the maritime council's contracts (`councilContract`, `c.council`: the year after winning Grace's trident, [19](19-trident.md)), charity (aid) contracts, and the special jobs of the order of the seas (`c.special`: danger convoys and
+`tailored` contracts, the maritime council's contracts (`councilContract`, `c.council`, and its one confidential cargo `sealedContract`, `c.sealed`: the year after winning Grace's trident, [19](19-trident.md)), charity (aid) contracts, and the special jobs of the order of the seas (`c.special`: danger convoys and
 State cargoes, `sim/seajobs.js`, [10](10-world-events.md)), which count neither in a port's quota nor against its golden deals. The first four are made for one ship (or starting model) and pass
 `makeContract` a `reach` option that keeps only destinations it reaches in one leg at service speed:
 `actions.legInReach` (the `planVoyage` rules: draught, fuel or battery range, closed ports) for a ship,

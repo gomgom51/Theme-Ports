@@ -182,7 +182,7 @@ export const reputation = {
       const r = o.c.client && c.clients?.[o.c.client];
       if (this.deedTarget(x, 'fideles') && o.c.client && !(r?.loyalty >= MAX_LOYALTY)) deeds += 1 / MAX_LOYALTY / HONOURS.loyal;
       if (o.c.golden && !FOSSIL_GOODS.includes(g)) dV += VIRTUE_SOURCES.opportunity;
-      if (o.c.council) { dT += TRIDENT.council.trust; dV += TRIDENT.council.virtue; } // un contrat du Conseil maritime (sim/trident/mandate.js)
+      if (o.c.sealed) dT += TRIDENT.council.sealed.trust; else if (o.c.council) { dT += TRIDENT.council.trust; dV += TRIDENT.council.virtue; } // un contrat du Conseil maritime (sim/trident/mandate.js)
       // contrat d'avenir : la cible de confiance monte de TECH_TRUST.future pendant un an (au plus futureMax)
       if (o.c.future && (c.futureDone || []).length * TECH_TRUST.future < TECH_TRUST.futureMax) dT += TECH_TRUST.future;
     } else if (tenderAt(st, o.to, g, c)) {

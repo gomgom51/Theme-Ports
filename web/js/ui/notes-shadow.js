@@ -109,7 +109,7 @@ export const SHADOW_NOTES = {
   },
   // Les suites d'une affaire, lues dans les nouvelles : le journal du soir, dans votre bureau, pour une affaire noire.
   aftermath(app, n, q) {
-    toast(`📰 ${textOf(app, n)}`, { kind: 'bad', timeout: 16000 });
+    toast(`📰 ${textOf(app, n)}`, { kind: n.calm ? 'info' : 'bad', timeout: 16000 });
     const co = app.state.companies[n.company];
     if (q.scenes && n.dark && n.key !== 'vip' && darkNewsOn() && co) playScene(app, 'darknews', { variant: { key: n.key, office: officeOf(app, co, tierOf(app, co)) }, text: n.text, color: co.color });
   },
