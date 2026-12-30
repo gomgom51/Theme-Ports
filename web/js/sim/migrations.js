@@ -324,7 +324,7 @@ function fillDefaults(state) {
     // cheers null : les moments déjà passés le sont sans un mot, au prochain jour.
     if (c.advisor) {
       const A = c.advisor;
-      A.watches ??= {}; A.warned ??= null; A.cheers ??= null; A.glad ??= []; A.struck ??= 0; A.year ??= null;
+      A.watches ??= {}; A.warned ??= null; A.cheers ??= null; A.glad ??= []; A.struck ??= 0; A.year ??= null; A.wheels ??= null;
       delete A.watch; // les concurrents à 75 % : la mise en garde « rival »
     }
     c.depot ??= null; // entrepôt du port d'attache (sim/depot.js)

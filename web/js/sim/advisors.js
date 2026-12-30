@@ -19,6 +19,7 @@ import { WARN } from '../data/advisorwatch.js';
 import { SUBJECTS } from '../data/advisorbook.js';
 import { WATCHES, watchDaily, watchAnew, warned, freightFalls, loadedRun, oneWay, rankOf } from './advisorwatch.js';
 import { nearDeed, nearRecord, nearHonour, assetsLeft, landsLeft, bonusFades, stuckOn, lagFacts } from './advisorfacts.js';
+import { nextLesson, setWheels, wheelsDue, wheelsOf, wheelsOn, withoutWheels, yearsDone } from './wheels.js';
 import { cheersDaily, passCheers, cheered, praiseLine, CHEER, monthsLeft, heldMonths } from './advisorcheer.js';
 import { netWorth, assetWorth, shipsOf, ownShips, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit, loanRate, dry, repCap, TRUST, activeCompanies } from './core.js';
 import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, shadowLead, shadowReady, legendFrozen, dominationRivals } from './victory.js';
@@ -146,8 +147,8 @@ export const ADVISE = {
 // dernier coup du QG stratégique subi dont il a parlé (son numéro) ; seen : la valeur livrée sous embargo relevée la veille, pour voir
 // le jour où la compagnie quitte la route (offRoad) ; watches et warned : ce qu'il surveille et sa dernière mise en garde
 // (sim/advisorwatch.js) ; cheers, glad, struck et year : les moments fêtés, les bravos qui attendent, le dernier coup du QG stratégique vu
-// et l'année en cours (sim/advisorcheer.js).
-export const newAdvisor = (picked = false) => ({ id: 'petruta', picked, changed: null, done: {}, unread: picked, log: [], tip: null, recs: [], route: null, steps: {}, heard: {}, spoke: null, hit: 0, seen: null, course: null, watches: {}, warned: null, cheers: null, glad: [], struck: 0, year: null });
+// et l'année en cours (sim/advisorcheer.js) ; wheels : la question de janvier et sa réponse (sim/wheels.js).
+export const newAdvisor = (picked = false) => ({ id: 'petruta', picked, changed: null, done: {}, unread: picked, log: [], tip: null, recs: [], route: null, steps: {}, heard: {}, spoke: null, hit: 0, seen: null, course: null, watches: {}, warned: null, cheers: null, glad: [], struck: 0, year: null, wheels: null });
 
 // ---------- Changement libre, une fois par mois ----------
 export const canChange = (state, c) => c.advisor?.changed == null || monthIndex(c.advisor.changed) !== monthIndex(state.t);
@@ -175,7 +176,7 @@ export function chooseAdvisor(state, companyId, id) {
     A.tip = null;
     watchAnew(A);
     passCheers(state, c);
-    const R = routeOf(state, c, id), tell = (W, title, extra) => { if (!heard(A, W)) say.push(keep(state, A, W, title, extra)); };
+    const R = roadOf(state, c, id), tell = (W, title, extra) => { if (!heard(A, W)) say.push(keep(state, A, W, title, extra)); };
     tick(A, R);
     const s = openStep(state, c, R, 0);
     tell(winOf(state, id), SUBJECTS.win.name, { book: 'win' });
@@ -653,12 +654,14 @@ function openStep(state, c, R, from) {
   c.advisor.route = { key: s.key, since: state.t, ...(s.mark ? { mark: s.mark() } : {}) };
   return s;
 }
+// La route que le joueur voit : sans les étapes de débutant pour qui a dit non en janvier (sim/wheels.js).
+const roadOf = (state, c, id) => withoutWheels(c, id, routeOf(state, c, id));
 // La route d'un conseiller pour la carte et la fenêtre de choix : nom et objectif de chaque étape, l'étape en cours
 // (gardée pour le conseiller de la compagnie, calculée pour un autre), son explication, l'avancement, l'écran à ouvrir. ok :
 // franchie ; une étape passée sans l'être encore (une date, la chance, une croissance) reste en cours ; count : [fait, à faire]
 // ou null. look : la clé d'une autre étape, celle dont le joueur touche la bouée (on, how, prog et go sont alors les siens ; say et sayKey restent la parole de l'étape en cours).
 export function advisorRoute(state, c, id = c.advisor.id, look = null) {
-  const R = routeOf(state, c, id), A = c.advisor;
+  const R = roadOf(state, c, id), A = c.advisor;
   const own = id === A.id ? R.findIndex((s) => s.key === A.route?.key) : -1, at = own >= 0 ? own : openAt(A, R, 0);
   const seen = look ? R.findIndex((s) => s.key === look) : -1, on = seen >= 0 ? seen : at, S = R[on];
   const W = R[at].say(), count = (s) => { const [k, n] = s.count(); return [Math.min(k, n), n]; }; // jamais « 162 / 3 » : l'objectif atteint suffit
@@ -1049,7 +1052,7 @@ function praise(state, notes, c, k, x, extra = {}, next = null) {
 }
 // Une valeur a dérivé (sim/advisorwatch.js) : la première fois, le chiffre et « Pourquoi ? » ; la seconde, « Comment faire ? ».
 function warn(state, notes, c, w) {
-  const A = c.advisor, book = WATCHES[w.k].book, R = w.k === 'goal' && routeOf(state, c, A.id);
+  const A = c.advisor, book = WATCHES[w.k].book, R = w.k === 'goal' && roadOf(state, c, A.id);
   const x = R ? { ...w.x, p: stuckOn(R, Math.max(0, R.findIndex((s) => s.key === A.route?.key)), A.steps, (state.t - A.route.since) / MONTH, w.x.m).name } : w.x;
   warned(state, A, w);
   return speak(state, notes, c, { key: `watch:${w.k}:${w.n}`, text: line(WARN[w.k][A.id][w.n], x) }, SUBJECTS[book].name, { go: w.go, book, ...(w.n > 0 ? { way: true } : {}) });
@@ -1060,7 +1063,7 @@ function warn(state, notes, c, w) {
 // une à la fois, au calme aussi, sauf ce qui se joue aujourd'hui (now). Sinon, au calme, l'étape en cours si ce qu'elle demande
 // a changé (le fret baisse, une proie est à portée…). Jamais une parole déjà dite (speak).
 function routeDaily(state, notes, c, first) {
-  const A = c.advisor, R = routeOf(state, c, A.id), calm = !spokeLately(state, A), done = tick(A, R), was = A.route?.key;
+  const A = c.advisor, R = roadOf(state, c, A.id), calm = !spokeLately(state, A), done = tick(A, R), was = A.route?.key;
   // Une étape franchie avant ou après son tour : son bravo attend un jour calme (sim/advisorcheer.js).
   // Franchie par un autre (un concurrent disparu sans vous fait avancer la route de Max), une étape n'a pas de bravo.
   const earned = (k) => R.find((s) => s.key === k).earned?.() ?? true;
@@ -1091,7 +1094,7 @@ export function advisorsDaily(state, notes) {
     const early = !!A && !A.picked && !!state.guide?.on && c.delivered > 0;
     if (!c.human || c.bankrupt || !A || !(A.picked || early)) continue;
     if (early && !A.route) {
-      const R = routeOf(state, c, A.id);
+      const R = roadOf(state, c, A.id);
       tick(A, R);
       hear(A, openStep(state, c, R, 0).say().key);
       A.spoke = state.t;
@@ -1140,6 +1143,8 @@ export function advisorsDaily(state, notes) {
     if (first && !far) far = leadLine(state, notes, c);
     // Le conseil du mois, le 1er.
     if (first && !far) monthTipOf(state, notes, c);
+    // En janvier, un jour où il n'a rien dit d'autre : encore des conseils de débutant ?
+    if (notes.length === before) askWheels(state, notes, c);
     // Ce qu'il surveille, puis ce qu'il fête : une parole par jour, sauf ce qui presse ; jamais un bravo le jour d'une mise en garde.
     const { due, back } = watchDaily(state, c), cheer = cheersDaily(state, c, back, (book) => SUBJECTS[book].name), quiet = notes.length === before;
     const w = due.find((d) => d.now) || (quiet && !cheer ? due[0] : null);
@@ -1147,8 +1152,37 @@ export function advisorsDaily(state, notes) {
     else if (cheer && quiet) { cheered(A); praise(state, notes, c, cheer.k, cheer.x, cheer.book ? { book: cheer.book, way: true } : { go: 'advice' }); }
   }
 }
+// La question de janvier (sim/wheels.js) : une façon de la poser la première année, une pour les suivantes, une quand il l'a déjà posée.
+const wheelsTitle = 'Vos conseils de débutant';
+const unsaid = (c) => (key) => fresh(c.advisor, key);
+function askWheels(state, notes, c) {
+  const A = c.advisor, n = yearsDone(state);
+  if (!wheelsDue(state, c, unsaid(c))) return;
+  const key = [n === 1 && 'wheels1', 'wheels2', 'wheels3'].find((k) => k && fresh(A, k));
+  if (!key) return; // trois janviers sans réponse : il n'insiste pas
+  setWheels(state, c, null);
+  hear(A, key);
+  A.spoke = state.t;
+  notes.push({ kind: 'advisor', company: c.id, advisor: A.id, title: wheelsTitle, text: sayOf(A.id, key, { n }).text, ask: 'wheels' });
+}
+/** La réponse du joueur, dans la boîte ou au bas de la page : ce que le conseiller dit aussitôt (une liste : rien, ou une parole). */
+export function answerWheels(state, companyId, yes) {
+  const c = state.companies[companyId], A = c?.advisor;
+  if (!A) return [];
+  setWheels(state, c, yes);
+  if (!yes) return [{ title: wheelsTitle, text: sayOf(A.id, 'wheelsOff').text }];
+  const L = nextLesson(state, c, unsaid(c));
+  if (!L) return [];
+  if (!monthTip(state, c)) A.tip = { t: state.t, key: L.key, text: L.text, go: L.go };
+  return [keep(state, A, L, SUBJECTS[L.book].name, { go: L.go, book: L.book })];
+}
+export const wheelsChoice = (state, c) => wheelsOf(state, c, unsaid(c));
 function monthTipOf(state, notes, c) {
-  const tip = tipOf(state, c);
+  const tip = tipOf(state, c), L = !tip && wheelsOn(state, c) && c.advisor.spoke !== state.t ? nextLesson(state, c, unsaid(c)) : null;
+  if (L) {
+    c.advisor.tip = { t: state.t, key: L.key, text: L.text, go: L.go };
+    speak(state, notes, c, L, SUBJECTS[L.book].name, { tip: L.key, go: L.go, book: L.book });
+  }
   if (!tip) return;
   const { W, go } = tip;
   c.advisor.tip = { t: state.t, key: W.key, text: W.text, go };

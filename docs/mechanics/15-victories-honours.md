@@ -681,6 +681,21 @@ nothing to say today is hidden (null). Nothing is typed twice: a rule that chang
 - `app.open('advisor', '<subject>')` opens a subject; a click on a tab leaves it.
 - A new subject: an entry in `SUBJECTS` (a take and a way for each of the five), its words in both languages of `KEYWORDS`, its English; `node tools/advisor-lines.mjs` counts the words, looks for French left and holes.
 
+### Beginner tips, asked every January (`sim/wheels.js`; owner's ask 2026-12-30)
+
+« ideally, we should ask every year if the player wants more simple tips about the game after year 1 », « the advisor should ask in his own style if the player still need training wheels ». The first year does
+not change. Then, each January from the 8th (`ASK_FROM`: the 1st already has the ship show and the year's letter), on a day when he said nothing else (`askWheels` in `sim/advisors.js`), the advisor asks in his
+talking box, in his own words (`wheels1` the first year, `wheels2` the next ones, `wheels3` once he has asked before; `data/advisorlines.js`). The box waits 30 seconds (`ASK_MS` in `ui/advisors.js`) and its
+two buttons answer (`answerWheels`):
+
+- **« Oui, encore un an »**: a simple tip at once, then one on the 1st of each month that has no more useful tip, until 31 December. They are the first move of his library page on 19 subjects (`LESSONS`), in
+  the order they serve, each said once a game, with « Pourquoi ? » and « Montrez-moi ». When none is left, he stops asking.
+- **« Non, j'ai compris »**: the beginner steps not done yet (on time, not empty, fill the places: `STEPS`) leave the road of every advisor (`withoutWheels`), and he never asks again. Viktor keeps « De vieux petits
+  cargos »: it is his method, not a lesson.
+- **No answer**: nothing changes, and he asks again the next January (three times at most each).
+
+The foot of his page keeps the switch « Conseils de débutant : Oui / Non » after the first year, so a no can be taken back. State: `advisor.wheels` { `year`, `on` }, null in an older save. No game rule depends on it.
+
 ### The advisor's page (`ui/advisorpage.js`, owner's pick 2026-12-28, « B: the sea chart »)
 
 His ask: « odnt you think they need a bit of UI love? they are kind of not really helpfull in their current structure ». The old page put
@@ -713,7 +728,7 @@ From top to bottom:
   The monthly tip is left out of these rows when it only says the current step again (the bubble says it) or names the leader already in the red row (`freshTip`).
 - **Only when there is something to say**, as rows of the same list: the rival about to win and how to slow it down (`warnings`; « Le plus
   riche » also names those at 75 %, `blockHow`), up to two values that drift with « Pourquoi ? » (`driftRows`), and this month's tip.
-- **Foot**: past advice (folded; « En savoir plus » opens the subject of a warning or a cheer), the next free change, « Changer de conseiller ».
+- **Foot**: past advice (folded; « En savoir plus » opens the subject of a warning or a cheer), the beginner tips' switch after the first year (above), the next free change, « Changer de conseiller ».
 
 **A new step** (`stage(…)` in `sim/advisors.js`) works on its own: its buoy, its goal, its line. To make it useful, give it `count: () =>
 [done, needed]` (its ring and « 2 / 5 »), and a line in `STEPS` (`ui/chances.js`) under its key with what to look for.
@@ -1232,5 +1247,6 @@ above say how the code does it). Keep them up to date with the code like the res
   make sense. 2. match the personality 3. Add something by being said. (there's nothing worse than an advisor saying something like : You have to go to the
   broker to buy new ships. After year 3. » 922 sentences were read, 76 judged weak and shown beside a new version. The owner kept two old ones, wrote five and took the others. Two rules given on the
   way: « I would rather tell the player to chose one of his smaller ships to trade or sell than naming it : Maybe the smallest ship actually is assigned a specific job, or has specific crew
-  skills », so any smaller ship replaced now finishes Petruța's step, and the advisor's page shows the two smallest instead of one (« give the 2 smallest (3 would bloat it) »); « I have nothing to add is actually adding something. it's a sentence paradox. And it's effective. » Proposed and not
-  answered, so not built: from year three, a new advisor skips the beginner steps (on time, not empty, fill the places).
+  skills », so any smaller ship replaced now finishes Petruța's step, and the advisor's page shows the two smallest instead of one (« give the 2 smallest (3 would bloat it) »); « I have nothing to add is actually adding something. it's a sentence paradox. And it's effective. »
+- Beginner tips are the player's choice, asked again every year (owner, 2026-12-30): « ideally, we should ask every year if the player wants more simple tips about the game after year 1 »; « the advisor should ask in his
+  own style if the player still need training wheels ». Ours, told to the owner: a no is never asked again (a switch at the foot of the page takes it back), the tips come from the library.

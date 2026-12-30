@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-546 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+549 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -1266,6 +1266,16 @@ Passer par un point en mer : le navire quitte sa route, passe par le point, puis
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
 | `MARGIN` (inside this file only) | carburant : la marge gardée sur ce qu'il reste à faire |  |
+
+### `sim/wheels.js`
+
+Les petites roues (demande du propriétaire, 2026-12-30 : « ideally, we should ask every year if the player wants more simple tips about the game after year 1 », « the advisor should ask in his own style if the player still need training wheels »)
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `LESSONS` | Les sujets des conseils simples, dans l'ordre où ils servent |  |
+| `STEPS` (inside this file only) | Les étapes de débutant (sim/advisors.js basicsOf) |  |
+| `ASK_FROM` | Le 1er janvier a déjà le salon naval et la lettre de l'année : la question vient à partir de ce jour de janvier |  |
 
 ### `sim/yarddeal.js`
 

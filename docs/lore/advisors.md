@@ -14,6 +14,8 @@ Texts: `web/js/data/advisorlines.js` (what they say), `advisorbook.js` (what eac
 - Every sentence adds something by being said [O]: the name of the record, the country or the step, and the sum. Saying « I have nothing to add » adds something too: « it's a sentence
   paradox. And it's effective. » [O]
 - They never tell you which ship to sell: « maybe the smallest ship actually is assigned a specific job, or has specific crew skills » [O]. « One of your small ships », and you choose.
+- Each January they ask if you still need your training wheels, each with their own image (Petruța's tugboat, Max's ring, Grace's wings, Leo's first jacket, Viktor's gloved hand) [G]. The idea is the owner's [O],
+  the images are ours.
 - They help you play. They never tell their life: one short boast is the most they allow themselves.
 
 ## Petruța Marinescu « DG »
