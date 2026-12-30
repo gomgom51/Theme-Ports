@@ -411,7 +411,7 @@ function launch(state, ctx, ship, plan) {
     changeVirtue(company, -oilVirtueLoss(company), 'pétrole');
   }
   ship.via = null;
-  if (ship.errand && ship.errand.port !== plan.to) ship.errand = null; // la course du défi (drapeau, fouille) était pour un autre port
+  if (ship.errand && !ship.errand.next && ship.errand.port !== plan.to) ship.errand = null; // la course du défi (drapeau, fouille) était pour un autre port ; next : pour après ce voyage (carryGrain)
   shipLog(state, ship, `Départ de ${portName(ship.port)} pour ${portName(plan.to)} (${Math.round(p.nm)} milles, ${p.speed} nœuds)`);
   ship.status = 'sea';
   ship.port = null;
@@ -788,7 +788,7 @@ export function sellCargo(state, ctx, shipId, checked = false) {
   if (!quiet) onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value });
   if (!quiet) onPartnerSale(state, company, ship.port, { value, profit: q.profit + taken, gang: q.gang }); // le gang compte (sim/mafia.js)
   onPortDeal(state, company, ship.port, ship); // « Toutes les escales » : une cargaison vendue ici
-  if (!quiet) { tridentUnload(state, { company, ship, port: ship.port, qty: ship.cargo.qty }); tourUnload(state, ship, ship.port); } // le défi de l'été (sim/trident.js) ; l'exploit du tour du monde (sim/stunts.js)
+  if (!quiet) { tridentUnload(state, { company, ship, port: ship.port, qty: ship.cargo.qty, good: ship.cargo.good }); tourUnload(state, ship, ship.port); } // le défi de l'été (sim/trident.js) ; l'exploit du tour du monde (sim/stunts.js)
   const what = GOODS[ship.cargo.good].name.toLowerCase();
   shipLog(state, ship, q.buyBack
     ? `Reprise au port de chargement de ${portName(ship.port)} : ${num(ship.cargo.qty)} t de ${what}, perte de ${money(Math.max(0, -q.profit))}`

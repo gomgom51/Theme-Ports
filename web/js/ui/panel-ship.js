@@ -3,6 +3,8 @@
 import { familyDiscount, familyBlocked, winterPayK, gradeBonus, seaLearnK, greenVirtueK } from '../sim/home.js';
 import { depotShipBox } from './depot.js';
 import { shipChallenge } from './challenge.js';
+import { feedsGranary, grainOffers } from '../sim/trident/granary.js';
+import { takeGrain } from '../sim/trident/acts.js';
 import { errandTick } from './summerkit.js';
 import { departSpots } from './aim.js';
 import { briefWarning } from './summersea.js';
@@ -88,6 +90,8 @@ function navyTip(state, company) {
 }
 // Seconde ligne d'une destination d'Appareiller : ses étiquettes, ou rien (la ligne reste sur une seule rangée).
 const sailTags = (tags) => (tags.some(Boolean) ? h('span.sail-tags', tags) : null);
+// Le grenier vide de Grace (sim/trident/granary.js) : ce port compte, à côté de son nom partout où l'on choisit où vendre du grain.
+const grainTag = (state, port, good) => (feedsGranary(state, port, good) ? h('span.tag.good', { title: 'Le grenier vide : tout grain débarqué ici compte pour le trident.' }, '🔱 grenier') : null);
 const EMBARGO_TAG = () => h('span.tag.warn', { title: 'Pays sous embargo : y commercer marque le navire un an (amendes possibles dans les pays qui appliquent les sanctions).' }, '⚖ embargo');
 // value : la valeur commercée (l'amende en est une part) ; gain : ce qu'il en reste, et `after`, une fois quoi payé.
 async function embargoOk(app, ship, port, value, gain, after = 'une fois le voyage payé') {
@@ -500,6 +504,9 @@ function contractsBase(app, ship) {
   if (ship.dark) return [h('p.muted', 'Les cales sont prises par la cargaison noire : livrez-la avant de prendre un contrat.')];
   if (ship.cargo) return [h('p.muted', 'Les cales ne sont pas vides : vendez ou livrez la cargaison actuelle avant de prendre un contrat.')];
   if (PORTS[ship.port].far) return [h('p.muted', say('isleDeep'))];
+  // Le grain de Grace (sim/trident/granary.js) : une carte comme les autres, en tête, pour le port le plus vite rejoint ; signé par takeGrain.
+  const grace = ship.owner === app.ui.activeCompany ? grainOffers(state, ctx, ship).filter((o) => !o.late && !act.contractBlock(state, ctx, ship, { ...o, takenBy: null })).sort((a, b) => a.eta - b.eta)[0] : null;
+  if (grace) list.unshift(grace);
   if (!list.length) return [h('p.muted', `Aucun contrat au départ de ${portName(ship.port)} pour le moment. De nouvelles offres arrivent chaque jour.`), prospectCard(app, ship)];
   // Vitesse du départ (choix de Clement, 2026-12-05) : la même réglette qu'Appareiller ; durées, coûts, bénéfices et
   // retards suivent, et « Accepter » part à cette allure.
@@ -527,7 +534,8 @@ function contractsBase(app, ship) {
   const advised = adviseContract(app, ok); // première partie : celui que Petruța montre
   lastRows = { state, ship, ok, gold, advised };
   const card = (r) => contractCard(app, ship, r, speed, gold.has(r.c.id), r.c.id === advised);
-  const shown = [...ok.filter((r) => r.c.id === advised), ...ok.filter((r) => r.c.id !== advised), ...slow];
+  const first = (r) => (r.c.id === advised ? 2 : r.c === grace ? 1 : 0); // Array.sort garde l'ordre des autres
+  const shown = [...[...ok].sort((a, b) => first(b) - first(a)), ...slow];
   // La porte la plus proche que la confiance ouvrira (tout le reste convient à ce navire) reste en vue : c'est ce qui montre
   // à quoi sert la confiance. Une seule, hors embargo si possible, la mieux payée à exigence égale. Le reste du port est dans
   // le repli, rangé par raison.
@@ -631,17 +639,18 @@ function contractCard(app, ship, { c, why, est, slow, worth, profit, perDay, lat
   const pay = contractPay(state, company, c), eta = why ? null : state.t + est.totalDays * 24;
   // Le détail du bénéfice, au survol : ce que la tuile ne dit plus en toutes lettres.
   const sums = why ? null : `Payé ${money(pay * (1 - late))} − coûts ≈ ${money(est.cost)} (carburant, ports, équipage).\nVoyage ≈ ${days(est.totalDays)}, ${num(c.nm)} milles.`;
-  const wary = c.embargo || late > 0 || profit < 0 || (!why && c.special?.kind === 'state' && stateBill(state, ship, c).holding.length > 0); // pas le bouton plein : rien n'interdit, mais rien n'y pousse
+  const grace = !!c.charity?.granary; // le grenier vide : à perte, mais c'est le jeu de l'été
+  const wary = grace ? false : c.embargo || late > 0 || profit < 0 || (!why && c.special?.kind === 'state' && stateBill(state, ship, c).holding.length > 0); // pas le bouton plein : rien n'interdit, mais rien n'y pousse
   return pressRoute(app, h('div.card.contract', { class: [gold ? 'golden' : '', blink ? 'blink' : '', advised ? 'advised' : '', wary ? 'wary' : ''].join(' '), style: blink, 'data-contract': c.id, onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
     advised ? adviceRibbon() : null,
     h('div.card-main', [
-      h('div.card-title', [...goodsTitle(c), c.special ? jobTag(c) : null, gold ? h('span.tag.gold', { title: `Rare : un chargeur pressé paie bien plus que d'habitude. L'offre expire le ${date(c.expires, true)}.` }, '★ affaire en or') : null, c.express ? h('span.tag.warn', { title: `Express : navire de ${num1(c.minSpeed)} nœuds au moins, livraison avant le ${date(c.deadline, true)}, sans marge (prise tard, il faudra forcer l'allure).` }, '⏰ express') : null, c.urgent ? h('span.tag.warn', 'urgent') : null, c.future ? h('span.tag.good', { title: `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents. Fret mieux payé ; livré à l'heure, il relève la confiance des chargeurs.` }, `avenir ${c.minGen}`) : null, (G.pollution || 0) >= 0.2 ? h('span.tag.warn', { title: 'En cas de naufrage ou d\'échouement, risque de marée noire (coût de nettoyage, couvert par l\'assurance si le navire est en état).' }, '☣ polluant') : null, ...payTags(state, company, c), c.navy != null ? h('span.tag.good', { title: navyTip(state, company) }, '🚷 pour la marine') : reserved ? h('span.tag.good', { title: reservedTip(c) }, 'réservé pour vous') : null, c.ice ? h('span.tag.warn', { title: 'Fin de saison : livrable seulement par un navire de classe glace (fret mieux payé).' }, '🧊 classe glace') : null, c.charity ? h('span.tag.good', { title: 'Aide d\'urgence : payée à prix coûtant partiel (vous perdrez de l\'argent), mais elle rend de la vertu.' }, '❤ aide d\'urgence') : null]),
+      h('div.card-title', [...goodsTitle(c), grainTag(state, c.to, c.good), c.special ? jobTag(c) : null, gold ? h('span.tag.gold', { title: `Rare : un chargeur pressé paie bien plus que d'habitude. L'offre expire le ${date(c.expires, true)}.` }, '★ affaire en or') : null, c.express ? h('span.tag.warn', { title: `Express : navire de ${num1(c.minSpeed)} nœuds au moins, livraison avant le ${date(c.deadline, true)}, sans marge (prise tard, il faudra forcer l'allure).` }, '⏰ express') : null, c.urgent ? h('span.tag.warn', 'urgent') : null, c.future ? h('span.tag.good', { title: `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents. Fret mieux payé ; livré à l'heure, il relève la confiance des chargeurs.` }, `avenir ${c.minGen}`) : null, (G.pollution || 0) >= 0.2 ? h('span.tag.warn', { title: 'En cas de naufrage ou d\'échouement, risque de marée noire (coût de nettoyage, couvert par l\'assurance si le navire est en état).' }, '☣ polluant') : null, ...payTags(state, company, c), c.navy != null ? h('span.tag.good', { title: navyTip(state, company) }, '🚷 pour la marine') : reserved ? h('span.tag.good', { title: reservedTip(c) }, 'réservé pour vous') : null, c.ice ? h('span.tag.warn', { title: 'Fin de saison : livrable seulement par un navire de classe glace (fret mieux payé).' }, '🧊 classe glace') : null, c.charity && !grace ? h('span.tag.good', { title: 'Aide d\'urgence : payée à prix coûtant partiel (vous perdrez de l\'argent), mais elle rend de la vertu.' }, '❤ aide d\'urgence') : null]),
       routeChip(c.to, { from: c.from, eta, estimate: true, deadline: c.deadline, late: late > 0 }),
       // Une ligne de plus quand la cargaison change la vertu : elle ne tombe pas, et ne chasse aucune autre raison.
       reasonsEl(why ? [virtueLine(c)] : contractReasons(state, ship, c, eta, late, est.route, speed), (c.special ? 4 : 3) + (virtueLine(c) ? 1 : 0)),
       why || c.special?.kind !== 'convoy' ? null : guardFixes(app, ship, est.route, speed, company, orderK(state, 'pirates'), piracyNow(state, withJob(ship, c)), withJob(ship, c)), // il part tout seul une fois chargé : les gardes se prennent ici
       ...(isSeasonal(c.to) || est?.canals?.includes('nsr') ? iceLines(state, ship, c.to, est && !est.why ? est : null) : []),
-      c.charity ? h('div.card-sub', [c.charity.reef ? `❤ ${c.charity.name} : de jeunes coraux pour replanter un récif (${reefName(c.charity.reef)}), payés à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si le chargement arrive à l'heure.` : `❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si elle arrive à l'heure.`, virtueCap(company) < 100 ? ` Plafond de votre vertu : ${virtueCap(company)}.` : null]) : null,
+      c.charity && !grace ? h('div.card-sub', [c.charity.reef ? `❤ ${c.charity.name} : de jeunes coraux pour replanter un récif (${reefName(c.charity.reef)}), payés à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si le chargement arrive à l'heure.` : `❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si elle arrive à l'heure.`, virtueCap(company) < 100 ? ` Plafond de votre vertu : ${virtueCap(company)}.` : null]) : null,
       c.client ? riskLine(state, company, c.client, c.pay) : null,
       why ? null : foulLine(state, company, c),
       hullLine(ship, c.to),
@@ -656,7 +665,7 @@ function contractCard(app, ship, { c, why, est, slow, worth, profit, perDay, lat
       why ? null : h('div.keep-day', { title: sums }, `${money(perDay)}/j`),
       fuelNote ? slowButton(app, ship, slow, { 'data-guide': worth ? 'slow' : null }) : h('button.btn.small', { class: wary ? '' : 'primary', 'data-guide': 'accept', onclick: async () => {
         if (c.embargo && !(await embargoOk(app, ship, isEmbargoed(c.from) ? c.from : c.to, c.pay, profit))) return;
-        const r = app.act(() => act.acceptContract(state, ctx, ship.id, c.id, { speed, autoRefuel: true }), { sound: 'crates' });
+        const o = { speed, autoRefuel: true }, r = app.act(() => (grace ? takeGrain(state, ctx, ship.id, c.to, o) : act.acceptContract(state, ctx, ship.id, c.id, o)), { sound: 'crates' });
         if (r?.ok) {
           app.toast(`Chargement en cours. Le ${ship.name} partira automatiquement pour ${portName(c.to)} (plein fait si nécessaire).`);
           await maybeProposeParcel(app, ship, c.to);
@@ -801,8 +810,10 @@ function tradeTab(app, ship) {
     const lowRep = q.cut || dub ? null : respectLine(company, ship.cargo.boughtAt, null); // déjà dite sur la carte si l'on peut vendre ici
     if (lowRep) box.append(lowRep);
     box.append(embargoFilter(app));
-    box.append(h('div.list.compact', outlets.slice(0, 6).map((o) => pressRoute(app, h('div.row', { onmouseenter: () => app.hoverRoute(o.est.route || null), onmouseleave: () => app.hoverRoute(null) }, [
-      h('span.grow', [portName(o.p), isEmbargoed(o.p) ? [' ', EMBARGO_TAG()] : null, partnerTag(state, company, o.p) ? [' ', partnerTag(state, company, o.p)] : null, o.tender ? [' ', h('span.tag.good', { title: `Appel d'offres : ${tonnes(o.tender)} payées au prix promis.` }, '📣')] : null].flat().filter(Boolean)),
+    // Les six meilleurs, et les ports du grenier vide qui manqueraient à la liste.
+    const listed = [...outlets.slice(0, 6), ...outlets.slice(6).filter((o) => feedsGranary(state, o.p, ship.cargo.good))];
+    box.append(h('div.list.compact', listed.map((o) => pressRoute(app, h('div.row', { onmouseenter: () => app.hoverRoute(o.est.route || null), onmouseleave: () => app.hoverRoute(null) }, [
+      h('span.grow', [portName(o.p), feedsGranary(state, o.p, ship.cargo.good) ? [' ', grainTag(state, o.p, ship.cargo.good)] : null, isEmbargoed(o.p) ? [' ', EMBARGO_TAG()] : null, partnerTag(state, company, o.p) ? [' ', partnerTag(state, company, o.p)] : null, o.tender ? [' ', h('span.tag.good', { title: `Appel d'offres : ${tonnes(o.tender)} payées au prix promis.` }, '📣')] : null].flat().filter(Boolean)),
       h('span.muted', `${money(o.unit)}/t · ${days(o.est.totalDays)}`),
       o.floorOk ? null : trendTag(state, ship, o.p, ship.cargo.good, o.qty, o.est.totalDays),
       o.floorOk ? h('span.tag.good', 'garanti') : null,
@@ -858,6 +869,7 @@ function tradeTab(app, ship) {
         h('div.card-title', [h('span.good-icon', G.icon), G.name, h('span.price-inline', { title: `Stock disponible : ${tonnes(stock)} · cours mondial ${money(G.price * state.market.world[g])}/t` }, `acheté ${money(unit)}/t`), fd ? h('span.tag.good', { title: 'Famille d\'abord : vos achats de marchandises coûtent 5 % de moins à votre port d\'attache.' }, '♥ −5 % chez vous') : null, gradeBonus(company, here, g) ? gradeTag(G, gradeBonus(company, here, g)) : null]),
         tender ? h('div.card-sub', [h('span.tag.good', '📣 appel d\'offres'), ` ${portName(tender.port)} achète à ${money(tender.unit)}/t jusqu'au ${date(tender.until, true)} (${tonnes(tenderRoom(tender, ship.id))} encore libres).`]) : null,
         lot ? h('div.card-sub', [h('span.tag.good', '💰 lot soldé'), ` ${tonnes(lot.left)} à ${money(lot.unit)}/t jusqu'au ${date(lot.until, true)}, achetées en premier (le reste au cours).`]) : null,
+        dests.some((d) => feedsGranary(state, d.p, g)) ? h('div.card-sub', [grainTag(state, dests.find((d) => feedsGranary(state, d.p, g)).p, g), ' ', h('span', `Compte s'il est vendu à ${dests.filter((d) => feedsGranary(state, d.p, g)).map((d) => portName(d.p)).join(', ')}.`)]) : null,
         dests.length ? null : h('div.card-why', 'Aucun port importateur accessible avec ce navire.'),
         full >= 100 && dests.length ? tradeSlider(app, ship, g, full, dests) : null,
         full < 100 ? h('div.card-why', 'Stock épuisé, revenez plus tard.') : null,
@@ -1146,7 +1158,7 @@ async function buyDialog(app, ship, g, q, dests) {
     const span = hi + lo || 1, zero = (lo / span) * 100; // position du zéro sur la barre, en %
     const destRow = (d) => h('button.dest-row', { type: 'button', class: d.p === dest ? 'on' : '', 'aria-pressed': d.p === dest ? 'true' : 'false', onclick: () => { dest = d.p; render(); } }, [
       flagEl(PORTS[d.p].flag),
-      h('span.dest-name', [portName(d.p), d.tender ? ' ' : null, d.tender ? h('span.tag.good', { title: 'Appel d\'offres : une partie payée au prix promis.' }, '📣') : null, ...trendAfter(state, ship, d.p, g, q, d.est.totalDays), isEmbargoed(d.p) ? ' ' : null, isEmbargoed(d.p) ? EMBARGO_TAG() : null, partnerTag(state, company, d.p) ? ' ' : null, partnerTag(state, company, d.p)].filter(Boolean)),
+      h('span.dest-name', [portName(d.p), d.tender ? ' ' : null, d.tender ? h('span.tag.good', { title: 'Appel d\'offres : une partie payée au prix promis.' }, '📣') : null, feedsGranary(state, d.p, g) ? ' ' : null, grainTag(state, d.p, g), ...trendAfter(state, ship, d.p, g, q, d.est.totalDays), isEmbargoed(d.p) ? ' ' : null, isEmbargoed(d.p) ? EMBARGO_TAG() : null, partnerTag(state, company, d.p) ? ' ' : null, partnerTag(state, company, d.p)].filter(Boolean)),
       h('span.dest-bar', { style: `--zero: ${zero}%` }, h('i', { class: d.net >= 0 ? 'pos' : 'neg', style: d.net >= 0 ? { left: `${zero}%`, width: `${(d.net / span) * 100}%` } : { right: `${100 - zero}%`, width: `${(-d.net / span) * 100}%` } })),
       h('span.dest-days', days(d.est.totalDays)),
       h('b', { class: d.net >= 0 ? 'pos' : 'neg' }, money(d.net, true)),

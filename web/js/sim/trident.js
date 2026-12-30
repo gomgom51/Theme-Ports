@@ -16,6 +16,7 @@ import { dateOf, rand01, START_YEAR, yearOf, HOURS_PER_DAY } from './util.js';
 import { GOODS } from '../data/goods.js';
 import { FAR_IDS } from '../data/ports.js';
 import { shipDwt } from './tech.js';
+import { num } from './format.js';
 import { alive, dayOf, draw, live, oneOf, profitMark, summerProfit } from './trident/kit.js';
 import { aiPrize, aiSecond, giveBoat, givePrize, prizeChoices, yearShip } from './trident/prizes.js';
 import { STREAK } from './trident/streak.js';
@@ -248,12 +249,13 @@ export function tridentLate(state, ship, notes) {
   const now = live(state);
   told(state, notes, now && GAMES[now.game].late?.(state, now, ship), state.companies[ship.owner], ship, ship.port);
 }
-// Un navire vient de décharger (livraison d'un contrat, vente de négoce, cargaison noire). what : { company, ship, port, qty, contract }.
+// Un navire vient de décharger (livraison d'un contrat, vente de négoce, cargaison noire). what : { company, ship, port, qty, contract, good } ;
+// good : ce qui a été vendu (un contrat dit le sien, une cargaison noire ne le dit pas).
 export function tridentUnload(state, what) {
   const now = live(state), seen = delivered(state, what);
   if (!now || !GAMES[now.game].unload) return;
   const { company, ship, port } = what;
-  const ev = GAMES[now.game].unload(state, now, { ...what, seen, share: what.qty / Math.max(1, shipDwt(ship)) });
+  const ev = GAMES[now.game].unload(state, now, { ...what, seen, good: what.good ?? what.contract?.good, share: what.qty / Math.max(1, shipDwt(ship)) });
   if (!ev) return;
   told(state, null, { ...ev, text: ev.text ?? unloadText(state, now, ev, company, ship) }, company, ship, port);
   if (ev.k === 'flag' && ev.over != null && state.companies[ev.over]?.human) say(state, null, 'flagLost', `${company.name} plante son drapeau à ${portName(port)} : le vôtre est tombé.`, { port }, ev.over);
@@ -277,7 +279,7 @@ function unloadText(state, now, ev, company, ship) {
   if (ev.k === 'country') return ev.n > 1 ? `Tour du monde : ${ev.n} pays pour le ${ship.name}.` : `Tour du monde : un premier pays pour le ${ship.name}.`;
   if (ev.k === 'flag') return `Votre drapeau flotte à ${portName(ev.port)} : ${ev.n} debout.`;
   if (ev.k === 'flagLight') return `Pas de drapeau à ${portName(ev.port)} : la cargaison du ${ship.name} remplissait moins d'un quart de sa cale.`;
-  if (ev.k === 'grain') return ev.n > 1 ? `Le grenier vide : ${ev.n} voyages comptent pour vous.` : 'Le grenier vide : un voyage compte pour vous.';
+  if (ev.k === 'grain') return `Le grenier vide : ${num(ev.qty)} t apportées par vous.`;
   return null;
 }
 // Un navire d'occasion vient d'être acheté (actions.buyUsedShip) : une trouvaille pour la seconde jeunesse ?

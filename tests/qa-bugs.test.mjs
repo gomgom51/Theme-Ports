@@ -150,13 +150,36 @@ const CHECKS = {
     st.news.unshift({ t: st.t, text: true, company: null, kind: 'event' }); // une partie sauvée cet été-là
     same(odd(migrate(JSON.parse(JSON.stringify(st)))), 0, 'nouvelles sans phrase après chargement');
   },
-  // Le grenier vide : à égalité, le premier arrivé au nombre l'emporte ; la livraison d'un quatrième navire, qui ne compte pas,
-  // reculait la date, et celui qui en faisait le plus perdait.
-  async 'un voyage de grain qui ne compte pas ne fait pas perdre l\'égalité'() {
-    const { GRANARY } = await js('sim/trident/granary.js'), st = load(), now = { year: 2030, data: { goal: 1e9, got: 0, full: null, by: {} } };
-    const bring = (day, cid, id) => { st.t = day * D; GRANARY.unload(st, now, { company: st.companies[cid], ship: { id, owner: cid }, port: 'djibouti', qty: 6000, contract: { charity: { granary: 2030 } } }); };
-    for (const [day, cid, id] of [[10, 0, 1], [11, 0, 2], [12, 0, 3], [13, 1, 4], [14, 1, 5], [15, 1, 6], [16, 0, 7]]) bring(day, cid, id);
-    same(GRANARY.rows(st, now).map((r) => `${r.cid}:${r.v}`).join(' '), '0:3 1:3', 'classement');
+  // Le grenier vide : du grain acheté puis vendu dans l'un des trois ports ne comptait pas, et le joueur qui en apportait le plus perdait.
+  // Tout grain débarqué là compte, vendu ou par contrat ; le plus de tonnes l'emporte.
+  async 'tout grain vendu dans un port du grenier compte'() {
+    const st = inMay(); summer(st, 'granary'); until(st, ctx, 6, 3);
+    const { GRANARY } = await js('sim/trident/granary.js'), now = st.trident.now, [port] = now.data.ports, seller = st.companies[0], other = st.companies[1];
+    now.data = { ...now.data, goal: 1e9, got: 0, by: {} };
+    const s = st.ships.find((x) => x.owner === 0 && eco.holdFor(x.type, 'cereales')) || Object.assign(st.ships.find((x) => eco.holdFor(x.type, 'cereales')), { owner: 0 });
+    const sell = (good) => { Object.assign(s, { status: 'port', port, voyage: null, plan: null, busyWhat: null, busyUntil: 0, dark: null, cargo: { good, qty: 9000, hold: 'vrac', cost: 1e6, contractId: null, boughtAt: null } }); const r = actions.sellCargo(st, ctx, s.id); if (!r.ok) throw new Error(r.msg); };
+    GRANARY.unload(st, now, { company: other, ship: { id: -1, owner: other.id }, port, qty: 4000, good: 'cereales', contract: { good: 'cereales' } });
+    GRANARY.unload(st, now, { company: other, ship: { id: -2, owner: other.id }, port, qty: 4000, good: 'cereales', contract: { good: 'cereales' } });
+    sell('cereales');
+    same(now.data.by[seller.id]?.qty, 9000, 'tonnes du grain vendu');
+    same(GRANARY.rows(st, now).map((r) => `${r.cid}:${r.qty}`).join(' '), `${seller.id}:9000 ${other.id}:8000`, 'classement');
+    sell('engrais');
+    same(now.data.got, 17000, 'grenier après une cargaison d\'engrais');
+  },
+  // « Porter du grain » (la fenêtre de Grace) : un seul ordre, et le navire charge, repart et livre tout seul.
+  async 'porter du grain se fait d\'un seul ordre'() {
+    const st = inMay(); summer(st, 'granary'); until(st, ctx, 6, 3);
+    const { carryGrain, grainRun } = await js('sim/trident/acts.js'), now = st.trident.now, T = (x) => eco.holdFor(x.type, 'cereales');
+    const s = st.ships.find((x) => x.owner === 0 && T(x)) || Object.assign(st.ships.find((x) => T(x)), { owner: 0 });
+    Object.assign(s, { status: 'port', port: 'rotterdam', voyage: null, plan: null, busyWhat: null, busyUntil: 0, dark: null, cargo: null, orders: null, line: null }); st.companies[0].cash = 5e7;
+    const run = grainRun(st, ctx, s), r = carryGrain(st, ctx, s.id);
+    if (!r.ok) throw new Error(r.msg);
+    if (run.from === 'rotterdam') throw new Error('le départ à vide n\'est pas vérifié : autre port à choisir');
+    // En mer avec ce grain, le même ordre vaut pour après : il livre, puis repart en chercher.
+    let next = null;
+    for (let i = 0; i < 85 && !(now.data.by[0]?.ships[s.id] > 1); i++) { tick(st, ctx, D); if (!next && s.cargo && s.status === 'sea') next = carryGrain(st, ctx, s.id); }
+    same(next?.next, true, 'ordre donné en mer');
+    same(now.data.by[0]?.qty, 2 * run.qty, 'tonnes livrées en deux voyages');
   },
   // En anglais, « Avantage : Contrats : +3 % » restait en français (pris pour un nom propre), comme le nom d'un gang.
   async 'un record et un contact perdu s\'annoncent en anglais'() {

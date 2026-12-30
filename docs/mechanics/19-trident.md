@@ -47,7 +47,7 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
 |---|---|---|---|
 | **Ninety days around the world** (Leo) | One ship per company; each new **country** where it unloads counts for one | Cargo of at least a quarter of the hold (`load` 0.25). Changing ship before 1 July restarts the count | `ninety.js` |
 | **Ten flags** (Petruța) | Tick « plant a flag » on a delivery; most flags standing on 31 August | Ten flags for the summer (`flags`); a rival who plants there takes yours down, and it is lost; at least a quarter of the hold | `ten.js` |
-| **The empty granary** (Grace) | Bring grain to three ports of one continent (Africa, Asia or the Americas); your three best ships count, most trips wins | Full holds, paid 45 % of the cost like emergency aid (`granary.pay`). Goal for everybody: half of what every grain ship in the world carries in one trip (`granary.goal` 0.5) | `granary.js` |
+| **The empty granary** (Grace) | Bring grain to three ports of one continent (Africa, Asia or the Americas); most tonnes wins | None: every tonne of grain unloaded there counts, bought and sold, on an ordinary contract, or Grace's own grain (a full hold from any of the 11 grain ports, paid 45 % of the cost, `granary.pay`). Goal for everybody: half of what every grain ship in the world carries in one trip (`granary.goal` 0.5) | `granary.js` |
 | **The sealed promise** (Max) | Seal, in %, how much better than last summer you will do; the highest promise **kept** wins | Bar: last summer's profit, or 5 % of net worth if higher (`promise.floor`); 0 to 500 % by steps of 5. What counts: every line of the books except buyouts and Trident prizes; buying or selling a ship is not in them | `promise.js` |
 | **The missing crate** (Viktor) | First ship to search the right port | Three searches per company for the summer (`crate.tries`), each keeps the ship one day; each port is searched once, everyone sees which. A clue on 1 June then every 14 days, each splitting the possible ports about in two; the sixth (10 August) names the port. Never a seasonal or embargoed port | `crate.js` |
 | **The makeover** (Augustin) | Buy one tired ship before 1 July; on 31 August: its value, plus what it earned (repairs already out), minus its price, per dollar of price | 85 % condition or more at the end (`makeover.need`). Augustin's five wrecks are the same for everyone, each gets its own; a June purchase at the broker under 60 % can be entered too | `makeover.js` |
@@ -55,14 +55,21 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
 - Why three searches: with a day's cost alone, computer companies searched every port they called at, and the crate was found in June, by
   luck, after one or two clues, in 6 summers of 7 (first summers, seeds 1 to 7, 2026-12-26). With three, waiting for a clue is worth
   something: found between 30 June and 26 July after three or four clues (seeds 1 to 6).
-- Ties: the first to reach the figure (first sealed, first bought). In the granary, a trip outside a company's three best ships does not
-  count, so it does not move the date either (fixed 2026-12-30: a fourth ship's delivery used to lose the tie).
+- Ties: the first to reach the figure (first sealed, first bought).
+- **What counts in the granary** (`GRANARY.unload`, `feedsGranary`; owner's rule, 2026-12-30): grain (`cereales`) unloaded in one of the three ports, by a sale
+  (`sellCargo`) or a contract (`tridentUnload` passes the good), no smallest load, no number of ships. Until v0.113 only the grain loaded with Grace's
+  button counted, a company's three best ships, most trips; a player who sold their own grain there got nothing, and no screen said so.
+- **« Porter du grain »** (`carryGrain`, `grainRun` in `acts.js`): one order per ship, wherever it is. A free ship loads here, or sails to the grain port that gets
+  it there first (`ship.errand` `{ k: 'grain', port, to }`), loads on arrival (`errandOnArrival` → `takeGrain`) and leaves on its own. A busy one takes « Porter du
+  grain ensuite » (`{ k: 'grain', next: true }`, `grainNext`): it starts as soon as it is free with an empty hold, own goods sold; in the first year the only
+  ship is usually at sea on 1 June. « Annuler », or another destination given to a ship on its way to load, drops the order; so does 31 August. At its own
+  speed (`ship.pace`), slower if its tanks ask for it; the date and the loss are counted like a contract card's; not offered past 31 August.
 - **Rule 1, the granary**: if it is not full on 31 August nobody wins, and pirates stay around the three ports for a year
   (`state.sequels.pirates`, [09](09-sea-risks.md)). The window says so from 1 June. Full: +5 virtue for every helper on
   31 August (`granary.virtue`), and **proud crews**: every grain trip gives 30 days of experience (`granary.xp`) to the crew of the ship that
   made it. The trips already made are paid the day the granary fills, each later one when it unloads; a ship sold meanwhile gets nothing, and
   experience stops at the crew's last point. The window says it from 1 June, the ship's log says what each crew got.
-- Grain contracts exist only once taken (`takeGrain`, `contract.charity.granary`): they are not emergency aid (no deed, no
+- Grace's grain contracts exist only once taken (`takeGrain`, `contract.charity.granary`): they are not emergency aid (no deed, no
   compass, no virtue per delivery).
 - A dark cargo counts as a full hold for the countries and the flags (`dark.js` → `tridentUnload`).
 - The crate, once found: hand it back (+8 virtue and 1 % of all companies' worth) or sell it (2 % and one star with the gang you
@@ -146,6 +153,11 @@ windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/pa
 - **All summer**: an opportunity card (`challengeCard`; *The granary*, *Two cities* and *The great work* name their ports on it as buttons that open
   the port, `GOAL`; the granary's window has the same buttons, a name in the text would only flash the city behind the window), what is left to do in the important notifications (`challengeAlerts`), a line on the
   ship's page and the tick next to the destination (`shipChallenge`, `errandTick`), « Fouille du port » on the map.
+- **Where the granary is played** (2026-12-30): Grace's window lists your grain ships (`ACTIONS.granary`): free ones with « Porter du grain », those carrying grain
+  (« Vendre ici » when own grain is in one of the ports), busy ones with « Porter du grain ensuite », each with its delivery date and what it loses (`runFacts`). The
+  order is also on the page of a free ship elsewhere, and once given on that ship's page (`shipChallenge`). In a grain port, Grace's load is the first card of the
+  ship's contracts, « Accepter » like the others (`contractsBase`, `takeGrain`). In the trade tab, « 🔱 grenier » (`grainTag`) marks the three ports wherever one
+  chooses where to sell grain, and the grain card names them before buying.
 - **On the map, all summer** (`ui/maptrident.js`, drawn with the port names; `ui/mapsummer.js` for what floats: race, calls, whales, briefcase, bottles): *Ten flags*, every company's pennant on its port, yours a bit
   bigger; *The crate*, a cross on searched ports and a « ? » crate on the possible ones once `FEW` (16) or fewer are left, sooner with « Les
   montrer sur la carte » in the window; *The granary*, a sack on the three ports, as full as the granary; *Ninety days*, a tick on the flag of
@@ -203,9 +215,10 @@ against the prize's worth × its odds (one in as many companies as are left).
 - **The granary is filled together** (`grainplan.js`, 2026-12-28). Each company's share is what is still missing, in proportion to what its
   grain ships carry, a fifth more (`over`); it is worked out again on what is left each time, so the others top up when a player brings
   nothing. A load that fills this share is worth its part of the prize and of a small goodwill (`care`, 1 % of net worth: an empty granary
-  means no trident and a year of pirates), or one more trip in the ranking if that is worth more, times the chance the granary can still be
+  means no trident and a year of pirates), or what it adds to its tonnes in the ranking if that is worth more, times the chance the granary can still be
   filled. A free ship loads grain where it is, or sails up to 12 days empty (`far`) to fetch it, days and fuel counted; fetching is only for
-  filling the granary, never for the ranking alone. Freight ending in a grain port is worth a little more (`lure`). The crew's experience
+  filling the granary, never for the ranking alone. Freight ending in a grain port is worth a little more (`lure`); ordinary grain for one of the three ports,
+  freight or trade, is worth what it brings to the granary (2026-12-30). The crew's experience
   counts too: thirty days ahead, at what a trained crew brings (`crew`, 12 % of a day's earnings), less as the crew nears its last point.
 - **The lent coaster** (*The message in a bottle*, 2026-12-28): the Hard and Very hard players value every port with what is left in her box
   (`brains/planner.js` `sight`, `moneyFor`), count only the days she still has before 31 August, never send her empty on a company errand
@@ -238,7 +251,7 @@ already has is worth nothing, so nothing switches at a date or a sum. Ordinary c
 `keen` (0 to 1: half for one point of road) is how much it plays to win. Where an ordinary company counts one chance in as many companies as
 are left, a keen leader counts its chance against those who really want it too (players, other keen leaders), then reads the ranking as
 the summer goes by: one more step is worth most when it takes the lead (`stepWorth`). In each game: *Ninety days* and *Ten flags*, voyages that
-count weigh more, flags are held back; *the granary*, more trips with its three best ships (virtue counted once, grain on its way counted);
+count weigh more, flags are held back; *the granary*, more tonnes (virtue counted once, grain on its way counted);
 *the promise*, a figure closer to its limit; *the crate*, the search is worth more; *the makeover*, the best wreck instead of one at random.
 On the night, `aiPrize` takes the choice that helps its road (`opt`).
 
@@ -257,6 +270,11 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
   +0.4 M$ instead of -0.5 M$. In one of them a single gang job brought the Shadow's coaster 15 M$. Single summers from saves, not a balance test.
 
 ## Owner's design notes
+
+- The granary (2026-12-30), after a summer where the owner brought the most grain and lost: « It's a game where you need to bring grain in some ports. and when you
+  bring grain in some ports, it doesnt count. » A smallest load to count (a quarter of the hold) was offered: « nope, it shouldnt stop doing non sense ». No
+  condition of any kind. Then: « this game flow is not clear, not easy to pull off and not with the right buttons at the right place »: one order per ship, in the
+  window, on the ship and in its contracts. Not balance-tested: a big bulk carrier now weighs what it carries, and the granary should fill sooner.
 
 - Grace's words in the granary game (2026-12-30): « it doesnt make sense », « there's no coherent speech ». He wrote the lines himself, June, full, won and
   partly filled, French and English: keep his wording.
