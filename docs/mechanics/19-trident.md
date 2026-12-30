@@ -55,7 +55,8 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
 - Why three searches: with a day's cost alone, computer companies searched every port they called at, and the crate was found in June, by
   luck, after one or two clues, in 6 summers of 7 (first summers, seeds 1 to 7, 2026-12-26). With three, waiting for a clue is worth
   something: found between 30 June and 26 July after three or four clues (seeds 1 to 6).
-- Ties: the first to reach the figure (first sealed, first bought).
+- Ties: the first to reach the figure (first sealed, first bought). In the granary, a trip outside a company's three best ships does not
+  count, so it does not move the date either (fixed 2026-12-30: a fourth ship's delivery used to lose the tie).
 - **Rule 1, the granary**: if it is not full on 31 August nobody wins, and pirates stay around the three ports for a year
   (`state.sequels.pirates`, [09](09-sea-risks.md)). The window says so from 1 June. Full: +5 virtue for every helper on
   31 August (`granary.virtue`), and **proud crews**: every grain trip gives 30 days of experience (`granary.xp`) to the crew of the ship that

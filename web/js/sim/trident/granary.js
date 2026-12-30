@@ -35,7 +35,9 @@ export const GRANARY = {
   unload(state, now, { company, ship, port, qty, contract }) {
     if (contract?.charity?.granary !== now.year) return null;
     const B = (now.data.by[company.id] ??= { ships: {}, qty: 0, t: null });
-    B.ships[ship.id] = (B.ships[ship.id] || 0) + 1; B.qty += qty; B.t = state.t;
+    const had = bestOf(B);
+    B.ships[ship.id] = (B.ships[ship.id] || 0) + 1; B.qty += qty;
+    if (bestOf(B) > had) B.t = state.t; // à égalité, le premier arrivé à ce nombre : un voyage qui ne compte pas ne le retarde pas
     now.data.got += qty;
     const filled = now.data.full == null && now.data.got >= now.data.goal;
     if (filled) {

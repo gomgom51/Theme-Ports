@@ -150,6 +150,14 @@ const CHECKS = {
     st.news.unshift({ t: st.t, text: true, company: null, kind: 'event' }); // une partie sauvée cet été-là
     same(odd(migrate(JSON.parse(JSON.stringify(st)))), 0, 'nouvelles sans phrase après chargement');
   },
+  // Le grenier vide : à égalité, le premier arrivé au nombre l'emporte ; la livraison d'un quatrième navire, qui ne compte pas,
+  // reculait la date, et celui qui en faisait le plus perdait.
+  async 'un voyage de grain qui ne compte pas ne fait pas perdre l\'égalité'() {
+    const { GRANARY } = await js('sim/trident/granary.js'), st = load(), now = { year: 2030, data: { goal: 1e9, got: 0, full: null, by: {} } };
+    const bring = (day, cid, id) => { st.t = day * D; GRANARY.unload(st, now, { company: st.companies[cid], ship: { id, owner: cid }, port: 'djibouti', qty: 6000, contract: { charity: { granary: 2030 } } }); };
+    for (const [day, cid, id] of [[10, 0, 1], [11, 0, 2], [12, 0, 3], [13, 1, 4], [14, 1, 5], [15, 1, 6], [16, 0, 7]]) bring(day, cid, id);
+    same(GRANARY.rows(st, now).map((r) => `${r.cid}:${r.v}`).join(' '), '0:3 1:3', 'classement');
+  },
   // En anglais, « Avantage : Contrats : +3 % » restait en français (pris pour un nom propre), comme le nom d'un gang.
   async 'un record et un contact perdu s\'annoncent en anglais'() {
     Object.defineProperty(globalThis, 'navigator', { value: { language: 'en' }, configurable: true });
