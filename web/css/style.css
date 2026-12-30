@@ -779,10 +779,30 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .g-fill { margin: 6px 4px 4px auto; }
 .g-tankinfo { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .g-tankinfo .g-cap { white-space: normal; }
-.fleet-gauges { display: grid; grid-template-columns: 26px 1fr; gap: 8px; align-items: center; width: 200px; flex: none; }
-.fg-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.fg-hull { display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 5px; }
-.fg-hull .g-ic { font-size: 13px; text-align: center; }
+/* Une ligne de Ma flotte (ui/fleetrow.js) : le navire sur sa route. --done : la part du trajet faite ; --co : la couleur de la compagnie. */
+.fleet-way { display: block; width: 100%; padding: 7px 12px 8px; border: 1px solid transparent; border-radius: 8px; background: var(--paper-2); color: var(--ink); text-align: left; font-variant-numeric: tabular-nums; }
+.fleet-way:hover { border-color: var(--line-2); background: var(--paper-3); }
+.fw-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.fw-head .nm { font-size: 16px; }
+.fw-head .orders-tag { margin-left: 0; }
+.fw-head .embargo-stamp { font-size: 10.5px; padding: 2px 5px 1px; }
+.fw-cargo { align-self: center; font-family: var(--icons), sans-serif; font-size: 17px; line-height: 1; }
+.fw-right { display: flex; align-items: baseline; gap: 12px; margin-left: auto; }
+.fw-day { font-size: 15px; white-space: nowrap; }
+.panel-sub .fw-day { font-size: inherit; }
+.fw-alarm { font-size: 12px; white-space: nowrap; }
+.fw-way { display: grid; grid-template-columns: 100px 1fr 104px 92px; gap: 10px; align-items: end; }
+.fw-port { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; font-size: 13px; line-height: 1.15; }
+.fw-when { color: var(--ink-2); }
+.fw-when.late { color: var(--bad); font-weight: 700; }
+.fw-line { --ship: clamp(96px, 44%, 200px); position: relative; height: 52px; }
+.fw-line::before, .fw-line::after { content: ''; position: absolute; left: 0; bottom: 4px; height: 3px; }
+.fw-line::before { right: 0; background: repeating-linear-gradient(90deg, var(--line-2) 0 6px, transparent 6px 11px); }
+.fw-line::after { width: calc(var(--done) * 100%); background: repeating-linear-gradient(90deg, var(--co) 0 6px, transparent 6px 11px); }
+.fw-ship { position: absolute; z-index: 1; bottom: 2px; left: calc(var(--done) * (100% - var(--ship))); width: var(--ship); line-height: 0; }
+.fw-gauges { display: flex; align-items: center; gap: 7px; }
+.fw-hull { flex: 1; display: grid; grid-template-columns: 14px 1fr; align-items: center; gap: 4px; font-size: 12px; }
+.fw-hull .hull-bar { height: 8px; }
 /* La fiche complète (en haut d'Appareiller) : radar, points forts et faibles, chiffres. */
 .ship-sheet { margin: 0 0 10px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
 .ship-sheet-top { display: flex; gap: 12px; align-items: center; }
@@ -2418,8 +2438,6 @@ html:not(.no-motion) .row.selected.focus-flash { animation-name: focus-flash-sel
 .route-dest .flag { width: 18px; height: 12px; }
 .route-eta, .route-due { background: #e3eef1; border: 1px solid #bcd3da; border-radius: 999px; padding: 1px 9px; }
 .route-due.late { background: #f6dcd8; border-color: #e6b3ac; color: var(--bad); }
-.route-chip.compact { margin: 3px 0 0; font-size: 12px; }
-.route-chip.compact .route-dest b { font-size: 13px; }
 .status-line + .route-chip { margin: 6px 0 0; }
 
 /* ---------- La fenêtre d'un récif (ui/reefs.js) : son état, les façons de le replanter, ses règles ---------- */

@@ -2117,6 +2117,8 @@ export default {
   "{0} navires": "{0} ships",
   "{0} navire": "{0} ship",
   "Bénéfice par jour": "Profit per day",
+  "Bénéfice par jour, en moyenne depuis l'achat": "Profit per day, on average since purchase",
+  "Bénéfice par jour de la flotte, en moyenne depuis l'achat de chaque navire": "Profit per day of the fleet, on average since each ship was bought",
   "Résultat total": "Total result",
   "Rentabilité": "Return",
   "Activité": "Activity",
