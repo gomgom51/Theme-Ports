@@ -19,6 +19,7 @@ import { zoomRests } from './maplayer.js';
 import { shapes, tilePath } from './tilekit.js';
 import { drawPirateFlag, flagReach } from './mapflag.js';
 import { BAYER, clamp01 } from './pixel.js';
+import { smoothstep } from './pixmath.js';
 
 // Tailles en px à 1920 × 1080, à la vue du monde.
 const WATER = {
@@ -38,7 +39,6 @@ const WATER = {
 };
 const FLAG = { w: 32, step: 0.25, most: 1.75, name: 12, nameFrom: 1.7 }; // largeur du pavillon ; son nom, dessous, à partir de ce zoom (× la vue du monde)
 
-const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const mix = (a, b, k) => a + (b - a) * k;
 export const sheet = (w, h, read = false) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: read })]; };
 export const growth = (map, most) => Math.min(most, Math.max(1, map.view.scale / map.minScale) ** WATER.grow);
@@ -81,8 +81,8 @@ function swell() {
   const [crests, cg] = sheet(TILE, TILE, true), [troughs, tg] = sheet(TILE, TILE, true), ci = new ImageData(TILE, TILE), ti = new ImageData(TILE, TILE);
   for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
     const o = (y * TILE + x) * 4 + 3, h = height(x, y), fall = h - height(x, y + 2.2);
-    ci.data[o] = 255 * smooth(0.05, 0.2, fall) * smooth(0.42, 0.75, h) * (0.25 + 0.75 * smooth(0.3, 0.7, slow(x, y + 11)));
-    ti.data[o] = 255 * Math.max(0.75 * smooth(0, 0.22, -fall), 0.55 * smooth(0.45, 0.8, 0.65 * slow(x + 40, y) + 0.35 * bend(x, y)));
+    ci.data[o] = 255 * smoothstep(0.05, 0.2, fall) * smoothstep(0.42, 0.75, h) * (0.25 + 0.75 * smoothstep(0.3, 0.7, slow(x, y + 11)));
+    ti.data[o] = 255 * Math.max(0.75 * smoothstep(0, 0.22, -fall), 0.55 * smoothstep(0.45, 0.8, 0.65 * slow(x + 40, y) + 0.35 * bend(x, y)));
   }
   cg.putImageData(ci, 0, 0); tg.putImageData(ti, 0, 0);
   return (master = { crests, troughs });
@@ -157,8 +157,8 @@ function paint(map, z, Z, { k, look, dots, heat }) {
   for (let j = 0; j < ch; j++) for (let i = 0; i < cw; i++) {
     const n = j * cw + i, o = n * 4, u = (i * e) / WATER.drift, v = (j * e) / WATER.drift;
     const d = D[n] * e + 2 * wisp * noise(u + v * 0.4, v * 1.25 - u * 0.2); // vers le large seulement : jamais moins que `on` sur la limite
-    const near = d < 0 ? WATER.on * smooth(-out, 0, d) : WATER.on + (1 - WATER.on) * Math.sin(Math.min(1, d / inn) * Math.PI / 2);
-    let a = (near + smooth(-out, inn, d)) / 2, rim = smooth(-out, 1.5, d), heart = smooth(1.5, 27, d) * (1 - 0.3 * heat);
+    const near = d < 0 ? WATER.on * smoothstep(-out, 0, d) : WATER.on + (1 - WATER.on) * Math.sin(Math.min(1, d / inn) * Math.PI / 2);
+    let a = (near + smoothstep(-out, inn, d)) / 2, rim = smoothstep(-out, 1.5, d), heart = smoothstep(1.5, 27, d) * (1 - 0.3 * heat);
     if (steps) { const b = (BAYER[((j & 3) << 2) + (i & 3)] + 0.5) / 16, step = (v) => Math.min(1, Math.floor(v * steps + b) / steps); a = step(a); rim = step(rim); heart = step(heart); }
     for (let m = 0; m < 3; m++) img.data[o + m] = mix(mix(tone[0][m], tone[1][m], rim), tone[2][m], heart);
     img.data[o + 3] = 255 * a * (steps ? 0.94 : strong * mix(0.9, 1, heart));

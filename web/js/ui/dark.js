@@ -21,8 +21,9 @@ import { BIG_KINDS, bigDetect, bigJob, bigReady } from '../sim/bigjob.js';
 import { MAFIA, starAt } from '../sim/mafia.js';
 import { gangCard, partnerLine } from './mafia.js';
 import { starEl } from './mafiastar.js';
-import { supplyRisk, zoneById } from '../sim/supplies.js';
+import { supplyRisk } from '../sim/supplies.js';
 import { coverReady } from '../sim/cover.js';
+import { zoneById } from '../sim/piracy.js';
 import { coverLine, COVER_TIP } from './cover.js';
 
 

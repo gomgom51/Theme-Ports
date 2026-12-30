@@ -2,7 +2,7 @@
 // aplats tramés, écume et haut-fond le long des côtes, un milieu naturel par couleur en trois tons (versant éclairé, plat,
 // versant à l'ombre), et par-dessus de petits dessins : montagnes à neige éternelle, collines, sapins, feuillus, palmiers,
 // dunes. La neige suit le mois de la partie, sur le sol comme sur les dessins. Voir ui/maptiles.js.
-import { off, frame, shapes, milieu, snowRow, dark, HEX, BAYER, FOREST, FARM, DESERT, SNOW } from './tilekit.js';
+import { off, frame, shapes, milieu, snowRow, dark, HEX, BAYER, FOREST, FARM, DESERT, SNOW, draw } from './tilekit.js';
 
 const pal = (list) => list.map(HEX);
 // Par milieu (ordre de MILIEUX) : éclairé, plat, à l'ombre. « Pixel HD » (ui/tilehd.js) part des mêmes.
@@ -27,8 +27,6 @@ const DUNE = ['..ss...', '.s..ss.', 's.....s'];
 const PEAK = 120, HIGH = 88, HILLY = 44; // altitudes (niveaux de 25 m) : sommet toujours blanc, montagne, colline
 const EDGE = 11; // marge de la tuile : le plus grand dessin d'à côté y tient
 
-// Tirage fixe pour la place (i, j) : le même d'une tuile à l'autre.
-const draw = (i, j, k) => { let h = (i * 374761393 + j * 668265263 + k * 974634777) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // Le dessin d'une place (ou rien), d'après son altitude, son milieu, sa latitude et son tirage r.
 function drawingFor(alt, kind, lat, r) {
   if (kind === SNOW) return null;

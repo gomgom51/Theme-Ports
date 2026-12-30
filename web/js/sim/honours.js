@@ -271,6 +271,7 @@ export function onEliminated(state, victim, byId = null) {
 
 // ---------- Hauts faits ----------
 const frac = (v, goal) => Math.max(0, Math.min(1, goal ? v / goal : 0));
+// Les hauts faits : comment chacun se gagne (progress) et l'avantage qu'il donne (perk ; ses nombres : PERKS, sim/perks.js).
 export const DEEDS = {
   aide: {
     name: 'Main tendue', icon: '❤️', get text() { return `Livrer à temps ${HONOURS.aid} aides d'urgence.`; },
@@ -373,6 +374,7 @@ export const RECORDS = {
   // Aucune enquête ne le conteste (sim/warroom.js PROOF) : la preuve ne se referait qu'un été sur l'autre.
   capitaine: { perk: 'Deux prix à chaque trident', get perkMore() { return `Dès votre ${TRIDENT.record}e trident, vous recevez aussi le prix d'un autre conseiller, celui que vous voulez.`; }, name: 'Le grand capitaine', get text() { return `Gagner ${TRIDENT.record} fois le Trident des Sept Mers.`; }, more: 'Un trident se gagne chaque été, contre toutes les compagnies : un conseiller donne le jeu le 1er juin. En gagner plus le prend, mais personne ne peut le contester au QG stratégique.', keeps: true, yearly: true, min: () => TRIDENT.record, value: (s, c) => (s.trident?.wins || []).filter((w) => w.cid === c.id).length, unit: 'tridents', fmt: (v) => (v > 1 ? `${v} tridents` : `${v} trident`) },
 };
+// Les méfaits : de même, du côté de l'ombre.
 export const EVIL = {
   // Menace mondiale (« Le couteau dans le bureau » avant : choix du propriétaire 2026-12-20, « it's the description of the
   // misdeed, it shouldn't be its name »).

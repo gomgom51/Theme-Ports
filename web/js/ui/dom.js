@@ -2,6 +2,7 @@
 import { formatDate } from '../sim/util.js';
 import { num, num1 } from '../sim/format.js';
 import { stampIn, stampOut } from './motion.js';
+import { placeToasts } from './toastplace.js';
 import { tr } from '../i18n.js';
 
 // Une fenêtre est-elle ouverte (question, film, reçu) ? La boucle du jeu le demande plusieurs fois par image : la liste vivante du
@@ -57,6 +58,8 @@ export function dropToasts(tag) { document.querySelectorAll(`#toasts [data-tag="
 // Sommes, nombres et pourcentages : sim/format.js (le même format dans la simulation et à l'écran).
 export { money, num, num1, numMax1, numMax2, tonnes, pct, pctOf, chance, oddsText, dec } from '../sim/format.js';
 export const date = (t, short) => formatDate(t, short);
+export const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1); // la première lettre en majuscule
+export const plural = (n, one, many) => (n > 1 ? many : one);
 export function duration(hours) {
   if (hours < 1) return 'moins d\'une heure';
   if (hours < 36) return `${Math.round(hours)} h`;
@@ -74,37 +77,51 @@ export function bar(value, { good = 0.6, warn = 0.3, invert = false, label } = {
 
 // ---------- Notifications ----------
 let toastRoot;
+let news = false, talking = false; // une nouvelle du monde est en train de s'annoncer ; le conseiller parle
 export function toast(text, { action, onAction, kind = 'info', timeout = 6000, tag = null, keep = false } = {}) { // keep : les suivantes ne la chassent pas
   toastRoot = toastRoot || document.getElementById('toasts');
-  const el = h('div.toast', { class: kind, 'data-tag': tag, 'data-keep': keep ? '' : null }, [
+  const el = h('div.toast', { class: kind, 'data-tag': tag, 'data-keep': keep ? '' : null, 'data-wait': news && talking ? '' : null, 'data-news': news ? performance.now() : null }, [
     h('div.toast-text', text),
     action ? h('button.btn.small', { onclick: (e) => { e.stopPropagation(); el.remove(); onAction?.(); } }, action) : null,
     h('button.toast-close', { 'aria-label': 'Fermer', title: 'Fermer', onclick: (e) => { e.stopPropagation(); el.remove(); } }, '✕'),
   ]);
   toastRoot.prepend(el);
+  placeToasts();
   const max = window.innerHeight < 500 ? 3 : 4;
-  for (const old of [...toastRoot.children].slice(max)) if (old.dataset.keep == null) old.remove();
+  const waits = (e) => e.dataset.wait != null; // celles qui attendent et celles qu'on voit : quatre de chaque
+  for (const old of [...toastRoot.children].filter((e) => waits(e) === waits(el)).slice(max)) if (old.dataset.keep == null) old.remove();
   if (timeout) {
     const t = { left: timeout, at: 0, id: 0 };
     toastTimers.set(el, t);
-    if (!toastsHeld) armToast(el, t);
+    if (!resting(el)) armToast(el, t);
   }
   return el;
 }
-// Touche patron : les notifications restent, minuterie arrêtée, jusqu'au retour du jeu.
+// Une notification au repos ne perd pas de temps : touche patron, ou une nouvelle qui attend le conseiller.
 let toastsHeld = false;
-const toastTimers = new Map(); // notification → { left : ms restantes, at : départ, id }
+const toastTimers = new Map(); // notification → { left : ms restantes, at : départ, id : 0 au repos }
+const resting = (el) => toastsHeld || el.dataset.wait != null;
 function armToast(el, t) {
   t.at = performance.now();
   t.id = setTimeout(() => { toastTimers.delete(el); el.remove(); }, t.left);
 }
-export function holdToasts(on) {
-  toastsHeld = on;
-  const now = performance.now();
+function windToasts() {
   for (const [el, t] of toastTimers) {
-    if (!el.isConnected) { clearTimeout(t.id); toastTimers.delete(el); continue; }
-    if (on) { clearTimeout(t.id); t.left = Math.max(0, t.left - (now - t.at)); } else armToast(el, t);
+    if (!el.isConnected) { clearTimeout(t.id); toastTimers.delete(el); } else if (!resting(el)) { if (!t.id) armToast(el, t); }
+    else if (t.id) { clearTimeout(t.id); t.id = 0; t.left = Math.max(0, t.left - (performance.now() - t.at)); }
   }
+}
+// Touche patron : les notifications restent, minuterie arrêtée, jusqu'au retour du jeu.
+export function holdToasts(on) { toastsHeld = on; windToasts(); }
+// Les nouvelles du monde attendent que le conseiller ait fini (choix du propriétaire, 2026-12-30 : « Why don't messages wait until the
+// advisor goes? ») ; la réponse à un clic du joueur, elle, se montre tout de suite. asNews : ce que dit fn est une nouvelle (ui/notes.js).
+export function asNews(fn) { const was = news; news = true; try { return fn(); } finally { news = was; } }
+export function waitToasts(on) {
+  if (on === talking) return;
+  talking = on;
+  // Une nouvelle arrivée juste avant qu'il ouvre la bouche attend aussi ; une que le joueur est en train de lire passe sous sa carte (ui/toastplace.js).
+  for (const el of document.querySelectorAll('.toast[data-news]')) if (!on) delete el.dataset.wait; else if (performance.now() - el.dataset.news < 1000) el.dataset.wait = '';
+  windToasts();
 }
 
 // Bruit du tampon à l'ouverture d'une boîte (branché par main.js sur l'audio du jeu).

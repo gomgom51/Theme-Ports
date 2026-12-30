@@ -1,9 +1,9 @@
 // Ce que partagent les jeux du Trident (sim/trident.js, un fichier par jeu ici) : les compagnies en lice, ce qu'elles valent
 // ensemble, les dates de l'été, et les tirages (à part : la suite aléatoire de la partie ne bouge pas).
-import { bookNow, bookTotal, netWorth } from '../core.js';
+import { activeCompanies as alive, bookNow, bookTotal, netWorth } from '../core.js';
 import { rand01, START_YEAR } from '../util.js';
 
-export const alive = (state) => state.companies.filter((c) => !c.bankrupt);
+export { alive };
 // Ce que valent toutes les compagnies ensemble : la mesure des prix de Leo, de Max et de la caisse de Viktor.
 export const allWorth = (state) => alive(state).reduce((a, c) => a + Math.max(0, netWorth(state, c.id)), 0);
 // À qui est ce port gagné chez Petruța (company.harbours) ?

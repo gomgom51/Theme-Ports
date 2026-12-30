@@ -1,10 +1,10 @@
 // Ce que les six conseillers offrent, en objets : la clé du port (Petruța), le globe et la boussole (Grace), le sac d'argent (Max), le téléphone
 // (Viktor), la bouteille et son navire (Augustin). Dessinés à la taille demandée, jamais agrandis ; le navire de Leo est dans tridentgala.js.
 import { dark, lite, sail, shine, tint, vessel } from './bigfilm.js';
-import { bay as bayer } from './pixelship.js';
 import { ORDER } from '../sim/order.js';
 import { LAND_COARSE } from '../data/world.js';
 import { INK, GOLD, R, back, clamp01, hash, keep, mix, sheet, span } from './tridentkit.js';
+import { bay as bayer } from './pixmath.js';
 
 // ---------- Le métal ----------
 // Une forme donnée par sa distance au bord (négative dedans), forgée : un biseau éclairé d'en haut à gauche, un trait d'encre autour.

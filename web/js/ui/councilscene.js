@@ -2,7 +2,7 @@
 // en grand écran, trois films : vous choisissez (l'hémicycle vous regarde et s'occupe pendant que vous réfléchissez : la barbe
 // pousse, l'écharpe s'allonge…) ; le vote (le marteau, les cartons qui montent en vague) ; la mesure d'un autre (le tampon, puis
 // la feuille qui glisse jusqu'à vous le long de la grande table). Boîte à outils : bigfilm.js, bigcast.js.
-import { hash, clamp01, ease, R } from './pixel.js';
+import { hash, clamp01, ease, R, R as P } from './pixel.js';
 import { logoMask } from './officepx.js';
 import { isLightColor } from './logos.js';
 import { GW, GH, bigFilm, keep, sheet, grad, smooth, span, shine, oval, zed, human, SKINS, dark, lite, cloth, hanging, mine, logoOf, frame } from './bigfilm.js';
@@ -11,7 +11,6 @@ import { shownStyle } from './portraits.js';
 import { arm, beam, captain, COAT, eyes, shutEyes, harbour, onto, pop, profile, fade, cut } from './bigcast.js';
 
 // ---------- Les murs : la carte marine, les fenêtres ----------
-const P = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 // Dégradé tramé vertical entre deux couleurs, ligne par ligne.
 function dither(g, x, y, w, h, c0, c1) {
@@ -130,14 +129,14 @@ const bench = (g, r) => { const W = ROWS[r]; g.drawImage(keep(`co-bench${r}`, ()
   for (let x = 0; x < GW; x += 2) { const y = Math.round(bend(x) * 24); R(q, x, y, 2, 2, BRASSL); R(q, x, y + 2, 2, 5 + r, '#a86c42'); R(q, x, y + 7 + r, 2, 1, '#3a2014'); R(q, x, y + 8 + r, 2, W.deep, (x % 44) < 2 ? '#3e2418' : '#6c4028'); R(q, x, y + 11 + r, 2, 1, '#8c5a3c'); R(q, x, y + W.deep + 5, 2, 2, '#c89a4c'); R(q, x, y + W.deep + 7, 2, 40, '#142a28'); }
   for (const x of W.xs) { const y = Math.round(bend(x) * 24), s = W.s; R(q, x - 4.6 * s, y - 1, 5 * s, 2, '#f4efe0'); R(q, x - 4 * s, y + 9 + r, 8 * s, 3 * s, '#1f3a4a'); R(q, x - 4 * s, y + 9 + r, 8 * s, 1, BRASS); R(q, x - 2.6 * s, y + 9 + r + s, 5.2 * s, 0.8 * s, BRASSL); }
 })), 0, W.y); };
-const pick = (r, i) => CAST[(i * 5 + r * 4 + (r === 2 ? [10, 0, 9, 5, 6, 3][i] : 0)) % CAST.length];
+export const seat = (r, i) => CAST[(i * 5 + r * 4 + (r === 2 ? [10, 0, 9, 5, 6, 3][i] : 0)) % CAST.length];
 // Ce que fait chacun en attendant : [rang, place] → son geste ; plus vous réfléchissez, plus ils s'occupent.
 const WAIT = { hush: 1.5, watch: 5, tower: 7.5, knit: 8.5, yawn: 10, sleep: 11, beard: 9 };
 const towerOf = (g, x, y, n, t, fall) => { for (let i = 0, k = 0; k < n && i < 4; i++) for (let j = 0; j < 4 - i && k < n; j++, k++) { const X = x + (j - (3 - i) / 2) * 15, Y = y - i * 13, f = fall * (20 + k * 4); g.globalAlpha = 1 - fall * 0.6; for (let q = 0; q < 12; q++) { R(g, X - q * 0.5 + f * (k % 2 ? 0.7 : -0.7), Y - 12 + q + Math.min(12 * i, f), 2, 1, k % 3 ? '#fff8e8' : '#e8b8a0'); R(g, X + q * 0.5 + f * (k % 2 ? 0.7 : -0.7), Y - 12 + q + Math.min(12 * i, f), 2, 1, '#e0d8c4'); } g.globalAlpha = 1; } };
 function assembly(g, t, { vote = null, T = 0 } = {}) { // vote : la couleur des cartons, T : les secondes depuis l'appel
   ROWS.forEach((W, r) => {
     W.xs.forEach((x, i) => {
-      const L = pick(r, i), s = W.s * (1 + bend(x) * 0.12), top = W.y + bend(x) * 24, id = r * 20 + i, toYou = [clamp01(Math.abs(300 - x) / 160) * Math.sign(300 - x), 0.7], blink = hash(id, Math.floor(t * 3)) % 17 === 0; let y = top + 9 * s, p = { look: toYou, shut: blink };
+      const L = seat(r, i), s = W.s * (1 + bend(x) * 0.12), top = W.y + bend(x) * 24, id = r * 20 + i, toYou = [clamp01(Math.abs(300 - x) / 160) * Math.sign(300 - x), 0.7], blink = hash(id, Math.floor(t * 3)) % 17 === 0; let y = top + 9 * s, p = { look: toYou, shut: blink };
       if (vote) { // le vote : les cartons montent de gauche à droite ; deux boudent ; le dormeur se réveille le dernier
         const sleeper = r === 2 && i === 3, no = (r === 1 && i === 6) || (r === 0 && i === 3), at = sleeper ? 2.5 : 0.3 + x / 460 + (hash(id, 5) % 10) / 40, up = no ? 0 : smooth(span(T, at, at + 0.3)), rise = no ? 0 : smooth(span(T, 3.1 + (hash(id, 6) % 10) / 30, 3.6 + (hash(id, 6) % 10) / 30)); y -= rise * 3 * s + (rise === 1 ? Math.abs(Math.sin(t * 5 + id)) * s * 0.6 : 0);
         if (sleeper && T < 2.3) { p = { shut: true, look: [0, 1] }; y += 1.4 * s; } else if (no) p = { look: [Math.sin(t * 0.7) > 0 ? 1 : -1, -0.4], frown: 1 }; else if (rise > 0.5) p.mouth = Math.sin(t * 9 + id) > 0 ? 0.7 : 0.3; if (sleeper && T > 2.3 && T < 2.9) pop(g, x, y - 29 * s, 3, '#ffffff');
@@ -163,9 +162,9 @@ function assembly(g, t, { vote = null, T = 0 } = {}) { // vote : la couleur des 
     if (r === 2 && !vote) { // ce qui se passe sur les pupitres du premier rang
       const at = (i) => [W.xs[i], W.y + bend(W.xs[i]) * 24];
       { const [x, y] = at(2), T2 = t - WAIT.tower, cyc = T2 % 17, n = Math.min(10, Math.floor(cyc / 1.3) + 1); if (T2 > 0) towerOf(g, x + 26, y, n, t, cyc > 15.6 ? (cyc - 15.6) / 1.4 : 0); }
-      { const [x, y] = at(4), T3 = t - WAIT.knit, L = pick(2, 4); if (T3 > 0) { const h = Math.min(62, 6 + T3 * 2.2), a = Math.sin(t * 9) * 4; for (let j = 0; j < h; j++) R(g, x - 13 + Math.sin(j / 9 + t) * 0.8, y - 8 + j, 26, 1, Math.floor(j / 7) % 2 ? '#e8e0cc' : '#c8483c'); for (const d of [-1, 1]) { arm(g, x + d * 17, y - 26, x + d * 15, y - 9, 11, lite(L.coat, 0.08), SKINS[L.k]); beam(g, x + d * 16, y - 10, x - d * (6 + a), y - 26 + (d > 0 ? a : -a), 2, '#f0f0f4'); } } }
-      { const [x, y] = at(5); if (t > WAIT.watch - 1) for (let j = 0; j < 4; j++) R(g, x - 34 + j * 5, y - 4 - (Math.floor(t * 9) % 4 === j ? 4 : 0), 4, 6, SKINS[pick(2, 5).k]); }
-      { const [x, y] = at(0), b = (t - WAIT.beard) / 34, L = pick(2, 0); if (b > 0.35) { const h = Math.min(1, b - 0.35) * 70; for (let j = 0; j < h; j++) R(g, x - 5 + Math.sin(j / 8 + t) * 1, y + j, Math.max(4, 14 - j * 0.12), 1, j % 5 === 4 ? lite(L.hair, 0.2) : L.hair); } }
+      { const [x, y] = at(4), T3 = t - WAIT.knit, L = seat(2, 4); if (T3 > 0) { const h = Math.min(62, 6 + T3 * 2.2), a = Math.sin(t * 9) * 4; for (let j = 0; j < h; j++) R(g, x - 13 + Math.sin(j / 9 + t) * 0.8, y - 8 + j, 26, 1, Math.floor(j / 7) % 2 ? '#e8e0cc' : '#c8483c'); for (const d of [-1, 1]) { arm(g, x + d * 17, y - 26, x + d * 15, y - 9, 11, lite(L.coat, 0.08), SKINS[L.k]); beam(g, x + d * 16, y - 10, x - d * (6 + a), y - 26 + (d > 0 ? a : -a), 2, '#f0f0f4'); } } }
+      { const [x, y] = at(5); if (t > WAIT.watch - 1) for (let j = 0; j < 4; j++) R(g, x - 34 + j * 5, y - 4 - (Math.floor(t * 9) % 4 === j ? 4 : 0), 4, 6, SKINS[seat(2, 5).k]); }
+      { const [x, y] = at(0), b = (t - WAIT.beard) / 34, L = seat(2, 0); if (b > 0.35) { const h = Math.min(1, b - 0.35) * 70; for (let j = 0; j < h; j++) R(g, x - 5 + Math.sin(j / 8 + t) * 1, y + j, Math.max(4, 14 - j * 0.12), 1, j % 5 === 4 ? lite(L.hair, 0.2) : L.hair); } }
     }
   });
 }

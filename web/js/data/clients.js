@@ -45,7 +45,7 @@ export const STYLE_LABEL = {
   fragile: 'finances fragiles',
 };
 
-// Son tempérament en une phrase, son nom compris (la raison d'une tuile de contrat, ui/panel-ship.js).
+// Son tempérament en une phrase, son nom compris (la raison d'une tuile de contrat, ui/panel-ship-contracts.js).
 export const STYLE_SAY = {
   ponctuel: (n) => `${n} paie d'habitude à l'heure`, // d'habitude : lui aussi peut payer en retard (essai du 2026-12-22)
   lent: (n) => `${n} paie souvent en retard`,

@@ -1,5 +1,6 @@
 // Boîte à outils du pixel art des scènes : trame, mer, ciel, personnages, navires, engins.
-// Tout est dessiné dans le code, sur une toile de 200 × 112 affichée en pixels nets.
+// Tout est dessiné dans le code, sur une toile de 200 × 112 affichée en pixels nets. Les calculs seuls : ui/pixmath.js.
+import { BAYER, hash, clamp01, rgb } from './pixmath.js';
 
 // Safari avant la 16 n'a pas roundRect sur le canvas : repli simple (un seul rayon), sinon la scène
 // des records s'arrêtait sur une erreur.
@@ -16,15 +17,8 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
 }
 export const W = 200, H = 112;
 export const RES = 3; // la finesse des toiles où passent les scènes : 600 × 336 (la taille des grands films, bigfilm.js)
-export const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-export const hash = (a, b) => {
-  let x = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263)) | 0;
-  x = Math.imul(x ^ (x >>> 13), 1274126177);
-  return (x ^ (x >>> 16)) >>> 0;
-};
-export const clamp01 = (v) => Math.max(0, Math.min(1, v));
+export { BAYER, hash, clamp01, rgb };
 export const ease = (p) => 1 - Math.pow(1 - clamp01(p), 3);
-export const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 // ---------- Outils de dessin ----------
 export const R = (g, x, y, w, hh, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(hh)); };

@@ -16,7 +16,7 @@
 // L'état vit dans state.war, comme les autres coups : { move: 'rouvrir', record, stake, until, done ('won', 'lost', 'none' ou 'void') } ;
 // chaque compagnie compte sa preuve dans company.duels[record].
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { book, news } from './core.js';
+import { book, news, tellPlayer } from './core.js';
 import { RECORDS, SIZE_IDS, recordHolder, recordsHeld, recordWeight, legendCount, openProof, duelOf, moveRecord } from './honours.js';
 import { PROOF, PROOF_MULT, newProof, proofDone, proofSlips, proofMonths } from './proofs.js';
 import { VICTORY, VICTORY_INFO, legendClear } from './victory.js';
@@ -73,9 +73,6 @@ export function reopenAsk(state, id, side, yours, k = null) {
 }
 const barTrip = (state) => Math.round(PROOF.coupShare * (recordHolder(state, 'coup')?.value || 0)); // « Le coup de l'année » : la même barre pour les deux
 
-function tell(state, company, kind, text, notes, extra = {}) {
-  if (company?.human && !company.bankrupt) (notes || (state.queuedNotes ??= [])).push({ kind, company: company.id, text, ...extra });
-}
 export function startReopen(state, rng, byId, targetId, record, stake) {
   const why = reopenWhy(state, byId, targetId);
   if (why) return { ok: false, msg: why };
@@ -97,7 +94,7 @@ export function startReopen(state, rng, byId, targetId, record, stake) {
   };
   (state.war ??= []).push(m);
   news(state, `${by.name} fait rouvrir le record « ${R.name} » de ${tg.name} : la première des deux qui refait la preuve d'ici le ${formatDate(until, true)} le garde.`, { company: byId, kind: 'event' });
-  tell(state, tg, 'threat', `${by.name} fait rouvrir votre record « ${R.name} ». Refaites la preuve avant elle, d'ici le ${formatDate(until, true)} : ${reopenAsk(state, record, 'holder', true).text}. Il lui en faut plus : ${reopenAsk(state, record, 'by', false).text}. La première garde le record ; si c'est vous, son record « ${RECORDS[stake].name} » est à vous aussi. D'ici là, ce record ne compte pas pour « ${VICTORY_INFO.legend.name} ».`, null, { warId: m.id });
+  tellPlayer(state, tg, 'threat', `${by.name} fait rouvrir votre record « ${R.name} ». Refaites la preuve avant elle, d'ici le ${formatDate(until, true)} : ${reopenAsk(state, record, 'holder', true).text}. Il lui en faut plus : ${reopenAsk(state, record, 'by', false).text}. La première garde le record ; si c'est vous, son record « ${RECORDS[stake].name} » est à vous aussi. D'ici là, ce record ne compte pas pour « ${VICTORY_INFO.legend.name} ».`, null, { warId: m.id });
   leaderSigned(state, [byId], tg, REOPEN.name);
   return { ok: true, move: m };
 }
@@ -110,8 +107,8 @@ function close(state, m, done) {
 function hand(state, id, from, to, notes) {
   const R = RECORDS[id];
   moveRecord(state, id, to, EXTRA[id] || 0);
-  tell(state, to, 'record', `Record « ${R.name} » : il est à vous. Avantage : ${R.perk}.`, notes, { record: id, from: from.id });
-  tell(state, from, 'recordLost', `Le record « ${R.name} » passe à ${to.name}. Vous perdez son avantage : ${R.perk}.`, notes, { record: id, evil: false });
+  tellPlayer(state, to, 'record', `Record « ${R.name} » : il est à vous. Avantage : ${R.perk}.`, notes, { record: id, from: from.id });
+  tellPlayer(state, from, 'recordLost', `Le record « ${R.name} » passe à ${to.name}. Vous perdez son avantage : ${R.perk}.`, notes, { record: id, evil: false });
   leaderSay(state, to, from, 'record', { record: R.name }); leaderSay(state, from, to, 'lostRecord', { record: R.name });
 }
 // Chaque jour (sim/game.js, avant warDaily) : la première preuve faite, l'échéance, ou un duel qui n'a plus d'objet.
@@ -124,16 +121,16 @@ export function reopenDaily(state, notes) {
       close(state, m, beaten ? 'won' : 'void');
       if (beaten || by.bankrupt) continue; // battu pour de bon entre-temps : il est déjà à elle
       book(state, by, m.price, 'divers');
-      tell(state, by, 'info', `« ${R.name} » n'est plus à ${tg.name} : le duel tombe, vos ${money(m.price)} vous sont rendus.`, notes);
+      tellPlayer(state, by, 'info', `« ${R.name} » n'est plus à ${tg.name} : le duel tombe, vos ${money(m.price)} vous sont rendus.`, notes);
       continue;
     }
-    for (const c of [by, tg]) if (proofSlips(state, c, m.record, c.duels[m.record])) tell(state, c, 'warn', `« ${R.name} » : votre flotte est passée sous ${c.duels[m.record].size} navires, la preuve repart de zéro.`, notes);
+    for (const c of [by, tg]) if (proofSlips(state, c, m.record, c.duels[m.record])) tellPlayer(state, c, 'warn', `« ${R.name} » : votre flotte est passée sous ${c.duels[m.record].size} navires, la preuve repart de zéro.`, notes);
     if (proofDone(state, tg, m.record, tg.duels[m.record])) {
       close(state, m, 'lost');
       const taken = recordHolder(state, m.stake)?.holder === by.id;
       news(state, taken ? `${tg.name} refait la preuve de « ${R.name} » la première : elle le garde, et prend « ${RECORDS[m.stake].name} » à ${by.name}.` : `${tg.name} refait la preuve de « ${R.name} » la première : elle le garde.`, { company: tg.id, kind: 'event' });
-      tell(state, tg, 'info', `Preuve faite : « ${R.name} » reste à vous.`, notes);
-      tell(state, by, 'warn', `${tg.name} a refait la preuve de « ${R.name} » avant vous : elle le garde.`, notes);
+      tellPlayer(state, tg, 'info', `Preuve faite : « ${R.name} » reste à vous.`, notes);
+      tellPlayer(state, by, 'warn', `${tg.name} a refait la preuve de « ${R.name} » avant vous : elle le garde.`, notes);
       if (taken) hand(state, m.stake, by, tg, notes);
     } else if (proofDone(state, by, m.record, by.duels[m.record])) {
       close(state, m, 'won');
@@ -142,8 +139,8 @@ export function reopenDaily(state, notes) {
     } else if (m.until <= state.t) {
       close(state, m, 'none');
       news(state, `Personne n'a refait la preuve de « ${R.name} » : ce record reste à ${tg.name}.`, { company: tg.id, kind: 'event' });
-      tell(state, tg, 'info', `Personne n'a refait la preuve de « ${R.name} » en ${Math.round(REOPEN.days / 30)} mois : il reste à vous.`, notes);
-      tell(state, by, 'warn', `Personne n'a refait la preuve de « ${R.name} » en ${Math.round(REOPEN.days / 30)} mois : rien ne bouge, vos ${money(m.price)} sont perdus.`, notes);
+      tellPlayer(state, tg, 'info', `Personne n'a refait la preuve de « ${R.name} » en ${Math.round(REOPEN.days / 30)} mois : il reste à vous.`, notes);
+      tellPlayer(state, by, 'warn', `Personne n'a refait la preuve de « ${R.name} » en ${Math.round(REOPEN.days / 30)} mois : rien ne bouge, vos ${money(m.price)} sont perdus.`, notes);
     }
   }
 }

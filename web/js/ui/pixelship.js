@@ -16,7 +16,7 @@ import { logoMarkup, emblemInk } from './logos.js';
 import { pixelRatio } from './scale.js';
 import { reducedMotion as reduceMotion } from './motion.js';
 import { KEYS, read, write } from './storage.js';
-import { BAYER } from './pixel.js';
+import { toHex, bay } from './pixmath.js';
 
 // ---------- Réglage du joueur ----------
 export const SHIP_STYLES = [['fine', 'Pixels fins'], ['chunky', 'Gros pixels']];
@@ -34,7 +34,6 @@ export function setShipStyle(s) {
 }
 
 // ---------- Outils ----------
-export const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)] / 16;
 export function rng(seed) {
   let s = 0;
   for (const ch of String(seed)) s = (Math.imul(s, 31) + ch.charCodeAt(0)) | 0;
@@ -51,7 +50,6 @@ const hex = (h) => {
   if (!v) { v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); hexCache.set(h, v); }
   return v;
 };
-const toHex = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 export const mix = (a, b, k) => { const A = hex(a), B = hex(b); return toHex(A.map((v, i) => v + (B[i] - v) * k)); };
 const luma = (h) => { const [r, g, b] = hex(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
 // Cinq tons par matière : ombre profonde, ombre, ton propre, lumière, reflet.

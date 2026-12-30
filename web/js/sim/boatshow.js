@@ -8,7 +8,7 @@ import { PORTS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { DEFECTS } from '../data/defects.js';
 import { TECH_TRUST } from '../data/tech.js';
-import { HOURS_PER_DAY, START_YEAR, yearOf, rand01 } from './util.js';
+import { HOURS_PER_DAY, START_YEAR, yearOf, rand01, yearStart } from './util.js';
 import { news, changeVirtue, portName, shipsOf, book } from './core.js';
 import { moveOrder, orderK } from './order.js';
 import { starIn, DARK_FLAGS } from './mafia.js';
@@ -55,8 +55,6 @@ export const SHOW = {
   fireship: { price: 6e6, star: 2, caught: 0.25, virtue: 6, fine: 0.5, keep: { winners: 0, others: 1 }, aiDays: 20, aiOdds: 0.5, aiCash: 3 },
 };
 
-// Début (heure de jeu) du 1er janvier d'une année.
-export const yearStart = (y) => (Date.UTC(y, 0, 1) - Date.UTC(START_YEAR, 0, 1)) / 3600e3;
 export const showOf = (state) => state.boatShow || null;
 export const showOpen = (state) => !!state.boatShow && state.t < state.boatShow.t;
 export const entriesOf = (state, cid) => state.boatShow?.entries?.[cid] || [];

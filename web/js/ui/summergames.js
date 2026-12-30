@@ -21,11 +21,10 @@ import { flagSVG } from './flags.js';
 import { lockEl } from './tile.js';
 import { GUEST } from './guestgames.js';
 import { h, bar, confirmBox, date, days, money, num, num1, tonnes } from './dom.js';
-import { badge, errandTick, goingTo, headed, leaveTo, portButton, reach, row, signed, signUp, sumLine, whereIs } from './summerkit.js';
+import { badge, errandTick, goingTo, headed, leaveTo, portButton, reach, row, signed, signUp, sumLine, whereIs, line } from './summerkit.js';
 import { SEA } from './summersea.js';
 
 const D = 24;
-const line = (...kids) => h('div.tri-line', kids.filter(Boolean));
 const flag = (port) => h('span.tri-flag.small', { title: FLAGS[PORTS[port].flag].name, html: flagSVG(PORTS[port].flag) });
 const goodName = (g) => { const n = GOODS[g].name; return n[1] === n[1].toLowerCase() ? n[0].toLowerCase() + n.slice(1) : n; }; // « céréales », mais « GPL »
 const points = (n) => (n > 1 ? `${n} points` : `${n} point`);
@@ -202,7 +201,7 @@ export const SUMMER = {
   },
 };
 
-// « Passer à… » sur un contrat du port (ui/panel-ship.js), l'été des associés : un bouton par associée, ou rien.
+// « Passer à… » sur un contrat du port (ui/panel-ship-contracts.js), l'été des associés : un bouton par associée, ou rien.
 export function passButtons(app, cid, c) {
   const { state } = app;
   if (!live(state, 'pairs') || passWhy(state, cid, c)) return [];

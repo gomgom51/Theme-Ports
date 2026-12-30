@@ -6,7 +6,7 @@
 // ui/advisorbook.js) ; un mot d'une phrase y mène aussi (ui/keywords.js), et il dit alors ce qu'il en pense. Les règles (la route, les paroles, le conseil du mois) : sim/advisors.js.
 import { h, fold, money, pctOf, tips } from './dom.js';
 import { pixelRatio } from './scale.js';
-import { cutFace, shownStyle } from './portraits.js';
+import { shownStyle, wideFace } from './portraits.js';
 import { leaderPortrait } from './leaders.js';
 import { victoryArt } from './victoryart.js';
 import { counter } from './victory.js';
@@ -30,6 +30,7 @@ import { COURSE_WORDS } from '../sim/course.js';
 import { threatTo } from '../sim/closeness.js';
 import { blockBites, sparePays, MOVE_OF, RES } from '../sim/warroom.js';
 import { ADVISOR_PATH, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, blockHow, advisorRoute, leadWhy, hear } from '../sim/advisors.js';
+import { monthsOf30 } from '../sim/format.js';
 
 // ---------- Il parle ----------
 const FACE = 240; // px de l'interface : deux pixels de l'écran par pixel du dessin en 2560 × 1440
@@ -37,12 +38,12 @@ let top = null, said = null; // le haut de la page, gardé d'un rafraîchissemen
 function speaker(app, id, text, subject = null) {
   const key = [app.ui.activeCompany, id, text, subject, getLang(), shownStyle(), pixelRatio()].join('|');
   if (top?.key === key) return top;
-  const I = ADVISOR_INFO[id], path = ADVISOR_PATH[id], face = h('canvas.adv-cut', { 'aria-hidden': 'true' }), p = h('p', { 'data-no-tr': '' }, linkWords(app, text, { skip: subject }));
-  const draw = (st = {}) => cutFace(face, FACE, id, { mouth: st.mouth, blink: st.blink, lift: st.lift }); // la tête ne bouge pas : son contour non plus
+  const I = ADVISOR_INFO[id], path = ADVISOR_PATH[id], face = h('canvas.adv-view', { 'aria-hidden': 'true' }), p = h('p', { 'data-no-tr': '' }, linkWords(app, text, { skip: subject }));
+  const draw = (st = {}) => wideFace(face, FACE, id, st);
   draw();
   const again = () => { said = null; say(app, true); };
   const el = h('div.vt.adv-top', { 'data-vic': path }, [h('div.vt-in', [victoryArt(path),
-    h('button.adv-cut-btn', { type: 'button', title: 'Réécouter sa dernière parole', onclick: again }, [face]),
+    h('button.adv-view-btn', { type: 'button', title: 'Réécouter sa dernière parole', onclick: again }, [face]),
     h('div.adv-who', [h('h2', I.name), h('small', `« ${I.nick} »`)]), h('div.adv-say', [p])])]);
   return (top = { key, el, id, text, p, draw });
 }
@@ -55,8 +56,7 @@ function say(app, again = false) {
 }
 
 // ---------- Ce qui manque pour gagner ----------
-const months = (days) => Math.round(days / 30);
-const held = (state, since, days) => ['Tenue', `${Math.floor((state.t - since) / 24 / 30)} / ${months(days)} mois`];
+const held = (state, since, days) => ['Tenue', `${Math.floor((state.t - since) / 24 / 30)} / ${monthsOf30(days)} mois`];
 const NEED = {
   riche: (state, c, goal) => [['Rang', `${goal.rank} / ${goal.of}`], ['Valeur nette', money(netWorth(state, c.id))]],
   domination: (state, c) => { const { counted, out } = dominationRivals(state, c), n = buysLeft(c); return [['Concurrents éliminés', `${out} / ${counted.length}`], Number.isFinite(n) ? ['Tentatives de rachat', String(n)] : null, chestOf(c) > 0 ? ['Trésor de guerre', money(chestOf(c))] : null]; },

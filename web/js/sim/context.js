@@ -7,7 +7,7 @@ import { nsrUsable } from './ice.js';
 import { shipDraft } from './tech.js';
 
 // Limites réelles de tirant d'eau des canaux (m).
-export const CANAL_DRAFT = { suez: 20.1, panama: 15.2, nsr: 14 };
+export const CANAL_DRAFT = { suez: 20.1, panama: 15.2, nsr: 14 }; // tirant d'eau le plus grand accepté (m)
 export const CANAL_NAMES = { suez: 'canal de Suez', panama: 'canal de Panama', nsr: 'passage du Nord-Est' };
 const CANAL_POINT = { suez: [32.4, 30.5], panama: [-79.7, 9.1], nsr: [104, 77.7] };
 

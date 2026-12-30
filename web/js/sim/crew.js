@@ -1,5 +1,5 @@
 // Expérience de l'équipage et spécialités. Un équipage apprend en mer (plus vite s'il est
-// confirmé ou chevronné) ; à chaque palier, le joueur choisit une spécialité (trois niveaux
+// de formation avancée ou d'élite) ; à chaque palier, le joueur choisit une spécialité (trois niveaux
 // au plus, six points en tout : de quoi monter deux spécialités au maximum). L'équipage reste avec son navire.
 import { CREW_LEVELS } from '../data/ships.js';
 import { pctOf, numMax2 } from './format.js';
@@ -27,19 +27,30 @@ export const FIGHTERS = { watch: 2, look: 2, reward: 0.6 };
 // le pont pour les spécialistes de l'entretien, les machines pour les mécaniciens experts ; `speed` : vitesse en plus
 // des mécaniciens, par niveau (1,5 % avant ; 1,25 % depuis qu'ils usent aussi moins les machines, choix du propriétaire).
 export const CREW_CARE = { wear: 0.06, speed: 0.0125 };
+// Les spécialités de l'équipage : nom, icône, texte de tous les niveaux (`text`, au survol) et, sur une ligne, ce que donne chaque
+// niveau (`each`) et ce qu'un niveau y ajoute (`at` ; le 3e, « a big advantage for all », reste écrit : le propriétaire, 2026-12-29).
 export const SKILLS = {
-  combat: { name: 'Combattants', icon: '🪖', text: `Défense contre les pirates : +0,6 à l'abordage et au combat à bord, par niveau. Niveau ${FIGHTERS.watch} : des vigies armées repèrent les pirates de loin, +${FIGHTERS.look} à l'approche. Niveau 3 : pour chaque attaque repoussée, les assureurs vous versent ${pctOf(FIGHTERS.reward)} de ce qu'un pillage leur aurait coûté, si le navire est assuré. Dans une bagarre sur les quais, l'équipage qui a le plus de combattants l'emporte.` },
-  entretien: { name: 'Spécialistes de l\'entretien', icon: '🧹', text: `La coque et le pont s'usent ${pctOf(CREW_CARE.wear)} moins vite, par niveau. Ils disent si réparer ici vaut le coup, et où réparer au mieux. Niveau 3 : réparations faites en ${FAST_REPAIR_HOURS} h, et l'équipage répare lui-même une avarie mineure du pont tous les ${DEFECT.crewDays} jours.` },
-  mecanique: { name: 'Mécaniciens experts', icon: '🛠', text: `+${numMax2(CREW_CARE.speed * 100)} % de vitesse au même régime (le voyage consomme donc moins) et des machines qui s'usent ${pctOf(CREW_CARE.wear)} moins vite, par niveau. Ils disent si le plein vaut le coup ici. Niveau 3 : plein automatique au départ quand c'est une bonne affaire.` },
-  contrebande: { name: 'Contrebandiers', icon: '🥷', text: 'Les colis cachés sont 12 % moins souvent trouvés, par niveau.' },
-  logistique: { name: 'Logisticiens', icon: '🦺', text: `Chargement et déchargement 8 % plus rapides et ${pctOf(STOWAGE.hold)} de capacité en plus (des cales mieux rangées), par niveau. Niveau 3 : droits de port réduits de ${pctOf(STOWAGE.fees3)}.` },
-  negociation: { name: 'Beaux parleurs', icon: '💬', text: `Pénalités, réserves, retenues et renégociations à l'encaissement réduites de ${pctOf(TALK.cut)}, par niveau (le reçu dit ce qu'ils ont sauvé). Niveau 3 : démarchage immédiat, avec ${pctOf(TALK.prospect3)} de chances en plus ; un litige abusif réglé sur place ; les retards de paiement réduits de moitié.` },
+  combat: { name: 'Combattants', icon: '🪖', text: `Défense contre les pirates : +0,6 à l'abordage et au combat à bord, par niveau. Niveau ${FIGHTERS.watch} : des vigies armées repèrent les pirates de loin, +${FIGHTERS.look} à l'approche. Niveau 3 : pour chaque attaque repoussée, les assureurs vous versent ${pctOf(FIGHTERS.reward)} de ce qu'un pillage leur aurait coûté, si le navire est assuré. Dans une bagarre sur les quais, l'équipage qui a le plus de combattants l'emporte.`,
+    each: 'abordage et combat à bord +0,6', at: { 2: `vigies armées, +${FIGHTERS.look} à l'approche`, 3: 'une prime des assureurs à chaque attaque repoussée' } },
+  entretien: { name: 'Spécialistes de l\'entretien', icon: '🧹', text: `La coque et le pont s'usent ${pctOf(CREW_CARE.wear)} moins vite, par niveau. Ils disent si réparer ici vaut le coup, et où réparer au mieux. Niveau 3 : réparations faites en ${FAST_REPAIR_HOURS} h, et l'équipage répare lui-même une avarie mineure du pont tous les ${DEFECT.crewDays} jours.`,
+    each: `coque et pont : usure −${pctOf(CREW_CARE.wear)}`, at: { 3: `réparations en ${FAST_REPAIR_HOURS} h, petites avaries du pont réparées en mer` } },
+  mecanique: { name: 'Mécaniciens experts', icon: '🛠', text: `+${numMax2(CREW_CARE.speed * 100)} % de vitesse au même régime (le voyage consomme donc moins) et des machines qui s'usent ${pctOf(CREW_CARE.wear)} moins vite, par niveau. Ils disent si le plein vaut le coup ici. Niveau 3 : plein automatique au départ quand c'est une bonne affaire.`,
+    each: `vitesse +${numMax2(CREW_CARE.speed * 100)} %, machines : usure −${pctOf(CREW_CARE.wear)}`, at: { 3: 'le plein se fait seul quand le prix est bon' } },
+  contrebande: { name: 'Contrebandiers', icon: '🥷', text: 'Les colis cachés sont 12 % moins souvent trouvés, par niveau.',
+    each: 'colis cachés trouvés −12 %' },
+  logistique: { name: 'Logisticiens', icon: '🦺', text: `Chargement et déchargement 8 % plus rapides et ${pctOf(STOWAGE.hold)} de capacité en plus (des cales mieux rangées), par niveau. Niveau 3 : droits de port réduits de ${pctOf(STOWAGE.fees3)}.`,
+    each: `chargement 8 % plus rapide, capacité +${pctOf(STOWAGE.hold)}`, at: { 3: `droits de port −${pctOf(STOWAGE.fees3)}` } },
+  negociation: { name: 'Beaux parleurs', icon: '💬', text: `Pénalités, réserves, retenues et renégociations à l'encaissement réduites de ${pctOf(TALK.cut)}, par niveau (le reçu dit ce qu'ils ont sauvé). Niveau 3 : démarchage immédiat, avec ${pctOf(TALK.prospect3)} de chances en plus ; un litige abusif réglé sur place ; les retards de paiement réduits de moitié.`,
+    each: `pénalités et retenues −${pctOf(TALK.cut)}`, at: { 3: 'réponse immédiate au démarchage, litiges réglés sur place, retards de paiement ÷ 2' } },
   // Renseignements (sim/intel.js), affichés sur la fiche du navire. Les IA ne la prennent pas : elles voient déjà le marché.
-  briscard: { name: 'Vieux briscards', icon: '🧔', text: 'Niveau 1 : la meilleure affaire à portée. Niveau 2 : les 3 ports d\'achat les plus proches pour chaque appel d\'offres, et un bouton « Préparer » sur leurs cartes. Niveau 3 : l\'équipage sent la tendance (prix probablement plus haut ou plus bas à l\'arrivée). Niveau 4 d\'équipage débloqué.' },
+  briscard: { name: 'Vieux briscards', icon: '🧔', text: 'Niveau 1 : la meilleure affaire à portée. Niveau 2 : les 3 ports d\'achat les plus proches pour chaque appel d\'offres, et un bouton « Préparer » sur leurs cartes. Niveau 3 : l\'équipage sent la tendance (prix probablement plus haut ou plus bas à l\'arrivée). Niveau 4 d\'équipage débloqué.',
+    each: null, at: { 1: 'la meilleure affaire à portée', 2: 'où acheter pour chaque appel d\'offres', 3: 'la tendance des prix, et le 4e équipage' } },
 };
 export const BRISCARD_LEVEL = 3; // le 4e niveau d'équipage (data/ships.js), débloqué au niveau 3 de la spécialité
 export const SKILL_IDS = Object.keys(SKILLS);
-export const MAX_RANK = 3;
+export const MAX_RANK = 3; // niveaux d'une spécialité
+// Ce que donne le niveau r d'une spécialité, en un bout de phrase chacun.
+export const rankGives = (id, r) => [SKILLS[id].each, SKILLS[id].at?.[r]].filter(Boolean);
 export const XP_STEPS = [60, 150, 270, 420, 600, 810]; // jours de mer pour gagner chaque point (le 6e ajouté après les cinq d'origine)
 
 // Port nouveau (choix du propriétaire, 2026-12-22 : un joueur le croyait déjà) : la première affaire de la compagnie dans un
@@ -114,6 +125,33 @@ export function giveXp(ship, days = PORT_XP) {
   if (pointsEarned(ship) > before) ship.crewUp = true;
   return ship.xp - had;
 }
+
+// ---------- La formation : le niveau de l'équipage ----------
+// Demande du propriétaire (2026-12-29) : « since it's training, it could take a few days, but it can be done while navigating ». Le navire
+// continue son travail, au port comme en mer ; le prix (actions.crewChangeFee) est payé au départ, le nouveau niveau et sa paie commencent à la
+// fin. De base à élite : la formation avancée, puis celle d'élite. ship.training = { to (niveau payé), until (fin de l'étape en cours) }.
+export const TRAINING = {
+  days: [0, 5, 10], // jours pour atteindre chaque niveau depuis celui d'en dessous : de base, avancée, d'élite (choix du propriétaire, 2026-12-29)
+};
+// Le niveau payé : celui de la formation en cours, sinon celui d'aujourd'hui.
+export const crewGoal = (ship) => ship.training?.to ?? (ship.crew || 0);
+// Jours avant d'atteindre ce niveau : ce qui reste de l'étape en cours, puis les étapes suivantes.
+export function trainDays(state, ship, level) {
+  const now = ship.crew || 0, steps = TRAINING.days.slice(now + (ship.training ? 2 : 1), level + 1).reduce((a, d) => a + d, 0);
+  return (ship.training ? Math.max(0, ship.training.until - state.t) / 24 : 0) + steps;
+}
+export function startTraining(state, ship, level) {
+  if (ship.training) ship.training.to = level; // une étape de plus, à la suite
+  else ship.training = { to: level, until: state.t + TRAINING.days[(ship.crew || 0) + 1] * 24 };
+}
+// Chaque heure (game.shipHour) : l'étape finie donne son niveau, et la suivante commence. Rend le niveau atteint, ou null.
+export function trainingHour(state, ship) {
+  const T = ship.training;
+  if (!T || state.t < T.until) return null;
+  ship.crew = (ship.crew || 0) + 1;
+  if (ship.crew < T.to) T.until = state.t + TRAINING.days[ship.crew + 1] * 24; else ship.training = null;
+  return ship.crew;
+}
 export function train(state, shipId, id) {
   const ship = state.ships.find((s) => s.id === shipId);
   if (!ship || !SKILLS[id]) return { ok: false, msg: 'Spécialité inconnue.' };
@@ -122,7 +160,8 @@ export function train(state, shipId, id) {
   ship.skills = { ...(ship.skills || {}), [id]: rank(ship, id) + 1 };
   // Vieux briscards au niveau 3 : l'équipage passe au 4e niveau, sans prime ni hausse de salaire.
   if (id === 'briscard' && rank(ship, id) >= MAX_RANK && (ship.crew || 0) !== BRISCARD_LEVEL) {
-    ship.crewWas = ship.crew || 0;
+    ship.crewWas = crewGoal(ship); // une formation payée n'est pas perdue : ils y reviennent si les vieux briscards s'en vont
+    ship.training = null;
     ship.crew = BRISCARD_LEVEL;
     const company = state.companies[ship.owner];
     company.helms += 1; // combien de capitaines nommés : les deux films se suivent à tour de rôle (ui/orders.js)

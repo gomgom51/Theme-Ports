@@ -7,7 +7,7 @@
 import { GRID } from '../data/world.js';
 import { FAR_IDS, PORTS } from '../data/ports.js';
 import { REEFS } from '../data/reefs.js';
-import { inPoly } from './util.js';
+import { inPoly, nearLon } from './util.js';
 
 const { w: W, h: H, res: RES } = GRID;
 const N = W * H;
@@ -361,7 +361,7 @@ export class Router {
     const canals = new Set();
     for (const c of cells) if (this.canalOf[c] >= 0) canals.add(this.canalIds[this.canalOf[c]]);
     const pts = this.smooth(this.unwrap(cells), closed);
-    return { points: [[near(at.lon, pts[0][0]), at.lat], ...pts.slice(1, -1), [near(to.lon, pts.at(-1)[0]), to.lat]], canals: [...canals] };
+    return { points: [[nearLon(at.lon, pts[0][0]), at.lat], ...pts.slice(1, -1), [nearLon(to.lon, pts.at(-1)[0]), to.lat]], canals: [...canals] };
   }
 
   // Toutes les routes depuis un port (outil de pré-calcul des distances).
@@ -373,11 +373,10 @@ export class Router {
 }
 
 const keyOf = (from, closed) => `${from}|${[...closed].sort().join(',')}`;
-const near = (lon, ref) => lon + 360 * Math.round((ref - lon) / 360); // la même longitude, dans le tour de `ref`
 // Le quai réel aux deux bouts (en gardant les longitudes continues).
 function quayToQuay(fromId, toId, pts) {
   const a = PORTS[fromId], b = PORTS[toId];
-  return [[near(a.lon, pts[0][0]), a.lat], ...pts, [near(b.lon, pts.at(-1)[0]), b.lat]];
+  return [[nearLon(a.lon, pts[0][0]), a.lat], ...pts, [nearLon(b.lon, pts.at(-1)[0]), b.lat]];
 }
 function unpack({ at, pts, canals, ids }, fromId, toId) {
   const k = PLACES.indexOf(toId), out = [], used = [];

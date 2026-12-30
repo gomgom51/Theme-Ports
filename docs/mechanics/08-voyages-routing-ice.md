@@ -41,7 +41,7 @@ The speed a player sets on a ship's slider stays hers, also after loading the ga
 **No money for the fuel** (owner's pick 2026-12-22): a slower ship burns less, so the way out is often the speed slider. When the cash
 can't pay the fuel that is missing (`fuelTooDear`; with nothing to buy, a cash below zero never holds a ship), the « Cap sur… » card says so and offers « Ralentir à N nœuds » (`topSpeed(…, paid)`: the
 fastest slider step the cash can pay); if even the slowest is too dear, it says so and « Appareiller » is off for a ship that is ready, unless the automatic refuel is unticked (the card is redrawn at once). A queued departure that fails for
-that reason sends the same button in its message (`slow` on the note, `main.js`), one click and the ship sails.
+that reason sends the same button in its message (`slow` on the note, `ui/notes.js`), one click and the ship sails.
 
 ## Routing
 
@@ -195,8 +195,8 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
 
 | Mode | Gate | Cost | Taking control back |
 |---|---|---|---|
-| ↻ Regular line | crew confirmé or better and `crewMaxed` (all 6 XP points) | none | free (stop the line any time) |
-| 🧭 Captain at the helm | crew level 3, vieux briscards (`BRISCARD_LEVEL`) | `captainFee` 3 × the daily wage of one veteran sailor (`captainLevel` 2, chevronné; one man, not the whole crew: about 660 $/day under a Chinese flag), every day (book `equipage`, not while laid up). Owner's call: he does the boss's job, but the fee must stay marginal next to what the ship makes (2–8 % of a captain-run ship's daily net in a one-year check, more on a coaster that barely earns) | free when the captain called you; otherwise `loseBriscardPoint` (−1 Vieux briscards rank, XP one step back, crew back to `crewWas`), stated in the confirmation with the days at sea to earn it back |
+| ↻ Regular line | crew with advanced training or better and `crewMaxed` (all 6 XP points) | none | free (stop the line any time) |
+| 🧭 Captain at the helm | crew level 3, vieux briscards (`BRISCARD_LEVEL`) | `captainFee` 3 × the daily wage of one elite sailor (`captainLevel` 2; one man, not the whole crew: about 660 $/day under a Chinese flag), every day (book `equipage`, not while laid up). Owner's call: he does the boss's job, but the fee must stay marginal next to what the ship makes (2–8 % of a captain-run ship's daily net in a one-year check, more on a coaster that barely earns) | free when the captain called you; otherwise `loseBriscardPoint` (−1 Vieux briscards rank, XP one step back, crew back to `crewWas`), stated in the confirmation with the days at sea to earn it back |
 
 - **Line** (`setLine`, from the Set sail card: tick "En faire une ligne régulière", button "Lancer la ligne"; or the
   chip on a ship at sea / with a planned departure turns the current trip into a line). Two ends `a`/`b`, the speed,
@@ -259,8 +259,8 @@ The owner's picks for this system, as they stood in `CLAUDE.md` (moved here so e
 above say how the code does it). Keep them up to date with the code like the rest of this file.
 
 - Standing orders (owner's design, `sim/orders.js`, mechanics doc 08): automation is earned and paid for. The regular
-  line ↻ needs a crew confirmé or better with all 6 XP points; the captain at the helm 🧭 needs the vieux briscards crew,
-  costs 3 × one veteran sailor's wage a day (marginal next to what the ship makes, owner's call) and picks like the AI
+  line ↻ needs a crew with advanced training or better with all 6 XP points; the captain at the helm 🧭 needs the vieux briscards crew,
+  costs 3 × one elite sailor's wage a day (marginal next to what the ship makes, owner's call) and picks like the AI
   with no estimation error, within the player's limits. When nothing pays here he looks for work within the range the
   player sets, and a favoured good comes before any other job as soon as it pays (owner, 2026-12-21: « the problem
   about the captain is him not being self sufficient enough »; the Salon naval stays with the player, never a captain

@@ -22,6 +22,7 @@ export const badge = (c, size = 22) => h('span.opp-logo', { html: logoBadge(c.lo
 export const headed = (state, ship) => (ship.status === 'sea' ? ship.voyage?.to : ship.plan?.to ?? (ship.cargo?.contractId ? contractById(state, ship.cargo.contractId)?.to : null)) || null;
 export const whereIs = (state, s) => { const to = headed(state, s); return s.status === 'sea' ? `en mer vers ${portName(to)}` : to ? `à ${portName(s.port)}, part pour ${portName(to)}` : `à quai à ${portName(s.port)}`; };
 export const row = (state, s, sub, side, cls = '') => h('div.tri-row', { class: cls }, [h('span.tri-art', { html: artForShip(state, s, { sky: false, slot: 'thumb' }) }), h('div.tri-row-main', [h('div.tri-name', { 'data-no-tr': '' }, s.name), h('div.small.muted', sub)]), side]);
+export const line = (...kids) => h('div.tri-line', kids.filter(Boolean));
 export const sumLine = (k, v, cls = '') => h('div.tri-sum', { class: cls }, [h('span', k), h('b', v)]);
 
 // Aller voir un navire ou un port : la fenêtre du défi laisse la place à sa page.

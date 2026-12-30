@@ -21,9 +21,9 @@ import { SHADY_PORTS, gangName } from '../data/sanctions.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { OIL_GOODS } from '../data/goods.js';
 import { HOURS_PER_DAY, formatDate, inPoly } from './util.js';
-import { book, news, portName, shipsOf, contractById } from './core.js';
+import { book, news, portName, shipsOf, contractById, tellPlayer } from './core.js';
 import * as eco from './economy.js';
-import { PIRACY_ZONES, piracyNow, zoneOn, quietAt, quietSea, suppliedAt } from './piracy.js';
+import { PIRACY_ZONES, piracyNow, zoneOn, quietAt, quietSea, suppliedAt, zoneById } from './piracy.js';
 import { darkPort, freedAt } from './gangstars.js';
 import { hon } from './honours.js';
 import { bannedUntil, hullBanned } from './pollution.js';
@@ -57,14 +57,13 @@ export const NAVY = {
 };
 export const navyState = (state) => (state.navy ??= { next: state.t + NAVY.every * D, call: null, ops: [] });
 const ops = (state) => navyState(state).ops;
-export const zoneOf = (id) => PIRACY_ZONES.find((z) => z.id === id);
 // L'opération que cette compagnie porte en ce moment, ou null ; celle qui vise cette cible ; les cargaisons arrivées.
 export const navyOp = (state, cid) => ops(state).find((o) => o.by === cid && o.end == null) || null;
 const opAt = (state, at) => ops(state).find((o) => o.at === at && o.end == null) || null;
 export const navyDone = (op) => op.cargoes.filter((x) => x.done).length;
 export const freeablePorts = () => PORT_IDS.filter((p) => SHADY_PORTS.includes(p) && !darkPort(p));
 // Ce que vise l'opération, au milieu d'une phrase entière.
-export const navyName = (op) => (op.kind === 'sea' ? zoneOf(op.at).name : portName(op.at));
+export const navyName = (op) => (op.kind === 'sea' ? zoneById(op.at).name : portName(op.at));
 
 // ---------- Où, et quoi porter ----------
 // Les ports où livrer : le port lui-même, ou les plus proches de la mer que cette compagnie peut rejoindre.
@@ -77,7 +76,7 @@ function nearSea(zone) {
   return seaPorts.get(zone.id);
 }
 const shut = (state, c, port) => closedPort(c, port) || eco.isEmbargoedPort(port) || bannedUntil(c, PORTS[port].flag) > state.t;
-export const navyPorts = (state, c, kind, at) => (kind === 'gang' ? [at] : nearSea(zoneOf(at))).filter((p) => !shut(state, c, p)).slice(0, NAVY.ports);
+export const navyPorts = (state, c, kind, at) => (kind === 'gang' ? [at] : nearSea(zoneById(at))).filter((p) => !shut(state, c, p)).slice(0, NAVY.ports);
 const carries = (state, s, port, good) => { const hold = eco.holdFor(s.type, good); return !!hold && eco.portHandles(port, hold) && eco.fitsPort(port, s) && !hullBanned(state, s, port); };
 const usable = (state, cid) => shipsOf(state, cid).filter((s) => s.status !== 'laidup' && !s.seized && !s.hijacked && !SHIP_TYPES[s.type].sail);
 // Le fret d'habitude pour cette cargaison (le calcul de makeContract, sim/economy.js, sans le hasard).
@@ -141,7 +140,7 @@ function targetWhy(state, c, kind, at) {
   if (kind === 'sea') {
     const quiet = quietAt(state, at);
     if (quiet) return `Déjà calme jusqu'au ${formatDate(quiet.until, true)}.`;
-    if (!zoneOn(zoneOf(at), piracyNow(state))) return 'Endormie : personne à y chasser aujourd\'hui.';
+    if (!zoneOn(zoneById(at), piracyNow(state))) return 'Endormie : personne à y chasser aujourd\'hui.';
   } else {
     const free = freedAt(state, at);
     if (!freeablePorts().includes(at)) return 'Aucun gang à chasser ici.';
@@ -174,7 +173,7 @@ function begin(state, ctx, cid, kind, at, price) {
   navyState(state).ops = [...ops(state).filter((o) => o.end == null || state.t - o.end < NAVY.gone * D), op];
   const end = formatDate(op.until, true);
   news(state, kind === 'sea'
-    ? `La marine prépare une opération contre les pirates (${zoneOf(at).name}) : ${c.name} lui apporte ${NAVY.cargoes} cargaisons d'ici le ${end}.`
+    ? `La marine prépare une opération contre les pirates (${zoneById(at).name}) : ${c.name} lui apporte ${NAVY.cargoes} cargaisons d'ici le ${end}.`
     : `La marine prépare une opération contre ${gangName(at)} à ${portName(at)} : ${c.name} lui apporte ${NAVY.cargoes} cargaisons d'ici le ${end}.`, { company: cid, kind: 'event' });
   return { ok: true, op };
 }
@@ -215,9 +214,6 @@ export function refuseNavy(state, cid) {
 }
 
 // ---------- Les cargaisons arrivent ----------
-function tell(state, company, kind, text, notes, extra = {}) {
-  if (company?.human && !company.bankrupt) (notes || (state.queuedNotes ??= [])).push({ kind, company: company.id, text, ...extra });
-}
 // À chaque livraison d'une de ces cargaisons (sim/game.js) : { op, all } quand elle compte (all : c'était la dernière), sinon null.
 export function navyDelivered(state, company, c, late, notes) {
   const op = c.navy != null ? ops(state).find((o) => o.id === c.navy && o.end == null && o.by === company.id) : null, x = op?.cargoes.find((y) => y.id === c.id);
@@ -229,7 +225,7 @@ export function navyDelivered(state, company, c, late, notes) {
   let text;
   if (op.kind === 'sea') {
     quietSea(state, op.at, op.by, NAVY.gone);
-    text = `La marine chasse les pirates (${zoneOf(op.at).name}) avec l'aide de ${company.name} : plus une attaque jusqu'au ${end}. Un navire déjà en mer garde le risque de son départ.`;
+    text = `La marine chasse les pirates (${zoneById(op.at).name}) avec l'aide de ${company.name} : plus une attaque jusqu'au ${end}. Un navire déjà en mer garde le risque de son départ.`;
   } else {
     (state.gangsOut ??= {})[op.at] = { t: state.t, until, by: op.by };
     state.offers = (state.offers || []).filter((o) => o.from !== op.at);
@@ -238,7 +234,7 @@ export function navyDelivered(state, company, c, late, notes) {
   }
   moveOrder(state, 'navy', company.id, NAVY.order);
   news(state, text, { company: company.id, kind: 'event' });
-  for (const o of state.companies) if (o !== company) tell(state, o, 'info', text, notes);
+  for (const o of state.companies) if (o !== company) tellPlayer(state, o, 'info', text, notes);
   return { op, all: true };
 }
 const drop = (state, op) => { state.contracts = state.contracts.filter((c) => c.navy !== op.id || c.takenBy !== null); };
@@ -254,10 +250,10 @@ export function navyDaily(state, ctx, rng, notes, decide) {
     if (until <= state.t) {
       op.end = state.t; drop(state, op);
       const n = navyDone(op), sea = op.kind === 'sea';
-      news(state, sea ? `La marine renonce à son opération (${zoneOf(op.at).name}) : ${c.name} n'a pas apporté toutes les cargaisons promises (${n} sur ${op.cargoes.length}).`
+      news(state, sea ? `La marine renonce à son opération (${zoneById(op.at).name}) : ${c.name} n'a pas apporté toutes les cargaisons promises (${n} sur ${op.cargoes.length}).`
         : `La marine renonce à son opération à ${portName(op.at)} : ${c.name} n'a pas apporté toutes les cargaisons promises (${n} sur ${op.cargoes.length}).`, { company: c.id, kind: 'event' });
       const lost = op.price ? ` Vos ${money(op.price)} sont perdus.` : '';
-      tell(state, c, 'warn', sea ? `L'opération de la marine est abandonnée (${zoneOf(op.at).name}), cargaisons arrivées à temps : ${n} sur ${op.cargoes.length}. Les pirates restent.${lost}`
+      tellPlayer(state, c, 'warn', sea ? `L'opération de la marine est abandonnée (${zoneById(op.at).name}), cargaisons arrivées à temps : ${n} sur ${op.cargoes.length}. Les pirates restent.${lost}`
         : `L'opération de la marine à ${portName(op.at)} est abandonnée, cargaisons arrivées à temps : ${n} sur ${op.cargoes.length}. Le gang reste.${lost}`, notes);
       continue;
     }
@@ -283,7 +279,7 @@ export function navyDaily(state, ctx, rng, notes, decide) {
   for (const [id, q] of Object.entries(state.piracy?.quiet || {})) {
     if (q.until > state.t) continue;
     delete state.piracy.quiet[id];
-    news(state, `Les pirates sont de retour (${zoneOf(id).name}).`, { kind: 'event', topic: 'end', ev: 'pirates' });
+    news(state, `Les pirates sont de retour (${zoneById(id).name}).`, { kind: 'event', topic: 'end', ev: 'pirates' });
   }
 }
 

@@ -8,12 +8,12 @@
 import { VICTORY_INFO } from '../sim/victory.js';
 import { shipsOf, hasCargo, portName } from '../sim/core.js';
 import { listingOpen, repairQuote, repair } from '../sim/actions.js';
-import { toast, money, pct, date } from './dom.js';
+import { toast, money, pct, date, $ } from './dom.js';
 import { KEYS, read, write } from './storage.js';
 import { guideFace, cardSays } from './advisors.js';
-import { firstGame, newGuide, stepGates, isOpen, guideOver } from './firstgame.js';
+import { firstGame, newGuide, stepGates, isOpen, openAll, guideOver } from './firstgame.js';
 import { showCalm, hideCalm, calmKey } from './calm.js';
-import { nearestYard } from './panel-ship.js';
+import { nearestYard } from './panel-ship-yard.js';
 
 // « Oui » d'office pour une première partie sur cet appareil.
 export const guideDefault = () => !read(KEYS.guideDone);
@@ -22,7 +22,6 @@ const remember = () => write(KEYS.guideDone, '1');
 const DAY = 24;
 const GAP = 3 * DAY; // jours de jeu entre deux cartes qui expliquent (celles à « Compris ») : jamais deux d'affilée
 const WORN = 75, REPAIR_SHARE = 0.6; // état sous lequel on conseille le chantier ; part de la caisse qu'une remise en état peut prendre
-const $ = (sel) => document.querySelector(sel);
 // L'élément, s'il est réellement visible : dans l'écran, et dans la zone visible de ce qui le fait défiler.
 function shown(el) {
   if (!el) return null;
@@ -234,7 +233,8 @@ const STEPS = [
   {
     id: 'fin', ok: true, last: true,
     when: (app) => guideOver(app.state) && !!company(app).advisor?.picked,
-    show: () => ({ title: 'Bon vent !', text: 'Tout l\'écran est ouvert. Votre conseiller vous dira la suite, une étape à la fois. L\'aide complète est dans le menu ☰.', el: shown($('#hud-menu')) }),
+    // Dite par le conseiller choisi : il parle de lui à la première personne.
+    show: () => ({ title: 'Bon vent !', text: 'Tout l\'écran est ouvert. Je vous dirai la suite, une étape à la fois. L\'aide complète est dans le menu ☰.', el: shown($('#hud-menu')) }),
   },
 ];
 
@@ -250,7 +250,6 @@ function hide() { ring(null); hideCalm('guide'); current = null; }
 
 function finish(app, early) {
   app.state.guide.on = false;
-  if (early) app.state.guide.open.order = true; // « Tout montrer » : la jauge de l'ordre des mers aussi (ui/firstgame.js gaugeWaits)
   remember();
   hide();
   stepGates(app);
@@ -271,7 +270,7 @@ export function guideTick(app) {
   if ($('.dialog-wrap, .scene-wrap, .adv-box:not([hidden])') || app.sceneQueue?.length || calmKey()?.startsWith('letter') || calmKey() === 'looks') { ring(null); hideCalm('guide'); return; }
   let pick = null, view = null;
   for (const s of STEPS) {
-    if (g.done[s.id] || !s.when(app) || (s.info && current?.id !== s.id && app.state.t - (g.said ?? -1e9) < GAP)) continue;
+    if (g.done[s.id] || (g.open.all && !s.last) || !s.when(app) || (s.info && current?.id !== s.id && app.state.t - (g.said ?? -1e9) < GAP)) continue;
     view = s.show(app);
     if (view) { pick = s; break; }
   }
@@ -283,6 +282,7 @@ export function guideTick(app) {
   const key = `${pick.id}|${view.title}|${view.text}|${view.buttons?.length || 0}`;
   if (calmKey() !== key && app.audio.busy()) { ring(null); hideCalm('guide'); return; } // une cloche, un projecteur finit d'abord (ui/audio.js)
   const card = showCalm('guide', key, { face: guideFace(who), title: view.title, body: [view.text, view.more].filter(Boolean), buttons });
+  if (pick.last) openAll(app); // « Tout l'écran est ouvert » : au moment où c'est dit
   // Un chiffre qui change (la caisse, une date) n'est pas une nouvelle parole.
   if (card) cardSays(app, who, card, [...card.querySelectorAll('.calm-main > p')], `${pick.id}|${view.title}|${view.text.replace(/[\d\s.,]+/g, '')}`);
   ring(view.el);

@@ -89,7 +89,7 @@ builds its own, the Neuf tab and the order window show it before you pay). It fo
 ships in `pastShips`) into every drawing, through `artKey`. In an older save the ships and listings already there keep drawing 0.
 
 **Yard colours** (owner's pick 2026-12-24, « Yard colours »): each yard paints a new ship with its own hull drawing, in one of three colour
-sets, picked in the order window under the ship's picture (`paintPicker` in `ui/panels.js`: « De série » + three cards). Free, no effect on
+sets, picked in the order window under the ship's picture (`paintPicker` in `ui/panel-orders.js`: « De série » + three cards). Free, no effect on
 price, speed or delay. `YARD_PAINTS` in `data/paints.js` holds the sets, `ui/paints.js` (`paintAt`) the drawings:
 
 | Yard | Drawing | Sets |
@@ -193,7 +193,7 @@ the quay in the stated condition (`createShip`, winter kit). The player can leav
 date, or withdraw for good (`auctionQuit`, their last bid falls). Unsold to a player at the date: the best outside
 bidder wins (news). The AI does not take part. Ship name: `pickShipName`, registered as a name for translation.
 
-## Broker cards (`ui/panels.js`, `ui/shiproles.js`)
+## Broker cards (`ui/panel-broker.js`, `ui/shiproles.js`)
 
 **What a ship type can carry** (`typePick` in `ui/cargolist.js`, owner's pick 2026-12-19, « A : liste courte »): every
 ship type name is a button with a ▾. That covers the broker's tag on Occasion cards, the category tag on Neuf cards, the type
@@ -207,9 +207,9 @@ It follows the panel's refreshes (`data-cargo-key`).
 **Cards are clear tiles** (owner's pick « Build all five », 2026-12-22, `ui/tile.js`). Used (`listingReasons`): the model's best
 pro and its con, then every cost or danger, never dropped (rule 1): yard survey or refit due within a year with its estimate
 (`listingVisit`: the listing's own defects count in, so a refit's price is the one asked after buying),
-incident risk from « élevé » up or « trop usé pour être assuré », single hull, repairs (`listingWear`); under the price, the
-price once repaired; age, condition, tonnage and port in one grey line, specs on its hover, resale on the price's hover. New: two pros, one
-con, tonnage, speed, delivery. Too dear: the card fades and one 🔒 line says the sum missing « crédit compris » (`shortLock`), with
+incident risk from « élevé » up or « trop usé pour être assuré », single hull; under the price, the
+price once repaired, the only place for the repairs (what they are on hover, `wearText`; owner's pick 2026-12-29); age, condition, tonnage and port in one grey line, specs on its hover, resale on the price's hover. New: two pros, one
+con, tonnage, speed, delivery. Too dear: the card fades and one 🔒 line says « Il vous manque X » (`shortLock`), with
 a gauge from 60 % of the price and, when last month made a profit, how many such months are missing.
 
 Each ship sheet (inspection window, Appareiller tab, `shipDetails`) lists the model's pros (+) and cons (−) as scales, no figures
@@ -220,19 +220,20 @@ The picture is a button opening the big sheet (pros/cons in view, surveyor's dat
 under « Caractéristiques »), where a dashed outline can
 compare with the same model new (used listings) or with one of the player's own ships (`compareSets`).
 
-Buy buttons have three states (`purchase` in `ui/panels.js`, `buyingPower` / `borrowFor` in `actions.js`): enough cash →
+Buy buttons have three states (`purchase` in `ui/shipbuy.js`, `buyingPower` / `borrowFor` in `actions.js`): enough cash →
 **Acheter / Commander**; cash plus the bank's free credit line covers it → **Emprunter X et acheter / commander** (the same
 navy key with the brass bell as a purchase in cash, with "💳 Prêt de X · ≈ Y d'intérêts par jour"; `buyUsedShip` / `orderNewShip` take `{ loan: true }` and borrow exactly
 the missing amount, in 10 000 steps, after their own checks); out of reach → greyed, with "🔒 Il manque X même avec le
 crédit · ≈ N mois de bénéfices" (last month's result). Every price shows its immediate resale under it ("revente",
 `eco.resaleAt`: `salePrice` of the same ship, new builds with their yard factor and aid owed), so a flip visibly loses.
-Past twelve ships a company pays large-fleet costs ([12](12-finance-bank.md)): the Used and New tabs open on one line
-that says where the fleet stands (`fleetHint` in `ui/fleetcost.js`), and once the next ship would be the 13th or more
+Past twelve ships a company pays large-fleet costs ([12](12-finance-bank.md)): the Used and New tabs open on
+« Vous pouvez dépenser X » (cash and credit) and two tags that say where the fleet stands (`fleetTags` in `ui/fleetcost.js`, sentences on hover;
+`fleetHint` keeps the sentence in Office → Money), and once the next ship would be the 13th or more
 the inspection window (`purchase().note`) and the auction room carry « 🏢 Navire n° N : + X de frais de grande flotte par mois »
 (`fleetFee`, under the loan line when there is one). The cards of the list do not repeat it.
 The buttons of a window where a ship is bought never scroll (owner's ask 2026-12-27): inspection of a used ship, order window,
 cancelled order and auction room pass a `foot` to `dialog` (`ui/dom.js`), so only the content above it scrolls. At the left of
-the buttons, `purchase().note` (`buyFoot` in `ui/panels.js`: loan, missing money, large-fleet or pact cost); in the auction room,
+the buttons, `purchase().note` (`buyFoot` in `ui/shipbuy.js`: loan, missing money, large-fleet or pact cost); in the auction room,
 the current bid, the answers and the bid buttons. A new window that sells a ship does the same.
 
 ## New builds (`YARDS`, `orderNewShip`)
@@ -244,7 +245,7 @@ delivered ship keeps its yard factor in its value (`ship.yardK`) and carries its
 meanwhile. Shown in the Neuf tab's hint, the order window and on hover of the « Vendre » button (`ui/sellship.js`).
 The Neuf tab opens on the company's own country's yard (`homeYard`: Rotterdam for NL, Shanghai for CN…), else the
 cheapest yard; its yard chips and model cards show the delay and price without options. Picking a model (picture, radar
-or Commander) opens the **order window** (`orderWindow` in `ui/panels.js`, owner's pick 2026-12-09, as drawn in the
+or Commander) opens the **order window** (`orderWindow` in `ui/panel-orders.js`, owner's pick 2026-12-09, as drawn in the
 2026-11-28 proposal): the ship on the left as it would be delivered (picture, pros and cons, Caractéristiques, all
 redrawn on every tick), the build options on the right, one card each to tick, three to a row (owner's pick 2026-12-23, « Cards with large pictures », over the rows of 2026-12-09 with small ones; `optionRows` in `ui/tech.js`: its
 painted scene `yardPic`, see « Painted scenes » below, name, effect, what it adds to this ship's price and delay, a round ✔ on the picture when on; an option the model can't take yet is greyed with the
@@ -262,7 +263,7 @@ the country's colour; never a flag, which would read as a company). The ship is 
 options), its reflection ripples at 8 fps (still when animations are off); both ship styles work.
 A ship on order can be followed (owner's ask 2026-12-11, "when i bought a new ship you cannot see anything about it
 anywhere"): its row under « En construction » in My fleet has a small picture and opens the order window again as a
-build tracker (`buildWindow` in `ui/panels.js`), and so does a 🚧 tag in your colour at the end of the yard's name on
+build tracker (`buildWindow` in `ui/panel-orders.js`), and so does a 🚧 tag in your colour at the end of the yard's name on
 the map (doc 01). In the same hall the basin is drained into a dry dock (`showroom:<yard>@<share>`, share of the delay
 gone by, `buildFrame` in `showroompx.js`): the hull goes up in blocks laid from midship outward by the overhead crane
 (grey or rust shop primer, no name yet, scaffolding, welding sparks), then the superstructure rises by tiers, the paint
@@ -305,7 +306,7 @@ fitted, 10 % below the yard's price (`cut`), no flag aid, on sale 14–21 days, 
 like a cheap yard: resold at once it loses the usual 5 %. First come first served: each day a rival may take it
 (`aiOdds` 5 %, `aiTakesDeal` in `sim/ai.js`: its model, under its ship limit, cash ≥ 1.5 × the price); unsold, it goes
 to a foreign owner (news). Opportunity card (🏗, `ui/opps.js`) with the opportunity sound; « Voir » opens `dealWindow`
-(`ui/panels.js`): the yard's hall with the basin half drained (`showroom:<yard>@0.5`), what is fitted, price, resale,
+(`ui/panel-orders.js`): the yard's hall with the basin half drained (`showroom:<yard>@0.5`), what is fitted, price, resale,
 delivery, a name, Acheter (bank loan as for an order). The bought order starts its build tracker at half
 (`order.startShare`).
 
@@ -438,12 +439,12 @@ sand 🏜 (bulk) January 2028, modular data centres 🖥 October 2028 (« Data c
 April 2030, liquid hydrogen 🫧 January 2031, green methanol 🌱 October 2031, mRNA vaccines 💉 (perishable, useful goods:
 virtue) July 2032, grid batteries 🔋 April 2033 (`goodOpensAt`, `goodOpen`, `goodGen` in `sim/tech.js`). The day one
 arrives, `goodsArrive` (`sim/game.js`) puts a news line and a `newgood` note (`good`, `text`) for each human company
-(`main.js`: the scene `newGood`, once even with several players, a short film per good drawn in `ui/bigwares.js`:
+(`ui/notes-world.js`: the scene `newGood`, once even with several players, a short film per good drawn in `ui/bigwares.js`:
 where it is made, the good up close, the first lot on a ship of the good's year, `goodGen`; « Marchés » opens the good;
 scenes off, or ☰ → Scènes « Événements du monde » on « nouvelle »: a toast, no pause);
 each good once (`state.goodsOpen`; a loaded save starts with the goods already there, so nothing replays). They never
 reach the markets (`MARKET_GOODS`: no price, no trade); once arrived, Markets shows them on their own shelf,
-« Marchandises d'avenir », with their routes and the ships they need instead of prices (`goodsTab` in `ui/panels.js`,
+« Marchandises d'avenir », with their routes and the ships they need instead of prices (`goodsTab` in `ui/panel-markets.js`,
 where the film's « Marchés » button leads); each exporter in `FUTURE_ROUTES` (no embargoed country) offers one contract at a
 time (`FUTURE_CONTRACTS`: pay × 1.4), only for ships ordered in the good's arrival year or later (`minGen`, doc 05). Six of
 the eight carried on real voyages take the record « Tout l'avenir à bord » (counts as two; its holder's contracts of the
@@ -604,6 +605,15 @@ then its sheet, what it earned since bought, what makes it different, lay up or 
 condition and fuel side by side under it, « Faire le plein » at the right of the tank (under it in a narrow panel). The ships of the Fleet
 list stay bare, without sea or sky (« I think the ships without the sea and sky is better »).
 
+**The Fleet list** (`ui/fleetrow.js`, owner's pick 2026-12-29, « Voyages »): one row per ship, placed on a dashed line at the point her
+trip has reached (`voyage.progress` over the length of the route, to the hundredth). The part already sailed is in the company's
+colour. On the left the port she left, or the one she is in; on the right the port she is bound for and the arrival (day and
+month; red when the contract will be late; « deliver by » is on hover), or what she is doing alongside and for how long. Ships at
+sea are listed by arrival, the next one first. Above the line: name, badges, model, the cargo as an icon (« À vide » when empty),
+and on the right her profit per day (`shipFigures`, the figure of « Gains et revente »; « — » while it is too early to judge).
+A sentence appears only when the row can't tell it by itself (`oddity`: canal blocked, breakdown, ice, seizure, kidnapped crew,
+standing orders). The fleet's profit per day is beside its value, under the title.
+
 **Gauges** (`ui/gauge.js`, owner's pick "option A"): the hull bar is marked with a notch at each threshold (red once
 crossed), its hatched end is the wear expected by arrival, and its caption names the next threshold (🏛 inspections,
 🛡 insurance, 🌊 storms) or the most serious one already crossed ("sous 🛡 40 %"); its hover gives the logbook counts and
@@ -613,7 +623,7 @@ vertical tank: the blue line and arrow are what the current leg needs (at sea: `
 departure: `planVoyage`), a red hatch shows the shortfall, and the caption reads "arrivée +N t", "manque N t" or "N j de
 mer". In port, when the planned departure will buy the missing fuel by itself and the cash covers it (`topUp`), nothing is red:
 the caption reads "plein au départ". « Ravitaillement automatique » is only the name of the 2030 technology. Hovering gives the details (thresholds, condition on arrival, repair price here, the speed that is enough when
-short). Used in the ship sheet header (under the picture), every fleet row, and the Port call pump, where the tank
+short). Used in the ship sheet header (beside the picture, tonnes and capacity only), every fleet row (there the captions show only when something is wrong), and the Port call pump, where the tank
 replaces the old dial, fills with an animation, and a chip "Assez pour <port>" buys the leg's need + 12 % (the
 automatic refuel's margin, `fuelForLeg`).
 
@@ -621,20 +631,27 @@ automatic refuel's margin, `fuelForLeg`).
 
 | Level | wage | safety (incidents, sinking) | info (estimates shown) | fight (piracy defence) |
 |---|---|---|---|---|
-| 0 de base | ×1 | ×1 | a word | 0 |
-| 1 confirmé | ×1.35 | ×0.85 | rounded figures | 0.8 |
-| 2 chevronné | ×1.8 | ×0.7 | exact figures per voyage | 1.0 |
+| 0 formation de base | ×1 | ×1 | a word | 0 |
+| 1 formation avancée | ×1.35 | ×0.85 | rounded figures | 0.8 |
+| 2 formation d'élite | ×1.8 | ×0.7 | exact figures per voyage | 1.0 |
 | 3 vieux briscards | ×1 | ×0.6 | exact figures | 1.3 |
 
-Upgrading costs a hiring bonus = 30 days of the wage difference (never negative). Level 3 is never hired: it
-comes free (no bonus, base wage) when the Vieux briscards skill reaches rank 3 (`unlock: 'briscard'`, gated in
+**Training** (owner, 2026-12-29: « Instead of calling it basic experienced and Veteran, let's call it training … it could take a few days, but it
+can be done while navigating »; his pick « 5 days, then 10 more »). Going up is a training (`setCrew` in `actions.js`, `TRAINING.days` in
+`sim/crew.js`): 5 days for Advanced, 10 more for Elite (Basic to Elite: the first, then the second), started in port or at sea; the ship keeps
+working. The price, 30 days of the wage difference (`crewChangeFee`), is paid at the start; the new level and its wage begin at the end
+(`trainingHour`, each hour in `shipHour`), with a short message (`trained` note) and a line in the ship's log. `ship.training = { to, until }`
+(null when none); Elite can be added while Advanced is under way. Going down a level: in port, at once, not during a training. Computer players
+follow the same rule (they start theirs in port). Not balance-tested. The Crew tab shows days and price on the button, then « encore N j ».
+
+Level 3 is never trained for: it comes free (base wage) when the Vieux briscards skill reaches rank 3 (`unlock: 'briscard'`, gated in
 `setCrew`), and is shown locked in Port call → Crew until then. If the rank drops (poaching, `loseBriscardPoint`),
-`checkBriscards` puts the crew back to its former level (`ship.crewWas`). Crew level also sets discretion
+`checkBriscards` puts the crew back to its former level (`ship.crewWas`; a training paid for but not finished counts as done). Crew level also sets discretion
 (`crewDiscretion` 1 / 0.9 / 0.8 / 0.75 on customs and patrols), XP speed (`learnRate = 1 + 0.25 level`, × 1.15 with the IA de bord), crew
 ransom size, and how precisely the screens give estimates (`info`): risks (`ui/risk.js`), customs odds
 (`riskWords`), dispute odds (`oddsWords`, receipt), what each destination pays (Set sail list: contract count /
 best pay rounded / exact best profit per day with the empty run there, `destPayInfo` in `ui/intel.js`). Wherever
-only a word is given, a muted line says a more experienced crew would put a figure on it (`crewHint`). Facts
+only a word is given, a muted line says a better trained crew would put a figure on it (`crewHint`). Facts
 about your own company (books, values, records, loan room) are always exact.
 
 ## Crew experience and skills (`sim/crew.js`)
@@ -653,8 +670,8 @@ a buyout give nothing. The computer players get it too and do not chase it. A po
 `ship.crewUp`, and the next hour announces it like one earned at sea (`crewPoint` in `game.js`; no message if the player
 has already picked the skill). Shown in the hover of « ✚ nouveau port » (Set sail list), the hover of the skills line in the
 Équipage tab, and the ship's log; no pop-up. The Équipage tab counts « jours d'expérience », not days at sea.
-Automation gates (owner's call, [08](08-voyages-routing-ice.md) standing orders): the regular line needs a crew
-confirmé or better with `crewMaxed`; the captain at the helm needs crew level 3 (vieux briscards). A basic crew means
+Automation gates (owner's call, [08](08-voyages-routing-ice.md) standing orders): the regular line needs
+advanced training or better with `crewMaxed`; the captain at the helm needs crew level 3 (vieux briscards). A basic crew means
 every order by hand. Player assigns; AI
 auto-assigns by ship family (`aiPriority`) and never takes Vieux briscards.
 
@@ -723,8 +740,8 @@ disc, one time of day per skill. Skill emoji (`SKILLS[].icon`): 🪖 combat (rif
 🛠 mecanique (kneeling at a valve), 🥷 contrebande (moonlit creep, parcel), 🦺 logistique (signalman under a hanging
 container), 💬 negociation (officer, speech bubble), 🧔 briscard (old hand on a bollard with a pipe; also on the
 Vieux briscards advice card and the promotion toast); the captain 🧑‍✈️ stands fists on hips. The crew level cards
-(Équipage tab, above the skills since the 2026-11-30 review; the level is changed in port) carry the same portraits (`CREW_LEVELS[].icon`), the crew growing from level to level: 👷 basic (a lone
-deckhand with a coiled line), 🔭 confirmé (officer with binoculars, deckhand pointing), 🧰 chevronné (chief engineer
+(Équipage tab, above the skills since the 2026-11-30 review) carry the same portraits (`CREW_LEVELS[].icon`), the crew growing from level to level: 👷 basic (a lone
+deckhand with a coiled line), 🔭 advanced (officer with binoculars, deckhand pointing), 🧰 elite (chief engineer
 with a spanner between an officer and the captain), 👴 vieux briscards (two bearded old hands at nightfall, pipe and mug). Inline only the sky
 colour reads: the skill emoji stay out of running text (🧑‍✈️ still marks the captain's name in the Équipage stat of
 the Appareiller tab, as a small dusk badge).
@@ -732,7 +749,7 @@ the Appareiller tab, as a small dusk badge).
 Placing a point (« Former ») plays the sound of that skill (owner's picks 2026-12-29, his files): a gunshot for combat, a
 scrubbing brush for entretien, a ratchet wrench for mecanique, a creaking door for contrebande, a crane for logistique, a purring
 cat for negociation, a pipe being lit for briscard (match, two puffs, half a second, smoke blown out). `play('skill', id)` in `ui/audio.js`
-(`skill-<id>` in `SAMPLES`, files `web/sons/equipage-*.mp3`), called by the button in `ui/panel-ship.js` only: a rival's crew makes
+(`skill-<id>` in `SAMPLES`, files `web/sons/equipage-*.mp3`), called by the button in `ui/panel-ship-crew.js` only: a rival's crew makes
 no sound. A second point placed at once cuts the first sound. The point that opens the captain's film (`captainArrives`) leaves
 the film its own sound.
 
@@ -784,7 +801,7 @@ Future equipment (`from` on the item, `gearOpen(state, id)` / `FUTURE_GEAR` in `
 to ships already in service, each on its own day, never in January (the yearly boat show): IA de bord 2029-08-29,
 rotors 2032-04-01 (the news line opens « Ce n'est pas un poisson d'avril »), nanomachines 2033-03-01. On that day
 `gearArrives` (`sim/game.js`) writes a world news line (`GEAR_NEWS`) and gives each human company a note `newgear`
-(`gear`, `text`): `main.js` plays the scene `newGear` with variant `ia` / `rotors` / `nanos` (event-scene thread) when it
+(`gear`, `text`): `ui/notes-world.js` plays the scene `newGear` with variant `ia` / `rotors` / `nanos` (event-scene thread) when it
 exists and world scenes are on, else a toast; « Chantier » opens the Chantier tab of one of your ships in port (a yard
 port first). `state.gearOpen` keeps the ones already announced, so a loaded game never replays them.
 
@@ -812,7 +829,7 @@ fits the protection at a yard when cash > `protectCash` 3 M$, else hires guards 
 yard: cachettes (shadow AI, > `hideCash`), the workshop on ships of `workshopAge` 18 years or more (> `workshopCash`), the
 fuel-saving propeller under `ecoAge` 15 years (> `ecoCash`). Never the rest.
 
-On screen: the ship sheet's **Chantier** tab (`yardTab` in `ui/panel-ship.js`, owner's picks 2026-12-13), in port only.
+On screen: the ship sheet's **Chantier** tab (`yardTab` in `ui/panel-ship-yard.js`, owner's picks 2026-12-13), in port only.
 Its label is normal in a port with a yard and greyed (`.tab.off`, with a title) in a port without one, but
 it always opens, so a player spots a yard at a glance. The ship header there keeps only the picture (seen from the bow) and the condition and
 fuel tiles (no quay pill, informer banner, « À bord » pill or insurance box). Top: the port's plaque (`portPlaque`, as on
@@ -845,13 +862,16 @@ départ, Chantier, Équipage, Navire; on orders: Ordres, Chantier, Équipage, Na
 Désarmé, Équipage, Navire. The Escale tab is gone: fuel is behind the fuel tile, repairs on Chantier and behind the condition
 tile, laying up and selling on Navire.
 
-- **Navire** (`shipPage` in `ui/panel-ship.js`, tab id `journal`): its year, its sheet (`shipDetails`, figures folded), its
+- **Navire** (`shipPage` in `ui/panel-ship-yard.js`, tab id `journal`): its year, its sheet (`shipDetails`, figures folded), its
   earnings since bought, what makes it different (`thisShip`: equipment is removed here, in port), « Désarmer ou vendre »
   (`layUpOrSell`: greyed with the reason at sea, laden or busy), the log folded. Laying up jumps to the Désarmé tab.
-- **Équipage**: the seven specialties show only when there is a point to place (`crew.pointsFree`); otherwise the ones the crew
+- **Équipage** (owner's picks 2026-12-29): the captain on top in one line, then the crew levels, the hurricane decision, the specialties. Each
+  specialty is one line: what the next point gives and, always written, what level 3 brings (« Level 3 is giving a big advantage for all. it should be
+  written in the one line »; `SKILLS[].each` / `at`, `rankGives` in `sim/crew.js`, bars that say which level); smugglers have no level 3 bonus.
+  The seven specialties show only when there is a point to place (`crew.pointsFree`); otherwise the ones the crew
   has, the next point's date, and the list folded.
-  A point to place shows on **every other tab** as a gold strip under the header, « N points d'équipage à attribuer · Choisir », that
-  opens this tab (`crewDue` in `ui/panel-ship.js`; owner's ask 2026-12-25: « we need a reminder on the boat screen, so players dont
+  A point to place shows on **every other tab** as a small gold chip on the row under the picture, « 1 point d'équipage » (a full-width strip until
+  2026-12-29: « Crew point to attribute doesnt need to take a full line »), that opens this tab (`crewDue` in `ui/panel-ship-head.js`; owner's ask 2026-12-25: « we need a reminder on the boat screen, so players dont
   forget to give them. (its only a dot now) »).
 - **Appareiller**: the list opens on the ports worth a look (`DEST_SHORT`: the chosen city, a prospecting lead, a dark delivery,
   the 8 nearest with a contract this ship can take, the 5 nearest that buy the cargo on board, the 5 nearest); « Tous les
@@ -860,9 +880,11 @@ tile, laying up and selling on Navire.
   the long list back to its top): a list that scrolls in its own box carries `data-scroll` and keeps its place, and the strip of
   the chosen city's card carries `data-hold` and stays at the same height on screen, even when the new speed reorders the rows.
 - **For sale** (used and new): one line gives today's freight rate for the ship's holds, with its trend past ±2 % over a month
-  (`freightLine` in `ui/panels.js`), all its holds on hover.
+  (`freightLine` in `ui/panel-markets.js`), all its holds on hover.
 - **Flotte → Gains et revente** (`ui/shipresults.js`) replaces both Office → By ship and the broker's Vendre tab: each ship's
-  earnings, its resale price, a sort by it, and the sell button in the detail.
+  earnings, its resale price, a sort by it, and the sell button in the detail. The fleet's profit per day (`fleetPerDay`, also
+  under the title of My fleet) adds up the ships followed for `MIN_DAYS` (15) days at least: the first days of a new ship, one
+  fuel bill or one freight over two or three days, would swing it by hundreds of thousands of dollars.
 
 ## Owner's design notes (moved from CLAUDE.md, 2026-12-17)
 
@@ -878,6 +900,9 @@ above say how the code does it). Keep them up to date with the code like the res
   ships come with the transponder (always on once fitted, owner's pick 2026-12-13: no switch, no gap in the track). Owner's call: no built-in hiding places (players can
   commit further by fitting them). To check in the final pass: `BALLAST_HOLD` pays the empty-return premium on every
   oil, gas and fruit contract, even when the ship chains loaded legs (refined products: 22 exporters, 29 importers).
+- The Fleet list (owner's pick 2026-12-29, « Voyages »; a player had found the panel « a bit bland »): ships on their route, next
+  arrivals first, tank and hull bar kept, profit per day of each ship and of the fleet. Turned down on the same card: « Name boards »
+  (two large cards a row, the name on a board in the hull's colour). The ships stay bare, without sea or sky behind them (2026-12-24).
 - Ship prices (owner's ask 2026-12-29, « tell us if ship pricing is currently making sense »): old tanker 35 → 20 M$, LPG carrier
   58 → 45 M$, every other price kept, and the ULCC's card says why it costs less than the smaller VLCC. Prices follow what a
   ship earns in the game, not what she costs in the real world (his decision of 2026-12-05). Not balance-tested.

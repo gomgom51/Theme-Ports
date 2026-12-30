@@ -40,43 +40,40 @@ const GATES = {
   opps: (app, c, g) => g.oppsReach && isOpen(app, 'trade') && (!!g.done.commerce || waited(app, 'trade')), // la première qu'il peut saisir (ui/opps.js)
 
   world: (app) => monthsIn(app.state) >= 2, // journal, ports
-  order: (app) => isOpen(app, 'trade') && outOfBalance(app.state), // la jauge de l'ordre des mers : le jour où elle change quelque chose (voir gaugeWaits)
+  order: (app) => isOpen(app, 'trade') && outOfBalance(app.state), // la jauge de l'ordre des mers : le jour où elle change quelque chose, ou à la dernière carte (openAll)
   // Le but : après le premier mois, dans la première lettre (ui/letter.js) ; remis à plus tard, ou sans lettres, il se choisit
   // un mois après (choix du propriétaire, 2026-12-22 : au bout de six mois, le débutant jouait encore sans savoir pourquoi).
   victory: (app) => monthsIn(app.state) >= 2 || (monthsIn(app.state) >= 1 && !!app.state.settings.noLetter),
   // Deux onglets du Bureau qui ne servent pas tout de suite (choix du propriétaire, 2026-12-22). Le pacte : au troisième
   // navire, ou le 1er juin (la réunion est fin juin ; la pastille du haut, elle, reste). Le QG stratégique : un concurrent
-  // passe 75 % d'une victoire, quelqu'un vous frappe, ou vous allez voir comment l'affaiblir (officePanel, ui/panels.js).
+  // passe 75 % d'une victoire, quelqu'un vous frappe, ou vous allez voir comment l'affaiblir (officePanel, ui/panel-office.js).
   pact: (app) => mine(app).length > 2 || dateOf(app.state.t).getUTCMonth() >= JUNE || yearOf(app.state.t) > yearOf(app.state.guide.t0),
   war: (app, c) => !!c.warHit || app.state.companies.some((o) => o !== c && !o.bankrupt && Object.values(o.victoryMarks || {}).some((step) => step > 0)),
 };
 // Une porte ouverte depuis un mois : la suivante n'attend plus.
 const waited = (app, key) => app.state.t - app.state.guide.at[key].t >= 30 * DAY;
-const YEAR = 12, JUNE = 5;
+const JUNE = 5;
 // La fin de la première partie guidée, tout ouvert : six mois, et deux semaines (pas le jour de la réunion des actionnaires,
 // fin juin, sim/pact.js, la grosse fenêtre de l'été).
 const END_DAYS = 196;
 export const guideOver = (state) => state.t - state.guide.t0 >= END_DAYS * DAY;
-// La jauge de l'ordre des mers (choix du propriétaire, 2026-12-22) : tant qu'elle est en Équilibre, elle ne change rien et ne
-// s'ouvre qu'à sa première sortie, même longtemps après la fin de la première partie. « Tout montrer » (☰) la montre.
+// La jauge de l'ordre des mers (choix du propriétaire, 2026-12-22) : en Équilibre, elle ne change rien ; pendant la première partie,
+// elle ne s'ouvre qu'à sa première sortie.
 const outOfBalance = (state) => orderBand(orderOf(state)) !== 0;
-function gaugeWaits(app) {
-  const g = app.mode === 'game' ? app.state?.guide : null;
-  if (!g || g.open.order || !(g.on || g.done.fin)) return false;
-  if (!g.on && outOfBalance(app.state)) g.open.order = true;
-  return !g.open.order;
-}
+// La dernière carte (« Tout l'écran est ouvert ») ouvre vraiment tout, le jour où elle est dite : les portes encore fermées, les médailles des
+// autres victoires et le cap moral (choix du propriétaire, 2026-12-30 ; elles attendaient la fin de l'année et la première sortie d'Équilibre).
+export const openAll = (app) => { const g = firstGame(app); if (g && !g.open.all) { g.open.all = true; stepGates(app); } };
 export function openGate(app, key) { const g = firstGame(app); if (g) g.open[key] = true; }
-export const isOpen = (app, key) => { const g = firstGame(app); return !g || !!g.open[key]; };
+export const isOpen = (app, key) => { const g = firstGame(app); return !g || !!g.open.all || !!g.open[key]; };
 
 // À chaque passage de la visite : ouvrir ce qui doit l'être, et le dire à la feuille de style (body.first, body.o-…).
 export function stepGates(app) {
-  const g = firstGame(app), body = document.body;
-  body.classList.toggle('first', !!g);
-  // Après le choix de la victoire, sa médaille seule (et celle d'un concurrent qui approche) jusqu'à la fin de l'année.
-  const medal = app.mode === 'game' && app.state?.guide?.medal && monthsIn(app.state) < YEAR ? app.state.guide.medal : '';
+  const g = firstGame(app), part = !!g && !g.open.all, body = document.body;
+  body.classList.toggle('first', part);
+  // Après le choix de la victoire, sa médaille seule (et celle d'un concurrent qui approche) jusqu'à la dernière carte.
+  const medal = (part && g.medal) || '';
   if (body.dataset.medal !== medal) body.dataset.medal = medal;
-  body.classList.toggle('no-order', gaugeWaits(app));
+  body.classList.toggle('no-order', part && !g.open.order);
   if (!g) return;
   const c = app.state.companies[app.ui.activeCompany];
   g.at ??= {}; // le jour où chaque porte s'est ouverte, et combien de livraisons étaient faites
@@ -95,15 +92,20 @@ export const quietNote = (app, n) => !!firstGame(app) && Object.entries(QUIET).s
 
 // ---------- Le conseil de Petruța ----------
 // Pour les deux premiers contrats, elle en montre un : pas d'embargo, à l'heure avec de la marge, un chargeur solide, puis
-// ce qui rapporte le plus par jour. rows : les contrats possibles (ui/panel-ship.js contractsBase).
+// ce qui rapporte le plus par jour. rows : les contrats possibles (ui/panel-ship-contracts.js contractsBase).
+const CALM_SHARE = 0.5, WORTH_SHARE = 0.25;
 export function adviseContract(app, rows) {
   if (!firstGame(app) || app.state.companies[app.ui.activeCompany].delivered >= 2) return null;
   const me = app.state.companies[app.ui.activeCompany], sure = (r) => paymentRisk(app.state, me, r.c.client).bankrupt < 0.02;
   const spare = (r) => (r.c.deadline - app.state.t) / DAY - r.est.totalDays;
-  const good = rows.filter((r) => !r.c.embargo && !r.c.charity && !r.c.special && r.profit > 0 && spare(r) >= 1 && sure(r));
-  // Petruța connaît ses chargeurs : d'abord ceux qui paieront sans histoire (sim/payments.js foulPlay) et laissent de la marge.
-  const calm = good.filter((r) => spare(r) >= 2 && !foulPlay(app.state, me, r.c));
-  return (calm.length ? calm : good).reduce((a, r) => (!a || r.perDay > a.perDay ? r : a), null)?.c.id ?? null;
+  const good = rows.filter((r) => !r.c.embargo && !r.c.charity && !r.c.special && r.profit > 0 && spare(r) >= 1 && sure(r) && foulPlay(app.state, me, r.c) !== 'faillite');
+  // Petruța connaît ses chargeurs : d'abord ceux qui paieront sans histoire (sim/payments.js foulPlay) et laissent de la marge, tant qu'ils
+  // rapportent au moins CALM_SHARE du meilleur par jour (essai du 2026-12-29 : son cadre doré montrait 2 982 $ en 23 jours, à côté de 81 k$ en 4).
+  const most = Math.max(...good.map((r) => r.perDay)), calm = good.filter((r) => spare(r) >= 2 && !foulPlay(app.state, me, r.c) && r.perDay >= CALM_SHARE * most);
+  const pick = (calm.length ? calm : good).reduce((a, r) => (!a || r.perDay > a.perDay ? r : a), null);
+  // Rien d'honnête à montrer (moins de WORTH_SHARE du meilleur contrat ordinaire, tenu à l'heure ou non) : elle se tait, plutôt que de dorer un mauvais.
+  const top = Math.max(...rows.filter((r) => !r.c.embargo && !r.c.charity && !r.c.special).map((r) => r.perDay));
+  return pick && pick.perDay >= WORTH_SHARE * top ? pick.c.id : null;
 }
 // Pour le premier navire : le moins cher de ceux qui attendent dans le port, remise en état comprise ; trois annonces
 // montrées, le reste derrière « Voir tous les navires ». list : les annonces à portée, triées (usedTab).

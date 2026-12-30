@@ -3,13 +3,13 @@
 // mêmes places ; mais sept tons par milieu au lieu de trois, treize pour la mer, des côtes qui ondulent, du sable au bord des
 // mers chaudes, un relief éclairé du nord-ouest, et des dessins détaillés posés sur leur ombre. Un pixel de la carte vaut un
 // pixel de l'écran à 2560 × 1440. Voir ui/maptiles.js.
-import { off, frame, shapes, milieu, snowRow, dark, clamp01, HEX, FOREST, FARM, DESERT, SNOW } from './tilekit.js';
+import { off, frame, shapes, milieu, snowRow, dark, clamp01, HEX, FOREST, FARM, DESERT, SNOW, draw } from './tilekit.js';
 import { clamp } from '../sim/util.js';
 import { PIXEL_LAND, PIXEL_SEA } from './tilepixel.js';
+import { smoothstep } from './pixmath.js';
 
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const int = (c) => (255 << 24) | (Math.min(255, c[2]) << 16) | (Math.min(255, c[1]) << 8) | Math.min(255, c[0]); // [r, v, b] → pixel d'ImageData
-const smooth = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 // Trame ordonnée 8 × 8 : assez fine pour qu'on voie un dégradé, pas un damier.
 const TRAME = Float32Array.from({ length: 64 }, (_, i) => {
   let v = 0;
@@ -32,8 +32,6 @@ const HD = {
   looks: 10, // dessins différents par sorte
 };
 
-// Tirage fixe pour (i, j) : le même d'une tuile à l'autre.
-const draw = (i, j, k) => { let h = (i * 374761393 + j * 668265263 + k * 974634777) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // Bruit posé sur le monde (−1 à 1) : les mêmes formes à tous les zooms, de plus en plus fines quand on s'approche.
 // from : cases par degré de la première couche ; to : de la dernière ; gain : force de chacune sur la précédente.
 function noise({ W, k, ox, oy }, from, to, gain, seed) {
@@ -251,7 +249,7 @@ export function hdTile({ kL, P, S, tx, ty, detailed, mo }, tex) {
         if (!land[i]) continue;
         const o = i * 4, th = trame(x + M, y + M), kind = kindAt(i, lat), white = whiteAt(i, kind, snow, (ox + x + M) / k, th), e = toSea[i];
         // Lumière du nord-ouest : le relief du satellite, puis des arêtes de plus en plus fines là où le terrain est accidenté.
-        const steep = Math.abs(alti(i - D) - alti(i + D)) + Math.abs(alti(i - D * W) - alti(i + D * W)), rough = smooth(5, 45, steep) * (0.4 + 0.6 * smooth(10, 60, alti(i)));
+        const steep = Math.abs(alti(i - D) - alti(i + D)) + Math.abs(alti(i - D * W) - alti(i + D * W)), rough = smoothstep(5, 45, steep) * (0.4 + 0.6 * smoothstep(10, 60, alti(i)));
         const light = 0.5 + (rel[o] / 255 - 0.5) * 0.85 * (0.55 + 0.45 * rough) + (Math.abs(ridges[i - 2 * W - 2]) - Math.abs(ridges[i + 2 * W + 2])) * 1.3 * (0.05 + rough) + wide[i] * 0.13;
         let c = TONES[white ? SNOW : kind][clamp(Math.round((1 - clamp(light, 0.02, 0.98)) * 6 + (th - 0.5) * 0.7), 0, 6)];
         if (warm && !white && e > 2 && e < 9 && fine[i] > -0.28 && th > (e - 3) / 7) c = blend(c, SAND, 0.72); // la plage
