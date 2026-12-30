@@ -178,7 +178,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   object standing on the map (a lighthouse, a crane remote: « it's a world map level, it doesn't work if we itemize ») and no brass
   (« the brass is loading the interface »): brushed steel, a line of rivets, lit industrial push buttons. The drawing sits on the coloured
   glass, the name under the button, never on it (readability). Glass: Alertes red, Flotte light blue, Courtier and Conseil white, Bureau
-  grey, Marchés light green, Ports a sunset with a purple halo. A pressed button or medal is lit from inside in its own colour. Eight
+  grey, Marchés light green, Ports a sunset with a purple halo. Courtier is a ship in one of Augustin's bottles with its price tag
+  (owner's pick 2026-12-30, replacing a shop front). A pressed button or medal is lit from inside in its own colour. Eight
   big lamps per medal rather than many small ones. The speed buttons stay in the top bar (an engine telegraph was tried: « too messy »).
 - Top ribbon (`ui/ribbon.js`, `ui/drum.js`, `ui/flap.js`, owner's picks 2026-12-23, 24, 27 and 29): its own design, about time, never an extension of the
   control panel. A white ribbon; everything that moves or changes is on pale paper in a frame; names that never change are printed on
