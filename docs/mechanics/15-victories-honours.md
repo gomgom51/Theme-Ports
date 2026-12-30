@@ -681,10 +681,11 @@ a catchphrase in the biggest type, hid the advice behind a click on the portrait
 From top to bottom:
 
 - **He speaks** (`speaker`, given to the panel as `banner`, kept from one refresh to the next): the moving material of his victory
-  (`victoryArt`, with stacks of banknotes for « Le plus riche »), his portrait cut out of its background and large (`cutFace` in
-  `ui/portraits.js`), his name, and in the bubble the current step's line, written word by word with the moving mouth the first time
-  (`cardSays`; a line the talking box has already said is shown at once), again on a click on the portrait. Only the mouth, the eyes
-  and the eyebrows move: the outline (`cut`) follows the head at rest.
+  (`victoryArt`, with stacks of banknotes for « Le plus riche »), his portrait, his name, and in the bubble the current step's line,
+  written word by word with the moving mouth the first time (`cardSays`; a line the talking box has already said is shown at once),
+  again on a click on the portrait. The portrait is the whole picture with its own backdrop, no frame, up to the edges, and moves as in
+  the talking box (`wideFace` in `ui/portraits.js`; owner's pick 2026-12-30, « whole picture, no frame », instead of a person cut out
+  of the background, which nobody had asked for): always the fine drawing of the style the player picked, except « Anime, gros pixels ».
 - **The steel strip**: the victory (whole rule on hover, a click opens its page), the course word (`A.course`), and what is still
   missing to win (`NEED`: two or three numbers; the countdown replaces the reputation once it runs).
 - **Two tabs**: « La route » (the chart and what follows) and « La bibliothèque » (« The library » above). The top and the strip stay.

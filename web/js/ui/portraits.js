@@ -150,23 +150,19 @@ function pose(who, st, n) {
 export const portraitImage = (id, st = {}, side = FRAMED) => framed((grain) => pixelsOf(id, st, grain), side);
 export function bareImage(id, st = {}, side = W) { const grain = side > W ? 2 : 1; return stretch(pixelsOf(id, st, grain), W * grain, side); }
 // La personne seule, sans son fond (`cut`), sur 80 × 80 pixels : le bouton « Conseil » du panneau de commande (ui/railart.js).
-export function cutImage(id) {
-  const { px, n, who } = cutPixels(id);
-  return imageOf(n > W ? crop(px, n, who.button) : px, W);
-}
 // `cut` n'existe qu'en 160 pour la bande dessinée, en 80 pour les deux autres styles.
-function cutPixels(id, st = {}) {
-  const set = loaded[setOf(shownStyle())], who = (set ? set.small : comic).PORTRAITS[id], n = set ? W : W * 2, px = pose(who, st, n);
+export function cutImage(id) {
+  const set = loaded[setOf(shownStyle())], who = (set ? set.small : comic).PORTRAITS[id], n = set ? W : W * 2, px = pose(who, {}, n);
   let at = 0;
   who.cut.split(' ').forEach((k, i) => { if (i % 2 === 0) px.fill(0, at, at + +k); at += +k; });
-  return { px, n, who };
+  return imageOf(n > W ? crop(px, n, who.button) : px, W);
 }
-// La même personne en grand et qui parle (la page du conseiller), à `want` pixels de l'interface. `cut` suit la tête au repos : ne
-// demander que la bouche, les yeux et les sourcils, jamais dy ni gy.
-export function cutFace(cv, want, id, st) {
-  const { px, n } = cutPixels(id, st), near = (want * pixelRatio()) / n, whole = Math.abs(near - Math.round(near)) < 0.02; // 2560 × 1440 : deux pixels de l'écran par pixel, juste
+// L'image entière, sans cadre, en grand et qui parle (le haut de la page du conseiller), à `want` pixels de l'interface, juste : la mise en
+// page est réglée dessus. Toujours le dessin fin du style choisi, sauf « gros pixels ».
+export function wideFace(cv, want, id, st) {
+  const grain = shownStyle() === 'chunky' ? 1 : 2, n = W * grain, near = (want * pixelRatio()) / n, whole = Math.abs(near - Math.round(near)) < 0.02; // 2560 × 1440 : deux pixels de l'écran par pixel, juste
   const side = whole ? n : Math.round(want * pixelRatio()), css = `${whole ? (Math.round(near) * n) / pixelRatio() : want}px`;
   cv.style.width = css; cv.style.height = css;
   if (cv.width !== side || cv.height !== side) { cv.width = side; cv.height = side; }
-  cv.getContext('2d').putImageData(stretch(px, n, side), 0, 0);
+  cv.getContext('2d').putImageData(stretch(pixelsOf(id, st, grain), n, side), 0, 0);
 }
