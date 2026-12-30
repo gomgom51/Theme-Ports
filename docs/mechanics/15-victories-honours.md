@@ -656,9 +656,14 @@ A new advisor starts from today's values (`watchAnew`); what was said stays said
 day, never on the day of a warning; one that waits longer than `CHEER.keep` (15) days is dropped. Every cheer ends on what comes next (« Et maintenant ? »).
 
 - **A step of the road done**: his word for that step (`step:<key>`), then the next step in the same box. A step done out of turn waits for a calm day.
+  Max's steps from « Choisir sa proie » to « Racheter ou briser » also pass when a rival disappears without you: no cheer then (`earned` on the step; « Premier combat, première victoire ! » is for a rival you eliminated).
 - **Moments** (`MOMENTS`): the last stretch (Max one rival left, Petruța first with `endMonths` (15) months to go, the others their countdown), half of it, clearly in front (from the second year: the
   lead asked of a rival in « En tête », or number one for Petruța), the first honour of his path, each office level, a kept June promise, 25 then 100 on-time deliveries in a row, reputation back, another warned value back (once), a War
-  room move of yours that stopped a rival's countdown, the best year so far (1 January, from the second one, takeovers left out).
+  room move of yours that stopped a rival's countdown (the rival is named), the best year so far (1 January, from the second one, takeovers left out).
+- **A cheer says what it is about** (owner, 2026-12-30, on Grace's « Votre parole est donnée ! »: « Without it linked to the shareholders, since she pops up, there's no
+  way for the player to understand this is linked »): the box opens days after the deed, so the line names the deed first, the flavour comes after.
+  He then read 83 lines beside a new version, one by one: 51 new ones kept (promises, deliveries on time, full holds, ship slots, countdowns stopped, most of Viktor's and Leo's steps), 32 old ones too
+  (every office level, « à l'heure » the first time, Max's rivals down), and the title stays « Bravo ! » alone (he turned down « Bravo ! · Promesse signée »).
 - What is already behind the player when the advisor is chosen, or in an older save, passes without a word (`passCheers`). Saved: `advisor.cheers`, `glad` (waiting), `struck`, `year`.
 
 ### The library (`ui/advisorbook.js`, `data/advisorbook.js`; owner's ask and pick 2026-12-28)

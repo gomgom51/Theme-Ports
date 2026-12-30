@@ -83,7 +83,7 @@ export function passCheers(state, c) {
 function stopped(state, m) {
   const r = state.companies[m.target];
   if (!m.level || !r || r.bankrupt) return false;
-  return m.move === 'contester' ? !!r.legendHold && legendFrozen(state, r) : m.move === 'doute' ? !!r.repHold : m.move === 'contact' && !!state.shadowHold;
+  return m.move === 'contester' ? !!r.legendHold && legendFrozen(state, r) : m.move === 'doute' ? !!r.repHold : m.move === 'contact' && !!r.blacklisted && !!state.shadowHold;
 }
 // Chaque jour : ce qu'il y a à fêter, et le bravo à dire { k, x, book }, ou null. back : les valeurs revenues du bon côté
 // (sim/advisorwatch.js watchDaily) ; name(book) : le nom de leur sujet.
@@ -111,7 +111,7 @@ export function cheersDaily(state, c, back, name) {
   for (const m of warMoves(state)) {
     if (m.id <= (A.struck || 0)) continue;
     A.struck = m.id;
-    if (m.by === c.id && !A.cheers.hit && stopped(state, m)) add('hit', 'hit', {}, goal(id));
+    if (m.by === c.id && !A.cheers.hit && stopped(state, m)) add('hit', 'hit', { r: state.companies[m.target].name }, goal(id));
   }
   // Le 1er janvier : l'année écoulée, si c'est la meilleure (à partir de la deuxième). Sans les rachats : une compagnie achetée n'est pas une perte.
   if (first && date.getUTCMonth() === 0) {

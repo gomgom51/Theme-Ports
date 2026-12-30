@@ -18,7 +18,7 @@ export async function specialEdition(app) {
   const sheet = h('div.np-sheet', { class: animationsOn() ? 'spin' : '' }, [
     h('div.np-mast', [mastTitle(), dateLine(state.t, h('b.np-special', 'Édition spéciale'))]),
     h('div.np-page', [
-      h('h2', P.head),
+      h('h2', P.bare && !now.data.got ? P.bare : P.head),
       h('p.np-sub', team ? (team.includes(me) ? `Votre équipe remporte ${H.of}` : `${namesOf(state, team)} remportent ${H.of}`) : w ? (w.id === me ? `Votre compagnie remporte ${H.of}` : `${w.name} remporte ${H.of}`) : `${H.name} garde son trident`),
       h('div.np-story.tri-paper', [h('figure', [tridentPicture(now.host)]), h('div', [h('h3', 'Classement final'), rankingEl(state, now, me)])]),
       h('div.np-cols', [
