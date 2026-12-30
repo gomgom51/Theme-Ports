@@ -25,6 +25,8 @@ Every fact here carries one of these marks. When two disagree, the owner's word 
 | **[S]** | The game shows it: a portrait, a room, a film | Never contradict it |
 | **[B]** | Backstage: written in a code comment or a doc, no player ever learns it | It may guide a voice. Showing it to players is a new idea: ask him |
 
+**⏳** marks a part that still waits for the owner's word: use it for a draft, and say so when you show it.
+
 What has no mark is my reading, said as such. What nobody has decided is in « Never said » below, and stays empty until he fills it.
 
 ## The story in one page

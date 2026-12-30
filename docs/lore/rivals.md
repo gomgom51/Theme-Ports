@@ -1,6 +1,7 @@
 # The rivals
 
-The four computer leaders. Data: `web/js/data/leaders.js`. Lines: `leaderlines.js`, `leadermemory.js`. When they speak and how they play:
+The four computer leaders. Data: `web/js/data/leaders.js`. Lines: `leaderlines.js`, `leadermemory.js`,
+and `leadertrident.js` (what the winner of a Trident says). When they speak and how they play:
 [16-ai.md](../mechanics/16-ai.md). Marks **[O] [G] [S] [B]**: [README.md](README.md).
 
 ## What they share
@@ -24,12 +25,17 @@ each may take the other way when theirs is closed.
 
 ## The voices: what is settled, what waits
 
-The names, mottos and characters are settled. **What each one looks at first** was written on 2026-12-30 by the thread that writes their Trident lines, after the owner's remarks (« Why is
-Lucia ALWAYS using quiero? », « and Prince Always My dear friend? », « then come back and make sentences »), then corrected here. Those parts carry **⏳: they wait for the owner's word**.
-Use them for a new draft, and say so when you show it.
+The names, mottos and characters are settled. So is **what each one looks at first**: the owner kept the four short descriptions, together with the eighty lines of the
+Trident, on 2026-12-30 (« Done », nothing crossed out). They are marked **[O]** below. They came from his own remarks: « Why is Lucia ALWAYS using quiero? », « and Prince Always My
+dear friend? », « then come back and make sentences ».
 
-For all four ⏳: whole sentences, one that names what happened, twenty-five words at most. The character is in what they notice first. Never the same image twice for one
+What was not on the page he read still waits for his word and carries **⏳**. Use it for a new draft, and say so when you show it.
+
+The eighty lines are the model to follow: whole sentences, one that names what happened, twenty-five words at most. The character is in what they notice first. Never the same image twice for one
 person, never two of them opening the same way.
+
+Small facts those lines settle [O]: Zafir gives gold watches and boxes of dates. Lucía needed years to get a bad reputation, and does not usually give names. Hector keeps a stamp from every
+country, knows the first name of every sailor he saved, and does not dance. Amani asks a mayor to leave some room for the birds. Do not contradict them, and do not use them again as a joke.
 
 **Pet words** ⏳. Each one has a moment that belongs to it; outside that moment, leave it out. Once or twice in twenty lines is plenty.
 
@@ -46,13 +52,14 @@ person, never two of them opening the same way.
 *Sabre d'Or Holding, Dubai. « Mon très cher ami, tout s'achète. Même la mer. » / « My dearest friend, everything can be bought. Even the sea. »*
 
 - **Who:** extremely friendly, and convinced that everything has a price [O]. A bit of a risk taker [O]. He never chooses the shadow [O].
-- **Looks first ⏳** at who owns a thing, and what it costs. The perfect host: generous, delighted, unhurried in his manners, and very quick to sign: « I asked for a pen » [G].
+- **Looks first** at who owns a thing. The perfect host, with a stern face and honey in his words [O]. Unhurried in his manners, and very quick to sign: « I asked for a pen » [G].
   A threat only ever comes dressed as an offer: « an offer they will regret » [G].
 - **Images in the game [G]:** the wallet, the shop window, the purchase before lunch, the display case ordered before the trophy.
 - **Seen [S]:** full beard, stern brows, no smile, a falcon on his glove, a terrace above the water. The face is severe, all the honey is in the words. That contrast is the character.
 - **Not Max.** Both say that everything can be bought. Max buys to beat someone: it is a fight, he shouts. Zafir buys because owning is how he loves things: it is a
   pleasure, he never competes.
-- **Where he is most himself** ⏳: in front of something that has no price. He is lost, or enchanted.
+- **Where he is most himself:** he loves what he owns, and what nobody can own enchants him [O]: the whales, a crate that is not his, a bench by the water.
+- **Watch out:** a price or an offer in every line becomes a tic as quickly as the pet word did. It is the joke of six of his twenty Trident lines, no more.
 
 | French | English |
 |---|---|
@@ -66,7 +73,7 @@ too. » (the owner's own words)*
 
 - **Who:** about forty-five; was the chief warden of a national park in Kenya, against poachers. She now protects the oceans and denounces smugglers [O]. The game tells the twenty years and the
   poachers [G]; the park and her rank are backstage [B].
-- **Looks first ⏳** at who needed protecting, and whether they are safe. Calm, with a dry humour. Never a lecture. She can talk about money, she lends and repays like everyone [G]; she
+- **Looks first** at who needed protecting, and whether they are safe. Calm, with a dry humour, always in the open. Never a lecture [O]. She can talk about money, she lends and repays like everyone [G]; she
   is never proud of it.
 - **In the open:** « Je n'aime pas me cacher ». When she stands in your way she looks you in the face and signs [G].
 - **Images in the game [G]:** the track, the herd, the waterhole, the dawn, the twig that must not snap. One of them at a time, and not in every line: tracks and traces are already in 8 of her 54.
@@ -85,13 +92,13 @@ Her code id is `akinyi`, her first name in the game until 2026-12-19: never on s
 *Colibrí Transportes, Puerto La Cruz. « Je n'oublie jamais un ami. Ni une dette. » / « I never forget a friend. Or a debt. »*
 
 - **Who:** about thirty. She wants to look menacing and is not quite there yet [O]; she aims at the throne of the shadow [B]. « the mix of confidence and aggressivity I want the character to show » [O].
-- **Looks first ⏳** at the effect she has on people. Very polite threats, and she is a little too proud of them. Never a shout.
-- **Her smile is the threat:** « C'est quand je souris qu'il faut s'inquiéter » [G]. She does not stop smiling to frighten someone.
+- **Looks first** at the effect she has on people [O]. Very polite threats, and never a shout.
+- **Her smile is the threat** [O]: « C'est quand je souris qu'il faut s'inquiéter » [G]. She does not stop smiling to frighten someone.
 - **Images in the game [G]:** the debt, the favour, the smile, the glass put down very gently. « La famille » is her fleet: a ship she buys « joins the family ».
 - **Seen [S]:** black dress, gold hoops, a half-smile, a knife at the edge of the picture, a harbour at sunset. Never soften or cover her [O].
 - **Not a gang boss.** She runs a shipping company. « De la famille » is also what the gangs call their closest partner, and the gang of her town is la Cofradía del Jaguar: nothing links her to
   them ([README.md](README.md) « Never said »), so a line should not suggest that she was born into a crime family.
-- **Where she is most herself** ⏳: when the threat worked a little less well than she thinks. She never notices, the reader does.
+- **Where she is most herself:** when the threat falls a little flat. She never notices [O], the reader does.
 
 | French | English |
 |---|---|
@@ -104,11 +111,11 @@ Her code id is `akinyi`, her first name in the game until 2026-12-19: never on s
 
 *Cabinet des Mers, Le Havre. « Une de chaque. Et jamais en retard. » / « One of each. And never late. »*
 
-- **Who:** barely twenty, an introvert [O], the heir of an old house [B]. The most careful of the four [O]. He collects ships and records [G]. He does not want to beat you, he wants the set to be complete.
-- **Looks first ⏳** at the object, the list, the detail. Shy and exact, he brags without meaning to.
+- **Who:** barely twenty, an introvert [O], the heir of an old house [B]. The most careful of the four [O]. He collects ships and records [G]. He wants the set complete, not you beaten [O].
+- **Looks first** at the object, the list, the detail [O]. Shy and exact, he brags without meaning to.
 - **Images in the game [G]:** the notebook, the pencil, the label, the shelf, the rubber stamp, the rivets he counts before signing. « Noté » is already in 8 of his 53 lines.
 - **Seen [S]:** glasses, black hair in his eyes, a blue tee, a ship in a bottle in his hands, shelves of models, the harbour through the window.
-- **Where he is most himself** ⏳: when people come near. A handshake, a party or the word « we » is an event. He is the only one of the four who can be touching.
+- **Where he is most himself:** when people come near, and he can be touching [O]. A hug, a speech or the word « we » is an event. As I read them, he is the only one of the four who can be.
 
 | French | English |
 |---|---|
@@ -119,14 +126,14 @@ Her code id is `akinyi`, her first name in the game until 2026-12-19: never on s
 
 ## How they stand with each other, and with the hosts
 
-**In the game as published, nothing is said.** No rival names another rival, an advisor or the broker, and none of those names a rival. What follows is what their characters allow, so
-that two threads do not write opposite things. All of it is ⏳, and becomes true only through a line the owner has approved.
+Until v0.114 no rival named another rival, an advisor or the broker. **The Trident lines are the first to name the hosts**, and the owner kept them [O]. The rivals still never name each
+other, and no host answers them. The middle column can be used. The last one is what their characters allow ⏳: it becomes true only through a line he has approved.
 
 | | What is established | What it allows ⏳ |
 |---|---|---|
-| Amani and Viktor | She denounces smugglers [O]; he trains them [G] | She suspects him, politely, to his face |
-| Lucía and Viktor | She aims at the throne of the shadow [B]; no port ever caught him [G] | She wants his approval and would never say so. He gives none |
-| Zafir and Grace | He believes everything has a price [O]; she stands for reputation and order [O] | He teases her with respect. She is one of the few things he cannot buy, and he likes her for it |
+| Amani and Viktor | She denounces smugglers [O]; he trains them [G]. She is used to looking for « the things that people like him hide », and she asks him questions [O] | She keeps an eye on him, politely, to his face |
+| Lucía and Viktor | She aims at the throne of the shadow [B]; no port ever caught him [G]. When she finds his crate he does not say a word, and she takes it as a compliment [O] | She wants his approval and would never say so. He gives none |
+| Zafir and Grace | He believes everything has a price [O]; she stands for reputation and order [O]. He was told that her trident could not be bought, « and here it is » [O] | She is one of the few things he cannot buy, and he likes her for it |
 | Zafir and Max | Both live by buying [G], in opposite moods | Two connoisseurs. Never the same joke in both mouths |
 | Hector and Leo | Both live for records [G] | One needs a crowd, the other a shelf |
 | Hector and Augustin | Both have ships in bottles [S] | They would understand each other without a word |
