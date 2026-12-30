@@ -1,4 +1,4 @@
-// Ce qui fait reconnaître une compagnie : son emblème, sa couleur et l'humeur de son capitaine. Les mêmes choix sur l'écran
+// Ce qui fait reconnaître une compagnie : son emblème, sa couleur et son capitaine. Les mêmes choix sur l'écran
 // « Nouvelle partie » (ui/screens.js) et en cours de partie (ui/looks.js) : des images, jamais une règle du jeu.
 // x : { name, color, logo, mood } ; set(clé, valeur) : le choix du joueur.
 import { h } from './dom.js';
@@ -31,12 +31,13 @@ export function colorGrid(x, taken, set) {
   }, h('span', { style: { background: c.id } }))));
 }
 
-// Les huit humeurs du capitaine, chaque image entière à toutes les tailles d'écran (whole, ui/portraits.js fitFace) : par rangées de
-// quatre sur l'écran « Nouvelle partie », autant que la largeur en met dans le panneau.
+// Le vieux capitaine en huit humeurs, puis la capitaine en quatre, chaque image entière à toutes les tailles d'écran (whole,
+// ui/portraits.js fitFace) : par rangées de quatre sur l'écran « Nouvelle partie », autant que la largeur en met dans le panneau ; elle
+// commence toujours une rangée (mood-break).
 export function moodGrid(x, set) {
   const mine = moodOf(x.mood);
-  return h('div.mood-grid', { role: 'group', 'aria-label': 'Votre capitaine' }, Object.entries(CAPTAIN_MOODS).map(([mood, name]) => h('button.mood-option', {
+  return h('div.mood-grid', { role: 'group', 'aria-label': 'Votre capitaine' }, Object.entries(CAPTAIN_MOODS).flatMap(([mood, name]) => [mood === 'herJolly' ? h('span.mood-break') : null, h('button.mood-option', {
     type: 'button', class: mood === mine ? 'active' : '', title: name, 'aria-label': name, 'aria-pressed': mood === mine ? 'true' : 'false',
     onclick: () => set('mood', mood),
-  }, companyFigure({ human: true, mood, color: x.color, logo: x.logo }, 130, { whole: true }))));
+  }, companyFigure({ human: true, mood, color: x.color, logo: x.logo }, 130, { whole: true }))]));
 }

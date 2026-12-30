@@ -4,8 +4,10 @@
 // main ; les autres se poussent du pied, flottent au bout de la ligne, débordent du landau ou passent le hublot à deux bras.
 import { R, hash, clamp01 } from './pixel.js';
 import { keep, sheet, GW, GH, grad, wire, shine, lite, human, SKINS, steam, smooth, span, oval, dark, bigFilm, frame, vessel, sail, mirror, calm, tint, starry, orb } from './bigfilm.js';
-import { step, eyes, wet, shutEyes, beam, arm, cup, pop, glints, captain, cut, perched, harbour, quay, far, zoom } from './bigcast.js';
+import { step, eyes, wet, shutEyes, beam, arm, pop, glints, cut, perched, harbour, quay, far, zoom } from './bigcast.js';
+import { captain } from './bigcaptain.js';
 import { streetLamp, trench } from './bigmob.js';
+import { cup } from './bigitems.js';
 import { wayOf, goods, upright, paintGoods, setDown, handful, restOn } from './bigparcel.js';
 
 const SK = SKINS[2], SLEEVE = '#2c4270';

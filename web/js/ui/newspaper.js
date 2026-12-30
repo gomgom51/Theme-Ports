@@ -16,7 +16,7 @@ import { CLOTH } from './tridentfilm.js';
 import { FH, FW, HUE } from './tridentkit.js';
 import { sparkle, spots, theatre } from './tridentstage.js';
 import { W, H, RES, puff } from './pixel.js';
-import { GW, GH, bigFilm, grad, bank, shine, swell, calm, mirror, vessel, sail, foam } from './bigfilm.js';
+import { GW, GH, bigFilm, skipperOf, grad, bank, shine, swell, calm, mirror, vessel, sail, foam } from './bigfilm.js';
 import { leaderPortrait } from './leaders.js';
 import { companyFigure } from './figures.js';
 import { worldNow, frontWorthy } from './worldnow.js';
@@ -99,10 +99,11 @@ export const tridentPicture = (host) => still(`trident|${host}`, (g) => {
   drawTrident(g, 320, 300, 262, { host, turn: 0.3, glint: 0.8, base: true, lit: 0 }); sparkle(g, t, 320, 138, 78, 104, 9);
 });
 // L'image d'un événement : sa scène. Une fin n'en a pas : l'image de l'événement dirait qu'il dure encore.
-function picture(n, color) {
+function picture(n, me) {
   if (n.ev === 'trident') return n.host ? tridentPicture(n.host) : null;
   const S = n.topic === 'end' ? null : SCENES[EVENT_SCENES[n.ev]];
-  return S ? still(`${n.t}|${n.ev}|${color}`, (g) => S.draw(g, S.still ?? 3, { color, variant: null, force: null, ship: null })) : null;
+  const color = me?.color || '#c0392b', captain = skipperOf(me);
+  return S ? still(`${n.t}|${n.ev}|${color}|${captain.her}`, (g) => S.draw(g, S.still ?? 3, { captain, color, variant: null, force: null, ship: null })) : null;
 }
 // En mer par beau temps : les jours calmes, et deux histoires de la une de la partie (ui/chronicle.js). fleet : les navires,
 // du plus loin au plus proche ({ ship, len : longueur, x : milieu, wl : flottaison }, en pixels de grand film).
@@ -139,7 +140,7 @@ function leadStory(app, n, now) {
   const { state } = app, s = split(n), text = s.head ? null : headline(tr(n.text));
   const parts = now.find((c) => c.key === `ev:${n.ev}`)?.parts || [];
   const long = s.body.length > LONG, beside = parts.length > 0 && !long;
-  const pic = picture(n, app.company()?.color || '#c0392b') || (n.topic === 'end' ? calmPicture(state, app.ui.activeCompany) : null);
+  const pic = picture(n, app.company()) || (n.topic === 'end' ? calmPicture(state, app.ui.activeCompany) : null);
   const forYou = (tag) => (parts.length ? h(tag, { title: s.you ? tips([`Pour vous : ${s.you}`]) : null }, [h('b.np-you', 'Pour vous'), ...parts.map(chip)])
     : s.you ? h(tag, [h('p', [h('b.np-you', 'Pour vous'), ' ', said('span', capital(tr(`Pour vous : ${s.you}`).replace(/^[^:]+: /, '')))])]) : null);
   return h('article.np-lead', { class: [pic ? '' : 'bare', long ? 'long' : ''].join(' ').trim() || null }, [
@@ -164,7 +165,7 @@ function marketStory(app, n, lead) {
   const you = s.you && n.ev !== 'pirates' && opening(tr(`Pour vous : ${s.you}`).replace(/^[^:]+: /, '').split(/\s?; /)[0], 1).replace(/[.\s]*$/, '.');
   const t = s.head ? null : headline(tr(n.text));
   return h('article', { title: whole(n) }, [
-    lead ? picture(n, app.company()?.color || '#c0392b') : null,
+    lead ? picture(n, app.company()) : null,
     s.head ? h('h4', s.head) : said('h4', t.head),
     s.head && !you ? h('p', opening(s.body)) : said('p', s.head ? capital(you) : t.line),
   ]);

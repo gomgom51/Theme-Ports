@@ -571,7 +571,7 @@ function letterMask(ch) {
   return (x, y) => x >= 0 && y >= 0 && x < W && y < H && a[((y | 0) * W + (x | 0)) * 4 + 3] > 110;
 }
 // Une figure par emblème et par couleur, encadrée comme les portraits, peinte une fois (l'initiale : quand sa police est là).
-// Les essais de l'écran « Nouvelle partie » (huit humeurs, toutes les couleurs) ne s'entassent pas : KEPT au plus.
+// Les essais de l'écran « Nouvelle partie » (douze portraits, toutes les couleurs) ne s'entassent pas : KEPT au plus.
 const drawn = new Map(), KEPT = 60;
 const keep = (key, img) => { if (drawn.size >= KEPT) drawn.delete(drawn.keys().next().value); drawn.set(key, img); return img; };
 function figureOf(logoId, color) {

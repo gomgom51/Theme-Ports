@@ -199,12 +199,12 @@ export function setupScreen(app) {
             h('div.slot-identity', { hidden: !s.open || s.kind === 'none' }, [
               emblems,
               colorGrid(s, taken, set),
-              // Votre capitaine (choix du propriétaire, 2026-12-22) : le même homme, huit humeurs, à votre emblème et votre couleur.
+              // Votre capitaine (choix du propriétaire, 2026-12-22) : lui en huit humeurs, elle en quatre, à votre emblème et votre couleur.
               s.open && s.kind === 'human' ? moodGrid(s, set) : null,
             ]),
           ]);
         })),
-        h('div.small.muted', 'Touchez l\'emblème d\'une compagnie pour changer son logo, sa couleur et l\'humeur de son capitaine.'),
+        h('div.small.muted', 'Touchez l\'emblème d\'une compagnie pour changer son logo, sa couleur et son capitaine.'),
         humans === 0 ? h('div.small.warn-text', 'Il faut au moins une compagnie « Joueur ».') : null,
       ]),
       h('label.check', [h('input', { type: 'checkbox', checked: cfg.autoPause, onchange: (e) => { cfg.autoPause = e.target.checked; } }), ' Mettre le jeu en pause quand un navire attend des ordres']),

@@ -3,8 +3,10 @@
 import { R, puff, hash, clamp01 } from './pixel.js';
 import { plume, blaze, embers } from './fireart.js';
 import { human, dark, oval, bigFilm, mine, smooth, span, vessel, sail, GW, GH, SKINS, COATS, frame, lite, shine, grad, mirror, keep, sheet, bank, DAYCLOUD, calm, foam, orb, GOLDCLOUD, path, tint, beat, steam, wire } from './bigfilm.js';
-import { harbour, quay, arm, eyes, pop, captain, beam, MATES, step, fade, perched, skiff, LOOTERS, pirate, kraft, cup } from './bigcast.js';
+import { harbour, quay, arm, eyes, pop, beam, MATES, step, fade, perched, skiff, LOOTERS, pirate } from './bigcast.js';
+import { captain } from './bigcaptain.js';
 import { darkQuay, nightShip, streetLamp, trench, railing } from './bigmob.js';
+import { cup, kraft } from './bigitems.js';
 
 // Le capitaine d'en face : la même casquette, le manteau à la couleur de sa compagnie, une moustache noire.
 const foe = (g, x, y, s, c, p = {}) => { human(g, x, y, { s, k: 5, coat: dark(c, 0.85), legs: '#20242e', hat: 'officer', hair: '#2a1a14', ...p }); R(g, x - 2 * s, y - 19.6 * s, 5 * s, 1.2 * s, '#2a1a14'); };

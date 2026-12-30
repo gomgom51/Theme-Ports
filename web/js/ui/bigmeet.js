@@ -2,8 +2,10 @@
 // cicatrice : toujours le même, il fait le lien avec le gang), puis le hangar où l'homme au feutre attend. Ici, le gang fait peur.
 import { R, hash, clamp01 } from './pixel.js';
 import { keep, sheet, GW, GH, grad, wire, shine, lite, human, SKINS, steam, smooth, span, oval, dark, bigFilm, frame, vessel, sail, mirror } from './bigfilm.js';
-import { step, arm, eyes, beam, wet, cup, onto, pop, fade, captain, cut, perched, shutEyes, kraft, glints } from './bigcast.js';
-import { AMBER, boss, BOSS, BOSS_COAT, lids, darkQuay, nightShip, streetLamp, parcel } from './bigmob.js';
+import { step, arm, eyes, beam, wet, onto, pop, fade, cut, perched, shutEyes, glints } from './bigcast.js';
+import { captain } from './bigcaptain.js';
+import { AMBER, boss, BOSS, BOSS_COAT, lids, darkQuay, nightShip, streetLamp } from './bigmob.js';
+import { cup, kraft, parcel } from './bigitems.js';
 import { wayOf, goods, paintGoods, setDown, restOn } from './bigparcel.js';
 import { abroad, snowing, lampOf, landOf } from './bigabroad.js';
 import { mooredAbroad, tavern, inDoor } from './biggang.js';
@@ -75,7 +77,7 @@ function hangar(g, t, f) {
   if (lit) { const Y = 250 + walk * 26, s = 5.6 + walk * 1.6, [c] = onto(0, (q) => { boss(q, t, 300, Y, s, { arms: [0.25, t > ME.step + 1.5 ? null : 0.25], step: step(t, walk > 0 && walk < 1, 6) }); if (t > ME.step + 1.5) { const k = smooth(span(t, ME.step + 1.5, ME.step + 1.9)); arm(q, 300 + 4 * s, Y - 15 * s, 300 + (6 + 5 * k) * s, Y - (9 + 4 * k) * s, 2.8 * s, BOSS_COAT, BOSS); } lids(q, 300, Y, s, 0, 0.6); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = 0.93 * (1 - face) + 0.12; R(q, 0, 0, GW, GH, '#050508'); }); g.drawImage(c, 0, 0); if (!face) { R(g, 300 + 5 * s, Y - 18.9 * s, 0.9 * s, 0.9 * s, EMBER); shine(g, 300 + 5.4 * s, Y - 18.5 * s, 20, 16, EMBER, 0.6); } else shine(g, 300, Y - 110, 90, 80, '#ffe0a0', 0.3 * face); }
   // de dos, tout près : vous, et le passeur qui a fini son travail
   const off = smooth(span(t, ME.step - 0.2, ME.step + 0.9)), hx = 486 + off * 190, gulp = t > ME.lamps && t < ME.lamps + 0.5 ? -Math.abs(Math.sin((t - ME.lamps) * 12)) * 9 : t > ME.step + 1 ? Math.sin(t * 34) * 1.2 : 0;
-  human(g, 118, 372 + gulp, { s: 8.4, k: 2, coat: '#121d38', legs: '#0c1222', hat: 'officer', hair: '#8c8880', back: true, arms: [0.15, 0.15], rimC: lit ? '#ffeeb8' : null, side: 1 });
+  captain(g, 118, 372 + gulp, 8.4, { dim: 0.62, back: true, arms: [0.15, 0.15], rimC: lit ? '#ffeeb8' : null, side: 1 });
   if (hx < 660) { const s = 8.4, P = (a, b, w, h, c) => R(g, hx + a * s, 384 + b * s, w * s, h * s, c); P(-7, -15, 15, 16, HOOD[2]); P(-6, -17, 13, 3, HOOD[2]); P(-4, -26, 9, 10, HOOD[1]); P(-3, -27.4, 7, 2, HOOD[1]); P(-1.4, -28.6, 4, 1.6, HOOD[1]); P(-0.2, -26, 1, 24, HOOD[2]); if (lit) { P(-4.2, -26, 0.4, 10, '#ffeeb8'); P(-7.2, -15, 0.4, 14, '#ffeeb8'); P(-3, -27.6, 7, 0.4, '#ffeeb8'); } if (t > snap - 0.5 && t < snap + 0.5) { beam(g, hx - 5 * s, 384 - 13 * s, hx - 9 * s, 384 - 22 * s, 22, HOOD[1]); R(g, hx - 10.4 * s, 384 - 25 * s, 20, 20, '#4a3a2c'); if (t > snap) pop(g, hx - 9.4 * s, 384 - 28.6 * s, 3); } }
   if (d < 0.2) fade(g, 1 - d / 0.2);
 }

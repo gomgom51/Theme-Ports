@@ -1,6 +1,7 @@
 // Fin « Les ports vous saluent » (réputation), en grand écran.
 import { hash, ease, R, puff } from './pixel.js';
-import { GW, GH, smooth, span, keep, sheet, grad, shine, orb, starry, bank, calm, mirror, vessel, tint, rim, sail, foam, human, handFlag, lantern, cloth, hanging, confetti, steam, wire, crane, crateBox, lighthouse, frame, GOLD, mine, logoOf, DAYCLOUD } from './bigfilm.js';
+import { GW, GH, smooth, span, keep, sheet, grad, shine, orb, starry, bank, calm, mirror, vessel, tint, rim, sail, foam, human, handFlag, cloth, hanging, confetti, steam, wire, crane, crateBox, lighthouse, frame, GOLD, mine, logoOf, DAYCLOUD } from './bigfilm.js';
+import { lantern } from './bigitems.js';
 
 // ---------- 2. La plus respectée : « Les ports vous saluent » ----------
 // Une lanterne de papier (s : sa taille), sa flamme qui respire.

@@ -4,6 +4,7 @@
 // quelques extraits. Joué après l'écran de victoire (et à la demande depuis l'accueil).
 import { h, tonnes, num } from './dom.js';
 import { SCENES } from './scenes.js';
+import { skipperOf } from './bigfilm.js';
 import { W, H, RES } from './pixel.js';
 import { logoBadge } from './logos.js';
 import { brandTitle, sealSVG } from './brand.js';
@@ -90,7 +91,7 @@ function clipsFor(company) {
 // couleur), header = une ligne sous le titre (la victoire), onDone = la suite (accueil, fin de partie).
 export function creditsScreen(app, { company = null, header = null, onDone = () => {} } = {}) {
   const root = document.getElementById('screen');
-  const color = company?.color || '#c4362c';
+  const color = company?.color || '#c4362c', captain = skipperOf(company);
   const reduced = reducedMotion();
   app.audio.setScene('credits');
   unlockTracks(['credits']); // juke-box : débloqué même sans le son
@@ -161,7 +162,7 @@ export function creditsScreen(app, { company = null, header = null, onDone = () 
       if (!f.clip || age >= CLIP) return;
       try {
         f.g.setTransform(RES, 0, 0, RES, 0, 0); f.g.globalAlpha = 1; f.g.imageSmoothingEnabled = false;
-        f.scene.draw(f.g, age, { color, ...f.clip.o });
+        f.scene.draw(f.g, age, { color, captain, ...f.clip.o });
       } catch { f.clip = null; } // une scène qui ne se dessine pas sans contexte : on passe à la suivante
     });
     raf = requestAnimationFrame(frame);

@@ -10,6 +10,7 @@ import { sceneShipOf } from './sceneship.js';
 import { h } from './dom.js';
 import { nextFrame } from './pace.js';
 import { scenesOn } from './scenes.js';
+import { skipperOf } from './bigfilm.js';
 import { shipsOf } from '../sim/core.js';
 import { ranking } from '../sim/game.js';
 import { shipValue } from '../sim/economy.js';
@@ -35,7 +36,7 @@ function filmData(app, id) {
   const ships = shipsOf(state, hero.id).map((s) => [s, shipValue(state, s)]).sort((a, b) => b[1] - a[1]).map(([s]) => s).slice(0, 3).map((s) => sceneShipOf(state, s));
   const rivals = state.companies.filter((c) => c !== hero && !c.bankrupt && !c.absorbed).map((c) => c.color);
   const office = id === 'endLost' ? officeShot({ tier: hero.level ?? 0, shadow: !!hero.blacklisted, color: hero.color, logo: hero.logo, model: null, held: { record: [], evil: [] } }) : null; // son bureau, vidé
-  return { variant: id, color: hero.color, logo: hero.logo, ships, rivals, office };
+  return { variant: id, captain: skipperOf(hero), color: hero.color, logo: hero.logo, ships, rivals, office };
 }
 
 // Le film joue une fois, calé sur la chanson qui joue (app.audio.endPlaying, s'il existe et que c'est bien sa chanson),

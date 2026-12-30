@@ -71,6 +71,6 @@ def go(job):
                 if c != ' ': o[v[0] + j, what + i] = hx({**LETTERS, **INK.get(w, {})}[c])
     Image.fromarray(o).save(f'{HERE}/stills/tattoo/{w}-{z}.png'); return w, z, len(np.unique(o.reshape(-1, 3), axis=0))
 lum = lambda a: a @ np.array([.3, .59, .11])
-ALL = ['lucia', 'hector', 'akinyi', 'zafir', 'augustin', 'petruta', 'max', 'grace', 'leo', 'viktor', 'jolly', 'proud', 'fierce', 'shady', 'angry', 'weary', 'sleepy', 'afraid']
+ALL = ['lucia', 'hector', 'akinyi', 'zafir', 'augustin', 'petruta', 'max', 'grace', 'leo', 'viktor', 'jolly', 'proud', 'fierce', 'shady', 'angry', 'weary', 'sleepy', 'afraid', 'herJolly', 'herFierce', 'herAngry', 'herSleepy']
 if __name__ == '__main__':
     with Pool() as p: print(*p.map(go, [(w, z) for w in sys.argv[2:] or ALL for z in (160, 80)], 1))

@@ -2,12 +2,13 @@
 // turns ») : la casquette (la nuit s'allume) pour le premier, la barre (la passation, au couchant) pour le suivant, et ainsi de
 // suite (ui/orders.js, captainArrives). Le vieux briscard reçoit la casquette du capitaine : les deux hommes se ressemblent exprès.
 import { R, hash, puff, clamp01 } from './pixel.js';
-import { keep, sheet, dark, lite, oval, mine, smooth, span, grad, GW, GH, human, bigFilm, vessel, sail, mirror, steam, shine, confetti, SKINS, calm, burst, orb, foam, starry, path, frame, flock, bollard, bank, GOLDCLOUD, wire, onHull } from './bigfilm.js';
-import { arm, step, harbour, quay, captain, eyes, glints, cut, fade, beam, HANDS, MATES, COAT, cup, perched, WATER } from './bigcast.js';
+import { keep, sheet, dark, lite, oval, mine, smooth, span, grad, GW, GH, human, bigFilm, vessel, sail, mirror, steam, shine, confetti, SKINS, calm, burst, orb, foam, starry, path, frame, flock, bank, GOLDCLOUD, wire, onHull, skipper } from './bigfilm.js';
+import { arm, step, harbour, quay, eyes, glints, cut, fade, beam, HANDS, MATES, perched, WATER } from './bigcast.js';
+import { cup, bollard } from './bigitems.js';
+import { captain, COAT, looseCap } from './bigcaptain.js';
 
 const OLD = HANDS[3], SKIN = SKINS[2];
 // La casquette de capitaine, neuve : (x, y) le milieu de son bord, s l'unité des personnages (la même que sur leur tête).
-const newCap = (g, x, y, s) => { R(g, x - 3 * s, y - 4 * s, 7 * s, 3 * s, '#f8f4e8'); R(g, x - 3 * s, y - 4 * s, 7 * s, 0.5 * s, '#ffffff'); R(g, x - 3 * s, y - s, 7 * s, s, '#1a2440'); R(g, x, y - 3 * s, s, s, '#f2cf4a'); };
 const wheel = (g, x, y, r, a) => { for (let i = 0; i < 8; i++) { const b = a + i * Math.PI / 4; beam(g, x, y, x + Math.cos(b) * (r + 16), y + Math.sin(b) * (r + 16), 6, '#8a5a30'); } for (let i = 0; i < 110; i++) { const b = i / 110 * 6.283; R(g, x + Math.cos(b) * r - 4, y + Math.sin(b) * r - 4, 8, 8, i % 14 < 7 ? '#a8703c' : '#c08a50'); } oval(g, x, y, 10, 10, '#f2cf4a', '#b8862a'); };
 const grip = (x, y, r, a) => [x + Math.cos(a) * r, y + Math.sin(a) * r];
 
@@ -43,7 +44,7 @@ function handover(g, t, o) {
   if (held) { const k = on ? 1 : smooth(span(t, A.at, A.at + 0.5)), [a, b] = grip(wx, wy, r, Math.PI + 0.5 + Math.sin(t * 1.1) * 0.12), [c, d] = grip(wx, wy, r, -0.5 + Math.sin(t * 1.1) * 0.12); arm(g, hx - 28, hy - 122, hx - 40 + (a - hx + 40) * k, hy - 60 + (b - hy + 60) * k, 24, dark(OLD.coat, 0.8), S2); arm(g, hx + 34, hy - 122, hx + 46 + (c - hx - 46) * k, hy - 60 + (d - hy + 60) * k, 24, OLD.coat, S2); }
   const invite = smooth(span(t, A.side - 0.2, A.side + 0.1)) * (1 - smooth(span(t, A.at - 0.2, A.at))), sal = smooth(span(t, 4.5, 4.8)), hxC = hx + 0.5 * s, topY = hy - 22 * s;
   arm(g, cx - 28, cy - 122, cx - 42, cy - 62, 24, dark(COAT, 0.8), SKIN);
-  if (up > 0 && !on) { const X = cx + 40 + (hxC - cx - 40 - 28) * up, Y = cy - 70 + (topY - 34 - cy + 70) * Math.min(1, up * 1.35) + smooth(span(up, 0.75, 1)) * 30; arm(g, cx + 32, cy - 122, X, Y + 4, 24, lite(COAT, 0.12), SKIN); newCap(g, X + 26, Y, s); shine(g, X + 28, Y - 16, 60, 44, '#ffe8a0', 0.6); }
+  if (up > 0 && !on) { const X = cx + 40 + (hxC - cx - 40 - 28) * up, Y = cy - 70 + (topY - 34 - cy + 70) * Math.min(1, up * 1.35) + smooth(span(up, 0.75, 1)) * 30; arm(g, cx + 32, cy - 122, X, Y + 4, 24, lite(COAT, 0.12), SKIN); looseCap(g, X + 26 + 0.5 * s, Y, s); shine(g, X + 28, Y - 16, 60, 44, '#ffe8a0', 0.6); }
   else { const X = sal > 0 ? cx + 34 - sal * 14 : cx + 48 + invite * 26, Y = sal > 0 ? cy - 66 - sal * 116 : cy - 62 - invite * 22; if (sal > 0) { beam(g, cx + 32, cy - 120, cx + 32 + sal * 34, cy - 118 - sal * 6, 24, lite(COAT, 0.12)); beam(g, cx + 32 + sal * 34, cy - 118 - sal * 6, X, Y, 20, lite(COAT, 0.12)); R(g, X - 10, Y - 10, 20, 20, SKIN); } else arm(g, cx + 32, cy - 122, X, Y, 24, lite(COAT, 0.12), SKIN); }
   if (on && t < A.cap + 1.2) { const u = (t - A.cap) / 1.2, bx = hx + 40 + u * 120, by = hy - 190 - Math.sin(u * 2.6) * 60 + u * u * 190; R(g, bx - 20, by, 40, 18, OLD.hatC); R(g, bx - 26, by + 18, 52, 8, lite(OLD.hatC, 0.25)); } // le bonnet s'envole
   if (on) { glints(g, t, hx + 4, hy - 24.5 * s, 34, 5); }
@@ -120,7 +121,7 @@ function litUp(g, T, o) { // le navire s'allume d'un bout à l'autre, les fusée
   for (let i = 0; i < 7; i++) { const f = 0.34 + i * 0.085, [px, py] = H(v.x(f), v.deck(f)); if (v.x(f) < sweep) human(g, px, py + 1 - Math.abs(Math.sin(t * 6 + i)) * 3, { s: 1, ...MATES[i % 3], arms: [2.6, 2.6 + Math.sin(t * 9 + i) * 0.4] }); }
   mirror(g, t, wl + 2, 286, { a: 0.5 }); for (const [a, x, c] of [[1.5, 150, C], [2, 470, '#ffe48a'], [2.7, 316, C], [3.4, 540, '#8cd8f0'], [3.9, 90, '#ffe48a']]) { const u = T - a - 0.6; if (u > 0 && u < 1.8) shine(g, x, 262, 130, 30, c, 0.5 * (1 - u / 1.8)); } R(g, 0, 286, GW, 60, '#181c30'); R(g, 0, 286, GW, 3, '#4c547c'); for (let i = 0; i < 12; i++) R(g, i * 54 + 20, 292, 1, 50, '#0e1122');
   // les deux capitaines, de dos ; les tasses trinquent
-  const hug = smooth(span(T, 1.9, 2.4)), chin = smooth(span(T, 3, 3.3)), rc = T > 1.6 ? '#ffd890' : '#6c78a8'; for (const [x, coat, me] of [[54, COAT, 1], [128, OLD.coat, 0]]) { human(g, x, 336, { s: 6, coat, legs: '#141c30', hat: 'officer', crown: ['#f0ece0', '#1a2440', '#f0ece0'], hair: '#c8c4bc', back: true, arms: [0.2, null] }); R(g, x - 18, 336 - 26 * 6, 42, 2, rc); R(g, x - 24, 336 - 17 * 6, 54, 2, rc); }
+  const hug = smooth(span(T, 1.9, 2.4)), chin = smooth(span(T, 3, 3.3)), rc = T > 1.6 ? '#ffd890' : '#6c78a8'; for (const [x, coat, me] of [[54, COAT, 1], [128, OLD.coat, 0]]) { if (me) captain(g, x, 336, 6, { back: true, arms: [0.2, null] }); else human(g, x, 336, { s: 6, coat, legs: '#141c30', hat: 'officer', crown: ['#f0ece0', '#1a2440', '#f0ece0'], hair: '#c8c4bc', back: true, arms: [0.2, null] }); R(g, x - (me ? 14 : 18), 336 - 26 * 6, me ? 35 : 42, 2, rc); if (!me || !skipper.her) R(g, x - 24, 336 - 17 * 6, 54, 2, rc); } // à contre-jour ; sa crinière couvre ses épaules
   arm(g, 80, 336 - 92, 90 + hug * 16, 336 - 60 - hug * 38, 17, lite(COAT, 0.12), SKIN); const mx = 184, my = 336 - 60 - chin * 62; arm(g, 150, 336 - 92, mx, my, 17, OLD.coat, SKIN); cup(g, mx + 4, my, 4.4); if (chin > 0.9) glints(g, t, mx + 4, my - 10, 18, 4);
 }
 export const paintBigCap = bigFilm((g, t, o) => { if (t < B.ship) crowned(g, t, o); else litUp(g, t - B.ship, o); cut(g, t, B.ship); frame(g, 0.3); });

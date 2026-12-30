@@ -47,11 +47,15 @@ export function letGo() {
 export function sheet(w, h, f) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); const g = c.getContext('2d'); g.imageSmoothingEnabled = false; f(g, c.width, c.height); return c; }
 const bay = (x, y) => (BAYER[((y & 3) << 2) + (x & 3)] + 0.5) / 16;
 
+// Le capitaine du film en cours, celui que le joueur a choisi : la rousse ou le vieux loup de mer, la couleur de son foulard, et l'heure du
+// film pour ses cheveux. Ce qui joue un film le donne (`o.captain`, fait par skipperOf) ; captain() le lit (ui/bigcast.js).
+export const skipper = { her: false, color: null, t: 0, at: null }; // at : où il vient d'être dessiné de face, pour que eyes() (bigcast.js) lui garde ses yeux de couleur
+export const skipperOf = (c) => ({ her: /^her/.test(c?.mood || ''), color: c?.color });
 // Un grand film : peint sur sa toile de 600 × 336, posé dans le cadre qui l'affiche quelle que soit sa finesse.
 let stage = null;
 export const bigFilm = (paint) => (g, t, o) => {
   stage ||= sheet(GW, GH, () => {});
-  const b = stage.getContext('2d');
+  const b = stage.getContext('2d'); skipper.her = !!o?.captain?.her; skipper.color = o?.captain?.color || o?.color; skipper.t = Math.max(0, t); skipper.at = null;
   b.setTransform(1, 0, 0, 1, 0, 0); b.globalAlpha = 1; b.globalCompositeOperation = 'source-over'; b.imageSmoothingEnabled = false;
   paint(b, Math.max(0, t), o || {}); // un lecteur peut démarrer un rien avant 0
   const was = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(stage, 0, 0, W, H); g.imageSmoothingEnabled = was;
@@ -199,35 +203,83 @@ export function foam(g, t, bx, wl, len, c = '#d5e2f0', k = 1) {
 }
 
 // ---------- Gens ----------
+// Un morceau de personnage, en unités de s depuis ses pieds (x, y : entiers). Il descend jusqu'au début du suivant : aux tailles qui ne
+// tombent pas rond, l'arrondi laissait un trait de décor en travers du cou ou de la casquette.
+export const block = (g, x, y, s, a, b, w, h, c) => { const top = Math.round(y + b * s); R(g, x + a * s, top, w * s, Math.max(h * s, Math.round(y + (b + h) * s) - top), c); };
 export const SKINS = ['#e8b98f', '#a86f4c', '#f0c8a0', '#8d5a3b', '#c68a5e', '#e0aa80'];
 export const dark = (c, k = 0.7) => keep(`d${c}${k}`, () => mixc(c, '#0c0a14', 1 - k));
 export const lite = (c, k = 0.3) => keep(`h${c}${k}`, () => mixc(c, '#fff4dc', k));
 function limb(g, x0, y0, x1, y1, w, c) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); g.fillStyle = c; for (let i = 0; i <= n; i++) g.fillRect(Math.round(x0 + (x1 - x0) * i / n - w / 2), Math.round(y0 + (y1 - y0) * i / n - w / 2), w, w); }
+// Au-dessus de FINE pixels par unité, chacun a son visage et ses habits, en demi-blocs posés sur les gros (choix du propriétaire, 2026-12-30 :
+// « rework most of the characters this way ») ; plus petit, les blocs seuls. P : (x, y, l, h, couleur) en unités de s, l'axe du corps à 0,5.
+export const FINE = 2.4, CROWN = ['#f0ece0', '#1a2440', '#f2cf4a'];
+const INK = '#14161c', IRIS = '#2c1c18';
+// La casquette d'officier : la coiffe qui déborde, le bandeau et son galon ; de face, l'écusson et la visière vernie. tall : une coiffe plus haute (ce qu'il cache dessous).
+export function officerCap(P, { crown: [W, N, G] = CROWN, back = false, tall = 0 } = {}) {
+  P(-2.4, -26 - tall, 5.8, 0.6, W); P(-3.6, -25.5 - tall, 8.2, 1.4 + tall, W); if (tall) P(-3.6, -25.5 - tall, 1.4, tall, dark(W, 0.84)); P(-3, -24.2, 7, 0.4, dark(W, 0.72)); P(-3.6, -25.5, 1.4, 1.4, dark(W, 0.84)); P(2.6, -25.5 - tall, 1.2, 0.6, lite(W, 0.6));
+  P(-2.6, -23.9, 6.2, 1.2, N); P(-2.6, -23.2, 6.2, 0.4, dark(G, 0.8)); if (back) { P(-2.6, -22.8, 6.2, 0.5, dark(N, 0.7)); return; }
+  P(-0.1, -25.2, 1.2, 1.6, G); P(-0.1, -25.2, 0.6, 0.6, lite(G, 0.6)); P(0.3, -23.9, 0.8, 0.4, dark(G, 0.62)); P(-3, -22.8, 7, 0.7, INK); P(1.8, -22.8, 1.6, 0.35, '#6a7088');
+}
+const HATS = {
+  cap: (P, C, back) => { const D = dark(C, 0.6); P(-2.2, -25.3, 5.4, 0.6, C); P(-3, -24.8, 7, 1.9, C); P(-3, -24.8, 1.2, 1.9, dark(C, 0.8)); P(1, -25, 1.8, 0.5, lite(C, 0.25)); P(0.2, -25.7, 0.6, 0.5, D); if (back) { P(-3, -23, 7, 0.6, D); return; } P(-0.8, -24.4, 0.3, 1.4, dark(C, 0.8)); P(1.6, -24.4, 0.3, 1.4, dark(C, 0.8)); P(-3.2, -23, 7.4, 0.9, D); P(-1.8, -23, 4, 0.35, lite(D, 0.2)); },
+  beanie: (P, C) => { P(-1.6, -25.7, 4.2, 0.6, C); P(-2.4, -25.2, 5.8, 2.2, C); P(-2.4, -25.2, 1, 2.2, dark(C, 0.8)); for (let i = 0; i < 3; i++) P(-0.9 + i * 1.4, -25.2, 0.3, 2, dark(C, 0.8)); const F = lite(C, 0.22); P(-3, -23.2, 7, 1.3, F); for (let i = 0; i < 5; i++) P(-2.5 + i * 1.4, -23.2, 0.4, 1.3, dark(F, 0.84)); },
+  helmet: (P, C) => { P(-1.6, -25.8, 4.2, 0.6, C); P(-2.6, -25.3, 6.2, 0.8, C); P(-3, -24.6, 7, 1.8, C); P(-3, -24.6, 1.1, 1.8, dark(C, 0.82)); P(-2.6, -25.3, 0.8, 0.8, dark(C, 0.82)); P(0, -26, 1, 3.1, lite(C, 0.45)); P(0.9, -25.6, 0.3, 2.6, dark(C, 0.82)); P(-4, -23, 9, 0.7, lite(C, 0.3)); P(-3.6, -22.4, 8.2, 0.4, dark(C, 0.66)); },
+  sou: (P, C) => { P(-1.8, -25.6, 4.6, 0.6, C); P(-2.8, -25.1, 6.6, 2.2, C); P(-2.8, -25.1, 1, 2.2, dark(C, 0.8)); P(0.3, -25.5, 0.4, 2.6, dark(C, 0.8)); P(1.4, -25, 1.4, 0.4, lite(C, 0.35)); P(-4, -23, 9, 0.6, C); P(-4.4, -22.5, 9.8, 0.5, dark(C, 0.72)); },
+};
+// Les cheveux de qui va tête nue ; hair de la couleur de la peau : un crâne nu. long : ils tombent sur les épaules.
+function hairOn(P, H, back, long, bald) {
+  const D = dark(H, 0.78), L = lite(H, 0.22); if (bald) { P(-1.4, -24, 3.8, 0.6, H); P(-2, -23.5, 5, 0.8, H); P(1, -23.6, 1, 0.4, L); return; }
+  P(-1.4, -24.9, 3.8, 0.6, H); P(-2.4, -24.4, 5.8, back ? 3.4 : 1.5, H); P(-0.4, -24.6, 2.4, 0.5, L); P(-2.4, -24.4, 0.7, 1.5, D); if (!back) { P(-1.2, -23.1, 0.9, 0.5, H); P(1.7, -23.1, 1.3, 0.5, H); }
+  for (const e of [-3, 3]) { P(e, -23.8, 1, long ? 5.4 : 2.8, H); if (long) P(e + (e < 0 ? -0.3 : 0.4), -19.4, 0.9, 1.6, H); } P(-3, -23.8, 0.4, long ? 5.4 : 2.8, D);
+}
+// La tête, de face ou de dos : le visage (le blanc des yeux, les sourcils, le nez, la bouche), la barbe, la coiffure ou le couvre-chef.
+function head(P, { skin, hair, hat, hatC, beard, sing, back, crown, skirt }) {
+  const D = dark(skin, 0.84), bald = hair === skin, long = skirt && hat === 'bare';
+  if (back) { P(-2, -23, 5, 4.6, hair); P(-2, -23, 0.7, 4.6, dark(hair, 0.78)); for (const e of [-0.7, 0.8, 2]) P(e, -22.4, 0.4, 3, dark(hair, 0.84)); P(-1.5, -18.6, 4, 0.7, hair); P(-1, -18, 3, 1, skin); for (const e of [-2.5, 3]) P(e, -21.4, 0.5, 1.3, D); } else {
+    const B = beard || (bald ? dark(skin, 0.45) : hair), M = mixc(skin, '#8a3028', 0.55);
+    P(-2, -23, 5, 4.9, skin); P(-1.5, -18.2, 4, 0.6, skin); P(-1, -17.7, 3, 0.7, dark(skin, 0.72)); P(-2, -23, 0.7, 4.4, D); P(-2.5, -21.4, 0.5, 1.3, D); P(3, -21.4, 0.5, 1.3, skin);
+    for (const e of [-1.5, 1]) { P(e, -21.6, 1.5, 1.2, '#ffffff'); P(e + 0.4, -21.6, 0.8, 1.2, IRIS); P(e - 0.2, -22.1, 1.8, 0.5, dark(B, 0.8)); }
+    for (const e of [-1.7, 1.9]) P(e, -20.2, 0.8, 0.5, mixc(skin, '#e0604c', 0.28)); P(0.2, -21, 0.7, 1.2, dark(skin, 0.9)); P(0, -20.3, 1.1, 0.6, dark(skin, 0.78));
+    if (beard) { const L = lite(beard, 0.28); P(-2.2, -21.6, 0.6, 2.6, beard); P(2.6, -21.6, 0.6, 2.6, beard); P(-2.2, -19.3, 5.4, 1.4, beard); P(-1.6, -17.9, 4.2, 0.8, beard); P(-2.2, -19.3, 0.7, 1.4, dark(beard, 0.8)); P(-1.3, -19.7, 3.6, 0.6, L); P(-1.6, -19.3, 1, 0.5, L); P(1.6, -19.3, 1, 0.5, L); }
+    if (sing > 0.15) { P(-0.7, -19.1, 2.4, sing > 0.6 ? 1.5 : 0.8, '#5a1a18'); if (sing > 0.6) P(-0.4, -19.1, 1.8, 0.4, '#f4ece0'); } else P(-0.3, -18.9, 1.6, 0.4, beard ? '#6a3028' : M);
+  }
+  if (HATS[hat]) { if (!bald && !back) for (const e of [-2.4, 2.8]) P(e, -22.4, 0.6, long ? 3 : 1.2, hair); HATS[hat](P, hatC, back); } else if (hat === 'officer') { if (!bald && !back) for (const e of [-2.4, 2.8]) P(e, -22.4, 0.6, 1.2, hair); officerCap(P, { crown, back }); } else if (hat !== 'none') hairOn(P, hair, back, long, bald);
+}
+// Les habits : le col, la patte de boutonnage, les poches ; de dos, la couture. k : trois coupes, pour qu'une équipe ne soit pas faite de jumeaux.
+function clothes(P, coat, k, back, scarf) {
+  const D = dark(coat, 0.62), M = dark(coat, 0.8), L = lite(coat, 0.16);
+  if (back) { P(-2, -17, 5, 0.6, L); P(0.3, -16.4, 0.4, 8.4, D); P(-1.8, -14.6, 4.6, 0.4, M); return; }
+  if (!scarf) { P(0.3, -17, 0.4, 9, D); P(-1.7, -17, 1.7, 0.9, L); P(1, -17, 1.7, 0.9, L); P(-1.7, -16.1, 1.2, 0.4, M); P(1.5, -16.1, 1.2, 0.4, M); }
+  if (k % 3 === 0) for (const e of [-1.9, 1.2]) { P(e, -13.4, 1.7, 0.4, D); P(e, -13, 1.7, 1.4, M); } else if (k % 3 === 1) { for (let i = 0; i < 3; i++) P(0.9, -14.6 + i * 2.1, 0.5, 0.5, lite(coat, 0.5)); P(-1.9, -10.6, 1.7, 0.4, D); P(1.5, -10.6, 1.5, 0.4, D); } else { P(-2, -14.4, 2.2, 0.4, D); P(0.8, -14.4, 2.2, 0.4, D); P(1.3, -13.4, 1.4, 0.4, M); }
+}
 // Une personne de face ou de dos, debout en (x, pieds y), haute de 22 px × s. arms : [gauche, droite], angles depuis le bas
 // (0 le long du corps, 3.1 vers le ciel, > 0 : vers l'extérieur) ; hold : [gauche, droite], ce que tient la main (fonction
 // (g, x, y, s) ou null) ; flat : une seule teinte (ombre chinoise) avec son liseré rim ; sing : 0 à 1, la bouche.
-export function human(g, x, y, { s = 1, k = 0, coat = '#3b4b63', legs = '#2a2f38', skin = SKINS[k % 6], hat = 'cap', hatC = '#2a2f38', arms = [0.15, 0.15], hold = [null, null], back = false, beard = null, flat = null, rimC = null, side = 1, sing = 0, skirt = false, hair = ['#3a2418', '#1a1a1a', '#6a4a2a', '#8a8a8a', '#a8683a'][k % 5], step = 0, kick = null, scarf = null, crown = ['#f0ece0', '#1a2440', '#f2cf4a'] } = {}) {
+// Le galon d'une manche : un trait en travers de l'avant-bras, près de la main.
+const stripe = (g, ex, ey, hx, hy, s, c) => { const n = Math.hypot(hx - ex, hy - ey) || 1, a = (hx - ex) / n, b = (hy - ey) / n, q = Math.max(1, Math.round(0.5 * s)); for (let j = -s; j < s; j += q) R(g, hx - a * 1.9 * s - b * (j + q / 2) - q / 2, hy - b * 1.9 * s + a * (j + q / 2) - q / 2, q, q, c); };
+export function human(g, x, y, { s = 1, k = 0, coat = '#3b4b63', legs = '#2a2f38', skin = SKINS[k % 6], hat = 'cap', hatC = '#2a2f38', arms = [0.15, 0.15], hold = [null, null], back = false, beard = null, flat = null, rimC = null, side = 1, sing = 0, skirt = false, hair = ['#3a2418', '#1a1a1a', '#6a4a2a', '#8a8a8a', '#a8683a'][k % 5], step = 0, kick = null, scarf = null, crown = CROWN, under = null, cuff = null, fine = s >= FINE && !flat } = {}) {
   x = Math.round(x); y = Math.round(y);
-  const P = (px, py, w, h, c) => R(g, x + px * s, y + py * s, w * s, h * s, flat || c), D = dark(coat), Lt = lite(coat, 0.18);
-  const leg = (d) => { const a = kick?.[d]; if (!a) { P(d ? 1 : -3, -8, 3, 8 - (step === d + 1 ? 1 : 0), legs); P(d ? 1 : -4, -1, 4, 1, '#14161c'); return; } // kick : [gauche, droite], la jambe lancée de côté, en radians
+  const P = (px, py, w, h, c) => block(g, x, y, s, px, py, w, h, flat || c), D = dark(coat), Lt = lite(coat, 0.18);
+  const leg = (d) => { const a = kick?.[d]; if (!a) { P(d ? 1 : -3, -8, 3, 8 - (step === d + 1 ? 1 : 0), legs); if (fine) P(d ? 1 : -3, -7, 0.6, 6, dark(legs, 0.8)); P(d ? 1 : -4, -1, 4, 1, '#14161c'); if (fine) P(d ? 1.6 : -3.4, -1, 2.6, 0.35, '#3c404c'); return; } // kick : [gauche, droite], la jambe lancée de côté, en radians
     const e = d ? 1 : -1, hx = x + (d ? 2.5 : -1.5) * s, hy = y - 7.5 * s, fx = hx + e * Math.sin(a) * 6.5 * s, fy = hy + Math.cos(a) * 6.5 * s; limb(g, hx, hy, fx, fy, Math.round(3 * s), flat || legs); R(g, fx - 1.8 * s, fy - 1.8 * s, 3.6 * s, 3.6 * s, flat || '#14161c'); };
   leg(0); leg(1);
-  if (skirt) { P(-4, -10, 8, 5, D); P(-5, -6, 10, 2, D); }
+  if (skirt) { P(-4, -10, 8, 5, D); P(-5, -6, 10, 2, D); if (fine) for (let i = 0; i < 4; i++) P(-3.4 + i * 2.2, -9, 0.4, 5, dark(coat, 0.52)); }
   P(-4, -17, 9, 10, coat); P(-4, -17, 2, 10, side < 0 ? Lt : D); P(3, -17, 2, 10, side < 0 ? D : Lt); P(-4, -8, 9, 1, D);
-  if (!back && !scarf) P(0, -17, 1, 9, D); if (scarf) P(-3, -18, 7, 2, scarf);
+  if (fine) clothes(P, coat, k, back, scarf); else if (!back && !scarf) P(0, -17, 1, 9, D);
+  if (scarf) { P(-3, -18, 7, 2, scarf); if (fine) { P(-3, -18, 7, 0.5, lite(scarf, 0.25)); P(-3, -16.5, 7, 0.5, dark(scarf, 0.7)); } } under?.(); // under : ce qui passe derrière les bras
   arms.forEach((a, i) => { if (a == null) return; // les bras : épaule, coude, main (null : pas de bras, il est dessiné à part)
     const d = i ? 1 : -1, sx = x + (d > 0 ? 4 : -3) * s, sy = y - 15.5 * s, ex = sx + d * Math.sin(a) * 5 * s, ey = sy + Math.cos(a) * 5 * s, b = a + (a > 1.2 ? 0.35 : -0.1) * (a > 1.2 ? 1 : 1), hx = ex + d * Math.sin(b) * 4 * s, hy = ey + Math.cos(b) * 4 * s;
-    limb(g, sx, sy, ex, ey, 3 * s, flat || (i ? Lt : D)); limb(g, ex, ey, hx, hy, Math.max(2, 2 * s), flat || coat); R(g, hx - s, hy - s, 2 * s, 2 * s, flat || skin);
+    limb(g, sx, sy, ex, ey, 3 * s, flat || (i ? Lt : D)); limb(g, ex, ey, hx, hy, Math.max(2, 2 * s), flat || coat); if ((cuff || fine) && !flat) stripe(g, ex, ey, hx, hy, s, cuff || dark(coat, 0.6)); R(g, hx - s, hy - s, 2 * s, 2 * s, flat || skin);
     hold[i]?.(g, Math.round(hx), Math.round(hy), s, flat);
   });
-  P(-2, -23, 5, 6, back ? hair : skin); P(-1, -18, 3, 1, back ? skin : dark(skin, 0.8));
-  if (!back) { P(-1, -21, 1, 1, '#20161a'); P(1, -21, 1, 1, '#20161a'); if (sing > 0.15) P(-1, -19, 3, sing > 0.6 ? 2 : 1, '#5a1a18'); if (beard) { P(-2, -19, 5, 2, beard); P(-1, -17, 3, 1, beard); if (sing > 0.3) P(0, -19, 1, 1, '#5a1a18'); } }
-  if (hat === 'cap') { P(-3, -25, 7, 2, hatC); P(-3, -23, 7, 1, dark(hatC, 0.6)); } else if (hat === 'beanie') { P(-2, -25, 5, 3, hatC); P(-3, -23, 7, 1, lite(hatC, 0.25)); } else if (hat === 'officer') { P(-3, -26, 7, 3, crown[0]); P(-3, -23, 7, 1, crown[1]); P(0, -25, 1, 1, crown[2]); } else if (hat === 'helmet') { P(-3, -25, 7, 3, hatC); P(-4, -23, 9, 1, lite(hatC, 0.3)); } else if (hat === 'sou') { P(-3, -25, 7, 2, hatC); P(-4, -23, 9, 1, dark(hatC, 0.8)); } else { P(-2, -24, 5, 2, hair); P(-3, -23, 1, 4, hair); P(3, -23, 1, 4, hair); }
+  if (fine) head(P, { skin, hair, hat, hatC, beard, sing, back, crown, skirt }); else {
+    P(-2, -23, 5, 6, back ? hair : skin); P(-1, -18, 3, 1, back ? skin : dark(skin, 0.8));
+    if (!back) { P(-1, -21, 1, 1, '#20161a'); P(1, -21, 1, 1, '#20161a'); if (sing > 0.15) P(-1, -19, 3, sing > 0.6 ? 2 : 1, '#5a1a18'); if (beard) { P(-2, -19, 5, 2, beard); P(-1, -17, 3, 1, beard); if (sing > 0.3) P(0, -19, 1, 1, '#5a1a18'); } }
+    if (hat === 'cap') { P(-3, -25, 7, 2, hatC); P(-3, -23, 7, 1, dark(hatC, 0.6)); } else if (hat === 'beanie') { P(-2, -25, 5, 3, hatC); P(-3, -23, 7, 1, lite(hatC, 0.25)); } else if (hat === 'officer') { P(-3, -26, 7, 3, crown[0]); P(-3, -23, 7, 1, crown[1]); P(0, -25, 1, 1, crown[2]); } else if (hat === 'helmet') { P(-3, -25, 7, 3, hatC); P(-4, -23, 9, 1, lite(hatC, 0.3)); } else if (hat === 'sou') { P(-3, -25, 7, 2, hatC); P(-4, -23, 9, 1, dark(hatC, 0.8)); } else if (hat !== 'none') { P(-2, -24, 5, 2, hair); P(-3, -23, 1, 4, hair); P(3, -23, 1, 4, hair); }
+  }
   if (rimC && flat) { const q = side > 0, X = (v) => x + v * s; R(g, q ? X(3) - 1 : X(-2), y - 23 * s, 1, 5 * s, rimC); R(g, X(-2), y - (hat === 'bare' ? 23 : 25) * s - 1, 5 * s, 1, rimC); R(g, q ? X(2) : X(-4), y - 17 * s - 1, 3 * s, 1, rimC); R(g, q ? X(5) - 1 : X(-4), y - 17 * s, 1, 3 * s, rimC); } // à contre-jour : un filet sur la tête et l'épaule
-  else if (rimC) { const q = side > 0; R(g, x + (q ? 5 * s - 1 : -4 * s), y - 16 * s, 1, 8 * s, rimC); R(g, x + (q ? 4 * s - 1 : -3 * s), y - 8 * s, 1, 7 * s, rimC); R(g, x + (q ? 3 * s - 1 : -2 * s), y - (hat === 'bare' ? 23 : 22) * s, 1, 5 * s, rimC); if (hat === 'bare') R(g, x - 2 * s, y - 23 * s, 5 * s, 1, rimC); else R(g, x + (q ? 4 * s - 1 : -3 * s), y - 25 * s, 1, 3 * s, rimC); }
+  else if (rimC) { const q = side > 0; R(g, x + (q ? 5 * s - 1 : -4 * s), y - 16 * s, 1, 8 * s, rimC); R(g, x + (q ? 4 * s - 1 : -3 * s), y - 8 * s, 1, 7 * s, rimC); R(g, x + (q ? 3 * s - 1 : -2 * s), y - (hat === 'bare' ? 23 : 22) * s, 1, 5 * s, rimC); if (hat === 'bare') R(g, x - 2 * s, y - (fine ? 24.4 : 23) * s, 5 * s, 1, rimC); else R(g, x + (q ? 4 * s - 1 : -3 * s), y - (fine ? 24.6 : 25) * s, 1, (fine ? 2 : 3) * s, rimC); }
 }
-export const mug = (g, x, y, s) => { R(g, x - 2 * s, y - 5 * s, 4 * s, 5 * s, '#e0a63a'); R(g, x - 2 * s, y - 6 * s, 4 * s, 2 * s, '#fff8e8'); R(g, x + 2 * s, y - 4 * s, s, 3 * s, '#b8b0a0'); };
-export const lantern = (c = '#ffd98a') => (g, x, y, s) => { shine(g, x, y - 2 * s, 16 * s, 16 * s, c, 0.5); R(g, x - 2 * s, y - 5 * s, 4 * s, s, '#3a2a1a'); R(g, x - s, y - 4 * s, 2 * s, 4 * s, c); R(g, x - 2 * s, y, 4 * s, s, '#3a2a1a'); };
 export const handFlag = (c, t, k = 0) => (g, x, y, s) => { R(g, x, y - 14 * s, 1, 16 * s, '#c8b890'); cloth(g, x + 1, y - 14 * s, 12 * s, 8 * s, c, t, { k, seed: k }); };
 
 // ---------- Pavillons, tentures ----------
@@ -298,7 +350,6 @@ export function house(g, x, y, w, h, seed, c, { lit = 0.6, roof = '#4a2c28', gla
   R(g, x + w * 0.5 - 5, y - 16, 10, 16, dark(roof, 0.8)); R(g, x + w * 0.5 - 4, y - 15, 8, 4, lit > 0.2 ? warm : glass);
 }
 export function lampPost(g, x, y, h, c = '#ffe0a0', body = '#2a2a34', a = 0.7) { R(g, x, y - h, 2, h, body); R(g, x - 2, y - 3, 6, 3, body); R(g, x - 3, y - h - 2, 8, 2, body); R(g, x - 2, y - h - 8, 6, 6, c); R(g, x - 3, y - h - 10, 8, 2, body); shine(g, x + 1, y - h - 5, 34, 34, c, a); }
-export function bollard(g, x, y, c = '#22262e', s = 1) { R(g, x - 5 * s, y - 3 * s, 10 * s, 3 * s, c); R(g, x - 3 * s, y - 10 * s, 6 * s, 8 * s, c); R(g, x - 5 * s, y - 13 * s, 10 * s, 4 * s, c); R(g, x - 5 * s, y - 13 * s, 10 * s, s, lite(c, 0.25)); }
 export function lighthouse(g, x, y, h, on = 0, glass = '#fff2b0') { const w = Math.round(h * 0.2); for (let j = 0; j < h; j++) { const q = w * (0.72 + 0.28 * j / h), band = Math.floor(j / (h / 5)) % 2; R(g, x - q / 2, y - h + j, q, 1, band ? '#c23a2c' : '#f2efe6'); R(g, x + q / 2 - 3, y - h + j, 3, 1, band ? '#8e2a22' : '#c4c4c8'); } R(g, x - w * 0.55, y - h - 2, w * 1.1, 3, '#2c3038'); R(g, x - w * 0.3, y - h - 12, w * 0.6, 10, on ? glass : '#9ab0c0'); R(g, x - w * 0.4, y - h - 15, w * 0.8, 3, '#2c3038'); R(g, x - 1, y - h - 19, 2, 4, '#2c3038'); }
 
 // ---------- Cadre ----------

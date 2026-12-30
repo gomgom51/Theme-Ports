@@ -3,8 +3,10 @@
 // navire s'en va sous la cheminée de son nouvel armateur ; un coup de sirène, son capitaine lui lève sa casquette, deux marins plient le
 // pavillon. C'est un adieu, pas une perte : personne n'est assis, personne ne sourit sans raison (la saisie, elle : paintBigSeized).
 import { R, puff } from './pixel.js';
-import { dark, lite, mine, logoOf, grad, GW, GH, human, bigFilm, vessel, sail, mirror, shine, SKINS, calm, orb, foam, path, frame, flock, bollard, bank, cloth, smooth, span, wire } from './bigfilm.js';
-import { arm, beam, quay, captain, eyes, cut, step, HANDS, MATES } from './bigcast.js';
+import { dark, lite, mine, logoOf, grad, GW, GH, human, bigFilm, vessel, sail, mirror, shine, SKINS, calm, orb, foam, path, frame, flock, bank, cloth, smooth, span, wire } from './bigfilm.js';
+import { arm, beam, quay, eyes, cut, step, HANDS, MATES } from './bigcast.js';
+import { captain, looseCap } from './bigcaptain.js';
+import { bollard } from './bigitems.js';
 import { isLightColor } from './logos.js';
 import { logoMask } from './officepx.js';
 import { coast } from './harbourlooks.js';
@@ -16,7 +18,7 @@ const sold = (o) => ({ color: '#d8c49a', laden: false, ship: { ...o.ship, logo: 
 // (fold), en deux (half), rendu (pack), la main sur l'épaule (hand), la casquette remise (back).
 const A = { down: 0.5, low: 2.3, sea: 2.8 }, B = { fold: 0.7, horn: 1.5, cap: 1.9, half: 2.5, pack: 3.8, hand: 5, back: 6 };
 export const GOODBYE = 10.4, HORN = A.sea + B.horn;
-const calmEyes = (g, x, y, s, skin, dx, dy = 0) => { eyes(g, x, y, s, dx, dy); for (const e of [-1.7, 0.8]) R(g, x + e * s, y - 22 * s, 1.9 * s, 0.7 * s, skin); }; // les paupières à mi-hauteur
+const calmEyes = (g, x, y, s, skin, dx, dy = 0) => { eyes(g, x, y, s, dx, dy); for (const e of [-1.5, 1]) R(g, x + e * s, y - 21.7 * s, 1.5 * s, 0.5 * s, skin); }; // les paupières à mi-hauteur, sous le sourcil
 // Le soir sur le port de la vente.
 function evening(g, t, port, hz) {
   const PAL = ['#fff4dc', '#f4d0a4', '#c89c94', '#8c7c94'];
@@ -51,7 +53,6 @@ function packet(g, x, y, w, h, c, logo) {
   const m = logoMask(logo, Math.round(h * 0.68)), ink = isLightColor(c) ? '#1c1a20' : '#ffffff'; R(g, x - w / 2 - 1, y - 1, w + 2, h + 2, dark(c, 0.5)); R(g, x - w / 2, y, w, h, c); R(g, x - w / 2, y, w, 2, lite(c, 0.32)); for (const j of [3, 6]) R(g, x - w / 2, y + h - j, w, 1, dark(c, 0.65));
   if (m) { const x0 = Math.round(x - m[0].length / 2), y0 = Math.round(y + h * 0.1); m.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i]) R(g, x0 + i, y0 + j, 1, 1, ink); }); }
 }
-const capAt = (g, x, y, s) => { R(g, x - 3.5 * s, y - 4 * s, 7 * s, 3 * s, '#f8f4e8'); R(g, x - 3.5 * s, y - s, 7 * s, s, '#1a2440'); }; // sa casquette, de dos ; (x, y) : le milieu du bas
 function leave(g, T, o, port) {
   const C = mine(o), t = T + 3, hz = 170, wl = 197; evening(g, t, port, hz);
   const v = vessel({ ...o, logo: null }, 0, 330, sold(o)), bx = 506 + T * 17, sw = Math.round(Math.sin(t * 1.2) * 0.8); sail(g, v, bx, wl + sw); foam(g, t, bx, wl, v.len, '#fff0d8', 0.7);
@@ -62,18 +63,18 @@ function leave(g, T, o, port) {
   const s = 5.4, y = 326, cx = 142, up = smooth(span(T, B.cap, B.cap + 0.35)), off = smooth(span(T, B.cap + 0.35, B.cap + 0.8)) * (1 - smooth(span(T, B.back, B.back + 0.45))), down = smooth(span(T, B.back + 0.45, B.back + 0.8)), near = up * (1 - down);
   human(g, cx, y, { s, ...OLD, hat: 'bare', hair: '#c8c4bc', back: true, arms: [0.12, near > 0 ? null : 0.12] });
   const X = cx + 3 + off * 44, Y = y - 22 * s + off * 16 - Math.sin(off * Math.PI) * 10, px = cx + 32 + (X + 14 - cx - 32) * near, py = y - 38 + (Y - 1 - y + 38) * near;
-  if (near > 0) arm(g, cx + 22, y - 82, px, py, 15, OLD.coat, SKIN); capAt(g, X, Y, s);
+  if (near > 0) arm(g, cx + 22, y - 82, px, py, 15, OLD.coat, SKIN); looseCap(g, X, Y, s, { back: true });
   captain(g, 74, y, s, { back: true, arms: [0.12, 0.12 + smooth(span(T, B.hand, B.hand + 0.6)) * 1.22] });
   // les deux marins : le pavillon tendu, plié en long, puis en deux ; l'un le garde contre lui
   const S = 5, Y2 = 328, a = 286, fold = smooth(span(T, B.fold, B.fold + 1.2)), half = smooth(span(T, B.half, B.pack)), pack = smooth(span(T, B.pack, B.pack + 0.5)), out = smooth(span(T, B.pack + 0.4, B.pack + 1.3)), b = 460 - half * 74 + out * 34, fy = Y2 - 13.4 * S, done = T > B.pack + 0.7;
-  const walk = (T > B.half && T < B.pack) || (out > 0 && out < 1); human(g, a, Y2, { s: S, ...RED, arms: [null, null] }); human(g, b, Y2, { s: S, ...ORANGE, arms: [null, 0.12], step: step(t, walk, 5) });
+  const walk = (T > B.half && T < B.pack) || (out > 0 && out < 1); human(g, a, Y2, { s: S, ...RED, arms: [pack > 0 ? null : 0.12, null] }); human(g, b, Y2, { s: S, ...ORANGE, arms: [null, 0.12], step: step(t, walk, 5) });
   calmEyes(g, a, Y2, S, SKINS[RED.k], 0.9, done ? 0 : 0.5); calmEyes(g, b, Y2, S, SKINS[ORANGE.k], done ? 0.8 : -0.9, done ? 0 : 0.5);
   if (pack <= 0) held(g, a + 27, fy, b - a - 56, fold * 30, 6 + fold * 3 + Math.sin(half * Math.PI * 0.6) * 12, C, logoOf(o));
   const RC = lite(RED.coat, 0.15), RD = dark(RED.coat, 0.8), RS = SKINS[RED.k], sy = Y2 - 14.5 * S;
   if (pack > 0) { // il le garde contre lui, les deux mains dessus
     const x0 = a + 27 + (b - a - 56) / 2, qx = x0 + (a + 2 - x0) * pack, qy = fy + (Y2 - 15 * S - fy) * pack, w = 50 - pack * 8; arm(g, a - 14, sy, qx - w / 2, qy + 18, 13, RD, RS); arm(g, a + 18, sy, qx + w / 2, qy + 18, 13, RC, RS);
     packet(g, qx, qy, w, 32 - pack * 3, C, logoOf(o)); for (const e of [-1, 1]) R(g, qx + e * w / 2 - 5, qy + 13, 10, 11, RS);
-  } else { arm(g, a - 14, sy, a - 20, Y2 - 7.5 * S, 13, RD, RS); arm(g, a + 18, sy, a + 32, fy + 4, 13, RC, RS); }
+  } else arm(g, a + 18, sy, a + 32, fy + 4, 13, RC, RS);
   const give = 1 - out, hxb = b - 18 - give * 12, hyb = fy + 4 + out * 31, ex = b - 18 - give * 4, ey = Y2 - 52 + give * 4; beam(g, b - 14, sy, ex, ey, 13, dark(ORANGE.coat, 0.8)); beam(g, ex, ey, hxb, hyb, 11, dark(ORANGE.coat, 0.8)); R(g, hxb - 5, hyb - 5, 11, 11, SKINS[ORANGE.k]); // il a rendu son bout
 }
 export const paintBigGoodbye = bigFilm((g, t, o) => {

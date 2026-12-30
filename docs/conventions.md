@@ -83,9 +83,9 @@ Read the bullet for what you are changing before you start; a change to one of t
   docked at a terminal quay whose berth and yard follow the type while in port (the port fills the right side, no isolated pier), open water at sea; the hull continues under the waterline and the painted sea runs to
   the camera's own horizon, so nothing floats (owner's ask). Event scenes
   are films in big picture (owner's picks 2026-12-22 and 23, `ui/bigfilm.js`, `ui/bigcast.js`): 600 × 336, the ship in its fine drawing
-  whatever the ship style, the hull cut at the waterline and reflected. Rules from his reviews: a film starts on HIS ship or on the old
+  whatever the ship style, the hull cut at the waterline and reflected. Rules from his reviews: a film starts on HIS ship or on the
   captain, then goes inside; one plain visual gag or one slow zoom out, and a joke that needs explaining is redrawn; no chart in the
-  corner, little text; the player is always the old captain (white cap, grey beard, navy coat) and nobody else looks like him; other
+  corner, little text; the player is the captain they picked, old or red-haired (see the portraits below), and nobody else looks like either; other
   owners' ships never wear the company's colour; every face has eyes, no blacked-out face; a spyglass seen from the side never shows its
   end glass; no confetti except for the big honours; no fog bank, rain only in a real storm; the Mafia is scary; sober for weapons, drugs and
   passengers; the last picture stays alive (something breathes, blinks or flies) for as long as the window is open.
@@ -292,11 +292,17 @@ Read the bullet for what you are changing before you start; a change to one of t
   green, gold, blue), solid black shadows, plain cream paper with no backdrop, and two or three small emblems that belong to the person (Lucía's
   rose and swallow, Viktor's iceberg and anchor); each keeps their own skin tone, never the colour of the paper. In 160 × 160 and in 80 × 80:
   small places show the whole picture in 80, eyes and mouths redrawn by hand, never a close-up.
-- The player (owner's picks 2026-12-22) is always the same man, the old captain of the films: « we understand it's a personification ». Same style
-  as the other portraits since 2026-12-24: one clear mood per picture, charisma (a hero, never an extra), the emblem on his cap (it can be small),
-  the company colour on something he wears or holds. A cast of different people was refused. Eight moods (`ui/captains.js`): jolly, proud,
+- The player is the old captain of the films (owner's picks 2026-12-22, « we understand it's a personification ») or, since 2026-12-30, the red-haired
+  captain (« female versions of the captain »): one man and one woman. Same style
+  as the other portraits since 2026-12-24: one clear mood per picture, charisma (a hero, never an extra), the emblem on the cap (it can be small),
+  the company colour on something worn or held. A cast of different people was refused. His eight moods (`ui/captains.js`): jolly, proud,
   fierce, shady, angry, tired, sleepy, scared (four on 2026-12-24, « for now »; the four others again since 2026-12-27, « we need to also generate
-  the other 4 captains that we used to have »).
+  the other 4 captains that we used to have »). Hers, four for now: jolly, fierce, angry, sleepy, in the same scenes as his.
+  She is about forty, weathered and freckled, green eyes, no make-up, fiery red hair loose and blown to one side, a scarf in the company's
+  colour. In anime she alone is drawn in the style of today (« I would have liked to see a more modern anime style for her »), which makes
+  her look younger (kept by the owner); everyone else keeps the faces of the 1990s. Freckles and green eyes are lost by every reduction: put back
+  by hand (`tools/portraits/herstills.py`). The films show the captain the player picked, him or her (owner's pick 2026-12-30): `skipper` of
+  `ui/bigfilm.js`, set by `bigFilm` from the `captain` option of the scene.
 - A portrait the player picks from is always shown whole, at every screen size (owner, 2026-12-27: « The captain's portraits are cut on the image
   selection », « on the gaming creation, all portraits should be displayed », « also the other rival's portraits »): `whole` in `fitFace`. The
   close-up of the comic is for small places where nobody chooses.

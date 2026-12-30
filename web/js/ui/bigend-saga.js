@@ -1,7 +1,8 @@
 // Fin « On chantera votre nom » (légende), en grand écran.
 import { hash, ease, R, puff } from './pixel.js';
-import { GW, smooth, keep, sheet, grad, shine, orb, vessel, tint, sail, human, mug, wire, frame, mine, GH, span, calm, hanging, GOLD, logoOf, SKINS, dark, lite } from './bigfilm.js';
+import { GW, smooth, keep, sheet, grad, shine, orb, vessel, tint, sail, human, wire, frame, mine, GH, span, calm, hanging, GOLD, logoOf, SKINS, dark, lite } from './bigfilm.js';
 import { beam, eyes } from './bigcast.js';
+import { mug } from './bigitems.js';
 import { smokeTale, BEAT, TOP } from './sagasmoke.js';
 
 // ---------- 3. Compagnie légendaire : « On chantera votre nom » ----------
