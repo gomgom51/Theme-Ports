@@ -12753,6 +12753,8 @@ export default {
   "L'équipage attend votre prochain navire.": "The crew waits for your next ship.",
   "Le capitaine {0} et son équipage monteront à bord.": "Captain {0} and the crew will come aboard.",
   "L'équipage du {0} montera à bord.": "The crew of the {0} will come aboard.",
+  "Le capitaine {0} et son équipage monteront à bord à la livraison.": "Captain {0} and the crew will come aboard on delivery.",
+  "L'équipage du {0} montera à bord à la livraison.": "The crew of the {0} will come aboard on delivery.",
   "Un autre genre de navire, points gardés : {0} sur {1}.": "Another kind of ship, points kept: {0} of {1}.",
   "Un autre genre de navire, points gardés : {0} sur {1}. Capitaine à la barre : à regagner.": "Another kind of ship, points kept: {0} of {1}. Captain at the helm: to be earned again.",
   "Les renvoyer": "Fire them",

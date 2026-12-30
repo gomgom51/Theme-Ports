@@ -1071,7 +1071,7 @@ function deliverOrder(state, rng, order, notes) {
   winterKit(company, ship); // port d'hiver : classe glace offerte
   ship.fuel = tankOf(ship) * (order.fullTank ? 1 : 0.6); // Singapour : livré soutes pleines
   shipLog(state, ship, `Livré neuf par le chantier de ${portName(order.yard)}`);
-  takeCrew(state, ship); // l'équipage qui attendait un navire (sim/crewmove.js)
+  if (!order.bench) takeCrew(state, ship); // l'équipage qui attendait un navire (sim/crewmove.js)
   news(state, `${company.name} prend livraison du ${ship.name}, ${SHIP_TYPES[order.type].name.toLowerCase()} neuf, à ${portName(order.yard)}.`, { company: company.id, kind: 'fleet' });
   const n0 = notes.length;
   note(state, notes, 'idle', ship, `Le ${ship.name} sort du chantier de ${portName(order.yard)} : il attend vos ordres.`);

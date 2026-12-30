@@ -23,6 +23,7 @@ import { foulPlay } from './payments.js';
 import { contractK, yardK as yardTimeK, newShipK, tenderPayK, closedPassReady, closedPassAt } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, loanCost, tenderShare, deliverTender, commitOnDeparture, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
 import { skillHandling, wearAvg, rank, MAX_RANK, fuelDealOpen, fuelDealOn, crewGoal, startTraining } from './crew.js';
+import { crewNext } from './crewmove.js';
 import { realKnots, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, canCharge, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { paintOf } from '../data/paints.js';
@@ -985,8 +986,9 @@ export function newBuildQuote(state, company, typeId, yard, opts = []) {
 }
 export const newBuildPrice = (state, company, typeId, yard, opts = []) => newBuildQuote(state, company, typeId, yard, opts).price;
 
-// paint : l'une des couleurs du chantier (data/paints.js, gratuite), null pour la livrée du modèle. Les concurrents n'en demandent jamais.
-export function orderNewShip(state, companyId, typeId, yard, name, { loan = false, opts = [], paint = null } = {}) {
+// paint : l'une des couleurs du chantier (data/paints.js, gratuite), null pour la livrée du modèle. Les concurrents n'en demandent jamais. bench : l'équipage qui
+// attend un navire reste à terre à la livraison (sim/crewmove.js).
+export function orderNewShip(state, companyId, typeId, yard, name, { loan = false, opts = [], paint = null, bench = false } = {}) {
   const company = state.companies[companyId];
   const Y = yardsFor(company)[yard];
   if (!Y) return fail('Chantier inconnu.');
@@ -997,7 +999,7 @@ export function orderNewShip(state, companyId, typeId, yard, name, { loan = fals
   if (price > company.cash) return fail(`Il faut ${money(price)} pour cette commande.`);
   company.cash -= price;
   const due = state.t + days * HOURS_PER_DAY;
-  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, yardK, warranty, start: state.t, due, paid: price, aid, gen: genNow(state), opts, elecAhead: opts.includes('electrique') ? electricLead(company) : 0, name: String(name || '').trim().slice(0, 24) || null, paint: paintOf(yard, paint), ...yardTraits(Y, free) });
+  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, yardK, warranty, start: state.t, due, paid: price, aid, gen: genNow(state), opts, elecAhead: opts.includes('electrique') ? electricLead(company) : 0, name: String(name || '').trim().slice(0, 24) || null, paint: paintOf(yard, paint), bench, ...yardTraits(Y, free) });
   news(state, `${company.name} commande un ${SHIP_TYPES[typeId].name.toLowerCase()} neuf à ${portName(yard)} (livraison le ${formatDate(due)}).`, { company: companyId, kind: 'fleet' });
   return { ok: true, due, price };
 }
@@ -1021,11 +1023,11 @@ export function sellShip(state, ctx, shipId, { fire = false } = {}) { // fire : 
     refund = Math.round(ship.detentionCost * left);
     book(state, company, refund, 'reparations', ship);
   }
-  const price = eco.salePrice(state, ship);
+  const price = eco.salePrice(state, ship), stays = !fire && !!crewNext(state, ship);
   company.cash += price;
   removeShip(state, ctx, ship, 'vendu', price, { fire });
   news(state, `${company.name} vend le ${ship.name} pour ${money(price)}.`, { company: company.id, kind: 'fleet' });
-  return { ok: true, price };
+  return { ok: true, price, stays }; // stays : l'équipage reste à la compagnie (sim/crewmove.js)
 }
 
 // ---------- Équipage ----------

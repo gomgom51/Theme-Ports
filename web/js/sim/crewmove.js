@@ -51,6 +51,15 @@ export function crewFor(company, ship) {
   return (company.ashore || []).filter((c) => pointsEarned(crewOn(c, ship)) > pointsEarned(start))
     .sort((a, b) => sameKind(b.type, ship.type) - sameKind(a.type, ship.type) || b.xp - a.xp)[0] || null;
 }
+// Un navire commandé : qui sera encore à terre à sa livraison (`due`), les navires livrés avant lui servis d'abord.
+export function crewAtDelivery(state, company, ship, due) {
+  const left = { ...company };
+  for (const o of state.orders.filter((x) => x.owner === company.id && !x.bench && x.due <= due).sort((a, b) => a.due - b.due)) {
+    const taken = crewFor(left, { type: o.type });
+    left.ashore = (left.ashore || []).filter((c) => c !== taken);
+  }
+  return crewFor(left, ship);
+}
 // Ils prennent le navire : leur expérience, le nom du capitaine et les limites qu'il avait à la barre.
 export function boards(crew, ship) {
   const c = crewOn(crew, ship);

@@ -194,7 +194,7 @@ function usedTab(app) {
       const buy = async () => {
         looked(state, company, l);
         const pick = { bench: false }; // l'équipage qui attend, laissé à terre (ui/crewnext.js)
-        const v = await inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)} (revente ${money(resale)}). Il vous attend dans ce port.`, extra: h('div', [h('div.bk-note', [h('b', BROKER.name), taste.cloneNode(true)]), listingSurvey(state, l), listingLogbook(state, l), crewOnBuying(company, l.type, pick)]), note: p.note?.cloneNode(true), buy: p.ok ? { label: p.dialogLabel } : null });
+        const v = await inspectShip({ ...look, ship: l.gen ? { type: l.type, gen: l.gen, opts: [] } : null, compare: compareSets(app, l.type, true), subtitle: `À vendre à ${portName(l.port)} pour ${money(l.price)} (revente ${money(resale)}). Il vous attend dans ce port.`, extra: h('div', [h('div.bk-note', [h('b', BROKER.name), taste.cloneNode(true)]), listingSurvey(state, l), listingLogbook(state, l), crewOnBuying(state, company, l.type, pick)]), note: p.note?.cloneNode(true), buy: p.ok ? { label: p.dialogLabel } : null });
         if (v !== 'buy') return;
         const r = app.act(() => app.withRng((rng) => act.buyUsedShip(state, ctx, rng, company.id, l.id, { loan: p.loan, bench: pick.bench })), { sound: 'pay' });
         if (r?.ok) { app.open('ship', r.ship.id); app.focusShip(r.ship.id, { quiet: true }); app.boughtShip?.(r.ship); }

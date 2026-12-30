@@ -58,7 +58,7 @@ export const yardDealDays = (state, d, companyId) => Math.max(1, Math.round(d.bu
 export const yardDealPrice = (state, d, companyId) => Math.round((d.price * newShipK(state, companyId)) / 10000) * 10000;
 
 // Acheter le navire : payé tout de suite, mis en chantier à moitié construit, livré au chantier.
-export function takeYardDeal(state, companyId, { loan = false, name = '' } = {}) {
+export function takeYardDeal(state, companyId, { loan = false, name = '', bench = false } = {}) {
   const d = state.yardDeal, company = state.companies[companyId];
   if (!yardDealOpen(state)) return fail('Ce navire est déjà vendu.');
   const price = yardDealPrice(state, d, companyId);
@@ -66,7 +66,7 @@ export function takeYardDeal(state, companyId, { loan = false, name = '' } = {})
   if (price > company.cash) return fail(`Il faut ${money(price)} pour ce navire.`);
   company.cash -= price;
   const due = state.t + yardDealDays(state, d, companyId) * D;
-  state.orders.push({ id: state.nextId++, owner: companyId, type: d.type, yard: d.yard, yardK: d.yardK, warranty: null, start: state.t, due, paid: price, aid: 0, gen: d.gen, opts: [...d.opts], elecAhead: 0, name: String(name || '').trim().slice(0, 24) || null, ...yardTraits(YARDS[d.yard], d.free), startShare: YARD_DEAL.half });
+  state.orders.push({ id: state.nextId++, owner: companyId, type: d.type, yard: d.yard, yardK: d.yardK, warranty: null, start: state.t, due, paid: price, aid: 0, gen: d.gen, opts: [...d.opts], elecAhead: 0, name: String(name || '').trim().slice(0, 24) || null, bench, ...yardTraits(YARDS[d.yard], d.free), startShare: YARD_DEAL.half });
   d.closed = true;
   news(state, `${company.name} rachète à ${portName(d.yard)} un ${SHIP_TYPES[d.type].name.toLowerCase()} dont la commande avait été annulée (livraison le ${formatDate(due)}).`, { company: companyId, kind: 'fleet' });
   return { ok: true, due, price };
