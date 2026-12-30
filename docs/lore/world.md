@@ -15,17 +15,21 @@ seven rules: [10](../mechanics/10-world-events.md) « Consistency rules ».
 
 ## The captain
 
-The player is always drawn as the same old man: white cap with a gold badge, square grey beard, navy coat. « we understand it's a personification » [O]. A cast of different people was
-refused [O].
+The player picks one of two faces, on the new game screen or in the look panel. Either one **is** the player, « we understand it's a personification » [O]; neither is a character met in the game. A cast
+of different people was refused [O].
 
-- Nobody else looks like him [O], with one exception made on purpose: an old sea dog who has just been given his captain's cap ([films.md](films.md) « His first captain »).
-- The company's emblem is on his cap, its colour on something he wears or holds [O]. Eight moods: jolly, proud, fierce, shady, angry, tired, sleepy, scared.
-- **In words he has no gender in French.** The drawing is one man, the player is anyone.
-- He has no name, no past and no family. The songs give him the only biography there is: three coins, a rusty coaster, and a home port he always comes back to [G]
+- **The old captain** (2026-12-22): white cap with a gold badge, square grey beard, navy coat. Eight moods: jolly, proud, fierce, shady, angry, tired, sleepy, scared.
+- **The red-haired captain** (2026-12-30, « female versions of the captain » [O]): the same white cap and navy coat, about forty, weathered and freckled, green eyes, no make-up, fiery red hair
+  loose and blown to one side, a scarf [S]. Four moods for now: jolly, fierce in the storm, angry, asleep. In anime she looks younger; the owner saw it and kept it.
+- **The films show the old captain only,** whoever was picked. Whether they follow the pick waits for the owner ⏳.
+- Nobody else looks like the old captain [O], with one exception made on purpose: an old sea dog who has just been given his captain's cap ([films.md](films.md) « His first captain »).
+- The company's emblem is on the cap, its colour on something worn or held [O].
+- **In words the captain has no gender in French.** The player may be looking at a man or at a woman, so a masculine line is now wrong on screen too.
+- Neither has a name, a past or a family, and nothing links one to the other. The songs give the only biography there is: three coins, a rusty coaster, and a home port the captain always comes back to [G]
   (« Port d'attache », [musique-suno.md](../musique-suno.md) §1).
-- When he goes bad, his shadow grows horns and a tiny demon laughs [S], and in the office film of the blacklist his cap turns purple (« only in the office films » [O]).
+- When the captain goes bad, in the films, his shadow grows horns and a tiny demon laughs [S], and in the office film of the blacklist his cap turns purple (« only in the office films » [O]).
 
-**His office tells how far he has come** [G]: Le cagibi du quai (rain), Le bureau sur le port (morning), Le siège de la compagnie (sunset), L'étage de direction (a clear day), La tour de
+**The office tells how far the captain has come** [G]: Le cagibi du quai (rain), Le bureau sur le port (morning), Le siège de la compagnie (sunset), L'étage de direction (a clear day), La tour de
 verre (above the clouds). It is night in all of them for a blacklisted company [S].
 
 ## The honest side

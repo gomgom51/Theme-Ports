@@ -69,7 +69,8 @@ all of them say « Me! » when asked who decides [G].
 3. **A character is a way of looking, not a catchphrase.** If the line only sounds like the person because of a pet word, write it again. « Why is Lucia
    ALWAYS using quiero? », « and Prince Always My dear friend? » [O]. Counts in [rivals.md](rivals.md).
 4. **Read the line alone,** as a box that pops up days later. Does it say what it is about?
-5. **No gender for the player's captain** in French: the drawing is one old man, the player is anyone.
+5. **No gender for the player's captain** in French: the player picks the old captain or the red-haired one ([world.md](world.md) « The captain »), so a masculine
+   line is wrong for half of the faces.
 6. **The world must make sense** [O]: goods under contract belong to the client, a gang keeps its name and its town, a story that starts ends in the news. The seven
    rules are in [10-world-events.md](../mechanics/10-world-events.md) « Consistency rules ».
 7. **No real people.** Types and archetypes only, and nothing written anywhere about who a face reminds you of. Never a name, a picture or a story from
@@ -95,6 +96,7 @@ Nobody has written these anywhere in the game, its docs or its notes. The last c
 | Where do Max, Grace, Leo and Viktor come from? | Nothing but their names, faces and backdrops. Only Petruța has a home town |
 | What sport or stage made Leo famous? | He speaks of stadiums, sets, shows and television, never of one sport. It works as it is |
 | Who runs the newspaper? | A parrot on the title. No editor, no owner |
+| Do the old captain and the red-haired one know each other? | The same cap, the same coat, the same scenes [S]. They are two faces of the player, and nothing says more |
 
 ## Where the story does not hold today
 
@@ -104,6 +106,7 @@ Found while reading everything for this folder. Nothing was changed in the game.
   lines. Amani's lines do tell hers (« I tracked poachers for twenty years »). Hector's age and his family, and Lucía not being as frightening as she would like, are backstage only.
 - **Pet words carry two of the four voices.** Zafir says « mon très cher ami » in 33 of his 53 lines, Lucía « querido » in 30 of her 53
   (`data/leaderlines.js` and `data/leadermemory.js`, v0.114).
+- **The films forget who you picked.** They show the old captain, even to a player who chose the red-haired one. Waits for the owner ⏳.
 - **Leo says his collections are still his** (« Commencez par ce que personne ne peut reprendre. J'ai encore les miens »), while the game gives each
   collection to the first company that completes it. It reads as records of his own time; nothing says so.
 

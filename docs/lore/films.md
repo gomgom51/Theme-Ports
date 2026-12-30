@@ -10,7 +10,7 @@ A film shows **one** thing that has just happened to **this** company. It is whe
 These are the owner's rules, from his reviews. The full list is in conventions.md; these are the ones that touch the story.
 
 1. It starts on **his** ship or on the old captain, then goes inside.
-2. The old captain is the player. Nobody else looks like him, and other owners' ships never wear the company's colour.
+2. The old captain is the player, for now also when the red-haired one was picked ([world.md](world.md) « The captain ») ⏳. Nobody else looks like him, and other owners' ships never wear the company's colour.
 3. One plain visual gag, or one slow zoom out. A joke that needs explaining is redrawn.
 4. Every face has eyes. No real person, no blacked-out face.
 5. The Mafia is scary. Weapons, drugs and passengers are sober: no gag at all.
