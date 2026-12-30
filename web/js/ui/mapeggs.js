@@ -6,7 +6,7 @@
 //   la traîne (TRAIL)  : une eau peinte à la place du sillage, ou par-dessus (`foam`) ; ui/eggpaint.js, paintTrail
 //   le manteau (COAT)  : ce qui épouse la coque, derrière et devant le navire ; ui/eggpaint.js, paintCoat
 //   le reste, ici      : ce qui vole, tombe ou saute autour de lui (neige, pavillon, baleine, pêche, double, dragon…), et la
-//                        suite dans ui/eggtouches.js (TOUCHES), où un effet peut aussi faire bouger le navire lui-même (eggPose)
+//                        suite dans ui/eggtouches.js (TOUCHES) et ui/eggcrew.js, où un effet peut aussi faire bouger le navire lui-même (eggPose)
 // Les mêmes dans les trois vues du navire (☰ → Affichage) : tout se règle sur le dessin qu'on vient d'en poser (frame).
 import { contractById } from '../sim/core.js';
 import { ICEBERG } from '../data/eggs.js';
@@ -16,7 +16,8 @@ import { shipEgg, captainEgg, companyEgg, eggDue } from './eggs.js';
 import { isNight } from './mapambient.js';
 import { drawCoat, drawPuff, drawHeadingWake } from './mapheading.js';
 import { drawPirateFlag } from './mapflag.js';
-import { TOUCHES, JOY, TAU, hash, glow, star, guiseAt } from './eggtouches.js';
+import { TOUCHES, TAU, hash, glow, star } from './eggtouches.js';
+import { CREW_TOUCHES, JOY, guiseAt } from './eggcrew.js';
 import { mapLength } from './shipmesh.js';
 import { darkMode } from './darkmode.js';
 import { reducedMotion } from './motion.js';
@@ -72,7 +73,7 @@ function dress(names, glow, tint) {
   if (!fx.size) return null;
   const color = kind === 'reactor' ? glow : kind === 'aura' ? AURA_WATER[tint] : null;
   return Object.assign(fx, {
-    glow, tint, foam: !kind || FOAM.has(kind), skin: names.map((n) => SKIN[n]).find(Boolean) || null, touches: [...fx].map((n) => TOUCHES[n]).filter(Boolean), coat: names.map((n) => COAT[n]).find(Boolean) || null,
+    glow, tint, foam: !kind || FOAM.has(kind), skin: names.map((n) => SKIN[n]).find(Boolean) || null, touches: [...fx].map((n) => TOUCHES[n] || CREW_TOUCHES[n]).filter(Boolean), coat: names.map((n) => COAT[n]).find(Boolean) || null,
     trails: kind ? [{ egg: TRAIL[kind], color }, ...(kind === 'bubbles' ? [{ egg: 'beam', ahead: 1.8 }] : [])] : [],
   });
 }

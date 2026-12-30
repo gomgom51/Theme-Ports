@@ -34,7 +34,7 @@ import { ALL_SHIP_NAMES } from './names.js';
 //             (notes de musique), 'doves', 'parrot' (oiseaux qui tournent autour), 'balloon' (ballon au bout d'un fil),
 //             'iceberg' (il le suit, plus près chaque année), 'dragon' (un voyage sur `breathEvery`, des flammes
 //             jaillissent de l'étrave 3 s ; sa voix `breathFile`, un fichier pour les deux langues, part avec elles),
-//             'requiem' (notes blanches), 'white' (coque toute blanche) ; et, dessinés dans ui/eggtouches.js : 'spout' (il
+//             'requiem' (notes blanches), 'white' (coque toute blanche) ; et, dessinés dans ui/eggtouches.js et ui/eggcrew.js : 'spout' (il
 //             souffle comme une baleine), 'fog' (la brume l'avale et le rend), 'roc' (l'ombre d'un oiseau géant), 'fuses'
 //             (mèches allumées à l'étrave), 'dolphins', 'islet' (son île le suit), 'garland' (guirlande, cadeaux à l'eau,
 //             rennes attelés), 'sirens' (deux sirènes sur un rocher), 'caravels', 'fighters' (deux qui l'escortent), 'saucer' (une soucoupe
