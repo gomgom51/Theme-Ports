@@ -215,7 +215,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   end of the shorter one (his pick 2026-12-24, [13](mechanics/13-reputation.md)); its width is fixed and it may not push the news. What you
   press (📰, the four time keys, ☰) is a raised cream key; the speed in use is a navy key pressed in, the default speed has a red line at its foot.
   Nothing appears or disappears out of thin air: a drum turns, a tile flips, a box opens or closes pushing its neighbours (`drum`, `unroll`), and changes in place
-  with animations off. A sound only for a big sum and, softly, for the day; never on top of another sound: what brings the money is heard first
+  with animations off. A sound only for a big sum and for each day, at every speed (owner, 2026-12-30), softer at speed 3; never on top of another sound: what brings the money is heard first
   (cash register, purchase ding, pump), then the tiles flip (owner, 2026-12-25). Space is said in the pause button's hover bubble and nowhere else
   (« let's stop this obsession everywhere with space »), and the pause is a pause sign, never a stop. In dark mode the paper stays pale, a little dimmed, and the keys turn night blue, the one in use cream.
   The world news come first: nothing in the ribbon may squeeze them. The pen's paper is an option, off by default (owner, 2026-12-24): it

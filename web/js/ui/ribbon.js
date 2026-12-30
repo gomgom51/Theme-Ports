@@ -19,10 +19,11 @@ import { tr, getLang } from '../i18n.js';
 const SWING = { min: 50000, share: 0.02, bill: 3 };
 // Le bruit (choix du propriétaire, 2026-12-25) : un battement par plaque quand peu basculent, au moment où elle tombe (`lead` : ms que met le son à partir), le grand brassage du tableau dès
 // que `many` tournent ensemble (une grosse somme, un mois qui change). Il reste rare : pas deux grosses sommes à moins de
-// `rest` ms, et la date ne s'entend qu'à la vitesse 1 (un jour toutes les 8 s). turn : ms d'une date qui tourne.
+// `rest` ms. La date s'entend à toutes les vitesses (son choix du 2026-12-30 ; muette aux vitesses 2 et 3 jusque-là, une règle qu'il n'avait
+// pas demandée) : day, la force de son battement à chaque vitesse, plus douce à la 3, où un jour passe par seconde. turn : ms d'une date qui tourne.
 // Chacun son tour (« cash in should play first, then you can make your tick and change the money », même jour) : la caisse, la
 // pompe ou la corne d'abord ; la somme change après `after` ms de silence. Au bout de `hold` ms, elle change quand même, sans bruit.
-const CLACK = { sum: 0.5, day: 0.3, many: 3, rest: 4000, turn: 480, after: 120, hold: 3000, lead: 40 };
+const CLACK = { sum: 0.5, day: [0, 0.5, 0.5, 0.3], many: 3, rest: 4000, turn: 480, after: 120, hold: 3000, lead: 40 };
 // Un film sans question passe d'abord, et la paie d'un colis ou d'une cargaison noire : l'argent bouge quand on l'empoche.
 const FIRST = '.scene-wrap:not(.asks), .no-receipt, .cash-env';
 let seen = { game: null, who: null, cash: 0, day: 0, bill: Infinity }; // la première nuit, pas de veille à comparer : sans bruit
@@ -65,7 +66,7 @@ export function paintRibbon(app, c) {
   }
   if (same && midnight) {
     seen.bill = gap;
-    if (app.speed === 1 && !big && !renewed && app.audio.quiet()) { if (turned.n >= CLACK.many) app.audio.play('shuffle', CLACK.turn); else clack(app, CLACK.day, turned.at); }
+    if (app.speed && !big && !renewed && app.audio.quiet()) { if (turned.n >= CLACK.many) app.audio.play('shuffle', CLACK.turn); else clack(app, CLACK.day[app.speed], turned.at); }
   }
   seen = { game: s, who: c.id, cash: c.cash, day, bill: same ? seen.bill : Infinity };
   paintDebt(s, c, !same);
