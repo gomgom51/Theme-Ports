@@ -33,7 +33,7 @@ nom-reconnu.mp3  un nom reconnu (œufs de Pâques des noms, data/eggs.js) : le s
             Universfield, Pixabay n° 144751 : utilisation libre), fourni par l'auteur du jeu. Silences du début et de
             la fin coupés (2,95 s), fondu de 0,3 s, volume calé sur les autres (-21 LUFS, joué au gain 0,75)
 plaque-1.mp3 à plaque-4.mp3  une plaque de la barre du haut se pose : un battement par chiffre quand un ou deux chiffres
-            d'une grosse somme défilent, un seul quand le jour tombe, à la vitesse 1 seulement. Quatre battements de « split flap
+            d'une grosse somme défilent, un seul quand le jour tombe, plus doux à la vitesse 3. Quatre battements de « split flap
             display » (freesound_community, Pixabay n° 587661 : utilisation libre), fourni par l'auteur du jeu, 2026-12-25 :
             les derniers de quatre passages (17,2 s, 35,8 s, 54,3 s et 72,1 s), sans saturation ; 0,16 s chacun, grondement
             retiré, fondu de 0,06 s, calés au même volume
