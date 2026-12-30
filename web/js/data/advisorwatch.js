@@ -262,7 +262,7 @@ export const PRAISE = {
   'step:june': {
     max: 'Signé, capitaine ! Les actionnaires ont vu vos yeux, et ils ont misé sur vous ! Ils ont raison !',
     petruta: 'Promesse signée. … Maintenant, on la tient. Je n\'ai aucun doute, et je doute souvent.',
-    grace: 'Votre parole est donnée ! Je connais des ministres qui tremblent à ce moment. Vous, vous avez souri !',
+    grace: 'Votre promesse aux actionnaires est signée ! J\'ai vu des ministres trembler en tenant ce stylo. Vous, vous avez souri. Maintenant, tenons-la !',
     leo: 'Promesse signée ! Les micros sont coupés. Maintenant, on joue.',
     viktor: 'Signé, avec le sourire. J\'ai failli vous croire. Excellent.',
   },

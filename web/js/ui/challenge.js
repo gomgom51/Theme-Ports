@@ -8,6 +8,7 @@ import { guestCard, guestWindow } from './guestgames.js';
 import { lightsOut, words } from './guestvisit.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { TRIDENT, TRIDENT_GAMES, TRIDENT_HOSTS } from '../data/trident.js';
+import { TRIDENT_PRESS } from '../data/tridentpress.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
 import { cratePending, buyWreck, crateChoice, loadWhy, searchPort, starTowns, takeGrain, wreckPort } from '../sim/trident/acts.js';
 import { namesOf, prizePending, takePrize, tridentNow, tridentRows } from '../sim/trident.js';
@@ -198,6 +199,8 @@ const prizeEl = (state, now) => {
   return h('div.tri-prize', [h('small', 'À gagner'), h('b', H.prize), h('span.small', !T ? H.what : cash >= 1e5 ? `Le ${now.ship.name}, ${T.name.toLowerCase()} neuf, et environ ${money(cash)}.` : `Le ${now.ship.name}, ${T.name.toLowerCase()} neuf.`)]);
 };
 const whenEl = (state, now) => h('span.tri-when', now.closed ? `La nuit du Trident : le 15 septembre, dans ${daysLeft(state, now.gala)} j` : `Jusqu'au 31 août : encore ${daysLeft(state, now.end)} j`);
+// Ce que dit l'hôte dans la fenêtre. Au grenier, Grace suit ce qui se passe : l'annonce, puis le grenier plein, puis ses mots du journal.
+const hostSays = (now, G) => (now.game !== 'granary' ? G.say : now.closed ? TRIDENT_PRESS.granary[now.won ? 'won' : 'none'].words : now.data.full != null ? G.full : G.say);
 // first : le 1er juin d'un hôte de passage, avant que les lumières s'éteignent (juneShow).
 export function challengeDialog(app, { first = false, shown = null } = {}) {
   const { state } = app, now = tridentNow(state);
@@ -207,7 +210,7 @@ export function challengeDialog(app, { first = false, shown = null } = {}) {
     if (now.host === 'guest') { wrap.replaceChildren(...guestWindow(app, now, whenEl(state, now), first)); return; }
     const cid = app.ui.activeCompany, w = now.won && state.companies[now.won.cid], team = now.won?.all?.length > 1 ? now.won.all : null, act = SUMMER[now.game]?.act || ACTIONS[now.game];
     wrap.replaceChildren(
-      h('div.tri-top', [advisorPortrait(now.host, 132), h('div.tri-say', [h('span.tri-who', { 'data-no-tr': '' }, H.name), h('div.tri-game', G.name), h('p', G.say)]), h('div.tri-side', [prizeEl(state, now), whenEl(state, now)])]),
+      h('div.tri-top', [advisorPortrait(now.host, 132), h('div.tri-say', [h('span.tri-who', { 'data-no-tr': '' }, H.name), h('div.tri-game', G.name), h('p', hostSays(now, G))]), h('div.tri-side', [prizeEl(state, now), whenEl(state, now)])]),
       h('ul.tri-rules', [h('li', G.win), h('li', G.limit), h('li.muted', 'Ne pas jouer ne coûte rien.')]),
       h('div.tri-cols', [
         h('div.tri-do', now.closed ? [h('h3', 'C\'est fini'), h('p', w ? (team?.includes(cid) ? 'Votre équipe l\'emporte. Un trident pour chacune et le prix, partagé, le 15 septembre.' : team ? `${namesOf(state, team)} l'emportent. Un trident pour chacune et le prix, partagé, le 15 septembre.` : w.id === cid ? 'Vous l\'emportez. Le trident et son prix vous attendent le 15 septembre.' : `${w.name} l'emporte. Le trident et son prix seront remis le 15 septembre.`) : `Personne ne l'emporte : ${H.name} garde son trident.`), now.game === 'crate' && cratePending(state, cid) ? h('button.btn.primary', { onclick: async () => { await crateDialog(app); redraw(); } }, 'Que faire de la caisse ?') : null] : act(app, now, cid, redraw).filter(Boolean)),

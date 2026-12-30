@@ -72,7 +72,8 @@ export const TRIDENT_GAMES = {
   },
   granary: {
     host: 'grace', name: 'Le grenier vide',
-    say: 'Là-bas, la récolte n\'est pas venue. On le remplit ensemble, ou personne ne gagne.',
+    say: 'Trois ports ont perdu leur récolte. Notre devoir est de les aider afin d\'éviter une catastrophe encore pire.',
+    full: 'Le grenier est plein, merci ! Continuez à livrer : le trident n\'ira qu\'au plus persévérant.', // à la place de `say`, une fois plein
     win: 'Portez du grain à l\'un des trois ports. Vos trois meilleurs navires comptent : le plus de voyages à cale pleine l\'emporte.',
     limit: 'Chaque voyage est payé moins de la moitié de son coût.',
     tie: 'À égalité, le premier arrivé à ce nombre l\'emporte.',
