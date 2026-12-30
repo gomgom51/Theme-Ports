@@ -7,6 +7,7 @@ import { farOf } from '../sim/far.js';
 import { guestCard, guestWindow } from './guestgames.js';
 import { lightsOut, words } from './guestvisit.js';
 import { SHIP_TYPES } from '../data/ships.js';
+import { GOODS } from '../data/goods.js';
 import { TRIDENT, TRIDENT_GAMES, TRIDENT_HOSTS } from '../data/trident.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
 import { cratePending, buyWreck, crateChoice, loadWhy, searchPort, starTowns, takeGrain, wreckPort } from '../sim/trident/acts.js';
@@ -131,13 +132,14 @@ const ACTIONS = {
     const under = shipsOf(state, cid).filter((s) => s.cargo?.contractId && contractById(state, s.cargo.contractId)?.charity?.granary === now.year);
     const btn = (s, o) => h('button.tri-grain', { disabled: o.late, title: o.late ? 'Il arriverait après le 31 août.' : null, onclick: () => { const r = app.act(() => takeGrain(state, ctx, s.id, o.to)); if (r?.ok) redraw(); } }, [h('b', `Vers ${portName(o.to)}`), h('span.small', o.late ? 'trop tard' : `${date(o.eta, true)} · payé ${money(o.pay)}`), h('span.small.neg', `coûte environ ${money(o.pay / TRIDENT.granary.pay)}`)]);
     return [h('h3', 'Le grenier, pour tout le monde'), h('div.tri-fill', [bar(fill, { good: 0, warn: 0 }), h('b', `${tonnes(X.got)} sur ${tonnes(X.goal)}`)]),
-      h('p.small', X.full != null ? `Plein : ${TRIDENT.granary.virtue} points de vertu fin août pour tous ceux qui ont aidé, et ${TRIDENT.granary.xp} jours d'expérience à l'équipage pour chaque voyage. Le prix se joue encore jusque-là.` : `Il manque du grain à ${X.ports.map(portName).join(', ')}.`),
+      X.full == null ? null : h('p.small', `Plein : ${TRIDENT.granary.virtue} points de vertu fin août pour tous ceux qui ont aidé, et ${TRIDENT.granary.xp} jours d'expérience à l'équipage pour chaque voyage. Le prix se joue encore jusque-là.`),
+      h('div.tri-ports', [GOODS.cereales.icon, h('b', 'Livrer à'), ...X.ports.map((p) => portButton(app, p))]),
       X.full != null ? null : h('p.small', `S'il se remplit : ${TRIDENT.granary.virtue} points de vertu pour tous ceux qui ont aidé, et ${TRIDENT.granary.xp} jours d'expérience à l'équipage pour chaque voyage.`),
       X.full != null ? null : h('p.small.warn-text', `⚠ S'il n'est pas plein le 31 août : personne ne gagne, et des pirates s'installent un an autour de ces trois ports.`),
       h('h3', 'Charger du grain'),
       ...(free.length ? free.map(({ s, list }) => row(state, s, `à quai à ${portName(s.port)} · ${tonnes(list[0].qty)}`, h('div.tri-grains', list.map((o) => btn(s, o))))) : [h('p.muted.small', 'Aucun de vos navires libres n\'est dans un port à grain, cales vides.')]),
       ...(under.length ? [h('h3', 'Vos navires en route'), ...under.map((s) => row(state, s, whereIs(state, s), h('b', tonnes(s.cargo.qty))))] : []),
-      h('p.muted.small', `Le grain se charge à ${GRAIN_PORTS.map(portName).join(', ')}, par un navire qui peut en porter.`)];
+      h('p.muted.small', 'Le grain se charge ici, par un navire qui peut en porter :'), h('div.tri-ports', GRAIN_PORTS.map((p) => portButton(app, p)))];
   },
   promise(app, now, cid, redraw) {
     const { state } = app, c = state.companies[cid], sealed = now.data.sealed[cid], why = sealWhy(state, cid), base = promiseNeed(now, cid, 0);
@@ -241,6 +243,16 @@ export async function crateDialog(app) {
 
 // ---------- La carte des opportunités, les notifications ----------
 export const challengeOpen = (state) => { const now = live(state); return now ? { key: `trident:${now.year}`, kind: 'trident', n: now, open: true } : null; };
+// Où livrer, quand le jeu a ses ports (choix du propriétaire, 2026-12-29) : un toucher ouvre le port, comme sur la carte d'une aide (ui/opps.js).
+const GOAL = {
+  granary: { icon: GOODS.cereales.icon, say: 'Livrer à', ports: (X) => X.ports },
+  cities: { icon: '⚓', say: 'Livrer à', ports: (X) => X.ports },
+  light: { icon: '⚙', say: 'Pièces à rapporter à', ports: (X) => [X.port] },
+};
+function goalRow(app, now) {
+  const G = GOAL[now.game];
+  return G ? h('div.opp-from', [G.icon, h('span.small', G.say), ...G.ports(now.data).map((p) => h('button.opp-port', { type: 'button', onclick: () => { app.open('port', p); app.map.centerOn(PORTS[p].lon, PORTS[p].lat, Math.max(app.map.view.scale, 4)); } }, portName(p)))]) : null;
+}
 export function challengeCard(app, o) {
   const { state } = app, now = o.n, cid = app.ui.activeCompany, H = TRIDENT_HOSTS[now.host], G = TRIDENT_GAMES[now.game], guest = now.host === 'guest', place = guest ? null : placeOf(state, now, cid), todo = unsigned(state, cid);
   if (guest) return guestCard(now, () => challengeDialog(app), daysLeft(state, now.end));
@@ -251,6 +263,7 @@ export function challengeCard(app, o) {
     sum, sub: h('span', sub),
     shut: null,
     reasons: [pro(H.prize), todo ? but(todo) : null].filter(Boolean),
+    row: goalRow(app, now),
     facts: `Le défi de ${H.name}, encore ${daysLeft(state, now.end)} j`,
     actions: [h('button.btn.small.primary', { type: 'button', onclick: () => challengeDialog(app) }, 'Voir')],
     more: [h('b', `Le Trident des Sept Mers ${now.year}`), h('div', G.win), h('div', G.limit), h('div', 'Ne pas jouer ne coûte rien.')],

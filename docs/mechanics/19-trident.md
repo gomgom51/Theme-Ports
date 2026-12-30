@@ -143,7 +143,8 @@ windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/pa
   original take, same pitch, owner's pick 2026-12-26), then the challenge
   window `challengeDialog`: rules in two lines, what you can do, the ranking. The film follows its song (`TRACKS.trident`,
   `tridentYear`, [../musique-suno.md](../musique-suno.md)); « Passer » skips it.
-- **All summer**: an opportunity card (`challengeCard`), what is left to do in the important notifications (`challengeAlerts`), a line on the
+- **All summer**: an opportunity card (`challengeCard`; *The granary*, *Two cities* and *The great work* name their ports on it as buttons that open
+  the port, `GOAL`; the granary's window has the same buttons, a name in the text would only flash the city behind the window), what is left to do in the important notifications (`challengeAlerts`), a line on the
   ship's page and the tick next to the destination (`shipChallenge`, `errandTick`), « Fouille du port » on the map.
 - **On the map, all summer** (`ui/maptrident.js`, drawn with the port names; `ui/mapsummer.js` for what floats: race, calls, whales, briefcase, bottles): *Ten flags*, every company's pennant on its port, yours a bit
   bigger; *The crate*, a cross on searched ports and a « ? » crate on the possible ones once `FEW` (16) or fewer are left, sooner with « Les
