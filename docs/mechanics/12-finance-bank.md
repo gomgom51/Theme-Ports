@@ -142,7 +142,7 @@ largest acceptable embargo fine, the money a war room move costs (`warPrice`, 2 
 limit, a brass handle on today's loan. Pull right = borrow, left = repay, by round sums (`STEPS`: 100 k$, more for a large company; arrow keys too); amount, rate, interest a month, what is left and
 the cash follow while you pull, nothing is done before the key under the bar. Cargo loans take their share at the left end (brown, hatched), the zone
 above 85 % is orange with its rate printed. The pull is `app.form.loanWant`, never saved.
-- **Borrowing is signed**: `.btn.sign` is a credit contract with a fountain pen; once `app.act` has gone through, a copy of it is signed for 1.7 s
+- **Borrowing is signed**: `.btn.sign` is a credit contract on pale blue cheque paper with a fountain pen; once `app.act` has gone through, a copy of it is signed for 1.7 s
   in time with `sons/signature.mp3` (his file; `STROKES` in `ui/signature.js` = the three strokes and when each is heard, change both together).
 - **Repaying** is a plain navy key, no sound.
 - **« Se rembourse tout seul le 1er »**: the switch and 1 / 2 / 3 months of costs, with the sum kept.

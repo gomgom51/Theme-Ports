@@ -94,11 +94,11 @@
 /* Les touches (.btn) : les mêmes, de nuit ; leurs couleurs sont dans des variables, que le recolorage ne touche pas. */
 .btn, .icon-btn, .dialog-close { --key: linear-gradient(#2a4461, #1f344b); --key-rim: #0f1d2d; --key-lit: rgba(255, 255, 255, 0.14); --key-over: rgba(255, 255, 255, 0.08); }
 .btn.primary, .btn.pay { --key: linear-gradient(#3f75a5, #2f5c86); --key-rim: #16314b; --key-lit: rgba(255, 255, 255, 0.3); }
-/* Le contrat de crédit (.btn.sign) reste du papier crème, un peu baissé ; ses mots gardent leur encre de jour. */
+/* Le contrat de crédit (.btn.sign) reste du papier bleu pâle, un peu baissé ; ses mots gardent leur encre de jour. */
 .btn.sign { filter: brightness(0.92); }
 .btn.sign, .btn.sign .pay-text b { color: #17324b; }
-.btn.sign small { color: #2b6a60; }
-.btn.sign .sign-line small { color: #6b6247; }
+.btn.sign small { color: #1f5a8a; }
+.btn.sign .sign-line small { color: #4a5f73; }
 .loan-track { background: linear-gradient(#0f1e2e, #1a2d41); }
 .ship-hero-art { border-color: #0b1624; } /* le bord noir de l'image du navire */
 /* Le panneau de commande : la tôle s'éteint, les boutons, les lampes et les noms restent allumés (choix du propriétaire, 2026-12-24). */
