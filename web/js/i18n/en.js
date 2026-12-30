@@ -12713,6 +12713,7 @@ export default {
   "emprunter ▸": "borrow ▸",
   "◂ rembourser": "◂ repay",
   "Ni crédit libre, ni trésorerie pour rembourser.": "No free credit, and no cash to repay with.",
+  "Aucun crédit libre.": "No free credit.",
   "Au-delà de {0} du plafond, prêts sur cargaison compris, tout le prêt coûte {1} points de plus par an (la partie orange).": "Beyond {0} of the limit, cargo loans included, the whole loan costs {1} points more a year (the orange part).",
   "Le 1er du mois, après l'impôt, la trésorerie au-delà de cette somme rembourse le prêt.": "On the 1st of the month, after tax, cash above this sum repays the loan.",
   "Un mois de frais : {0}, d'après le mois dernier.": "One month of costs: {0}, going by last month.",

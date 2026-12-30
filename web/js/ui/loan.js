@@ -52,7 +52,7 @@ export function loanBox(app, c) {
   const left = h('b'), foot = h('div.loan-foot');
 
   const back = now > 0, more = now < stops.length - 1; // ce que la caisse et la banque permettent aujourd'hui
-  const hint = back && more ? '◂ rembourser · emprunter ▸' : more ? 'emprunter ▸' : back ? '◂ rembourser' : 'Ni crédit libre, ni trésorerie pour rembourser.';
+  const hint = back && more ? '◂ rembourser · emprunter ▸' : more ? 'emprunter ▸' : back ? '◂ rembourser' : c.debt ? 'Ni crédit libre, ni trésorerie pour rembourser.' : 'Aucun crédit libre.';
 
   const paint = () => {
     const d = stops[+input.value], diff = Math.round(d - c.debt), heavy = d > 0 && heavyDebt(state, c, d), low = Math.min(d, c.debt);
