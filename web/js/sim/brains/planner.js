@@ -403,7 +403,7 @@ export class Planner extends Expert {
     const loadH = eco.handlingHours(ship.port, hold, d.qty, ship.type) + eco.handlingHours(d.to, hold, d.qty, ship.type), trip = tripCost(st, ctx, ship, d.to, loadH);
     if (!trip || trip.plan.error) return null;
     const mine = this.ships.reduce((a, s) => a + (s.id !== ship.id && s.cargo && !s.cargo.contractId && s.cargo.good === d.good && s.voyage?.to === d.to ? s.cargo.qty : 0), 0); // ses autres cales en route pour ce marché
-    const at = (n) => quoteSellAt(st, d.to, d.good, n, trip.days, ship.id, ship.port).total;
+    const fixed = act.grainDeal(st, ctx, ship, d.to, { good: d.good, qty: d.qty, hold, cost: q.total }), at = (n) => quoteSellAt(st, d.to, d.good, n, trip.days, ship.id, ship.port, fixed).total;
     const sell = (mine ? at(d.qty + mine) - at(mine) : at(d.qty)) - d.qty * (eco.HANDLING_COST[hold] || 0);
     const t = d.finance ? lenderTerms(c, d.finance.dest || ship.port, d.finance.source === 'dest') : null;
     // Le prêteur avance sa part entière, dans le crédit que laisse ce qu'il faut emprunter à la banque pour l'apport.
@@ -496,7 +496,7 @@ export class Planner extends Expert {
       if (grudgeAt(st, c, p) || vendettaOf(st, c, p) || B.portBlocked?.(this, ship, p)) continue;
       const trip = tripCost(st, ctx, ship, p, eco.handlingHours(p, K.hold, K.qty, ship.type));
       if (!trip || trip.plan.error) continue;
-      const gross = quoteSellAt(st, p, K.good, K.qty, trip.days, ship.id).total - fee;
+      const gross = quoteSellAt(st, p, K.good, K.qty, trip.days, ship.id, undefined, act.grainDeal(st, ctx, ship, p, K)).total - fee;
       const r = sanctionRisk(st, ship, p);
       const net = gross - trip.cost - owed(p, trip.days) - partnerCut(st, c, p, gross - K.cost) - (eco.isEmbargoedPort(p) ? this.taxOf(ship, gross) : 0) - (r ? r.odds * (r.fine + this.fineVirtue()) : 0);
       const v = net + Math.exp(-trip.days / AHEAD.look) * S.V[IX[p]] - K.cost * this.purse().lambda * trip.days;

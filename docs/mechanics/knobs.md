@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-544 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+545 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -1042,7 +1042,7 @@ Ce que l'ordinateur fait du grenier vide (choix du propriétaire, 2026-12-28 : �
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `PLAN` (inside this file only) | care : ce qu'elle accepte de perdre pour que le grenier ne reste pas vide (un an de pirates autour de trois ports, et pas de trident), en part de ce qu'elle vaut | `care`, `over`, `trip`, `work`, `empty`, `far`, `lure`, `crew` |
+| `PLAN` (inside this file only) | care : ce qu'elle accepte de perdre pour que le grenier ne reste pas vide (un an de pirates autour de trois ports, et pas de trident), en part de ce qu'elle vaut | `care`, `over`, `trip`, `work`, `empty`, `far`, `lure`, `crew`, `keep`, `least` |
 
 ### `sim/trident/granary.js`
 
@@ -1552,7 +1552,7 @@ Le Trident des Sept Mers (choix du propriétaire, 2026-12-26) : chaque été, un
 
 ### `data/tridentpress.js`
 
-L'édition spéciale du « Perroquet bourré », le jour où le défi de l'été est joué (ui/specialedition.js) : pour chaque jeu (data/trident.js), le titre, ce que dit l'hôte et la brève du bas de page ; `won` avec un vainqueur, `none` sans
+L'édition spéciale du « Perroquet bourré », le jour où le défi de l'été est joué (ui/specialedition.js) : pour chaque jeu (data/trident.js), le titre, ce que dit l'hôte et la brève du bas de page ; `won` avec un vainqueur, `none` sans (bare : le titre si pas…
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|

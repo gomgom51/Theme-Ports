@@ -13,7 +13,7 @@ import { TRIDENT } from '../../data/trident.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
 import { netWorth, portName, shipLog } from '../core.js';
-import { buyableStock, buysHere, quoteSellAt } from '../trade.js';
+import { buyableStock, buysHere } from '../trade.js';
 import { HOURS_PER_DAY } from '../util.js';
 import { shipDwt, tankOf } from '../tech.js';
 import { alive, live } from './kit.js';
@@ -59,22 +59,22 @@ function loadWorth(state, now, c, ship, qty, S, W, fetch) {
   const crew = G.xp * PLAN.crew * W.dayWorth(state, c, ship) * Math.max(0, 1 - (ship.xp || 0) / xpCap(ship));
   return S.hope * ((fetch && !S.left ? 0 : virtue + crew) + Math.max(part, step));
 }
-// Le meilleur chargement à acheter dans ce port : { to, qty, v }, v ce qu'il laisse (la vente, moins l'achat, le voyage et les jours).
+// Le meilleur chargement à acheter dans ce port : { to, qty, v }. Le port rend l'achat et le voyage (grainprice.js) : v est ce que ce
+// grain apporte au défi, moins ce que le navire aurait gagné ailleurs pendant ces jours.
 function bestLoad(state, ctx, now, c, ship, from, S, W, after = 0) {
   const T = SHIP_TYPES[ship.type], h = eco.holdFor(ship.type, GRAIN), age = eco.ageYears(state, ship);
   if (!h || !GRAIN_PORTS.includes(from) || !eco.portHandles(from, h)) return null;
   const purse = c.cash - tankOf(ship) * eco.fuelPrice(state, from, ship) - eco.fixedDayCost(T, c.flag, 'active') * 30 - PLAN.keep;
   const qty = Math.floor(Math.min(shipDwt(ship), buyableStock(state, from, GRAIN, c), purse / (eco.buyPrice(state, from, GRAIN) * 1.05)) / 100) * 100;
   if (!(qty >= shipDwt(ship) * PLAN.least)) return null;
-  const paid = act.quoteBuy(state, { ...ship, port: from }, GRAIN, qty).total, day = W.dayWorth(state, c, ship);
+  const day = W.dayWorth(state, c, ship), worth = loadWorth(state, now, c, ship, qty, S, W, from !== ship.port);
   return now.data.ports.map((to) => {
     if (to === from || !eco.fitsPort(to, ship) || !eco.portHandles(to, h) || !buysHere(state, to, GRAIN)) return null;
     const info = ctx.distanceInfo(from, to, ctx.closedCanals(state, ship));
     if (!info) return null;
     const est = eco.voyageEstimate(state, { typeId: ship.type, flag: c.flag, from, to, qty, hold: h, nm: info.nm, canals: info.canals, age });
     if (state.t + (est.days + after + 1) * D > now.end) return null;
-    const sale = quoteSellAt(state, to, GRAIN, qty, est.days + after, ship.id, from).total - qty * eco.HANDLING_COST[h];
-    return { to, qty, v: loadWorth(state, now, c, ship, qty, S, W, from !== ship.port) + sale - paid - est.total - est.days * day * PLAN.work };
+    return { to, qty, v: worth - est.days * day * PLAN.work };
   }).filter(Boolean).sort((a, b) => b.v - a.v)[0] || null;
 }
 // Le navire est arrivé avec son grain dans un port du grenier : il l'y vend, sans chercher mieux ailleurs.

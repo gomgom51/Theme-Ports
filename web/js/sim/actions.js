@@ -38,6 +38,7 @@ import { dropWait, partnerQuote, onPartnerSale } from './mafia.js';
 import { respectCut } from './lowrespect.js';
 import { icebergShip } from '../data/eggs.js';
 import { tridentUnload, tridentBought } from './trident.js';
+import { agreedPrice, feedsGranary } from './trident/grainprice.js';
 import { tourUnload } from './stunts.js';
 import { farOpen } from './far.js';
 import { say } from '../data/guest.js';
@@ -302,6 +303,17 @@ export function moveCost(state, ship, p) {
     fixed: eco.fixedDayCost(T, companyOf(state, ship).flag, 'active', age, ship.crew) * p.seaDays };
 }
 
+// Le prix fixe que propose un port du grenier vide pour ce grain, $/t (sim/trident/grainprice.js) ; null : pas un de ces ports.
+// Ce qu'il a coûté, la manutention des deux ports et le voyage à l'allure de service : vendu là, il ne laisse ni gain ni perte.
+export function grainDeal(state, ctx, ship, to, { good, qty, hold, cost }) {
+  if (!(qty > 0) || !ship.port || !feedsGranary(state, to, good)) return null;
+  const T = SHIP_TYPES[ship.type], p = planVoyage(state, ctx, ship, to, T.speed);
+  if (p.nm == null) return null;
+  const days = p.seaDays + (eco.handlingHours(ship.port, hold, qty, ship.type) + eco.handlingHours(to, hold, qty, ship.type)) / HOURS_PER_DAY;
+  const voyage = p.fuelCost + p.fees + eco.fixedDayCost(T, companyOf(state, ship).flag, 'active', eco.ageYears(state, ship), ship.crew) * days;
+  return (cost + voyage) / qty + (eco.HANDLING_COST[hold] || 0);
+}
+
 // Navire électrique (sim/tech.js) : la batterie doit tenir l'étape. Sans borne de recharge (petits ports), un groupe
 // électrogène loué recharge au triple du prix (eco.fuelPrice) : jamais bloqué, et le surcoût est dit avant le départ.
 function electricLimits(ship, to, res) {
@@ -404,6 +416,10 @@ function launch(state, ctx, ship, plan) {
   if (ship.cargo || ship.dark) st.nmL += p.nm; else st.nmB += p.nm;
   commitOnDeparture(state, ship, plan.to, p.eta); // appel d'offres à destination : l'engagement s'annonce
   commitLot(state, ship, plan.to, p.eta); // lot soldé à destination, choisi au départ : idem
+  if (ship.cargo && !ship.cargo.contractId) { // du grain pour le grenier vide : son prix se convient au départ
+    const unit = grainDeal(state, ctx, ship, plan.to, ship.cargo);
+    ship.cargo.fixed = unit == null ? null : { port: plan.to, unit };
+  }
   if (company.human) aimCargo(state, ship, plan.to, (p.eta - state.t) / HOURS_PER_DAY); // négoce : le cours visé, pour le bilan à la vente
   // Pétrole : l'image d'un transporteur de pétrole se paie au départ, une fois par cargaison.
   if (ship.cargo && OIL_GOODS.includes(ship.cargo.good) && !ship.cargo.oilShame) {
@@ -727,11 +743,15 @@ export function quoteSale(state, ship) {
   // Prix garanti à ce port (anciennes parties) : jamais moins que le cours promis.
   const fl = ship.cargo.floor;
   if (fl && fl.port === ship.port && state.t <= fl.until && fl.unit * marketQty > q.total) q = { ...q, avg: fl.unit, total: fl.unit * marketQty, guaranteed: true };
+  // Grain convenu avec un port du grenier vide : son prix fixe, ni premier choix ni mauvaise réputation.
+  const agreed = buyBack || fromDepot || !marketQty ? null : agreedPrice(state, ship.cargo, ship.port, q.avg);
+  if (agreed != null) q = { avg: agreed, total: agreed * marketQty, delta: 0, fixed: true };
+  const grade = q.fixed ? 0 : ship.cargo.grade || 0;
   // Premier choix : la marchandise phare achetée au port d'attache se paie plus cher (marché comme appel d'offres).
   // Record « L'ami des villes » : la part livrée à l'appel d'offres payée PERKS.tenderPay de plus (sim/perks.js).
-  let total = (q.total + (share ? share.qty * share.tender.unit * tenderPayK(state, ship.owner) : 0)) * (1 + (ship.cargo.grade || 0));
+  let total = (q.total + (share ? share.qty * share.tender.unit * tenderPayK(state, ship.owner) : 0)) * (1 + grade);
   // Mauvaise réputation : les acheteurs honnêtes paient moins (sim/lowrespect.js). Ni reprise, ni lot louche, ni prix garanti.
-  const cut = buyBack || ship.cargo.dubious || q.guaranteed ? 0 : respectCut(state.companies[ship.owner], ship.cargo.boughtAt, ship.port);
+  const cut = buyBack || ship.cargo.dubious || q.guaranteed || q.fixed ? 0 : respectCut(state.companies[ship.owner], ship.cargo.boughtAt, ship.port);
   const lost = total * cut;
   total -= lost;
   const handling = ship.cargo.qty * (eco.HANDLING_COST[ship.cargo.hold] || 0);
@@ -746,7 +766,7 @@ export function quoteSale(state, ship) {
   const gang = buyBack || fromDepot ? null : partnerQuote(state, state.companies[ship.owner], ship.port, net - ship.cargo.cost - lent);
   const taken = gang?.taken || 0;
   return {
-    ...q, avg: sound ? total / sound : 0, total, handling, net: net - taken, marketQty, tender: share, buyBack, fromDepot, grade: ship.cargo.grade || 0, cut, lost,
+    ...q, avg: sound ? total / sound : 0, total, handling, net: net - taken, marketQty, tender: share, buyBack, fromDepot, grade, cut, lost,
     loan: loan ? { amount: loan.amount, ...owed, lender: loan.lender, dest: loan.dest } : null,
     // received : ce qui entre en caisse, le prêt sur la cargaison remboursé (la somme écrite sur les boutons « Vendre »).
     received: net - taken - (loan ? loan.amount + lent : 0),
@@ -767,7 +787,7 @@ export function sellCargo(state, ctx, shipId, checked = false) {
   if (q.dubious && !q.dubious.sellable) return fail('Marchandise sans papiers : personne ne l\'achète ici, seulement dans un port louche.');
   if (q.dubious && q.dubious.risk > 0 && !checked) return fail('Marchandise aux papiers réécrits : la vente passe par la douane, à décider sur la fiche du navire.');
   const company = companyOf(state, ship);
-  if (q.marketQty > 0) eco.applyTrade(state, ship.port, ship.cargo.good, q.marketQty, 'sell');
+  if (q.marketQty > 0 && !q.fixed) eco.applyTrade(state, ship.port, ship.cargo.good, q.marketQty, 'sell'); // un prix fixe ne touche pas au cours
   const taken = q.gang?.taken || 0, value = q.net + taken; // la vente entière ; la part du gang sort en affaires discrètes
   book(state, company, value, 'negoce', ship);
   if (taken) book(state, company, -taken, 'discret', ship);

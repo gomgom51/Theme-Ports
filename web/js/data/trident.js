@@ -75,7 +75,7 @@ export const TRIDENT_GAMES = {
     say: 'Trois ports ont perdu leur récolte. Notre devoir est de les aider afin d\'éviter une catastrophe encore pire.',
     full: 'Le grenier est plein, merci ! Continuez à livrer : le trident n\'ira qu\'au plus persévérant.', // à la place de `say`, une fois plein
     win: 'Achetez du grain et vendez-le dans les trois ports. La compagnie qui en apporte le plus l\'emporte.',
-    limit: 'Seul le grain que vous avez acheté compte. Celui d\'un contrat est au client.',
+    limit: 'Ils le paient un prix fixe : l\'achat et le voyage, rien de plus. Le grain d\'un contrat ne compte pas, il est au client.',
     tie: 'À égalité, le premier arrivé à ce nombre l\'emporte.',
   },
   promise: {

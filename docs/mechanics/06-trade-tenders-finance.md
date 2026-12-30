@@ -72,6 +72,10 @@ short-loan fee, plus 4 % if sold elsewhere than the promised destination). Effec
 tender delivery (trust + clean-goods virtue), loan settled (lender track record +1 if no fee),
 embargo taint, honours `onTradeSale`, oil virtue loss, unloading time.
 
+**Grain in the ports of « The empty granary »** (summer challenge, [19](19-trident.md)): a fixed price agreed at departure (`cargo.fixed`, `agreedPrice`)
+replaces the market: `quoteSale` returns `fixed`, no `applyTrade`, no reputation cut, no grade. Every estimate of a sale takes it as its last
+parameter (`quoteSellAt`, `quoteSellNow`, `sellQuote` in `sim/trade.js`, given by `actions.grainDeal`).
+
 **Low reputation costs honest trade** (owner's picks 2026-12-24, `LOW_RESPECT` in `sim/lowrespect.js`): under 40 of reputation
 ★ (the lower of trust and virtue, rounded down as on screen), buyers pay 0.5 % less per missing point (5 % per 10 points, 20 %
 at 0), tenders included. Each silver star the company holds with a gang, all gang cities added up (`silverStars` in

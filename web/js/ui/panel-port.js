@@ -26,6 +26,7 @@ import { portPlaque } from './portplaque.js';
 import { isStrict } from './risk.js';
 import { portSequels } from './sequels.js';
 import { portShadyInfo } from './shady.js';
+import { fixedGrain } from './summerkit.js';
 
 const REPAIR_LABEL = ['Aucun chantier', 'Petit chantier (jusqu\'à 70 %)', 'Chantier naval', 'Grand chantier naval'];
 const SIZE_LABEL = ['', 'Petit port', 'Port moyen', 'Grand port', 'Très grand port', 'Port géant'];
@@ -77,7 +78,7 @@ export function portPanel(app, id) {
   const goodRow = (g, kind) => h('div.row.goods-row', [
     h('span.goods-icon', GOODS[g].icon),
     h('span.grow', [h('span', GOOD_SHORT[g] ? { title: GOODS[g].name } : {}, GOOD_SHORT[g] || GOODS[g].name), kind === 'exp' ? h('span.muted.small', `stock ${tonnes(eco.availableStock(state, id, g))}`) : null]),
-    h('b', `${money(kind === 'exp' ? eco.buyPrice(state, id, g) : eco.sellPrice(state, id, g))}/t`),
+    kind === 'imp' && fixedGrain(state, id, g) || h('b', `${money(kind === 'exp' ? eco.buyPrice(state, id, g) : eco.sellPrice(state, id, g))}/t`),
   ]);
   const exp = Object.keys(P.exp), imp = Object.keys(P.imp);
   body.append(h('div.two-cols', [

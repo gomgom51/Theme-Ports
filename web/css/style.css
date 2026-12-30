@@ -3634,6 +3634,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .trade-tile .card-main { flex: 1; min-width: 0; }
 .trade-tile .card-side { justify-content: flex-start; }
 .trade-tile .trade-qty { flex: 1 0 100%; margin-top: 4px; }
+.trade-tile > .tri-ports { flex: 1 0 100%; }
 .price.pos { color: var(--good); } .price.neg { color: var(--red); }
 .opp .opp-side { justify-content: flex-start; align-items: flex-end; min-width: 108px; }
 .opp .price { font-size: 17px; }

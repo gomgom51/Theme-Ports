@@ -3,6 +3,7 @@
 // grain. Sinon : rien pour personne, et des pirates autour des trois ports pendant un an (dit dès le 1er juin, règle n° 1).
 // Seul compte le grain que la compagnie a acheté et vient vendre dans l'un des trois ports, sans autre condition (choix du
 // propriétaire, 2026-12-30). Celui d'un contrat est au client : « it's literally not our grain. it's the client's grain ».
+// Les trois ports le paient un prix fixe pendant le défi (grainprice.js) : ce qu'il a coûté, voyage compris, sans bénéfice.
 import { PORTS, PORT_IDS, PORT_REGIONS, FLAGS } from '../../data/ports.js';
 import { TRIDENT } from '../../data/trident.js';
 import { embargoOn } from '../../data/sanctions.js';
@@ -13,7 +14,7 @@ import { giveXp } from '../crew.js';
 import { HOURS_PER_DAY } from '../util.js';
 import { isSeasonal } from '../ice.js';
 import { shipDwt } from '../tech.js';
-import { alive, byCount, draw, live, oneOf } from './kit.js';
+import { alive, byCount, draw, oneOf } from './kit.js';
 
 const D = HOURS_PER_DAY, G = TRIDENT.granary, GRAIN = 'cereales';
 const CONTINENTS = ['Afrique', 'Asie', 'Amériques']; // là où trois ports peuvent manquer de grain et voir venir des pirates
@@ -71,11 +72,9 @@ function proud(state, ship, cid, trips) {
   if (got > 0) shipLog(state, ship, `Le grenier est plein : ${numMax1(got)} jours d'expérience pour l'équipage`);
 }
 
-// Un chargement que Grace confiait elle-même (jusqu'à la v0.113), encore en route dans une partie sauvée : il compte, comme promis.
+// Un chargement que Grace confiait elle-même (jusqu'à la v0.114), encore en route dans une partie sauvée : il compte, comme promis.
 const oldLoad = (contract) => !!contract?.charity?.granary;
 
-// Vendre cette marchandise dans ce port remplit-il le grenier ? (l'écran met 🔱 à côté)
-export const feedsGranary = (state, port, good) => good === GRAIN && !!live(state, 'granary')?.data.ports.includes(port);
 // Le grain acheté qu'un navire a à bord : { qty, to }, ou null. to : là où il va, ou là où il est ; feeds : c'est un port du grenier.
 export function ownGrain(now, ship) {
   const c = ship.cargo;
