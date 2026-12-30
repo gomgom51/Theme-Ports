@@ -217,7 +217,7 @@ export const boardPay = (state, company, j, base = j.base) => Math.round(((base 
 //   garde-côtes y voient mieux qu'une douane (risk × les chances de la douane du port pour ce navire, jamais plus de 90 %).
 //   Puis il repart seul vers le port ouvert le plus proche (nommé dès l'offre, le plein compte les deux étapes).
 export const BACK_DOORS = { migrants: ['mersin', 'alexandrie', 'es_sider', 'jorf_lasfar', 'arzew'] };
-export const DROP = { kinds: ['drogue'], risk: 1.5 };
+export const DROP = { kinds: ['drogue'], risk: 1.5 }; // le largage au large d'un port fermé : pour ces affaires, avec ce risque de plus
 export const dropOdds = (p) => Math.min(0.9, p * DROP.risk);
 // Chances que la cargaison noire à bord soit trouvée en arrivant à `to` (le largage compris) : le tirage et l'écran.
 export function darkOddsAt(state, ship, to) {
@@ -725,7 +725,7 @@ function aftermathDaily(state, notes) {
 export const CHARITY = { rep: 6, payShare: 0.45, days: [21, 35], cooldown: 90, randomRate: 1 / 70, stormNm: 0.5, stormForce: 11, memory: 180 };
 // memory : jours pendant lesquels un appel d'aide garde le compte des livraisons (bien plus que l'appel et le voyage).
 export const CHARITIES = ['Fondation Bouée de Secours', 'Les Amarres Solidaires', 'Escales sans frontières'];
-export const AID_GOODS = [['cereales', 3], ['manufactures', 2], ['raffines', 1]];
+export const AID_GOODS = [['cereales', 3], ['manufactures', 2], ['raffines', 1]]; // la cargaison d'une aide d'urgence, et ses chances d'être tirée
 // Ports exposés aux catastrophes hors tempêtes, et celles qui leur arrivent vraiment (relief, failles, deltas).
 const DISASTER_PORTS = {
   chittagong: ['Inondations', 'Glissements de terrain'], manille: ['Séisme', 'Inondations', 'Glissements de terrain'],

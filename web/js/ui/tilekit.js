@@ -3,12 +3,14 @@
 // Rien ici ne touche la page : ce code tourne aussi dans les travailleurs de fond.
 import { LAND_DETAILED, LAND_COARSE } from '../data/world.js';
 import { BORDERS } from '../data/countries.js';
+import { BAYER as TRAME, clamp01, rgb as HEX } from './pixmath.js';
 
-export const HEX = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+export { HEX, clamp01 };
 export const dark = (c, k) => c.map((v) => v * k);
-export const clamp01 = (v) => Math.max(0, Math.min(1, v));
+// Tirage fixe pour la place (i, j), de 0 à 1 : le même d'une tuile à l'autre.
+export const draw = (i, j, k) => { let h = (i * 374761393 + j * 668265263 + k * 974634777) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // Trame ordonnée 4 × 4 : les limites entre deux tons s'emmêlent en damier, comme en pixel art.
-export const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+export const BAYER = TRAME.map((v) => (v + 0.5) / 16);
 
 // Toile de travail : read = on y relit les pixels (gardée en mémoire vive) ; sinon elle peut rester sur la carte
 // graphique. Hors de la page (travailleur), une OffscreenCanvas, toujours peinte par le processeur : la carte graphique ne fait

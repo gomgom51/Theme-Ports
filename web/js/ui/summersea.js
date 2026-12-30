@@ -19,10 +19,9 @@ import { ROADS } from './mapsummer.js';
 import { currentLook, setCurrentLook } from './mapcurrents.js';
 import { but, pro, reasonsEl } from './tile.js';
 import { h, confirmBox, date, days, dialog, money, num, num1, pctOf } from './dom.js';
-import { badge, closeWindow, headed, leaveTo, portButton, reach, row, signUp, sumLine, whereIs } from './summerkit.js';
+import { badge, closeWindow, headed, leaveTo, portButton, reach, row, signUp, sumLine, whereIs, line } from './summerkit.js';
 
 const D = 24;
-const line = (...kids) => h('div.tri-line', kids.filter(Boolean));
 const kind = (s) => `${SHIP_TYPES[s.type].name} · ${num1(SHIP_TYPES[s.type].speed)} nœuds · ${reach(SHIP_TYPES[s.type])}`;
 const shipButton = (app, s, text = 'Le navire') => h('button.btn.small', { onclick: () => leaveTo(app, 'ship', s.id) }, text);
 const until = (state, t) => days(Math.max(0, (t - state.t) / D));
@@ -110,7 +109,7 @@ const call = {
     if (ship && !nextSpot(ship)) for (const c of openCalls(now)) add('info', '🔱', `Appel numéro ${c.n} : ${people(c.people)}, encore ${until(state, c.until)}. Votre navire de secours n'y va pas.`, { trident: true }, ['L\'appel', `${people(c.people)}, encore ${until(state, c.until)}`]);
   },
 };
-// Premier sur place : une seule chose tient à bord (main.js, à l'arrivée ; la fenêtre du défi ; les notifications).
+// Premier sur place : une seule chose tient à bord (ui/notes-world.js, à l'arrivée ; la fenêtre du défi ; les notifications).
 export async function rescueDialog(app) {
   const { state } = app, cid = app.ui.activeCompany, now = live(state, 'call'), c = rescueAsked(now, cid);
   if (!c) return;

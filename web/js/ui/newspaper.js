@@ -6,7 +6,7 @@
 // La phrase entière et sa date sont au survol, et toutes les nouvelles se déplient au pied de la page.
 // Les opportunités (appels d'offres, lots, aide, enchères) restent dans leur colonne et les dates de glace port par port sur
 // la fiche des ports. Ce qui est en vigueur est aussi dans la barre du haut, en pastilles (ui/worldnow.js).
-import { h, date, money, num, fold, tips } from './dom.js';
+import { h, date, money, num, fold, tips, capital } from './dom.js';
 import { logoBadge, nameInks } from './logos.js';
 import { SCENES } from './scenes.js';
 import { EVENT_SCENES } from './scenes-world.js';
@@ -44,7 +44,6 @@ function split(n) {
 // raccourcie dans la langue affichée. En anglais, elles ne repassent donc pas par la traduction (data-no-tr) ; en français,
 // elles y passent pour l'accord (« de acier » devient « d'acier »).
 const said = (tag, text) => (text ? h(tag, { 'data-no-tr': getLang() === 'en' }, text) : null);
-const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const plain = (s) => capital(s.replace(/^[\p{Extended_Pictographic}\uFE0F\s]+/u, '')); // sans l'icône du début
 // Les premières phrases, assez pour dire quelque chose (« 12 déc. 2029 » n'est pas une fin de phrase).
 function opening(text, min = 25) {

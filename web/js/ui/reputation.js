@@ -1,6 +1,6 @@
 // Comprendre la réputation : à quoi servent la confiance 🤝, la vertu 💚, la réputation ★ et
 // l'infamie ☠, avec les chiffres du joueur (tirés des formules du code : toujours à jour).
-// Page Bureau → Réputation (ui/panels.js) : le bilan des points cause par cause et les notes expliquées (repliés), et la
+// Page Bureau → Réputation (ui/panel-office.js) : le bilan des points cause par cause et les notes expliquées (repliés), et la
 // carte de la note (phrase d'ambiance, effets du jour en deux colonnes).
 // Chaque chiffre du joueur est un nœud de texte à part (traduit seul par i18n.js).
 import { h, num, num1, numMax1, pct, pctOf, bar, fold } from './dom.js';

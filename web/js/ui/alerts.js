@@ -22,7 +22,7 @@ import { FLAGS } from '../data/ports.js';
 import { isPolluting, hullBanShip, hullBanUntil } from '../sim/pollution.js';
 import { sanctionRisk, detectionChance, papersRisk } from '../sim/shady.js';
 import { canBribe } from '../sim/bribe.js';
-import { etaOf } from './panel-ship.js';
+import { etaOf } from './panel-ship-kit.js';
 import { openCase } from './shady.js';
 import { openRansom } from './piracy.js';
 import { plotAlerts, jettisonDialog } from './plots.js';

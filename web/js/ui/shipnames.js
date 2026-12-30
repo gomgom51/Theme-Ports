@@ -16,6 +16,7 @@
 import EN from '../i18n/en.js';
 import { PORTS } from '../data/ports.js';
 import { ALL_TRADER_NAMES, traderNames } from '../data/names.js';
+import { reEscape } from '../i18n.js';
 import { nameInks } from './logos.js';
 
 const NAMES = new Set();
@@ -63,12 +64,11 @@ export function registerStateShips(state, me = null) {
   }
 }
 
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function regex() {
   if (re) return re;
   // Le plus long d'abord : « Narval 8 » avant « Narval », « Le Havre » avant « Havre » ; à longueur égale, le navire.
   list = [...new Set([...NAMES, ...PLAIN, ...CITY.keys()])].sort((a, b) => b.length - a.length);
-  re = new RegExp(`(^|[^\\p{L}\\p{N}])(${list.map(esc).join('|')})(?=[^\\p{L}\\p{N}]|$)`, 'gu');
+  re = new RegExp(`(^|[^\\p{L}\\p{N}])(${list.map(reEscape).join('|')})(?=[^\\p{L}\\p{N}]|$)`, 'gu');
   return re;
 }
 

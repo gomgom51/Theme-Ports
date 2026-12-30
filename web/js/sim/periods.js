@@ -2,7 +2,7 @@
 // compagnie et chacun de ses navires ont fait depuis un repère. Les comptes ne connaissent que ce mois, le mois dernier et
 // le total ; un repère (company.marks) garde les totaux au 1er du mois (m), du trimestre (q) et de l'année (y), et la
 // période est la différence. p : le repère de l'année d'avant, pour lire un navire en janvier. Joueurs seulement.
-// Lus par sim/letter.js (les lettres), ui/recap.js (journal de bord d'un navire) et ui/panels.js (résultats par an).
+// Lus par sim/letter.js (les lettres), ui/recap.js (journal de bord d'un navire) et ui/panel-office.js (résultats par an).
 import { bookTotal, bookNow, shipStock, shipsOf } from './core.js';
 import { dateOf } from './util.js';
 

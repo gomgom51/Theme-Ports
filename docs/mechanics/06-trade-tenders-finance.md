@@ -1,7 +1,7 @@
 # 06 · Trading, city tenders, cargo loans
 
 Files: `actions.quoteBuy/buyCargo/quoteSale/sellCargo`, `sim/trade.js`, `sim/intel.js`, `sim/depot.js` (home-port warehouse),
-price model in [04](04-economy-market.md). UI: trade tab of `ui/panel-ship.js` (dubious lots too), tender, lot and dubious-lot cards in `ui/opps.js`.
+price model in [04](04-economy-market.md). UI: trade tab of the ship sheet (`ui/panel-ship-trade.js`) (dubious lots too), tender, lot and dubious-lot cards in `ui/opps.js`.
 A « ⚖ Sans ports sous embargo » chip on the Trade tab (`embargoFilter`, `app.form.noEmbargo`, for the session; owner's
 pick 2026-11-30) leaves embargoed ports out of the suggested destinations and outlets, so a « best destination » is never a
 sanctioned port the player did not notice; prices and fines are unchanged and the ports stay on the map.
@@ -119,7 +119,7 @@ them. Now the price the player aimed at is kept, and the sale is judged against 
   a trade cargo, `cargo.aim = { port, t, unit }`, where `unit` is what the trade screens showed for that port that day:
   `cargoUnitNow` = `quoteSellNow` per sound tonne, a tender counted if still open on arrival, grade-A bonus included.
   A later leg keeps the first aim; a top-up purchase starts a new cargo (`aim: null`) and a new aim at its departure.
-- **At sea** (Voyage tab, `tradeAtSea` in `ui/panel-ship.js`): Bought (cost per tonne), Aimed at departure, and the
+- **At sea** (Voyage tab, `tradeAtSea` in `ui/panel-ship-trade.js`): Bought (cost per tonne), Aimed at departure, and the
   aimed port's price today with ▲/▼ since departure. Past move only: the forecast stays the Vieux briscards' trend.
 - **Verdict** (`tradeVerdict`, `VERDICT`): sale price per sound tonne (`quoteSale().avg`) against `aim.unit`, five
   steps on the game's rising bars: Nez bouché (−8 % or worse), Pas de veine (−8 to −3 %), Comme prévu (±3 %), Bon flair
@@ -170,7 +170,7 @@ were left at 6 days then; since 2026-12-04 they stay 21–35 days like lots ([10
   in all, matched to the jingle's opening hit. Same for bargain lots, the ship auction and prospecting leads; never
   for aid calls, dubious lots or anything without the sound, and nothing with ☰ → Animations off. Column folded: the
   « Opportunités » button gets the band. `breakingNews` in `ui/opps.js`, called next to `play('opportunity')` in
-  `main.js`; the effect resumes where it was when the column is redrawn.
+  `ui/notes-offers.js`; the effect resumes where it was when the column is redrawn.
 - **Public date** (`t.pub`, tender insider perk in [03](03-home-ports.md); `t.announced` false until then, kept by the save): the news and the card come at
   `t0 + max(HOME.tenderDays)`; a tender insider sees it `tenderLead` days earlier (`tenderSeen`, `tenderAt(…, company)`).
   (`tenderAhead` = the home lead). The holder of the record « L'ami des villes » is paid `PERKS.tenderPay` (10 %) more on
@@ -360,8 +360,8 @@ the same good, origin, grade and hold merge). The computer never builds one (its
   was paid. Insurance pays theft and damaged goods back at market value minus a 10 % excess (book `sinistres`), never
   the building. Notes for the scenes: `entrepot-construit` (returned by `buildDepot`, played by the UI),
   `entrepot-vol`, `entrepot-avarie` (`cause` eau / feu / nuisibles), `entrepot-degats` (`cause` tempete / feu), each with
-  `company, port, good, tonnes, amount`; a small film with an « Entrepôt » button (`main.js handleNotes`; the same button on a toast when the film is off),
-  scene `warehouse` in `ui/scenes.js` (`depotFilm` in `main.js` picks the variant): `built` (the door rolls up, a forklift
+  `company, port, good, tonnes, amount`; a small film with an « Entrepôt » button (`depotNote` in `ui/notes-ships.js`; the same button on a toast when the film is off),
+  scene `warehouse` in `ui/scenes.js` (`depotFilm` in `ui/notes-ships.js` picks the variant): `built` (the door rolls up, a forklift
   brings the first pallet, the company flag goes up), `theft` (night, a rusty work van with its lights off, hooded thieves,
   the guard asleep in his booth), `water` / `fire` / `pests` for damaged goods (roof leak and spreading puddle; a pallet on
   fire put out with an extinguisher; rats and a gnawed sack), `storm` / `blaze` for the building (roof panels torn off;

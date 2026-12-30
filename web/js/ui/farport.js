@@ -1,5 +1,5 @@
 // Un mouillage hors des listes (sim/far.js) à l'écran : l'île sous son point sur la carte (ui/map.js), et sa page, plus courte que
-// celle d'un port (ui/panels.js portPanel) : rien ne s'y charge ni ne s'y vend.
+// celle d'un port (ui/panel-port.js portPanel) : rien ne s'y charge ni ne s'y vend.
 import { FLAGS, PORTS } from '../data/ports.js';
 import { say } from '../data/guest.js';
 import { SHIP_TYPES } from '../data/ships.js';
@@ -54,7 +54,7 @@ export function farPanel(app, id) {
   if (view) body.prepend(view);
   return { title: P.name, subtitle: FLAGS[P.flag].name, icon: flagEl(P.flag, FLAGS[P.flag].name), body };
 }
-// Ce que la page d'un navire dit de sa caisse (ui/panel-ship.js), ou null.
+// Ce que la page d'un navire dit de sa caisse (ui/panel-ship-head.js), ou null.
 export function boxLine(app, ship) {
   const { state } = app, b = boxOf(state, ship), F = farOf(state);
   if (!b || b.cid !== app.ui.activeCompany) return null;

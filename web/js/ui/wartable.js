@@ -6,6 +6,7 @@
 import { LAND_COARSE } from '../data/world.js';
 import { PORTS } from '../data/ports.js';
 import { BAYER } from './pixel.js';
+import { rgb } from './pixmath.js';
 
 // La pièce, en pixels du dessin. L'image (web/img/office/qg-*.webp) commence `up` lignes au-dessus de la ligne 0 (le haut du mur, montré
 // quand le panneau est haut), le bord proche de l'écran y est à la ligne `edge`, et elle finit à la ligne `end` (notre côté : les
@@ -24,7 +25,6 @@ const merc = (lat) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(82
 const MX = (HALF - 0.1) / 180, MZ = (MX * 180) / Math.PI, Z0 = 0.07;
 const spot = (lon, lat) => [lon * MX, Z0 + MZ * merc(lat)];
 
-const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const pack = (r, g, b) => ((255 << 24) | (Math.max(0, Math.min(255, b)) << 16) | (Math.max(0, Math.min(255, g)) << 8) | Math.max(0, Math.min(255, r))) >>> 0;
 const C = Object.fromEntries(Object.entries({ mid: '#123c80', base: '#0a2656', deep: '#051632', grid: '#16417c', major: '#22589c', land: '#1a5594', coast: '#53b4ec', cyan: '#4fc8f5', bright: '#d6f6ff', amber: '#ffc24a', rim: '#8fdcff' }).map(([k, v]) => [k, rgb(v)]));
 

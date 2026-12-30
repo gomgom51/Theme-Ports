@@ -6,13 +6,13 @@ import { HALO, KEY, PANEL_W, RING, SWITCH, key, lamps, musicSwitch, panel } from
 import { animationsOn } from './motion.js';
 import { localRect, pixelRatio } from './scale.js';
 import { shownStyle } from './portraits.js';
+import { $ } from './dom.js';
 
 const DOT = 1.5, STEP = 54, MEDAL = 57; // la taille d'un point ; d'un bouton au suivant ; d'une médaille à la suivante
 const HEIGHT = 678; // ce que tout demande, en points : un écran 16:9
 const TIGHT = { step: 42, height: 418 }; // écran très bas (téléphone couché) : sans les noms, les médailles deux par deux
 const KEY_X = 15, RING_X = 8;
 
-const $ = (sel) => document.querySelector(sel);
 let layout = '', pushed = null, swing = null;
 
 // Un dessin à la taille voulue (px de l'écran) : agrandi net, puis réduit en douceur quand ce n'est pas un nombre rond.

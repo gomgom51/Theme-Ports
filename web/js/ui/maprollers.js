@@ -4,6 +4,7 @@
 // côtes, de la banquise et des noms.
 import { Rng } from '../sim/util.js';
 import { seaNoise } from './mapwater.js';
+import { smoothstep } from './pixmath.js';
 
 const ROLL = {
   spacing: 128, // px entre deux groupes de vagues (à 1920 × 1080)
@@ -26,7 +27,6 @@ const INK = {
   paper: { foam: [255, 255, 255, 1], back: [190, 232, 240, 0.5], dark: [10, 58, 100, 0.42] },
   dark: { foam: [178, 226, 240, 0.78], back: [70, 140, 172, 0.34], dark: [1, 6, 14, 0.6] },
 };
-const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 let noise = null;
 function grain(x, y, k) { // bruit de ui/mapwater.js, champ k
@@ -57,14 +57,14 @@ function strip(style, len, head, seed, now) {
     const rel = ahead + 0.09 * H * along * along + (grain(along * 26 + seed * 40, seed * 17, 2) - 0.5) * 7 * k, full = Math.sqrt(1 - along * along), coarse = grain(along * 46 + seed * 33, rel * 2.6 + seed * 9, 0) * 0.6;
     if (rel > 7 * k || rel < -16 * k) continue;
     for (let f = 0; f < ROLL.frames; f++) {
-      const ph = (f + 0.5) / ROLL.frames, up = smooth(0, 0.26, ph), end = 1 - smooth(0.62, 1, ph), broken = smooth(0.14, 0.5, ph), o = (y * W * ROLL.frames + f * W + x) * 4;
+      const ph = (f + 0.5) / ROLL.frames, up = smoothstep(0, 0.26, ph), end = 1 - smoothstep(0.62, 1, ph), broken = smoothstep(0.14, 0.5, ph), o = (y * W * ROLL.frames + f * W + x) * 4;
       if (rel > 0 && rel < 7 * k * full * up) put(o, ink.dark, ink.dark[3] * full * end * up * (rel < 3 * k * full ? 1 : 0.5)); // le creux
       if (rel <= 0 && rel > -10 * k * full * up) put(o, ink.back, ink.back[3] * end * up * full * (rel > -5 * k * full ? 1 : 0.5)); // le dos
       const spot = grain(along * 40 + seed * 21, seed * 5 + ph * 5, 1);
       if (spot <= 0.62 - 0.34 * broken) continue; // ici, la crête ne se brise pas encore
-      const g = coarse + grain(along * 90 + seed * 70, rel * 5 + ph * 14, 1) * 0.4, lip = (0.6 + 2.6 * broken * full * smooth(0.35, 0.65, spot)) * k, tail = 12 * k * smooth(0.3, 0.9, ph) * full;
-      if (rel <= 0.8 && rel > -lip && g > smooth(0.55, 1, ph) * 0.95 - 0.12) put(o, ink.foam, ink.foam[3] * up * (0.5 + 0.5 * full));
-      if (rel <= -lip && rel > -lip - tail && g > 0.53 + (0.3 * (-rel - lip)) / (tail + 0.1) + 0.32 * smooth(0.68, 1, ph)) put(o, ink.foam, ink.foam[3] * 0.85); // l'écume laissée
+      const g = coarse + grain(along * 90 + seed * 70, rel * 5 + ph * 14, 1) * 0.4, lip = (0.6 + 2.6 * broken * full * smoothstep(0.35, 0.65, spot)) * k, tail = 12 * k * smoothstep(0.3, 0.9, ph) * full;
+      if (rel <= 0.8 && rel > -lip && g > smoothstep(0.55, 1, ph) * 0.95 - 0.12) put(o, ink.foam, ink.foam[3] * up * (0.5 + 0.5 * full));
+      if (rel <= -lip && rel > -lip - tail && g > 0.53 + (0.3 * (-rel - lip)) / (tail + 0.1) + 0.32 * smoothstep(0.68, 1, ph)) put(o, ink.foam, ink.foam[3] * 0.85); // l'écume laissée
     }
   }
   c.width = im.width; c.height = W;

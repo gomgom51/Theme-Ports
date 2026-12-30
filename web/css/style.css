@@ -183,8 +183,8 @@ b.nm, .panel-sub.nm { font-weight: 700; }
    demi-gras, assombrie pour rester lisible sur le papier (--co-ink), éclaircie dans les fenêtres sombres (--co-light).
    Celle de celui qui joue reste à l'encre (.mine). */
 .co { color: var(--co-ink); font-weight: 650; }
-:is(.dialog.dark, .mafia-card, .mafia-board, .camp-front.mafia) .co { color: var(--co-light); }
-.co.mine, :is(.dialog.dark, .mafia-card, .mafia-board, .camp-front.mafia) .co.mine { color: inherit; font-weight: inherit; }
+:is(.dialog.dark, .mafia-card, .mafia-board) .co { color: var(--co-light); }
+.co.mine, :is(.dialog.dark, .mafia-card, .mafia-board) .co.mine { color: inherit; font-weight: inherit; }
 /* Sous le nom de la compagnie : ce qui est emprunté, puis la barre du plafond de crédit et ce qui reste (ui/ribbon.js paintDebt). */
 .hud-debt { --used-c: #3c5a78; --track: #e2dac7; display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.12; color: var(--ink-2); white-space: nowrap; cursor: pointer; }
 .hud-debt b { color: var(--ink); }
@@ -368,7 +368,6 @@ html.no-motion :is(.hud-lane, .hud-star) { transition: none; }
 @keyframes vic-dot { 50% { transform: scale(1.35); } }
 .vic-dot[hidden] { display: none; }
 /* Animations coupées (☰ → Animations, motion.js) */ html.no-motion .vic-btn.hot .vic-lamps, html.no-motion .vic-dot.hot { animation: none; }
-.vic-panel-icon { font-size: 34px; line-height: 1; width: 44px; text-align: center; flex: none; }
 .badge {
   position: absolute; z-index: 1; top: -5px; left: -8px; min-width: 19px; height: 19px; border-radius: 10px; padding: 0 5px;
   background: var(--red); color: #fff; font-size: 11px; font-weight: 800; line-height: 19px; text-align: center;
@@ -1016,10 +1015,6 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .bs-chip { border: 1px solid var(--line-2); background: var(--paper); border-radius: 999px; padding: 4px 11px; font-size: 13px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .bs-chip.v { color: var(--good); }
 .bs-intro { margin: 0; font-size: 14px; color: var(--ink-2); }
-.bs-scale { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.bs-step { display: flex; flex-direction: column; gap: 3px; padding: 8px 11px; border: 1px solid var(--line); border-top: 3px solid var(--navy); border-radius: 10px; background: var(--paper-2); font-size: 13px; color: var(--ink-2); }
-.bs-step b { color: var(--ink); font-size: 14px; margin-bottom: 2px; }
-.bs-step .bad { color: var(--bad); }
 .bs-rows { display: flex; flex-direction: column; gap: 6px; }
 .bs-row { display: grid; grid-template-columns: 96px minmax(150px, 1fr) minmax(220px, 1.8fr) 140px 96px; align-items: center; gap: 10px; padding: 6px 10px 6px 8px; border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 10px; background: var(--paper); font-size: 13px; }
 .bs-row.on { border-left-color: var(--navy); background: color-mix(in srgb, var(--navy) 6%, var(--paper)); }
@@ -1205,9 +1200,6 @@ html.no-motion .sal-reveal { animation: none; }
 /* Discrétion d'un navire face à la douane (propositions de colis, affaires noires). */
 .conceal { background: var(--paper-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; margin: 6px 0 10px; font-size: 13px; }
 .dialog.dark .conceal { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.22); } /* papier clair sous une encre claire : le nom et le mot ne se lisaient pas */
-.loan-terms { font-size: 12.5px; color: var(--ink-2); background: var(--paper-2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 6px 0 10px; }
-.loan-terms b { color: var(--ink); }
-.unread-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #2f6fb0; margin-right: 6px; vertical-align: 1px; }
 .sale-compare { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 6px; }
 .sale-compare .stat-value { font-size: 15px; }
 .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
@@ -1222,8 +1214,6 @@ html.no-motion .sal-reveal { animation: none; }
 .tag.warn { color: var(--warn); border-color: #e2c08a; }
 .tag.bad { color: var(--bad); border-color: #e6a8a1; }
 .tag.good { color: var(--good); border-color: #a9d1b8; }
-.form-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
-.form-row .input { width: auto; flex: 1 1 140px; min-width: 0; }
 .informant { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 6px; }
 .tag.gold { color: #8a5a00; border-color: #e0b84a; background: #fff4cf; }
 .tag.job-convoy { color: #5a3a92; border-color: #b79ede; background: #f1eafb; }
@@ -1783,9 +1773,6 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
 .menu-row.off { opacity: 0.45; }
 .menu-row.off .seg button:disabled { opacity: 1; cursor: default; }
 .menu-row .range { flex: 0 1 170px; min-width: 0; height: 24px; }
-/* Légende du style de carte (pixel fin, papier découpé, politique), sous son choix : une pastille par couleur. */
-.menu-key { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 14px; margin: 0 0 6px; }
-.menu-key:empty { display: none; }
 .menu-key-item { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--ink-2); min-width: 0; }
 .menu-key-sw { flex: none; width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(40, 50, 60, 0.35); }
 .menu-key-sw.hatch { background-image: repeating-linear-gradient(135deg, rgba(92, 92, 92, 0.55) 0 1px, transparent 1px 4px); border-style: dashed; }
@@ -1835,7 +1822,6 @@ html.no-motion .menu-pane.on { animation: none; } /* animations coupées (☰ �
    relance plus le jeu d'elle-même), ses propres boutons à droite. */
 .scene-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
 .scene-foot .dialog-buttons { margin-top: 0; }
-.scene-speed { flex: none; }
 /* Une fenêtre suit la scène : un mince trait se remplit le temps d'un tour d'animation, puis elle s'ouvre. Gris neutre (le
    sarcelle est aux liens et au « nouveau ») ; il tourne aussi animations coupées : il annonce la fermeture, qui a lieu quand même. */
 .scene-next { height: 3px; margin-top: 6px; border-radius: 2px; background: var(--line); overflow: hidden; }
@@ -1975,7 +1961,6 @@ html.no-motion .slot .input.refused { animation: none; }
 @media (hover: hover) { .mood-option:hover:not(.active, :disabled) { border-color: var(--line-2); } }
 .mood-option:disabled { opacity: 0.35; }
 .mood-name { display: block; padding: 5px 0 3px; font-size: 12px; font-weight: 700; line-height: 1.2; color: var(--ink-2); }
-.swatch { display: inline-block; width: 16px; height: 16px; border-radius: 50%; flex: none; vertical-align: middle; box-shadow: 0 0 0 2px rgba(28, 42, 51, 0.15); }
 .seg { display: flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; flex: none; }
 .seg button { border: 0; background: var(--paper); padding: 7px 10px; font-size: 12.5px; font-weight: 700; color: var(--ink-2); }
 .seg button + button { border-left: 1px solid var(--line-2); }
@@ -2214,7 +2199,6 @@ label.lb-row { cursor: var(--cursor-click); }
 .buff-side { display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
 /* « À installer » : la scène peinte (.yard-pic), ce que ça vaut sur ce navire en barres. */
 .gear-card { align-items: center; }
-.gear-worth { display: flex; align-items: center; gap: 4px; color: var(--ink); }
 
 /* Notifications importantes */
 .badge.urgent { background: var(--bad); }
@@ -2554,7 +2538,6 @@ html.no-motion .opp-flash { display: none; }
 .fin-option.disabled { opacity: 0.55; cursor: default; }
 .fin-option .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .fin-figure { display: flex; flex-direction: column; align-items: flex-end; flex: none; font-variant-numeric: tabular-nums; }
-.buy-dialog .form-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
 .buy-dialog h4 { margin: 12px 0 6px; }
 /* Tableau des destinations de la fenêtre d'achat : toujours ouvert, une barre de résultat par port. */
 .dest-board { margin: 8px 0 6px; }
@@ -2700,7 +2683,6 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .rec-missing div { margin-top: 3px; line-height: 1.5; }
 .rec-bar { display: block; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 3px 0 2px; }
 .rec-bar > span { display: block; height: 100%; background: var(--teal); }
-.standing-log { margin: 4px 0 2px; }
 /* Bureau → Réputation, « Comprendre les notes » : une carte par note (reputation.js). */
 .rep-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin: 8px 0; }
 .rep-card { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); }
@@ -2809,7 +2791,6 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .trophy-card.mine { background: #fbf4dd; border-color: #e0c17a; }
 .trophy-card.evil { background: #f1ede6; }
 .trophy-card.evil.mine { background: #ece3e3; border-color: #9c4a4a; }
-.trophy-holder b { font-weight: 800; }
 /* Carte d'une distinction : nom, but en une ligne (détail au survol), jauge, avantage (choix du propriétaire 2026-12-20). */
 .honour-goal[title], .honour-perk[title] { cursor: help; }
 .honour-term { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
@@ -2818,9 +2799,6 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 
 /* ---------- Concurrents : rachats et coups ---------- */
 .rivals { display: grid; gap: 10px; }
-/* Les deux portes, racheter et briser, une ligne chacune ; la règle entière au survol (ui/rivals.js). */
-.rival-card { border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); padding: 10px 12px; display: grid; gap: 8px; }
-.rival-head { display: flex; align-items: center; gap: 10px; }
 /* La porte de la créance sur une carte de concurrent (ui/rivals.js breakBox) : sa dette, qui a le plus dépensé contre lui. */
 .rival-break { display: flex; align-items: center; gap: 10px; margin-top: 6px; padding: 7px 9px; border-radius: 8px; background: var(--paper); font-size: 13px; }
 .rival-break .grow { min-width: 0; }
@@ -2829,38 +2807,6 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
    l'associée : contour bleu marine + ✓ (revue du gardien du design). Le front « ses navires » reste prune (la Mafia),
    sélectionné ou non ; la perte de la cible est le gain du joueur : bleu marine, jamais rouge, ici. */
 .camp { display: grid; gap: 7px; padding-top: 9px; border-top: 1px dashed var(--line-2); }
-.camp-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
-.camp-head b { font-family: var(--stencil); font-size: 17px; color: var(--ink); }
-.camp-head .muted { font-size: 12.5px; }
-.camp-lbl { font-size: 12px; font-weight: 800; color: var(--muted); }
-.camp-fronts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.camp-front { position: relative; display: flex; flex-direction: column; justify-content: flex-start; text-align: left; padding: 8px 26px 9px 11px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; cursor: pointer; }
-.camp-front b { display: block; font-size: 14px; }
-.camp-front div { font-size: 12px; color: var(--ink-2); margin-top: 2px; line-height: 1.3; }
-.camp-front.mafia { background: var(--shady); border-color: var(--shady); color: var(--shady-ink); }
-.camp-front.mafia div { color: rgba(243, 238, 226, 0.72); }
-.camp-front.mafia .camp-ties { color: var(--shady-ink); font-weight: 600; margin-top: 4px; }
-.camp-front:hover:not(:disabled), .camp-step:hover:not(:disabled), .camp-partner:hover:not(:disabled) { border-color: var(--teal); }
-.camp-front:disabled, .camp-step:disabled { opacity: 0.45; cursor: default; }
-.camp-front.on, .camp-step.on, .camp-partner.on { outline: 2.5px solid var(--navy); outline-offset: 2px; }
-.camp-check { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--navy); color: #fff; font-size: 11px; font-weight: 900; line-height: 1; flex: none; }
-.camp-front .camp-check { position: absolute; top: 7px; right: 7px; }
-.camp-front.mafia .camp-check { box-shadow: 0 0 0 1.5px var(--shady-ink); }
-.camp-steps, .camp-partners { display: flex; flex-wrap: wrap; gap: 8px; }
-.camp-step, .camp-partner { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.camp-step small { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
-.camp-step .grade { color: var(--navy); }
-.camp-partner .badge-wrap { line-height: 0; }
-.camp-go { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
-.camp-go .grow { flex: 1; min-width: 0; }
-.camp-amt { color: var(--navy); font-weight: 800; font-variant-numeric: tabular-nums; }
-.camp-run { display: grid; gap: 5px; padding: 8px 10px 8px 12px; border: 1px solid var(--line); border-left: 4px solid var(--navy); border-radius: 8px; background: var(--paper); }
-.camp-run-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
-.camp-run-top .grow { flex: 1; }
-.camp-bar { height: 7px; border-radius: 4px; background: var(--paper-3); overflow: hidden; }
-.camp-bar i { display: block; height: 100%; background: var(--navy); border-radius: 4px; }
-.camp-hit { font-size: 12.5px; color: var(--ink-2); }
-.camp-report { font-size: 12.5px; color: var(--ink-2); }
 /* ---------- Le QG stratégique (ui/warroom.js) : une pièce à part, la grande table vue en biais, son plateau un écran
    tactique bleu profond (ui/wartable.js), et les papiers posés dessus, un peu couchés : défenses, télégrammes, dossiers des
    concurrents, six boutons-poussoirs, la feuille d'ordre. Choisi : rempli de bleu marine, texte blanc, comme partout (choix du
@@ -3057,7 +3003,6 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .rank-door > :not(summary) { margin-top: 8px; }
 .race-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .race-top h3 { margin: 0; cursor: help; }
-.war-hit { border-left-color: #b4513a; }
 .bid-banner { background: #f8e3dc; border: 1px solid #d79a86; border-radius: 8px; padding: 8px 10px; }
 /* La compagnie en difficulté de l'année, à vendre (ui/rivals.js, sim/chest.js) ; le trésor de guerre sur la carte d'une compagnie. */
 .sale-box { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 8px 12px; border-radius: 8px; background: #fbf1d6; border: 1px solid #e0c78a; }

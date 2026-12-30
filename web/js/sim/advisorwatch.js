@@ -10,9 +10,9 @@
 import { HOURS_PER_DAY, dateOf } from './util.js';
 import { WARN } from '../data/advisorwatch.js';
 import { SHIP_TYPES } from '../data/ships.js';
-import { netWorth, shipsOf, ownShips, shipYield, levelOf, portName, infamyTotal, creditLimit, repCap, BANK, STANDING_DRIFT, BACK_TO_TARGET, standing, fleetFree, fleetOverhead } from './core.js';
+import { netWorth, shipsOf, ownShips, shipYield, levelOf, portName, infamyTotal, creditLimit, repCap, BANK, STANDING_DRIFT, BACK_TO_TARGET, standing, fleetFree, fleetOverhead, activeCompanies, rivalsOf } from './core.js';
 import { BALLAST_HOLD, fixedDayCost } from './economy.js';
-import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, activeCompanies } from './victory.js';
+import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress } from './victory.js';
 import { hon, recordsHeld, recordHolder, RECORDS } from './honours.js';
 import { TAKEOVER, sizeRatio } from './takeover.js';
 import { BLACKLIST } from './shadow.js';
@@ -24,7 +24,7 @@ import { PIRACY_ZONES } from './piracy.js';
 import { inspectionThreshold } from './incidents.js';
 import { track, cutShare } from './pact.js';
 import { PERKS } from './perks.js';
-import { money, pct, pctOf, dec } from './format.js';
+import { money, pct, pctOf, dec, monthsOf } from './format.js';
 
 const D = HOURS_PER_DAY;
 const MONTH = 365 / 12 * D;
@@ -151,8 +151,6 @@ export const WAKE = Math.max(...PIRACY_ZONES.map((z) => z.wake || 0));
 // qu'une fois la valeur vue du bon côté (une compagnie qui part de bas n'a pas dérivé) ; glad : son retour mérite un bravo ; who : seulement
 // ces conseillers-là. read(state, c, m) rend null (rien à juger aujourd'hui) ou { bad, good, x (les noms et les nombres de la
 // phrase), go (« Montrez-moi ») } ; m : la mémoire de cette valeur (A.watches[clé]).
-const rivals = (state, c) => activeCompanies(state).filter((r) => r.id !== c.id);
-const months = (days) => Math.round(days / 365 * 12);
 const LAST_STEPS = new Set(['block', 'door', 'hold', 'order']); // la dernière étape de chaque route (sim/advisors.js)
 export const WATCHES = {
   cash: { book: 'cash', now: true, glad: true, read(state, c) {
@@ -164,7 +162,7 @@ export const WATCHES = {
   } },
   rival: { book: 'rival', now: true, read(state, c, m) {
     // Les alertes officielles (75 et 90 % d'une victoire, sim/victory.js) : la première phrase à la première, la seconde à la seconde.
-    const near = rivals(state, c).flatMap((r) => Object.entries(r.victoryMarks || {}).filter(([kind, k]) => k > 0 && victoryOn(state, kind)).map(([kind, k]) => ({ r, kind, k, f: victoryProgress(state, r, kind).frac }))).sort((a, b) => b.f - a.f);
+    const near = rivalsOf(state, c.id).flatMap((r) => Object.entries(r.victoryMarks || {}).filter(([kind, k]) => k > 0 && victoryOn(state, kind)).map(([kind, k]) => ({ r, kind, k, f: victoryProgress(state, r, kind).frac }))).sort((a, b) => b.f - a.f);
     const top = near[0];
     if (!top) return { bad: false, good: true };
     if (m.said === 1 && top.k > m.step) m.on = false; // la seconde alerte compte comme une nouvelle dérive
@@ -208,7 +206,7 @@ export const WATCHES = {
     return { bad: v >= (viktor ? WATCH.infamy.viktor : WATCH.infamy.at), good: false, x: { v, black: BLACKLIST.infamy, cap: Math.round(repCap(c)) }, go: 'misdeeds' };
   } },
   compass: { book: 'compass', armed: true, read(state, c, m) {
-    const v = orderOf(state), at = Math.round(v), id = c.advisor.id, x = { v: at, wake: WAKE, order: VICTORY.repOrder, hold: months(VICTORY.repHoldDays) };
+    const v = orderOf(state), at = Math.round(v), id = c.advisor.id, x = { v: at, wake: WAKE, order: VICTORY.repOrder, hold: monthsOf(VICTORY.repHoldDays) };
     if (id === 'viktor') { // il le veut bas : de combien il est remonté depuis son plus bas
       m.top = m.on ? Math.max(m.top ?? v, v) : null;
       m.low = m.on && v <= m.top - WATCH.compass.up ? v : Math.min(m.low ?? v, v); // redescendu d'autant depuis sa phrase : on repart d'ici
@@ -250,7 +248,7 @@ export const WATCHES = {
     for (const rid of recordsHeld(state, c.id)) {
       const R = RECORDS[rid], rec = recordHolder(state, rid);
       if (R.binary || !(rec?.value > 0)) continue;
-      for (const r of rivals(state, c)) {
+      for (const r of rivalsOf(state, c.id)) {
         const f = R.value(state, r) / rec.value;
         if (f < 1 && (!best || f > best.f)) best = { r, R, f };
       }
@@ -269,10 +267,10 @@ export const WATCHES = {
     // Votre poids face à chacun, relevé le 1er du mois, WATCH.prey.months mois en arrière.
     if (dateOf(state.t).getUTCDate() === 1) {
       m.past = (m.past || []).slice(-WATCH.prey.months);
-      m.past.push({ t: state.t, by: Object.fromEntries(rivals(state, c).map((r) => [r.id, sizeRatio(state, c, r)])) });
+      m.past.push({ t: state.t, by: Object.fromEntries(rivalsOf(state, c.id).map((r) => [r.id, sizeRatio(state, c, r)])) });
     }
     const then = m.past?.length > WATCH.prey.months ? m.past[0].by : null;
-    const r = rivals(state, c).sort((a, b) => netWorth(state, a.id) - netWorth(state, b.id))[0], was = r && then?.[r.id];
+    const r = rivalsOf(state, c.id).sort((a, b) => netWorth(state, a.id) - netWorth(state, b.id))[0], was = r && then?.[r.id];
     if (was == null || levelOf(c) + 1 < TAKEOVER.minLevel) return null;
     const have = sizeRatio(state, c, r);
     return { bad: have < TAKEOVER.size && have <= was - WATCH.prey.fall, good: have >= was + WATCH.prey.fall || have >= TAKEOVER.size, x: { r: r.name, have: dec(Math.max(0, have), 1), was: dec(was, 1) }, go: 'rank' };

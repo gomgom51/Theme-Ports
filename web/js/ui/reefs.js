@@ -9,6 +9,7 @@ import { aidVirtue } from '../sim/dark.js';
 import { h, money, num, tonnes, date, numMax1, dialog, payText } from './dom.js';
 import { reefEmblem } from './mapflag.js';
 import { pixelRatio } from './scale.js';
+import { companyName } from './panel-kit.js';
 
 // Le corail du pavillon des récifs, comme icône.
 export function reefIcon(size = 18, hurt = false) {
@@ -20,8 +21,7 @@ export function reefIcon(size = 18, hurt = false) {
 const CAUSE = {
   maree: 'une marée noire', chaleur: 'une vague de chaleur', etranger: 'la marée noire d\'un pétrolier étranger',
 };
-const company = (state, id) => h('b', { 'data-no-tr': '' }, state.companies[id]?.name || '?');
-export const reefCause = (state, r) => h('span', [h('span', `Blanchi le ${date(r.t, true)} par ${CAUSE[r.cause]}`), ...(r.by != null ? [' (', company(state, r.by), ')'] : []), '.']);
+export const reefCause = (state, r) => h('span', [h('span', `Blanchi le ${date(r.t, true)} par ${CAUSE[r.cause]}`), ...(r.by != null ? [' (', companyName(state, r.by), ')'] : []), '.']);
 
 // La fenêtre d'un récif : son état, de quoi le replanter, et ses deux règles.
 export function reefWindow(app, id) {
@@ -40,7 +40,7 @@ export function reefWindow(app, id) {
         h('button.btn.small', { onclick: () => { close(true); app.open('port', aid.from); } }, portName(aid.from))]) : null,
     ] : [];
     return h('div.reef-body', [
-      r ? h('p.reef-state', [reefIcon(34, true), h('span', [reefCause(state, r), ' ', r.helped != null ? h('span', [h('span', 'Replanté par'), ' ', company(state, r.helped), '. ']) : null, h('b', `Couleurs de retour vers le ${date(r.until, true)}.`)])])
+      r ? h('p.reef-state', [reefIcon(34, true), h('span', [reefCause(state, r), ' ', r.helped != null ? h('span', [h('span', 'Replanté par'), ' ', companyName(state, r.helped), '. ']) : null, h('b', `Couleurs de retour vers le ${date(r.until, true)}.`)])])
         : h('p.reef-state', [reefIcon(34), h('b', 'Ce récif est en bonne santé.')]),
       ...ways,
       ways.length ? h('p.hint', `Replanté, il retrouve ses couleurs en ${num(REEF.heal / 30)} mois. Seule la première compagnie gagne la vertu.`) : null,

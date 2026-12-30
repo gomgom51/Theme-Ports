@@ -3,7 +3,8 @@
 // à la première promesse tenue (choix du propriétaire 2026-12-19 : « make him stand, taking notes »). C'est la seule personne
 // jamais dessinée dans la pièce : costume anthracite, cheveux argent, rasé, bouche pincée (pas de lunettes ni de moustache,
 // réservées au banquier des films), planchette noire (le 📋 du jeu est en bois).
-import { bay, ramp } from './pixelship.js';
+import { ramp } from './pixelship.js';
+import { bay } from './pixmath.js';
 
 export const AUDITOR = { w: 36, h: 122 }; // sa taille, en pixels du dessin
 const SUIT = ramp('#4a4e56'), SKIN = ramp('#dcae8e'), HAIR = ramp('#a4a9ae'), SHOE = ramp('#24252a'), BOARD = ramp('#2a2d33');

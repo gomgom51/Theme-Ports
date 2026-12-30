@@ -168,11 +168,14 @@ Object.defineProperty(SHIP_TYPES, 'voilier', { enumerable: false, value: {
   blurb: 'Trois mâts de carbone, des voiles qui se règlent toutes seules. Pas une goutte de carburant : le vent décide du reste.',
 } });
 
+export const familyOf = (type) => SHIP_TYPES[type].holds[0]; // la famille d'un modèle : sa première cale
+
 // Allures : chaque modèle a plusieurs dessins (choix du propriétaire, 2026-12-23 et 24), sans effet sur
 // le jeu : même prix, mêmes chiffres. Une ligne par allure (l'ordre de LOOKS, ui/shipshapes.js) ; from / to : années de
 // construction où elle existe. Un navire garde la sienne toute sa vie (ship.look), son annonce la montre déjà.
 // Par âge : le dessin du modèle, un ancien, un récent. Un chantier ne construit plus l'ancien.
 const BY_AGE = [{ from: 2010 }, { to: 2013 }, { from: 2019 }];
+// Les années où chaque allure d'un modèle se construit, dans l'ordre de ses dessins (LOOKS, ui/shipshapes.js).
 export const SHIP_LOOKS = {
   caboteur: [{}, { from: 2010 }, { to: 2012 }, { from: 2000 }],
   polyvalent: [{}, { from: 2008 }, { to: 2012 }, { from: 2004 }],

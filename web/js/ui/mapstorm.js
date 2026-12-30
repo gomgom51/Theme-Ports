@@ -15,6 +15,7 @@ import { freeSpot } from './mapnames.js';
 import { nightAt } from './mapambient.js';
 import { stormCloud } from './mapstormflat.js';
 import { spaceClouds, SPAN } from './mapstormspace.js';
+import { smoothstep, clamp01 } from './pixmath.js';
 
 const LIFE = {
   least: 2, // secondes pour naître, et pour mourir, au moins : à la vitesse 3, les 18 heures de la simulation passent en 0,75 s
@@ -30,13 +31,11 @@ const TURN = {
   gap: 0.25, // secondes comptées entre deux images, au plus : après un film ou un onglet caché, elle reprend sans sauter
 };
 const TAU = Math.PI * 2, SANS = 'PdaIcons, Saira, system-ui, sans-serif'; // la police de la carte (ui/map.js)
-const clamp = (v) => Math.max(0, Math.min(1, v));
-const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
 // Ce que l'on voit d'une tempête née à born (0 : premiers nuages, 1 : adulte) et mourante à dying (1 : disparue) : quantité de
 // nuages, part encore éparse (avant la spirale), déchirure, œil.
 const lifeOf = (born, dying) => ({
-  amount: smooth(0, 0.9, born) * (1 - smooth(0.15, 1, dying)), loose: 1 - smooth(0.05, 0.85, born),
-  torn: smooth(0, 0.7, dying), eye: smooth(0.72, 1, born) * (1 - smooth(0, 0.35, dying)),
+  amount: smoothstep(0, 0.9, born) * (1 - smoothstep(0.15, 1, dying)), loose: 1 - smoothstep(0.05, 0.85, born),
+  torn: smoothstep(0, 0.7, dying), eye: smoothstep(0.72, 1, born) * (1 - smoothstep(0, 0.35, dying)),
 });
 // Rayon de la zone de danger, en px de la carte. La carte étire l'est et l'ouest loin de l'équateur (un degré de longitude
 // y garde sa largeur) : la zone, ronde sur le globe, y est plus large que haute, comme les terres.
@@ -61,7 +60,7 @@ export function followStorms(map, frac) {
     const m = K.all.get(s.id) || { born: 0, dying: 0, said: 0, turn: (s.id * 7.3) % TAU }, next = { ...s };
     stepStorm(next);
     const [lon, lat] = between([s.lon, s.lat], [next.lon, next.lat], frac);
-    Object.assign(m, { s: { ...s, lon, lat }, sim: s, frac, live: true, born: go(m.born, clamp((t - s.born) / STORM_RAMP), LIFE.least), dying: go(m.dying, Math.min(LIFE.rest, clamp(1 - (s.until - t) / STORM_RAMP)), LIFE.least), said: go(m.said, 1, LIFE.tag) });
+    Object.assign(m, { s: { ...s, lon, lat }, sim: s, frac, live: true, born: go(m.born, clamp01((t - s.born) / STORM_RAMP), LIFE.least), dying: go(m.dying, Math.min(LIFE.rest, clamp01(1 - (s.until - t) / STORM_RAMP)), LIFE.least), said: go(m.said, 1, LIFE.tag) });
     K.all.set(s.id, m);
   }
   for (const [id, m] of K.all) {

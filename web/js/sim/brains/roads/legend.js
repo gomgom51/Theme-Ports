@@ -8,7 +8,7 @@
 // - Un navire qui ouvre une famille ou une marchandise d'avenir vaut plus à l'achat (hullGain), et le seul de sa famille ne
 //   s'échange pas (swapLoss).
 import { PORTS, PORT_IDS } from '../../../data/ports.js';
-import { SHIP_TYPES } from '../../../data/ships.js';
+import { SHIP_TYPES, familyOf } from '../../../data/ships.js';
 import { OFFICE_TIERS } from '../../../data/offices.js';
 import { GOODS, FUTURE_GOODS } from '../../../data/goods.js';
 import { fleetOverhead, fleetFree } from '../../core.js';
@@ -24,7 +24,6 @@ import { oddParcel } from './parcel.js';
 
 const ICE = new Set(PORT_IDS.filter((p) => PORTS[p].ice)), CHASE = ROAD.legend.chase / 100, BADGE = ROAD.legend.place / 100 / BADGES.per; // un haut fait : la moitié d'une place
 const GRUDGE = 0.1; // ce que coûte un chargeur dénoncé (ses contrats pendant quatre mois), en part du bénéfice d'un mois
-const fam = (type) => SHIP_TYPES[type].holds[0];
 
 export const fame = {
   id: 'légendaire', kind: 'legend', homes: ['hambourg'], // initié des appels d'offres : L'ami des villes
@@ -80,15 +79,15 @@ export const fame = {
   hullGain(x, l) {
     const W = this.weights(x);
     let g = 0;
-    if (W.familles && !x.ships.some((s) => fam(s.type) === fam(l.type))) g += CHASE / HONOURS.families;
+    if (W.familles && !x.ships.some((s) => familyOf(s.type) === familyOf(l.type))) g += CHASE / HONOURS.families;
     if (W.avenir) g += (this.opens(x, l.type, l.gen || 0) * CHASE * recordWeight('avenir')) / HONOURS.future;
     return g;
   },
   swapLoss(x, s) {
-    const alone = x.ships.filter((o) => fam(o.type) === fam(s.type)).length < 2;
+    const alone = x.ships.filter((o) => familyOf(o.type) === familyOf(s.type)).length < 2;
     return alone && (this.weights(x).familles || recordsHeld(x.st, x.cid).includes('familles')) ? x.worthOfGain((2 * CHASE) / HONOURS.families) + 1e6 : 0;
   },
-  keepShip(x, s) { return this.weights(x).familles > 0 && x.ships.filter((o) => fam(o.type) === fam(s.type)).length < 2 && x.fleetCount() >= HONOURS.families; },
+  keepShip(x, s) { return this.weights(x).familles > 0 && x.ships.filter((o) => familyOf(o.type) === familyOf(s.type)).length < 2 && x.fleetCount() >= HONOURS.families; },
   honoursAhead(x) { // les places de record qu'il peut encore prendre dans l'année
     const W = this.weights(x);
     return RECORD_IDS.reduce((a, id) => a + (W[id] > 0 && recordReach(x.st, id, x.c) > 0.6 ? recordWeight(id) : 0), 0);
@@ -98,10 +97,10 @@ export const fame = {
     if (x.retire.keys().length) return; // un échange à la fois
     const W = this.weights(x), ships = x.ships;
     if (W.familles) {
-      const have = new Set(ships.map((s) => fam(s.type)));
+      const have = new Set(ships.map((s) => familyOf(s.type)));
       if (have.size < HONOURS.families) {
-        const twice = x.fleetCount() >= x.shipTarget() ? ships.filter((s) => ships.filter((o) => fam(o.type) === fam(s.type)).length > 1).sort((a, b) => x.shipYearly(a) - x.shipYearly(b))[0] : null;
-        if ((twice || x.fleetCount() < x.shipTarget()) && x.buyPlan((l) => !have.has(fam(l.type)), { swap: twice, why: 'familles' })) return;
+        const twice = x.fleetCount() >= x.shipTarget() ? ships.filter((s) => ships.filter((o) => familyOf(o.type) === familyOf(s.type)).length > 1).sort((a, b) => x.shipYearly(a) - x.shipYearly(b))[0] : null;
+        if ((twice || x.fleetCount() < x.shipTarget()) && x.buyPlan((l) => !have.has(familyOf(l.type)), { swap: twice, why: 'familles' })) return;
       }
     }
     if (W.avenir && this.futureMissing(x).length && x.buildPlan((l) => this.opens(x, l.type, l.gen) > 0, { why: 'avenir' })) return;

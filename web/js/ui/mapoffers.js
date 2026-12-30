@@ -1,6 +1,6 @@
 // « Que peut faire ce navire ? » (idée retenue par le propriétaire, 2026-12-22 : « brilliant »). Un de vos navires attend
 // à quai, son onglet Contrats ouvert : la carte pâlit et montre ses contrats, un par ville, le meilleur d'abord. Chaque
-// étiquette porte le bénéfice et la durée de la tuile du contrat (ui/panel-ship.js mapOffers, le même calcul), en rouge
+// étiquette porte le bénéfice et la durée de la tuile du contrat (ui/panel-ship-contracts.js mapOffers, le même calcul), en rouge
 // quand elle avertit (retard probable, embargo) ; un clic mène à la tuile. Les routes sont à l'encre : le vert et le rouge
 // en tirets sont déjà des couleurs de compagnie, le sarcelle la route d'Appareiller.
 import { tr } from '../i18n.js';

@@ -46,7 +46,7 @@ const GATES = {
   victory: (app) => monthsIn(app.state) >= 2 || (monthsIn(app.state) >= 1 && !!app.state.settings.noLetter),
   // Deux onglets du Bureau qui ne servent pas tout de suite (choix du propriétaire, 2026-12-22). Le pacte : au troisième
   // navire, ou le 1er juin (la réunion est fin juin ; la pastille du haut, elle, reste). Le QG stratégique : un concurrent
-  // passe 75 % d'une victoire, quelqu'un vous frappe, ou vous allez voir comment l'affaiblir (officePanel, ui/panels.js).
+  // passe 75 % d'une victoire, quelqu'un vous frappe, ou vous allez voir comment l'affaiblir (officePanel, ui/panel-office.js).
   pact: (app) => mine(app).length > 2 || dateOf(app.state.t).getUTCMonth() >= JUNE || yearOf(app.state.t) > yearOf(app.state.guide.t0),
   war: (app, c) => !!c.warHit || app.state.companies.some((o) => o !== c && !o.bankrupt && Object.values(o.victoryMarks || {}).some((step) => step > 0)),
 };
@@ -95,7 +95,7 @@ export const quietNote = (app, n) => !!firstGame(app) && Object.entries(QUIET).s
 
 // ---------- Le conseil de Petruța ----------
 // Pour les deux premiers contrats, elle en montre un : pas d'embargo, à l'heure avec de la marge, un chargeur solide, puis
-// ce qui rapporte le plus par jour. rows : les contrats possibles (ui/panel-ship.js contractsBase).
+// ce qui rapporte le plus par jour. rows : les contrats possibles (ui/panel-ship-contracts.js contractsBase).
 export function adviseContract(app, rows) {
   if (!firstGame(app) || app.state.companies[app.ui.activeCompany].delivered >= 2) return null;
   const me = app.state.companies[app.ui.activeCompany], sure = (r) => paymentRisk(app.state, me, r.c.client).bankrupt < 0.02;

@@ -122,6 +122,17 @@ export function news(state, text, opts = {}) {
   if (state.news.length > 160) state.news.length = 160;
 }
 
+// Un message à un joueur (rien pour les autres compagnies), que main.js montre : ui/notes.js, une notification par `kind`. tellPlayer :
+// dans la liste du jour quand on l'a (`notes`), sinon avec la prochaine journée ; queueNote : toujours avec la prochaine journée (celui
+// qu'on vise est peut-être en train de jouer).
+export function tellPlayer(state, company, kind, text, notes, extra = {}) {
+  if (company?.human && !company.bankrupt) (notes || (state.queuedNotes ??= [])).push({ kind, company: company.id, text, ...extra });
+}
+export function queueNote(state, company, kind, text, extra = {}) {
+  if (!company?.human) return;
+  (state.queuedNotes ??= []).push({ kind, company: company.id, text, ...extra });
+}
+
 // La chronique d'une compagnie : les grands moments que le reste de la sauvegarde ne garde pas jusqu'au bout (le journal
 // n'a que 160 nouvelles, pastShips les 30 derniers départs). Seule « La une de la partie » la lit, à la fin (ui/chronicle.js) :
 // elle ne change aucune règle. Entrées { t, k, … } : 'ship' premier navire, 'sunk' naufrage, 'best' plus beau voyage
@@ -143,6 +154,7 @@ export const shipsOf = (state, companyId) => state.ships.filter((s) => s.owner =
 // flotte, ni dans ses frais, ni dans une vente.
 export const ownShips = (state, companyId) => shipsOf(state, companyId).filter((s) => !s.lent);
 // Concurrents encore en lice (ni la compagnie elle-même, ni les faillites).
+export const activeCompanies = (state) => state.companies.filter((c) => !c.bankrupt); // celles qui jouent encore
 export const rivalsOf = (state, companyId) => state.companies.filter((c) => c.id !== companyId && !c.bankrupt);
 // Niveau de bureau acquis (0 à 4) : rachats, victoire de la réputation, pression de la banque.
 export const levelOf = (company) => company.level ?? 0;
@@ -216,6 +228,8 @@ export function cargoLoans(state, companyId) {
   for (const s of state.ships) if (s.owner === companyId && s.cargo?.loan) v += loanOwedAt(s.cargo.loan, state.t);
   return v;
 }
+// La caisse, une fois rendues les dettes : prêt de la banque et prêts sur cargaison.
+export const netCash = (state, c) => c.cash - c.debt - cargoLoans(state, c.id);
 
 // Part de la valeur de la flotte que prête la banque : celle du pacte des actionnaires (sim/pact.js, choix du propriétaire
 // 2026-12-19), BANK.lend avant la première réunion d'une partie d'avant le pacte. Le prêteur de l'ombre (pays sous
@@ -368,6 +382,10 @@ export function changeTrust(company, delta, src) {
 // elle se gagne, elle ne vient plus du pavillon. La vertu de départ, elle, garde la qualité du registre.
 export const START_TRUST = 50;
 export const startVirtue = (flag) => Math.round(FLAGS[flag].rating * 0.5 + 25);
+// La confiance vise une cible (sim/trust.js) : base, plus rivals × l'écart de fiabilité avec le marché (adouci tant qu'il y a peu de
+// livraisons : prior), plus deed par haut fait ; jamais sous floor, ni plus de overshoot points au-dessus du plafond. Une livraison à
+// l'heure en rapproche d'une part step. Une perte de slip points compte comme un faux pas, maxSlip au plus ; memory : ce que les
+// chargeurs en gardent d'un mois à l'autre.
 export const TRUST = { base: 82, rivals: 300, step: 0.025, slip: 2.5, maxSlip: 3, memory: 0.9, prior: 20, floor: 20, overshoot: 5, deed: 3, answer: 10 };
 // answer : « Semer le doute » (sim/warroom.js) prend des points de confiance d'un coup ; ce nombre de livraisons à l'heure les rend
 // (choix du propriétaire, 2026-12-25 ; sowDoubt). Avant, ils ne revenaient qu'au pas ordinaire (step) : aux 48 parties du

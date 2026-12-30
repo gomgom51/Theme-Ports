@@ -57,6 +57,8 @@ export function dropToasts(tag) { document.querySelectorAll(`#toasts [data-tag="
 // Sommes, nombres et pourcentages : sim/format.js (le même format dans la simulation et à l'écran).
 export { money, num, num1, numMax1, numMax2, tonnes, pct, pctOf, chance, oddsText, dec } from '../sim/format.js';
 export const date = (t, short) => formatDate(t, short);
+export const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1); // la première lettre en majuscule
+export const plural = (n, one, many) => (n > 1 ? many : one);
 export function duration(hours) {
   if (hours < 1) return 'moins d\'une heure';
   if (hours < 36) return `${Math.round(hours)} h`;

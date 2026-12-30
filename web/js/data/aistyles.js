@@ -55,7 +55,7 @@ export const AI_STYLES = {
   },
 };
 export const AI_STYLE_IDS = Object.keys(AI_STYLES);
-export const STYLE_SAFE_CASH = 10e6;
+export const STYLE_SAFE_CASH = 10e6; // caisse sous laquelle un requin n'attaque pas plus que les autres
 
 // Styles qui vont avec chaque tempérament : une vertueuse n'attaque jamais (pas de requin) et soigne sa flotte
 // (pas de ferrailleur) ; l'ombre ne commande pas de navires au transpondeur scellé (pas de pionnier).
@@ -98,7 +98,7 @@ export const AI_MISS = { facile: 0.4, normal: 0.2, difficile: 0.2, tresdifficile
 // Les niveaux dont les dirigeants jouent avec les nouveaux experts (sim/brains/planner.js) ; ailleurs, les cerveaux d'avant
 // (sim/brains/base.js), « wonderfull for a normal difficulty game » (le propriétaire, 2026-12-24).
 export const AI_EXPERTS = ['difficile', 'tresdifficile'];
-export const AI_LATE_DAYS = 180;
+export const AI_LATE_DAYS = 180; // jours de retard quand un concurrent rate le bon moment pour remplacer un navire
 export function aiMisses(state, rng) {
   const p = AI_MISS[state.settings?.difficulty] ?? AI_MISS.normal;
   return p > 0 && rng.chance(p); // sans raté, pas de tirage

@@ -2,7 +2,7 @@
 
 Files: `web/js/sim/home.js` (`HOME`, `START_PORT`, perk functions),
 `game.newGame`, `ui/homebonus.js` (perk label/box, chip colours `.home-tag.pk-*` in `style.css`), `ui/screens.js`
-(picker), Office → Compagnie chip (`KIND_CHIP` in `ui/panels.js`).
+(picker), Office → Compagnie chip (`KIND_CHIP` in `ui/panel-office.js`).
 
 **Picker** (`choosePorts` in `ui/screens.js`, owner's pick 2026-11-30, for a first game): the five starter ports
 (`STARTER_PORTS` in `data/ports.js`: Rotterdam, Singapore, Le Havre, Piraeus, Hamburg) open on top, then every port in a
@@ -172,7 +172,7 @@ Handicaps kept: low starting virtue (ratings 5–25), expensive bank, trading at
 ## Shadow lender (embargoed home countries)
 
 Files: `SHADOW_LENDER` in `core.js` (`rate 0.1, star 0.01, from 1, quota 2, days 180`; `shadowRate`, `shadowStar`), `setLender`, `lenderParcel`,
-`homeDaily` in `home.js`; UI: Office → Money (`panels.js`), alert in `alerts.js`.
+`homeDaily` in `home.js`; UI: Office → Money (`panel-office.js`), alert in `alerts.js`.
 
 - Opt-in (`setLender(state, company, on)`), only if the home port's flag is embargoed. The country's
   bank stays as the default (expensive `FLAGS.rate`).

@@ -5,6 +5,7 @@
 import { Rng } from '../sim/util.js';
 import { mapInk, nightInk } from './mapink.js';
 import { CREST } from './mapstyle.js';
+import { smoothstep } from './pixmath.js';
 
 const PEN = {
   spacing: [132, 92], // px entre deux groupes, en largeur et en hauteur (à 1920 × 1080)
@@ -15,7 +16,6 @@ const PEN = {
   drift: 14, // px parcourus dans une vie
   coast: 7, // px laissés libres le long des côtes
 };
-const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Une crête, en parts de sa largeur et de sa hauteur : un dos creux qui monte jusqu'à une pointe penchée en avant, puis le
 // devant, creux aussi, qui retombe où commence la suivante.
 const curve = (a, b, c, t) => a * (1 - t) * (1 - t) + 2 * b * t * (1 - t) + c * t * t;
@@ -54,8 +54,8 @@ export function drawPen(g, sea) {
     const clear = (dx, dy) => sea.depth(mid + dx, y + dy) >= PEN.coast * u;
     if (sea.named(mid, y, half + 8 * u, 2 * ch) || ![-1, 0, 1].every((a) => [-1.6, 0, 1.7].every((b) => clear(a * (half + 9 * u), b * ch)))) continue;
     const ink = !pix && sea.night(mid, y) ? nightInk.pen : day, bob = t * 1.5 + i + j * 2;
-    row(left, y, n, smooth(0.7, 0.95, ph), smooth(0.02, 0.24, ph), `rgba(${ink},${PEN.alpha})`, bob);
-    row(left + cw * 0.55, y + ch * 1.25, n - 1, smooth(0.76, 1, ph), smooth(0.12, 0.32, ph), `rgba(${ink},${PEN.alpha * 0.62})`, bob + 0.8);
+    row(left, y, n, smoothstep(0.7, 0.95, ph), smoothstep(0.02, 0.24, ph), `rgba(${ink},${PEN.alpha})`, bob);
+    row(left + cw * 0.55, y + ch * 1.25, n - 1, smoothstep(0.76, 1, ph), smoothstep(0.12, 0.32, ph), `rgba(${ink},${PEN.alpha * 0.62})`, bob + 0.8);
   }
   g.restore();
 }

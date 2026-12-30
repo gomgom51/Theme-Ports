@@ -5,13 +5,13 @@
 // route franchie (« step:… ») est dit par la route elle-même.
 import { HOURS_PER_DAY, dateOf } from './util.js';
 import { PRAISE } from '../data/advisorwatch.js';
-import { netWorth, levelOf, bookTotal, bookNow } from './core.js';
-import { VICTORY, victoryOn, victoryProgress, activeCompanies, shadowReady, legendFrozen, dominationRivals, VICTORY_KINDS } from './victory.js';
+import { netWorth, levelOf, bookTotal, bookNow, rivalsOf } from './core.js';
+import { VICTORY, victoryOn, victoryProgress, shadowReady, legendFrozen, dominationRivals, bestFrac } from './victory.js';
 import { hon, deedCount, recordsHeld, honoursHeld, HONOURS } from './honours.js';
 import { LEAD_RULE } from './closeness.js';
 import { warMoves } from './warroom.js';
 import { WATCHES, rankOf } from './advisorwatch.js';
-import { money } from './format.js';
+import { money, monthsOf } from './format.js';
 
 const D = HOURS_PER_DAY, YEAR = 365 * D, MONTH = YEAR / 12;
 export const CHEER = {
@@ -23,7 +23,6 @@ export const CHEER = {
 };
 export const monthsLeft = (state) => (state.settings.duration * YEAR - state.t) / MONTH;
 export const heldMonths = (state, hold) => (hold ? (state.t - hold.since) / MONTH : 0);
-export const holdMonthsOf = (days) => Math.round(days / 365 * 12);
 
 // Le sujet qui dit la suite (« Et maintenant ? »), selon le but de chacun.
 const GOAL = { max: 'buyouts', petruta: 'rank', grace: 'deeds', leo: 'records', viktor: 'gangs' };
@@ -31,8 +30,6 @@ const goal = (id) => GOAL[id];
 const YEARLY = { max: 'choose', petruta: 'cash', grace: 'tenders', leo: 'records', viktor: 'customs' };
 
 const PATHS = { max: 'domination', grace: 'reputation', leo: 'legend', viktor: 'shadow' };
-const others = (state, c) => activeCompanies(state).filter((r) => r.id !== c.id);
-const best = (state, c) => Math.max(0, ...VICTORY_KINDS.filter((k) => victoryOn(state, k)).map((k) => victoryProgress(state, c, k).frac));
 // Son compte à rebours à lui : { since }, ou null.
 const holdOf = (state, c, id) => (id === 'grace' ? c.repHold : id === 'leo' ? c.legendHold : id === 'viktor' && shadowReady(c) ? state.shadowHold : null) || null;
 const HOLD_DAYS = { grace: VICTORY.repHoldDays, leo: VICTORY.legendHoldDays, viktor: VICTORY.shadowHoldDays };
@@ -42,22 +39,22 @@ const HOLD_DAYS = { grace: VICTORY.repHoldDays, leo: VICTORY.legendHoldDays, vik
 const MOMENTS = [
   { key: 'last', own: true, book: (id) => (id === 'max' ? 'buyouts' : 'countdown'), when(state, c, id) {
     if (id === 'max') { const R = dominationRivals(state, c); return R.out > 0 && R.left.length === 1 ? { r: R.left[0].name } : null; }
-    if (id === 'petruta') { const n = monthsLeft(state); return state.settings.duration && n <= CHEER.endMonths && n > 1 && others(state, c).length && rankOf(state, c) === 1 ? { n: Math.round(n) } : null; }
+    if (id === 'petruta') { const n = monthsLeft(state); return state.settings.duration && n <= CHEER.endMonths && n > 1 && rivalsOf(state, c.id).length && rankOf(state, c) === 1 ? { n: Math.round(n) } : null; }
     if (!holdOf(state, c, id)) return null;
-    return { n: id === 'leo' ? VICTORY.legendRecords : VICTORY.repDeeds, lv: VICTORY.repLevel + 1, k: holdMonthsOf(HOLD_DAYS[id]) };
+    return { n: id === 'leo' ? VICTORY.legendRecords : VICTORY.repDeeds, lv: VICTORY.repLevel + 1, k: monthsOf(HOLD_DAYS[id]) };
   } },
   { key: 'half', own: true, book: (id) => (id === 'max' ? 'buyouts' : id === 'petruta' ? 'rank' : 'countdown'), when(state, c, id) {
     if (id === 'max') { const R = dominationRivals(state, c); return R.left.length > 1 && R.out >= R.counted.length / 2 ? {} : null; }
-    if (id === 'petruta') { const top = Math.max(0, ...others(state, c).map((r) => netWorth(state, r.id))); return state.t >= CHEER.leadFrom * YEAR && top > 0 && netWorth(state, c.id) >= CHEER.double * top ? {} : null; }
-    const all = holdMonthsOf(HOLD_DAYS[id]), n = Math.floor(heldMonths(state, holdOf(state, c, id)));
+    if (id === 'petruta') { const top = Math.max(0, ...rivalsOf(state, c.id).map((r) => netWorth(state, r.id))); return state.t >= CHEER.leadFrom * YEAR && top > 0 && netWorth(state, c.id) >= CHEER.double * top ? {} : null; }
+    const all = monthsOf(HOLD_DAYS[id]), n = Math.floor(heldMonths(state, holdOf(state, c, id)));
     return n >= all / 2 ? { n: id === 'viktor' ? all - n : n } : null;
   } },
   { key: 'lead', own: true, monthly: true, book: () => 'win', when(state, c, id) {
-    if (state.t < CHEER.leadFrom * YEAR || !others(state, c).length) return null;
+    if (state.t < CHEER.leadFrom * YEAR || !rivalsOf(state, c.id).length) return null;
     if (id === 'petruta') return rankOf(state, c) === 1 ? {} : null;
     if (!victoryOn(state, PATHS[id])) return null;
     const mine = victoryProgress(state, c, PATHS[id]).frac; // la même avance que « En tête » demande à un concurrent
-    return mine >= LEAD_RULE.front && mine - Math.max(0, ...others(state, c).map((r) => best(state, r))) >= LEAD_RULE.ahead ? {} : null;
+    return mine >= LEAD_RULE.front && mine - Math.max(0, ...rivalsOf(state, c.id).map((r) => bestFrac(state, r))) >= LEAD_RULE.ahead ? {} : null;
   } },
   { key: 'first', own: true, book: goalOrDeeds, when(state, c, id) {
     if (id === 'grace') return deedCount(c) > 0 ? { n: VICTORY.repDeeds - deedCount(c) } : null;

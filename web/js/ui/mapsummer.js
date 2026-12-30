@@ -17,7 +17,7 @@ import { nextSpot } from '../sim/trident/detour.js';
 import { boatAt, choiceLeg, LEGS } from '../sim/trident/race.js';
 import { shipById } from '../sim/core.js';
 import { makeRoute, pointAlong } from '../sim/routing.js';
-import { formatDate } from '../sim/util.js';
+import { formatDate, nearLon } from '../sim/util.js';
 import { num } from '../sim/format.js';
 import { tr } from '../i18n.js';
 import { mapSize } from './mapships.js';
@@ -57,7 +57,6 @@ function seaMarks(map) {
 // ---------- Le dessin, une fois par copie du monde (map.eachCopy) ----------
 // D'abord, avant les copies : ce qu'il y a à montrer.
 export function planSummer(map, on) { map.summer = on ? seaMarks(map) : null; map.summerSpots = []; }
-const near = (lon, ref) => lon + 360 * Math.round((ref - lon) / 360);
 // Sous les navires : les chemins, les traits, les cercles.
 export function drawSummerUnder(map, g) {
   const S = map.summer, u = mapSize().ui;
@@ -68,7 +67,7 @@ export function drawSummerUnder(map, g) {
     }
     for (const l of S.lines) {
       if (l.route) map.polyline(g, l.route.points, l.route.nm * Math.max(0, Math.min(1, l.k)), l.color, [2 * u, 5 * u], 2.4 * u, l.route);
-      else map.polyline(g, [l.from, [near(l.to[0], l.from[0]), l.to[1]]], 0, l.color, [2 * u, 5 * u], 1.8 * u);
+      else map.polyline(g, [l.from, [nearLon(l.to[0], l.from[0]), l.to[1]]], 0, l.color, [2 * u, 5 * u], 1.8 * u);
     }
     for (const r of S.rings) ring(map, g, r, r.color, 0.9);
   }

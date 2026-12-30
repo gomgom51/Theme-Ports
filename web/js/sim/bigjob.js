@@ -26,12 +26,13 @@ import { onDarkDone, onDirty } from './honours.js';
 import { moveOrder, ORDER } from './order.js';
 import { tourUnload } from './stunts.js';
 import { closeSuez, oilGlut } from './events.js';
-import { bestFrac, tipK } from './plots.js';
+import { tipK } from './plots.js';
 import { sealedTransponder, tankOf, realKnots } from './tech.js';
 import { burnMod } from './equipment.js';
 import { iceOpenTill } from './ice.js';
 import { aiMisses } from '../data/aistyles.js';
 import { money, pctOf } from './format.js';
+import { bestFrac } from './victory.js';
 
 const D = HOURS_PER_DAY;
 const fail = (msg) => ({ ok: false, msg });
@@ -52,6 +53,7 @@ export const BIG = {
   aiDump: 0.5,           // une IA jette la cargaison quand la douane surveillée la trouverait une fois sur deux
   keep: 60,              // jours pendant lesquels une affaire finie reste en mémoire (nouvelles, rapport)
 };
+// Les trois grosses affaires : les ports, la durée de l'événement qu'elles déclenchent, leur film.
 export const BIG_KINDS = {
   milice: { name: 'Armes pour une milice de la mer Rouge', icon: '💣', tanker: false, dests: ['djibouti', 'djeddah'], region: 'Mer Rouge', days: 21, film: 'armes' },
   brut: { name: 'Brut volé, vendu sous le manteau', icon: '🛢', tanker: true, dests: ['karachi', 'mumbai', 'port_klang', 'ho_chi_minh'], days: 30, k: 0.75 },

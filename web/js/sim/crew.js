@@ -27,6 +27,7 @@ export const FIGHTERS = { watch: 2, look: 2, reward: 0.6 };
 // le pont pour les spécialistes de l'entretien, les machines pour les mécaniciens experts ; `speed` : vitesse en plus
 // des mécaniciens, par niveau (1,5 % avant ; 1,25 % depuis qu'ils usent aussi moins les machines, choix du propriétaire).
 export const CREW_CARE = { wear: 0.06, speed: 0.0125 };
+// Les spécialités de l'équipage : nom, icône et texte de chaque niveau.
 export const SKILLS = {
   combat: { name: 'Combattants', icon: '🪖', text: `Défense contre les pirates : +0,6 à l'abordage et au combat à bord, par niveau. Niveau ${FIGHTERS.watch} : des vigies armées repèrent les pirates de loin, +${FIGHTERS.look} à l'approche. Niveau 3 : pour chaque attaque repoussée, les assureurs vous versent ${pctOf(FIGHTERS.reward)} de ce qu'un pillage leur aurait coûté, si le navire est assuré. Dans une bagarre sur les quais, l'équipage qui a le plus de combattants l'emporte.` },
   entretien: { name: 'Spécialistes de l\'entretien', icon: '🧹', text: `La coque et le pont s'usent ${pctOf(CREW_CARE.wear)} moins vite, par niveau. Ils disent si réparer ici vaut le coup, et où réparer au mieux. Niveau 3 : réparations faites en ${FAST_REPAIR_HOURS} h, et l'équipage répare lui-même une avarie mineure du pont tous les ${DEFECT.crewDays} jours.` },
@@ -39,7 +40,7 @@ export const SKILLS = {
 };
 export const BRISCARD_LEVEL = 3; // le 4e niveau d'équipage (data/ships.js), débloqué au niveau 3 de la spécialité
 export const SKILL_IDS = Object.keys(SKILLS);
-export const MAX_RANK = 3;
+export const MAX_RANK = 3; // niveaux d'une spécialité
 export const XP_STEPS = [60, 150, 270, 420, 600, 810]; // jours de mer pour gagner chaque point (le 6e ajouté après les cinq d'origine)
 
 // Port nouveau (choix du propriétaire, 2026-12-22 : un joueur le croyait déjà) : la première affaire de la compagnie dans un

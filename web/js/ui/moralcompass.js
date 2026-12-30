@@ -7,6 +7,7 @@
 // même, en petit, autour de l'aiguille (la carte repliée, son choix du même jour). Les règles sont dans sim/order.js, la carte
 // autour (plaques, survols, clic) dans ui/seaorder.js.
 import { ORDER, orderBand } from '../sim/order.js';
+import { clamp } from '../sim/util.js';
 import { hash } from './pixel.js';
 import { STAR, STAR_COL } from './mafiastar.js';
 import { animationsOn } from './motion.js';
@@ -27,7 +28,6 @@ const CLOTH = [['#25123f', '#3a2166'], ['#5e3a93', '#8d68c2'], ['#a9a2b8', '#d2c
 const VEIN = ['', '', '82,88,104', '150,116,60', '140,88,14'];
 const POINT = ['#5a3a8a', '#8a5cc4', '#7d8a92', '#fbf6e8', '#e6b23d']; // la pointe de l'aiguille, à la couleur du palier
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a, b) => (hash(a, b) % 10007) / 10007;
 const at = (v) => PAD + v * PX; // un point de l'échelle, sur la bande
 const drop = (tall) => (tall - 134) * 0.4; // une carte plus haute (plus de compagnies au classement) : noms et étoiles descendent un peu

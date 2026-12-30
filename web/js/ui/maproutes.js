@@ -4,6 +4,7 @@ import { pointAlong } from '../sim/routing.js';
 import { screenHeading } from './mapheading.js';
 import { mapSize } from './mapships.js';
 import { reducedMotion } from './motion.js';
+import { rgb } from './pixmath.js';
 
 const ROUTE = {
   size: 0.46, selected: 0.66, // taille des flèches (1 = 10,4 px de large à 1920 × 1080) ; celles du navire choisi
@@ -11,7 +12,6 @@ const ROUTE = {
   flow: 12, // px par seconde
   edge: 'rgba(251,248,241,0.6)', // liseré de jour
 };
-const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const pale = (hex, k = 0.42) => `rgb(${rgb(hex).map((v) => Math.round(v * (1 - k) + 255 * k)).join(',')})`;
 const glass = (hex, a) => `rgba(${rgb(hex).join(',')},${a})`;
 

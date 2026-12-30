@@ -168,7 +168,7 @@ const SAMPLES = {
   // On clique sur le père Noël de la carte (ui/mapsanta.js) : « Ho ho ho, Merry Christmas! » (Cloud-10, Freesound n° 536245,
   // CC0, fourni par Clement, 2026-12-23), des grelots dessous (ElevenLabs).
   santa: 'sons/pere-noel.mp3',
-  // On forme un équipage à une spécialité (« Former », ui/panel-ship.js) : un son par spécialité, `skill-` et son nom dans
+  // On forme un équipage à une spécialité (« Former », ui/panel-ship-crew.js) : un son par spécialité, `skill-` et son nom dans
   // SKILLS (sim/crew.js), fichiers fournis par Clement le 2026-12-29 (Pixabay) : un coup de feu, une brosse, une clé à cliquet,
   // une porte qui grince, une grue, un chat qui ronronne, et une pipe qu'on allume (l'allumette, deux bouffées, la fumée soufflée).
   'skill-combat': 'sons/equipage-combattants.mp3', 'skill-entretien': 'sons/equipage-entretien.mp3', 'skill-mecanique': 'sons/equipage-mecaniciens.mp3',
@@ -433,7 +433,7 @@ export class AudioManager {
   }
 
   // Son d'une scène d'événement, chargé à la demande. Choix du propriétaire (2026-12-11) : chaque petite scène a son
-  // son d'ouverture, le projecteur, et le temps qui s'arrête ne sonne plus la cloche (timeSounds, main.js). Gardent le
+  // son d'ouverture, le projecteur, et le temps qui s'arrête ne sonne plus la cloche (timeSounds, ui/pause.js). Gardent le
   // leur : celles de SCENE_SOUNDS (l'ascenseur du bureau, le tableau de la liste noire) et la fête des pirates (sa chanson).
   async playScene(kind, variant = null) {
     const song = this.sceneSong(kind, variant);

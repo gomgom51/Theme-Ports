@@ -8,7 +8,27 @@ Many threads change the same files. The code review of 2026-11-28 found what tha
 - two drawing styles side by side.
 
 These rules stop it from coming back. The mechanical ones (✓) are checked by `node tools/code-check.mjs`.
-It runs in about three seconds (`--fast` skips the load test of rule 8), and `npm test` and CI run it on every PR. The tool prints the file, line and rule.
+It runs in about ten seconds (`--fast` skips the load test of rule 8: about five), and `npm test` and CI run it on every PR. The tool prints the
+file, line and rule.
+
+## How the screen code is cut (2026-12-29)
+
+One file per subject, so that two threads rarely open the same one, and a header in each file that says what is in it. Start from the table that
+names the others, then go straight to the file:
+
+| To change | Open first | Then |
+|---|---|---|
+| What the player is told (toast, film, window, sound, pause) when the simulation sends a notice | `ui/notes.js`: its header says where each `kind` lives and how to add one | `ui/notes-ships.js`, `-offers`, `-office`, `-rivals`, `-shadow`, `-world`; shared pieces `ui/notekit.js` |
+| When time stops, and starts again | `ui/pause.js` | the queue of films and windows `ui/popups.js` |
+| A page of the side panel | `ui/panels.js`: the table `PANELS`, one line per page | `ui/panel-fleet.js`, `-port`, `-broker` (second-hand), `-orders` (new builds), `-office`, `-markets`, `-victory`, `-help`; shared pieces `ui/panel-kit.js` |
+| A ship's sheet | `ui/panel-ship.js`: its header maps the tabs | `ui/panel-ship-head.js` (top, on every tab), `-contracts`, `-trade`, `-sail`, `-crew`, `-yard`; shared pieces `-kit`, `-tags` |
+| Buying a ship, new or not | `ui/shipbuy.js` | `ui/panel-broker.js`, `ui/panel-orders.js` |
+| The loop, the top bar, opening and redrawing a panel | `main.js` | rules 11 and « A game that stays light » |
+
+**Cutting a file that has grown too big** (rule 16), as these were: move whole functions, unchanged, to a file named after the subject
+(`panel-ship-trade.js` beside `panel-ship.js`); what two of the pieces need goes in a `…-kit.js`, so that the pieces never import each other in a
+circle; the old file keeps the table or the assembly, and its header says where the rest went. Then look for the function's name in `docs/`,
+in the comments of `web/js` and in `tools/`: each mention « `x` in `ui/y.js` » must follow.
 
 ## Buttons (owner's picks, button review 2026-12-07)
 
@@ -32,7 +52,18 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | Build the interface | `h()`, `dialog`, `confirmBox`, `toast` | `ui/dom.js` |
 | Fold away a section that stays open across panel refreshes (one look for every fold) | `fold(key, summary, children)`, `setFold(key, open)` to open it before showing its panel | `ui/dom.js` |
 | A 1–5 rating | `gradeEl` (one rising-bars icon) | `ui/grade.js` |
-| Rivals of a company, office level of a company, a company's name from its id | `rivalsOf`, `levelOf`, `companyName` | `sim/core.js` |
+| Companies still playing, rivals of a company, office level of a company, a company's name from its id (in bold on screen) | `activeCompanies`, `rivalsOf`, `levelOf`, `companyName` | `sim/core.js` (`ui/panel-kit.js`) |
+| Tell a player something (nothing for a computer company): now, in the notices of the hour, or later, when the code runs outside the day's cycle | `tellPlayer(state, company, kind, text, notes, extra)`; `queueNote(state, company, kind, text, extra)`; then what it shows, in `ui/notes-*.js` | `sim/core.js` |
+| Cash minus bank debt and cargo loans | `netCash(state, company)` | `sim/core.js` |
+| The month's number since year 0, the hour a year starts, a longitude brought next to another, a value kept between two others | `monthIndex(t)`, `yearStart(y)`, `nearLon(lon, ref)`, `clamp(v, a, b)` | `sim/util.js` |
+| Days written in months. **Two ways, on purpose apart**: `monthsOf` by the calendar (what the advisors say), `monthsOf30` by slices of 30 days (victory pages, war room). They can differ by a month: ask the owner before making them one | `monthsOf`, `monthsOf30` | `sim/format.js` |
+| How far a company is on its best road to victory (0 to 1) | `bestFrac(state, company)` | `sim/victory.js` |
+| A pirate zone from its id; the odds and price of a watched big job; the veterans' crew level open | `zoneById`; `watchedOdds`, `watchPrice`; `briscardsUnlocked` | `sim/piracy.js`; `sim/bigjob.js`; `sim/crew.js` |
+| A ship model's family (its first hold); a polluting good; a good's name inside a sentence | `familyOf`; `dirtyGood`, `goodName` | `data/ships.js`; `data/goods.js` |
+| First letter in capital, one word or the other by number, an element by its selector; a text looked for as it is in a regular expression | `capital`, `plural(n, one, many)`, `$`; `reEscape` | `ui/dom.js`; `i18n.js` |
+| Pieces of a panel page: figure tile, « name: value » line, a company's emblem | `stat`, `statSub`, `kv`, `badge` | `ui/panel-kit.js` |
+| Pieces of a notice: the company's name before the text, its colour, its ship, a button that goes there, what a film needs | `say`, `textOf`, `companyColor`, `noteShip`, `goPort`, `onSee`, `sceneOpts` | `ui/notekit.js` |
+| Drawing sums that touch nothing of the page (usable in a worker): 0–1 clamp, soft step, colours, dither, repeatable chance | `clamp01`, `smoothstep`, `rgb`, `toHex`, `BAYER`, `bay`, `hash`, `rnd` | `ui/pixmath.js` (re-exported by `ui/pixel.js` and `ui/tilekit.js`) |
 | Is a port open for this ship today and still at a date (seasonal ice; an ice-class hull counts) | `iceOpenTill(state, port, t, ship)` | `sim/ice.js` |
 | A ship's result since purchase and its yearly return on its price (« Rentabilité », trade cargo on board at cost) | `shipYield`, `shipStock` | `sim/core.js` |
 | A company's trade goods bought and not sold yet, at cost (holds and warehouse) | `tradeStock`; the warehouse alone `depotStock` | `sim/core.js`; `data/depot.js` |
@@ -60,7 +91,7 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | Contracts and trades a ship could take now (sorted by profit per day), best port to sell its cargo | `jobOptions`, `bestOutlet` (AI and captain at the helm) | `sim/ai.js` |
 | A ship waiting for the player's orders (counts, alerts, auto-resume, Tab) | `waitsForOrders`, not `isIdle` (which also counts ships on standing orders); `onOrders` | `sim/orders.js` |
 | A ship type's name that opens what it can carry (broker, fleet, ship panel) | `typePick(state, tag, text, typeId, { gen, key })` | `ui/cargolist.js` |
-| Risk shown before a decision (rule 1) | `riskLines`, `shadyLines`, `darkLines`, `piracyLine`, `patrolLine`, `iceLines`; colour of a customs risk `levelClass` | `ui/risk.js`, `ui/shady.js`, `ui/dark.js`, `ui/piracy.js`, `ui/panel-ship.js` |
+| Risk shown before a decision (rule 1) | `riskLines`, `shadyLines`, `darkLines`, `piracyLine`, `patrolLine`, `iceLines`; colour of a customs risk `levelClass` | `ui/risk.js`, `ui/shady.js`, `ui/dark.js`, `ui/piracy.js`, `ui/panel-ship-kit.js` |
 | What a seizure would cost (bail, ransom, the fine on a dark cargo found), the parcel hold, the pirates' deal | `bailOf`, `darkFine`, `RANSOM`; `PARCEL_HOLD`; `dealPrice`, `PIRACY.release` / `dealDays` | `sim/dark.js`; `sim/shady.js`; `sim/piracy.js` |
 | A ship's defects: condition from the logbook, effects (fuel, knots, handling, incident odds, virtue), defects that immobilise, what a yard fixes and its quote, the defects to reach N % | `syncCondition`, `defectName`, `defectBurn`, `lostKnots`, `defectSpeed`, `handlingK`, `defectOdds`, `holdingDefects`, `fixHow`, `yardNeeded`, `yardSpecialty`, `quoteJobs`, `idsToReach`, `defectsOf` (a seeded logbook for a listing or an estimate), `imageDefects` (the defects that cost virtue at each call in an image port, which three leader brains repair first) | `sim/defects.js` |
 | A repair quote at a port (logbook jobs, warranty) and the logbook shown to the player | `eco.repairCost(state, ship, port, target, ids)`; `logbookEl`, `openLogbook`, `listingLogbook`, `listingLine` | `sim/economy.js`; `ui/logbook.js` |
@@ -72,7 +103,7 @@ It runs in about three seconds (`--fast` skips the load test of rule 8), and `np
 | Text folded under one line; `children` may be a function, built at the first opening (long lists, charts) | `fold(key, summary, children, { open, cls })`, `setFold` | `ui/dom.js` |
 | Run a piece of the screen or of the loop that may fail without stopping the game; report an error already caught | `guard(where, run)`, `caught(error, where)` | `ui/safetynet.js` |
 | A message that stays through a scene; what the Android Back button does to a window (`wrap.giveUp`, set by `dialog` and `promptBox`) | `toast(text, { keep: true })`; `giveUp` | `ui/dom.js` |
-| Leave a game: remove its films, guests and waiting windows, so none follows on the title screen or in the next game | `dropScenes()` | `main.js` |
+| Leave a game: remove its films, guests and waiting windows, so none follows on the title screen or in the next game | `dropScenes(app)` | `ui/popups.js` |
 | The other human player still in the game (two players on one computer) | `otherPlayer()` | `main.js` |
 | Several sentences on hover, one per line, each translated | `tips([…])` | `ui/dom.js` |
 | Draw again and again (a film, a moving picture): the game's own beat, 60 pictures a second or the screen's, the player's choice; is it the map's turn | `nextFrame(run)`, never `requestAnimationFrame` for something that lasts; `mapDue` | `ui/pace.js` |
@@ -130,9 +161,12 @@ for this file". If the helper is not in the table yet, add a row.
    - An exported function that nothing uses, an import a file doesn't use, or a local name (function or constant at the
      top of a file) that nothing reads, fails the check.
    - A deliberate exception goes in `KEEP_EXPORTS` (`tools/code-check.mjs`), with its reason.
+   - A class of `css/style.css` that no code writes, whole or in pieces (`lv${n}`, `juke-${kind}`), fails too (32 were left in v0.113).
+   - So does an import of a name its file no longer has: a function moved without its readers is a black screen at load.
    - When you remove a feature, remove its helpers, styles and `en.js` entries in the same PR.
-7. **One definition per knob.** A tuning value lives in one exported constant. The tuning knobs are listed in
-   `docs/mechanics/README.md` (« Every tuning knob »), and the screen reads them from there.
+7. **One definition per knob.** A tuning value lives in one constant in capitals, and the screen reads it from there.
+   - ✓ `docs/mechanics/knobs.md` lists them all, file by file (`sim/` and `data/`). It is written by `node tools/knobs.mjs` from the comment above
+     the knob, or at the end of its line: a new knob gets its comment, then the tool is run. The check fails when the page is late.
    - Never retype a number in a text: write `${pctOf(RISK.x)}`, not "12 %".
    - Rule 1 (no hidden risk) depends on it: the figure shown must be the figure simulated. A risk or a price shown
      before a decision calls the same function the simulation uses.
@@ -190,6 +224,16 @@ for this file". If the helper is not in the table yet, add a row.
     rule must come out with every one of its properties, whole. A formula cut in two (`min(…, calc(… var(…)))`) shrank the
     panels in dark mode and sent their resize handle to the far left of the screen (v0.100). The check compares both sheets.
 
+16. ✓ **Files and functions keep a size one can read** (`tools/code-shape.mjs`, 2026-12-29; the owner's ask: « see if everything is well
+    labeled, organized and can easily be modified »).
+    - A file: 600 lines at most. A function: 160. Those already above have a ceiling of their own, a little over today's size, in
+      `BIG_FILES` and `BIG_FUNCS`. A ceiling goes down when the file is tidied; it goes up only with its reason in the PR. Tables of data
+      (`data/`, `*data*.js`) have none.
+    - Lines over 300 characters in the simulation, the panels and the notices: no more than today (`LONG_LINES`), so write a new one short,
+      or shorten one nearby. Lower the number when you do.
+    - Too big? « How the screen code is cut » above says how it was done for the notices and the ship sheet.
+17. ✓ **One place per notice.** A `kind` is handled in one `ui/notes-*.js` file only; the same kind in two would silently drop the first.
+
 ## A game that stays light (speed review, 2026-12-29)
 
 Owner's goal: « avoid having a lagging game on smaller machines ». His pick for the pace: « just make 60 fps, and give the option to go
@@ -225,7 +269,8 @@ Not checked by the review: a real small laptop, the graphics card's share, Firef
 
 ## Before opening a PR
 
-- `node tools/code-check.mjs` (about three seconds).
+- `node tools/code-check.mjs` (about ten seconds).
+- Added, renamed or removed a setting in `sim/` or `data/`: `node tools/knobs.mjs`.
 - A branch that started before a clean-up: merge main first and re-run the check. A helper the other side
   removed only fails on screen, when that line runs.
 - Added or changed a text: `node tools/i18n-check.mjs 0` (a few seconds).
@@ -235,6 +280,10 @@ Not checked by the review: a real small laptop, the graphics card's share, Firef
 
 ## Known debt (not fixed yet)
 
+- Still above the sizes of rule 16: 21 files and 17 functions (`tools/code-shape.mjs` lists them). The longest are drawings read from top to bottom
+  (`buildShip`, `buildModel`: leave them) and lists of cases worth cutting the day someone works there (`computeAlerts` in `ui/alerts.js`,
+  `routeOf` in `sim/advisors.js`, `sailHour` in `sim/game.js`, `departTab` in `ui/panel-ship-sail.js`).
+- 182 lines over 300 characters in the simulation and the panels.
 - 16 simulation modules in two import loops (rule 8; list: `node tools/code-check.mjs --cycles`).
 - About 280 `??=` in `sim/` (rule 3; 80 at v0.009, 100 at v0.020), not all on stored fields.
 - About 60 random ranges in `sim/` written in place (`rng.int(10, 20)`) instead of a named knob. When one is shown to the

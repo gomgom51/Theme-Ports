@@ -15,7 +15,7 @@
 import { SHIP_TYPES } from '../../../data/ships.js';
 import { PORTS } from '../../../data/ports.js';
 import { OFFICE_TIERS } from '../../../data/offices.js';
-import { GOODS, OIL_GOODS } from '../../../data/goods.js';
+import { OIL_GOODS, dirtyGood } from '../../../data/goods.js';
 import * as eco from '../../economy.js';
 import * as act from '../../actions.js';
 import { piracyRisk, piracyNow, guardQuote, boardedCost } from '../../piracy.js';
@@ -37,18 +37,16 @@ import { VICTORY } from '../../victory.js';
 import { WAR, defenceOn, defencePrice, buyDefence } from '../../warroom.js';
 import { ROAD } from '../../closeness.js';
 import { trustTarget } from '../../trust.js';
-import { dateOf } from '../../util.js';
+import { monthIndex } from '../../util.js';
 import { reputation } from '../reputation.js';
 import { D, YEAR, m } from '../base.js';
 import { PLAN } from '../planner.js';
 import { oddParcel } from './parcel.js';
 
 const R = ROAD.reputation, POINT = R.rep / (100 - R.from) / 100, DEED = R.deed / 100; // un point de réputation, un haut fait, sur la route
-const dirty = (g) => (GOODS[g]?.pollution || 0) >= 0.2; // ☣ : ce qui remet « Mers propres » à zéro
 const goodOf = (o) => (o.kind === 'contract' ? o.c.good : o.good);
 const grey = (ship, o) => eco.isEmbargoedPort(ship.port) || eco.isEmbargoedPort(o.to);
 const cleanHull = (type) => SHIP_TYPES[type].holds.some((h) => !['liquide', 'chimique'].includes(h));
-const monthOf = (st) => { const d = dateOf(st.t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
 const SHARE = 0.15;   // au plus cette part du bénéfice du mois va à la réputation
 const HIJACK = 3;     // les points de confiance d'un navire détourné (sim/piracy.js)
 const RAIDS = 0.08;   // les détournements par navire et par an, à peu près (parties du 2026-12-25 : un ou deux par an pour dix à quinze navires)
@@ -147,7 +145,7 @@ export const respect = Object.assign(Object.create(reputation), {
   // sortent des tables (goodBlocked, portBlocked) : la flotte s'achète et se place sans lui.
   gives(x, k) { return x.mem.trial?.[k] ?? !!x.mem.vow?.[k]; },
   vowKey(x) { return `${this.gives(x, 'mers') ? 1 : 0}${this.gives(x, 'mains') ? 1 : 0}${x.c.repHold ? 1 : 0}`; },
-  goodBlocked(x, g) { return (dirty(g) || OIL_GOODS.includes(g)) && this.gives(x, 'mers'); }, // pendant la tenue, au prix (loss) : interdits d'office, les pétroliers restaient à quai deux ans
+  goodBlocked(x, g) { return (dirtyGood(g) || OIL_GOODS.includes(g)) && this.gives(x, 'mers'); }, // pendant la tenue, au prix (loss) : interdits d'office, les pétroliers restaient à quai deux ans
   portBlocked(x, ship, p) { return eco.isEmbargoedPort(p) && (!!x.c.repHold || this.gives(x, 'mains')); },
   // Ce qu'un renoncement ferme à la flotte de demain, par mois : le bénéfice du mois remis dans le meilleur navire permis plutôt que dans
   // le meilleur tout court, sur l'année qui vient. Le calcul d'avant ne regardait que la flotte du jour : sans pétrolier, renoncer au
@@ -181,11 +179,11 @@ export const respect = Object.assign(Object.create(reputation), {
     let v = o.c?.special ? 0 : this.raid(x, ship, o.to, SHIP_TYPES[ship.type].speed)?.cost || 0; // un convoi compte déjà son risque (sim/seajobs.js)
     if (OIL_GOODS.includes(g)) v += oilVirtueLoss(c) * this.virtueCost(x);
     const deed = this.deedWorth(x), need = deedCount(c) < VICTORY.repDeeds;
-    if (dirty(g) && !H.deeds.merspropres && need) {
+    if (dirtyGood(g) && !H.deeds.merspropres && need) {
       const y = Math.min(1, (st.t - (H.lastPolluting ?? st.t)) / YEAR / HONOURS.seasYears);
       v += deed * y;
     }
-    if (dirty(g) && hold) v += deed * 0.2; // une marée noire pendant la tenue
+    if (dirtyGood(g) && hold) v += deed * 0.2; // une marée noire pendant la tenue
     if (grey(ship, o)) {
       if (justAtRisk(c)) v += deed + HONOURS.justLoss * this.virtueCost(x);
       else v += this.handsLoss(x);
@@ -255,7 +253,7 @@ export const respect = Object.assign(Object.create(reputation), {
     x.note(`QG stratégique : service de presse pour un an (${m(price)}), ${deedCount(c)} hauts faits`);
   },
   day(x) {
-    const now = monthOf(x.st), ready = this.ready(x);
+    const now = monthIndex(x.st.t), ready = this.ready(x);
     x.K.repairBelow = KEPT[0] + (KEPT[1] - KEPT[0]) * ready; // des coques mieux tenues à mesure qu'elle en a les moyens
     if (x.mem.planM !== now) {
       x.mem.planM = now;
