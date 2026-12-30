@@ -2724,6 +2724,8 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .captain-line .crew-pic { margin-right: 4px; }
 /* L'équipage qui reste quand son navire s'en va (ui/crewnext.js), et la fenêtre de vente (ui/sellship.js) */
 .crew-next { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.crew-next > div:last-child { flex: 1; min-width: 0; }
+.crew-pick { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
 .sell-life { display: flex; justify-content: space-between; gap: 16px; margin: 10px 2px; }
 .captain-form { margin-bottom: 10px; }
 .captain-form .input { flex: 1; min-width: 0; }

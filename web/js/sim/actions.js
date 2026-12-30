@@ -888,7 +888,7 @@ export const listingOpen = (state, l, companyId) => { const r = reservedFor(stat
 // Délai avant la première visite du chantier d'un navire d'occasion (une annonce de départ : le vendeur l'a fait visiter).
 export const listingGrace = (l) => (l.for != null ? SURVEY.graceStarter : SURVEY.graceBuy);
 // loan : emprunter d'abord ce qui manque (bouton « Emprunter X et acheter »).
-export function buyUsedShip(state, ctx, rng, companyId, listingId, { loan = false } = {}) {
+export function buyUsedShip(state, ctx, rng, companyId, listingId, { loan = false, bench = false } = {}) { // bench : l'équipage qui attend reste à terre
   const company = state.companies[companyId];
   const l = state.used.find((x) => x.id === listingId);
   if (!l) return fail('Ce navire a déjà été vendu.');
@@ -903,7 +903,7 @@ export function buyUsedShip(state, ctx, rng, companyId, listingId, { loan = fals
   winterKit(company, ship); // port d'hiver : classe glace offerte
   state.used = state.used.filter((x) => x !== l);
   shipLog(state, ship, `Acheté d'occasion à ${portName(l.port)} pour ${money(l.price)}`);
-  takeCrew(state, ship); // l'équipage qui attendait un navire (sim/crewmove.js)
+  if (!bench) takeCrew(state, ship); // l'équipage qui attendait un navire (sim/crewmove.js)
   news(state, `${company.name} achète le ${ship.name} (${SHIP_TYPES[l.type].name.toLowerCase()}) à ${portName(l.port)}.`, { company: companyId, kind: 'fleet' });
   notifyRivals(state, company, ship, `${company.name} achète le ${ship.name} (${SHIP_TYPES[l.type].name.toLowerCase()}) à ${portName(l.port)}.`, false, leaderTook(state, company, [`used:${l.id}`], 'tookShip', { ship: ship.name }));
   return { ok: true, ship };
@@ -1002,7 +1002,7 @@ export function orderNewShip(state, companyId, typeId, yard, name, { loan = fals
   return { ok: true, due, price };
 }
 
-export function sellShip(state, ctx, shipId) {
+export function sellShip(state, ctx, shipId, { fire = false } = {}) { // fire : l'équipage s'en va avec le navire
   const ship = shipById(state, shipId);
   if (ship?.lent) return fail(LENT.sale);
   if (boardHeld(state, ship)) return fail('Le conseil a mis ce navire en vente : il le vend lui-même, et garde le prix.');
@@ -1023,7 +1023,7 @@ export function sellShip(state, ctx, shipId) {
   }
   const price = eco.salePrice(state, ship);
   company.cash += price;
-  removeShip(state, ctx, ship, 'vendu', price);
+  removeShip(state, ctx, ship, 'vendu', price, { fire });
   news(state, `${company.name} vend le ${ship.name} pour ${money(price)}.`, { company: company.id, kind: 'fleet' });
   return { ok: true, price };
 }

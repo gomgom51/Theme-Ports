@@ -15,14 +15,17 @@ export function sellButton(app, ship, { close = false } = {}) {
   const { state, ctx } = app, can = canSell(ship), v = salePrice(state, ship), aid = aidOwed(state, ship);
   const held = ship.busyWhat === 'détention'; // retenu par les inspecteurs : l'onglet « En cours » le vend en l'état
   return h('button.btn.small.danger', { disabled: !can, title: can ? (aid > 0 ? `Aide de l'État à rembourser : ${money(aid)} (déjà déduite)` : null) : held ? 'Retenu par les inspecteurs : l\'onglet « En cours » le vend en l\'état.' : SELL_WHY, onclick: async () => {
-    if (await sellWindow(app, ship, `Vendre le ${ship.name} ?`, `Le courtier en offre ${money(v)}.`)) app.act(() => act.sellShip(state, ctx, ship.id), { close });
+    const go = await sellWindow(app, ship, `Vendre le ${ship.name} ?`, `Le courtier en offre ${money(v)}.`);
+    if (go) app.act(() => act.sellShip(state, ctx, ship.id, go), { close });
   } }, `Vendre · ${money(v)}`);
 }
 // L'adieu (choix du propriétaire, 2026-12-30) : le navire une dernière fois, ce qu'il a fait pour la compagnie, l'offre, et où va son équipage.
-export function sellWindow(app, ship, title, offer) {
+// Rend null s'il le garde, sinon ce que sellShip doit savoir : { fire } (équipage renvoyé).
+export async function sellWindow(app, ship, title, offer) {
   const { state } = app, company = state.companies[ship.owner], s = shipTrack(state, ship), won = shipYield(state, ship).result;
   const first = company.chron.find((e) => e.k === 'ship'), since = date(s.since);
-  return confirmBox(title, h('div.sell-ship', [
+  const pick = { fire: false };
+  const ok = await confirmBox(title, h('div.sell-ship', [
     h('div.inspect-art', { html: artForShip(state, ship, { slot: 'big' }) }),
     h('div.sell-life', [
       h('span', first && first.t === ship.boughtT && first.type === ship.type ? `Votre premier navire, le ${since}` : `Dans la flotte depuis le ${since}`),
@@ -30,7 +33,8 @@ export function sellWindow(app, ship, title, offer) {
       h('b', { class: won >= 0 ? 'pos' : 'neg' }, money(won, true)),
     ]),
     h('p', offer),
-    crewAfterSale(state, ship),
+    crewAfterSale(state, ship, pick),
     lastShipWarn(state, ship),
   ]), 'Vendre');
+  return ok ? pick : null;
 }

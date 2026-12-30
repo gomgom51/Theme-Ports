@@ -783,6 +783,9 @@ A forced sale (war room) still takes the crew with the ship, and a crew kidnappe
 
 On screen: one line in the sell window (`crewAfterSale`) and one in the window of a second-hand ship (`crewOnBuying`), both in `ui/crewnext.js`; a message when
 they move without the player having just read it (new build delivered, sinking, bank, shareholders, auction, prize). No list of the pool anywhere, on purpose.
+Each line has one button to do otherwise: « Les renvoyer » (« Fire them ») when selling (`sellShip(…, { fire })`: the crew leaves with the ship, at no cost), and
+« Les laisser à terre » (« Keep them on the bench ») when buying second-hand (`buyUsedShip(…, { bench })`: a new crew comes aboard, the others wait for the next ship). The line says
+what will happen, the button offers the opposite. Joining without that window (new build, auction, prize), a ship still takes a waiting crew by itself.
 `loseBriscardPoint(ship)`: −1 Vieux briscards rank and XP back one step (to earn again at sea); used when the player
 takes control back from the captain at the helm (automation).
 Fully trained crews feed the "École de la mer" deed.
@@ -923,6 +926,7 @@ above say how the code does it). Keep them up to date with the code like the res
   the already management intensive game. this needs to be almost seamless »). « The crew pool is fine, i just mean that it needs to be fully automated »: no player should
   wonder « where's my crew pool? where are those guys that were good with this? ». « a caboteur crew cannot just be top level on a panamax tanker »: half their experience on
   another kind of ship. The half and the level of training lost are the thread's numbers, shown to him, not balance-tested.
+  Then, on seeing the two windows: « I would just leave an option to fire them on the first, and keep them on the bench on the second. »
 - The sell window (same day) shows the ship a last time, since when she was in the fleet, her voyages and what she brought in; before, it was the price and two buttons.
 - The Fleet list (owner's pick 2026-12-29, « Voyages »; a player had found the panel « a bit bland »): ships on their route, next
   arrivals first, tank and hull bar kept, profit per day of each ship and of the fleet. Turned down on the same card: « Name boards »

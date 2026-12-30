@@ -546,7 +546,7 @@ export function pastShip(state, company, ship, why, price = 0) {
   if (company.pastShips.length > 30) company.pastShips.length = 30;
   return s;
 }
-export function removeShip(state, ctx, ship, why = 'retiré', price = 0) {
+export function removeShip(state, ctx, ship, why = 'retiré', price = 0, { fire = false } = {}) {
   const company = state.companies[ship.owner];
   if (company && ship.cargo?.loan) { company.debt += loanOwedAt(ship.cargo.loan, state.t); ship.cargo.loan = null; } // cargaison perdue : le prêt reste dû
   // La caisse d'un navire prêté (sim/trident/bottle.js) repart avec lui ; s'il est perdu, ce qu'il en reste seulement.
@@ -555,7 +555,7 @@ export function removeShip(state, ctx, ship, why = 'retiré', price = 0) {
     const s = pastShip(state, company, ship, why, price);
     if (why === 'naufrage' || why === 'iceberg') chron(state, company, 'sunk', { name: ship.name, type: ship.type, gen: ship.gen || 0, look: ship.look || 0, paint: ship.paint || null, n: s.n, to: ship.voyage?.to ?? null });
   }
-  if (company && CREW_STAYS.includes(why)) crewLeaves(state, company, ship, why);
+  if (company && !fire && CREW_STAYS.includes(why)) crewLeaves(state, company, ship, why);
   state.ships = state.ships.filter((s) => s !== ship);
   ctx?.forget(ship.id);
   if (ship.cargo?.contractId) {
