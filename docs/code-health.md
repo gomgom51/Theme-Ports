@@ -259,7 +259,7 @@ So, when you add something:
   slices, or give it to a worker (`routes-worker.js` is the smallest example), with the page able to do it alone if the worker fails.
 - **Anything kept for later** (`Map`, array of canvases) says when it goes: a size, a number of entries, or the end of what it serves.
 - **Hidden means not drawn**: nothing is painted under a full screen, in a closed panel or behind the title.
-- **Two kinds of canvas** (the zoom freezes of v0.113, 2026-12-30). Firefox paints a canvas on the graphics card, except a small one (under
+- **Two kinds of canvas** (found on 2026-12-30 while looking for the zoom freezes below). Firefox paints a canvas on the graphics card, except a small one (under
   128 × 128 = 16,384 pixels in all) and one asked with `willReadFrequently`: those stay in the processor. Copying (`drawImage`,
   `createPattern`) or reading (`getImageData`) a canvas from the card into the processor stops the page until the card has finished
   **everything** it was given, and a zoom gives it a lot. The other way, or between two of the same kind, costs nothing. So a canvas that is
@@ -275,12 +275,18 @@ To measure, always compare two versions on the same machine: `node tools/speed.m
 `--root` on a copy of the released version (`git worktree add /tmp/pda-main origin/main`). It runs a hidden browser without a graphics
 card, where the map costs far more than on a real PC: its figures only serve to compare, never quote them as a player's.
 
-The zoom freezes of v0.113, reported by the owner (Firefox, « every time i zoom in zoom out, i got 1 sec freezes »): the small Moral
-compass, ten times a second, copied its hidden drawing (large, on the card) to its place on the screen (small, in the processor). Over twelve
-zooms of his game: 129 such waits on v0.113, none on v0.112, none now. Firefox with its canvases on a simulated card, a middle picture while
-zooming: 42 ms on v0.112, 157 on v0.113, 42 now. Four older ones went with it: the sea ice read by the living sea, the swell of the
-pirates' water and the net of light of the reefs (pixel maps, small reefs), the sheet of a small storm. Not seen on his computer, nor a stop as long as his: the cause rests on these
-counts.
+**The zoom freezes reported by the owner** (2026-12-30, Firefox, 2560 × 1440: « every time i zoom in zoom out, i got 1 sec freezes »). Cause: the
+real-time night, which his own look turns on (`owner` in `ui/looks.js`). Each time the zoom came to rest, the page repainted the glow of the city
+lights over one and a half screens each way, two blurs over 8 million pixels, in one go. Reproduced with his look on v0.112, v0.113 and v0.114: one
+stop of 1.0 to 1.2 s per zoom, in and out; 0.2 to 0.3 s now that a worker paints it (`ui/citylights.js`), about what the same zoom takes with
+the night off. The lights are the same in Firefox, pixel for pixel. Not seen on his computer.
+- **Reproduce with the player's look, not the default one.** The first answer named the small Moral compass, from a count of canvas copies
+  made with the default look, in a game where the compass was not even shown. `node tools/speed.mjs` now zooms with the night on and gives the longest stop.
+- `filter: blur()` on a canvas is computed by the page, in Firefox as in Chromium without a graphics card. Above a few hundred pixels a side: a worker.
+
+Found on the way and removed too, waits of another kind (« Two kinds of canvas »): the small Moral compass, the sea ice read by the living sea, the
+swell of the pirates' water and the net of light of the reefs (pixel maps, small reefs), the sheet of a small storm. Over twelve zooms of a game with the compass
+shown: 129 such waits on v0.113, none now; Firefox with its canvases on a simulated card, a middle picture while zooming: 157 ms, 42 now.
 
 Not checked by the review: a real small laptop, the graphics card's share, Firefox (on Windows, still not), a 144 Hz screen.
 

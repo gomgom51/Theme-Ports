@@ -6,8 +6,9 @@
 //   --slow 4             processeur ralenti 4 fois         --seconds 12   durée de la mesure à la vitesse 3
 // Ce qu'il dit : l'accueil (ms avant sa première image), puis, en jouant : images par seconde, part du temps occupée, blocages de
 // plus de 50 ms (nombre, total, le plus long), mémoire ; et les images de la carte par seconde, temps arrêté. À la fin, en
-// 2560 × 1440, il zoome sur deux styles de carte et compte les copies qui figent la page dans Firefox (code-health.md, « Two kinds
-// of canvas ») : il doit y en avoir zéro. Les tempêtes n'y sont pas (elles demandent une carte graphique).
+// 2560 × 1440, nuit à l'heure réelle affichée (le réglage du propriétaire, ui/looks.js), il zoome sur deux styles de carte : le plus
+// long blocage, et les copies qui figent la page dans Firefox (code-health.md, « Two kinds of canvas ») : il doit y en avoir zéro.
+// Les tempêtes n'y sont pas (elles demandent une carte graphique).
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { playwright, serve, fixture } from './qa/browser.mjs';
@@ -85,13 +86,18 @@ await page.evaluate(() => {
   }
   window.__app.close();
 });
+await page.evaluate(async () => { (await import('./js/ui/mapambient.js')).setNightShown(true); });
+let stuck = 0; // le plus long blocage en zoomant (ms)
 for (const style of ['seasons', 'pixel']) {
   await page.evaluate(async (v) => { (await import('./js/ui/mapstyle.js')).setMapStyle(v); window.__app.map.fitWorld(); window.__app.map.dirty = true; }, style);
   await page.mouse.move(1500, 650);
+  await page.waitForTimeout(3000); // les tuiles et les lumières du monde entier
+  await page.evaluate(() => { window.speedLong.length = 0; });
   for (const way of [-1, 1]) {
     for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, way * 100); await page.waitForTimeout(40); }
     await page.waitForTimeout(1500);
   }
+  stuck = Math.max(stuck, ...await page.evaluate(() => window.speedLong));
 }
 const waits = Object.entries(await page.evaluate(() => window.speedWaits));
 
@@ -101,6 +107,7 @@ console.log(`en jouant          ${Math.round(run.images / seconds)} images par s
 console.log(`blocages > 50 ms   ${long.length}, ${Math.round(total)} ms en tout, le plus long ${Math.round(Math.max(0, ...long))} ms`);
 console.log(`temps arrêté       ${Math.round(still.map / 3)} images de la carte par seconde`);
 console.log(`mémoire            ${Math.round(heap.usedSize / 1e6)} Mo d'objets, ${Math.round((heap.backingStorageSize || 0) / 1e6)} Mo de tables (routes, cartes) ; les images peintes n'y sont pas`);
+console.log(`zoom, la nuit      le plus long blocage ${Math.round(stuck)} ms`);
 console.log(`attentes (Firefox) ${waits.length ? `À CORRIGER, ${waits.map(([at, n]) => `${at} : ${n} fois`).join(' ; ')}` : 'aucune en zoomant'}`);
 if (waits.length) process.exitCode = 1;
 if (errors.length) { console.log(`ERREURS : ${errors.join(' ; ')}`); process.exitCode = 1; }
