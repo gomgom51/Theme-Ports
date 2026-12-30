@@ -331,7 +331,7 @@ function drawStep(app) {
   box.querySelector('.adv-text').replaceChildren(...(done && cur.line ? linkWords(app, cur.line.text, { onOpen: hideBox }) : [cur.text.slice(0, f.chars)]));
   const letter = done ? null : letterAt(cur.text, cur.tl[cur.i - 1]?.chars || 0, f.chars);
   if (letter) app.audio.play('telegraph', letter);
-  box.querySelector('.adv-next').textContent = done ? '▼' : '';
+  box.querySelector('.adv-next').textContent = done && !cur.line?.ask ? '▼' : ''; // une question attend un bouton, pas un clic
   box.classList.toggle('done', done);
   if (done) { closeAt = performance.now() + (cur.line?.ask ? ASK_MS : 5000) + cur.text.length * 45; return; } // le temps de lire, et de répondre à une question
   cur.i++;
