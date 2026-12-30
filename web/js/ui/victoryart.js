@@ -7,9 +7,9 @@
 import { h } from './dom.js';
 import { swell } from './bigfilm.js';
 import { hash, R, rgb } from './pixel.js';
-import { bay } from './pixelship.js';
 import { animationsOn } from './motion.js';
 import { pixelRatio } from './scale.js';
+import { bay } from './pixmath.js';
 
 const FRAME_MS = 80; // douze images par seconde
 const STILL = 3.4;   // s : l'instant montré quand les animations sont coupées

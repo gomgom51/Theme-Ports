@@ -21,8 +21,8 @@ import { OIL_GOODS } from '../../data/goods.js';
 import { SHIP_TYPES, SURVEY } from '../../data/ships.js';
 import * as eco from '../economy.js';
 import * as act from '../actions.js';
-import { dateOf } from '../util.js';
-import { boxLeft, shipStock, netWorth, assetWorth, standing, contractById, creditLimit, creditRoom, fleetValue, bookTotal, interestRate, shipYield, tradeStock, cargoLoans, seizureLimit, oilVirtueLoss } from '../core.js';
+import { monthIndex } from '../util.js';
+import { boxLeft, shipStock, netWorth, assetWorth, standing, contractById, creditLimit, creditRoom, fleetValue, bookTotal, loanRate, shipYield, tradeStock, cargoLoans, seizureLimit, oilVirtueLoss } from '../core.js';
 import { closeness, recordReach } from '../closeness.js';
 import { DEEDS, DEED_IDS, RECORD_IDS, hon } from '../honours.js';
 import { outcome as pactOutcome, tierGives, saleDue, meetingShips, pickPact, PACT } from '../pact.js';
@@ -75,7 +75,6 @@ export const PLAN = {
   stuntDays: 30,       // une légende à qui il reste des exploits (sim/stunts.js) : au moins tant de jours chacun avant sa victoire
   every: { share: 2, full: 8, bare: 8 }, // jours entre deux calculs des tables
 };
-const monthKey = (t) => { const d = dateOf(t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
 
 export class Planner extends Expert {
   // road : un des quatre chemins (roads/), les mêmes prises que les cerveaux d'avant (base.js) plus les siennes :
@@ -116,7 +115,7 @@ export class Planner extends Expert {
     const day = Math.floor(this.st.t / D);
     if (this._purse?.day === day) return this._purse;
     const { st, c } = this, have = Math.max(0, Math.max(0, c.cash - this.floor()) + tradeStock(st, this.cid) + this.credit());
-    const { need, back } = this.spread(this.ships, have), bank = interestRate(c) / 365, short = need > 0 ? Math.max(0, Math.min(1, 1 - have / need)) : 0;
+    const { need, back } = this.spread(this.ships, have), bank = loanRate(st, c) / 365, short = need > 0 ? Math.max(0, Math.min(1, 1 - have / need)) : 0;
     this._purse = { day, have, need, back, short, bank, lambda: Math.max(c.debt > 0 || short > 0 ? bank : 0, back) };
     return this._purse;
   }
@@ -218,7 +217,7 @@ export class Planner extends Expert {
   }
   // Une fois par mois : le bénéfice du mois, la part qui va à la victoire, le prix d'un point de route.
   purseMonth() {
-    const { st, c } = this, M = this.mind, key = monthKey(st.t);
+    const { st, c } = this, M = this.mind, key = monthIndex(st.t);
     if (M.purseM === key) return;
     M.purseM = key;
     if (!this.report) this.spent = {};

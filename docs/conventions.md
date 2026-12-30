@@ -17,7 +17,7 @@ Read the bullet for what you are changing before you start; a change to one of t
 - One name for each thing (owner's picks 2026-12-27, on the list of inconsistencies). Keep to these in new texts:
   - English: Machinery, Grain (not cereals), Timber (not wood), Coffee and cocoa, General cargo, Refrigerated holds, Approach shippers
     (not prospect), Northern Sea Route, Yard survey (the five-yearly visit; « inspection » is what the authorities do), denounce a
-    shipper (« report » is to customs), takeover (« i prefer Takeover », never buyout), an advisor's step (not stage), experienced crew, Shipyard tab, credit limit, « 67% » without a space.
+    shipper (« report » is to customs), takeover (« i prefer Takeover », never buyout), an advisor's step (not stage), basic / advanced / elite training (the crew levels, owner 2026-12-29) and Old hands, Shipyard tab, credit limit, « 67% » without a space.
   - French: carburant (not fuel), Inspection au chantier (the five-yearly visit), chargeur (not client), « 1er déc. ».
   - Both: Records (their trophies stand in the office), Alertes / Alerts. Scores and victory percentages are always rounded down
     (`Math.floor`, `roadPct`), so that two screens never show two numbers. The office level leaves the honours out (`assetWorth`),
@@ -118,6 +118,16 @@ Read the bullet for what you are changing before you start; a change to one of t
   nothing else ([mechanics 18](mechanics/18-first-game.md)). Done: contracts, opportunities, used and new ships, trade, equipment (his
   pick « Build all five »); summaries: month, quarter, year, loading a save, a ship's year, the office results (« Add all five »,
   lines from `ui/recap.js`). Ask the owner on samples before changing another family of cards.
+- **Signs instead of sentences** (owner, 2026-12-29, after a test of crowded screens and his line-by-line picks; opportunity cards, contracts):
+  an icon with an arrow or a very short value, the whole sentence on hover (`sign` / `signBad` in `ui/tile.js`). Only the ones he reads at once stand
+  without a word: 🤝 ▲, 💚 ▲, 💔 ▼, 🚢 with the ship's name and her days, ⏳ 6 j; any other icon keeps two or three words (« 🚧 livré en 118 j »). **A warning
+  is always written** (owner, same day, after seeing the cards all in icons: « the warnings need to be written »), rule 1. Zero is information (« Zero is not null »): « À bord : vide » stays. On
+  a contract or trade card the sum received comes first, in navy, then the margin, then the profit per day in grey (his order, 2026-12-30). **Cleaning
+  a screen never adds to it**: a sentence taken out goes to the hover, not into a new tile or a unit beside each row (« Why did the agent in charge
+  of removing text added text on Shareholders? », same day), and nothing changes place without his asking. A value read against a goal says « Actuellement : X », never « vous : X ». The
+  advisor's words, second-hand dealer Augustin's included, stay readable without a hover.
+- **A change of words on a crowded screen says how many words it had before and after**, one short line in the release notes (owner's pick 2026-12-29:
+  no word limit, no « one in, one out » rule). Count the page's text on the same save before and after.
 - Guided first game (`web/js/ui/guide.js`): its cards ring real buttons through stable markers
   (`data-guide="buy|accept|dest|sail|collect"`, panel tabs' `data-tab`, rail `data-panel`).
   Keep these attributes when reworking those buttons, or the tour silently loses its targets.
@@ -160,8 +170,13 @@ Read the bullet for what you are changing before you start; a change to one of t
   with a ship's bell sound). `app.act` plays it by itself for any `.btn.pay` key; give `sound` only for another noise (fuel keeps its pump),
   `bell: false` when nothing is paid yet (a bid at auction: the bell rings at the hammer). The other cash register (`cash`, `sons/caisse.mp3`) is for money coming in. In a window
   give the button `kind: 'pay'` or `confirmBox(…, { pay: true })`; elsewhere write the words with `payText(…)` (`ui/dom.js`). Same key when the bank
-  lends the money. A key that sells shows the money received, loan repaid, and the profit beside it (owner, 2026-12-27: « the button should focus on
+  lends the money (« Emprunter X et acheter » buys). A key that sells shows the money received, loan repaid, and the profit beside it (owner, 2026-12-27: « the button should focus on
   the value getting in »). Not for: selling, the bank's own page, the Mafia's windows (gold keys), the war room's steel keys.
+- **Borrowing** (owner, 2026-12-29: « I would probably like the signing buttons to borrow, the ones we dismissed to buy. can you make them look like you
+  are signing a credit contract? »): a key that only borrows is `.btn.sign`, a credit contract on pale blue paper with fine waves, like a cheque (owner, 2026-12-30: « can you make the background
+  of the button pale blue? (like a cheque) »; cream for one day before), a line to sign and a fountain pen
+  (`signText(…)` in `ui/signature.js`). Once the money is lent the pen signs a copy of it in time with his sound (`sign`, `sons/signature.mp3`); `app.act` does it by itself.
+  Night colours in `dark.css`: the paper stays pale blue. Repaying is a plain `.primary`, silent.
 - **Closing** (owner, 2026-12-27: « the red cross close this way is the obvious one »): a cream key with a red ✕, all red under the mouse. With a
   word, `kind: 'shut'` / `.btn.shut`; alone in a corner, `.dialog-close` or `.icon-btn.shut`. Only for closing, never for refusing.
 - **Navy = what you chose** (owner, 2026-12-27: « We stick with Navy for the game. I'm fine with Teal for the display menu »): any chosen
@@ -178,7 +193,10 @@ Read the bullet for what you are changing before you start; a change to one of t
   object standing on the map (a lighthouse, a crane remote: « it's a world map level, it doesn't work if we itemize ») and no brass
   (« the brass is loading the interface »): brushed steel, a line of rivets, lit industrial push buttons. The drawing sits on the coloured
   glass, the name under the button, never on it (readability). Glass: Alertes red, Flotte light blue, Courtier and Conseil white, Bureau
-  grey, Marchés light green, Ports a sunset with a purple halo. A pressed button or medal is lit from inside in its own colour. Eight
+  grey, Marchés light green, Ports a sunset with a purple halo. Courtier is a ship in one of Augustin's bottles with its price tag
+  (owner's pick 2026-12-30, replacing a shop front); Bureau is the company's own building at dusk, one per office level, from the shed on the quay
+  to the glass tower, its door, flag or sign in the company's colour (`ui/railoffice.js`, owner's pick 2026-12-30: « representing the building is a
+  good idea »; a flat brick house, a desk, a cap, a door and a telephone were turned down). A pressed button or medal is lit from inside in its own colour. Eight
   big lamps per medal rather than many small ones. The speed buttons stay in the top bar (an engine telegraph was tried: « too messy »).
 - Top ribbon (`ui/ribbon.js`, `ui/drum.js`, `ui/flap.js`, owner's picks 2026-12-23, 24, 27 and 29): its own design, about time, never an extension of the
   control panel. A white ribbon; everything that moves or changes is on pale paper in a frame; names that never change are printed on
@@ -197,7 +215,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   end of the shorter one (his pick 2026-12-24, [13](mechanics/13-reputation.md)); its width is fixed and it may not push the news. What you
   press (📰, the four time keys, ☰) is a raised cream key; the speed in use is a navy key pressed in, the default speed has a red line at its foot.
   Nothing appears or disappears out of thin air: a drum turns, a tile flips, a box opens or closes pushing its neighbours (`drum`, `unroll`), and changes in place
-  with animations off. A sound only for a big sum and, softly, for the day; never on top of another sound: what brings the money is heard first
+  with animations off. A sound only for a big sum and for each day, at every speed (owner, 2026-12-30), softer at speed 3; never on top of another sound: what brings the money is heard first
   (cash register, purchase ding, pump), then the tiles flip (owner, 2026-12-25). Space is said in the pause button's hover bubble and nowhere else
   (« let's stop this obsession everywhere with space »), and the pause is a pause sign, never a stop. In dark mode the paper stays pale, a little dimmed, and the keys turn night blue, the one in use cream.
   The world news come first: nothing in the ribbon may squeeze them. The pen's paper is an option, off by default (owner, 2026-12-24): it

@@ -7,7 +7,7 @@ import { portStormText } from './hurricane.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { PORTS } from '../data/ports.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
-import { shipsOf, creditLimit, cargoLoans, contractById, infamyTotal, seizureLimit, BANK, levelOf } from '../sim/core.js';
+import { shipsOf, creditLimit, creditRoom, heavyDebt, cargoLoans, contractById, infamyTotal, seizureLimit, BANK, levelOf } from '../sim/core.js';
 import { waitsForOrders } from '../sim/orders.js';
 import { dateOf } from '../sim/util.js';
 import { PACT, KIND_NAMES, track, provision, missText, pactRoom, cutShare, saleWarn, buysLeft } from '../sim/pact.js';
@@ -17,12 +17,12 @@ import { holdingDefects, worseningSoon, daysToWorse, defectName, lostKnots } fro
 import { surveyStage, surveyEstimate, refitDue } from '../sim/survey.js';
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
-import { h, money, pct, pctOf, oddsText, date, dec, numMax1 } from './dom.js';
+import { h, money, num, pct, pctOf, oddsText, date, dec, numMax1 } from './dom.js';
 import { FLAGS } from '../data/ports.js';
 import { isPolluting, hullBanShip, hullBanUntil } from '../sim/pollution.js';
 import { sanctionRisk, detectionChance, papersRisk } from '../sim/shady.js';
 import { canBribe } from '../sim/bribe.js';
-import { etaOf } from './panel-ship.js';
+import { etaOf } from './panel-ship-kit.js';
 import { openCase } from './shady.js';
 import { openRansom } from './piracy.js';
 import { plotAlerts, jettisonDialog } from './plots.js';
@@ -156,20 +156,20 @@ export function computeAlerts(state, ctx, companyId) {
   const limit = seizureLimit(state, company);
   // Au-delà de la limite : le préavis de la banque (BANK.noticeDays jours) et sa date, puis une saisie par jour (règle n° 1).
   if (company.cash < -limit && company.bankNotice > state.t) {
-    add('urgent', '🏦', `La banque saisira un navire le ${date(company.bankNotice, true)} si votre découvert (${money(-company.cash)}) reste au-delà de ${money(limit)}. Empruntez au Bureau, vendez une cargaison ou un navire.`,
+    add('urgent', '🏦', `La banque saisira un navire le ${date(company.bankNotice, true)} si votre découvert (${money(-company.cash)}) reste au-delà de ${money(limit)}. Votre crédit est épuisé : encaissez, vendez une cargaison ou un navire.`,
       { panel: 'office' }, [`Saisie le ${date(company.bankNotice, true)}`, `découvert ${money(-company.cash)} · limite ${money(limit)}`]);
   } else if (company.cash < -limit && company.bankNotice) {
-    add('urgent', '🏦', `La banque saisit un navire par jour tant que votre découvert (${money(-company.cash)}) reste au-delà de ${money(limit)}. Empruntez au Bureau, vendez une cargaison ou un navire.`,
+    add('urgent', '🏦', `La banque saisit un navire par jour tant que votre découvert (${money(-company.cash)}) reste au-delà de ${money(limit)}. Votre crédit est épuisé : encaissez, vendez une cargaison ou un navire.`,
       { panel: 'office' }, ['Saisies de la banque', `découvert ${money(-company.cash)} · limite ${money(limit)}`]);
-  } else if (company.cash < 0) {
+  } else if (company.cash < 0 && creditRoom(state, company) < -company.cash) { // le crédit libre couvre le reste à la fin du jour (sim/loan.js)
     add(company.cash < -limit * 0.6 ? 'urgent' : 'watch', '🏦',
-      `Découvert de ${money(-company.cash)} : au-delà de ${money(limit)}, la banque vous laisse ${BANK.noticeDays} jours, puis saisit un navire. Empruntez au Bureau ou vendez un navire.`,
+      `Découvert de ${money(-company.cash)} : au-delà de ${money(limit)}, la banque vous laisse ${BANK.noticeDays} jours, puis saisit un navire. Votre crédit libre ne le couvre plus : encaissez, ou vendez une cargaison ou un navire.`,
       { panel: 'office' }, [`Découvert ${money(-company.cash)}`, `préavis de saisie à ${money(limit)}`]);
   }
   // Impôt du 1er plus gros que la trésorerie, dans la semaine qui précède (règle n° 1 ; sim/home.js taxDue, game.taxWarn).
   const taxT = taxDue(state, company), taxAt = taxDay(state);
   if (taxAt - state.t <= TAX.warnDays * 24 && taxT.tax > Math.max(0, company.cash)) {
-    add('watch', '🏛', `Impôts du ${taxDateText(state)} : environ ${money(taxT.tax)} sur les bénéfices de ce mois, plus que votre trésorerie (${money(company.cash)}). Encaissez, vendez une cargaison ou empruntez avant, ou vous passerez à découvert.`,
+    add('watch', '🏛', `Impôts du ${taxDateText(state)} : environ ${money(taxT.tax)} sur les bénéfices de ce mois, plus que votre trésorerie (${money(company.cash)}). Encaissez ou vendez une cargaison avant, sinon votre crédit libre paiera le reste, puis le découvert.`,
       { panel: 'office' }, [`Impôts le ${taxDateText(state)}`, `environ ${money(taxT.tax)} · trésorerie ${money(company.cash)}`]);
   }
   // Pacte des actionnaires (sim/pact.js, règle n° 1) : la réunion qui attend votre promesse, ce qu'elle coûtera (de la
@@ -214,8 +214,8 @@ export function computeAlerts(state, ctx, companyId) {
       { panel: 'office' }, [`Faillite le ${day}`, `dette ${money(company.debt)} · limite ${money(credit)}`]);
   }
   const owed = company.debt + cargoLoans(state, companyId); // un seul plafond pour les deux (core.js creditRoom)
-  if (company.debt > 0 && owed > credit * BANK.near) {
-    add('watch', '💳', `Emprunts à ${pct((owed / Math.max(1, credit)) * 100)} de votre plafond de crédit, prêts sur cargaison compris : la banque ne prêtera bientôt plus.`, { panel: 'office' }, ['Crédit', `${pct((owed / Math.max(1, credit)) * 100)} du plafond utilisé`]);
+  if (company.debt > 0 && heavyDebt(state, company)) {
+    add('watch', '💳', `Emprunts à ${pct((owed / Math.max(1, credit)) * 100)} de votre plafond de crédit, prêts sur cargaison compris : tout votre prêt coûte ${num(BANK.dear * 100)} points de plus par an tant que vous dépassez ${pctOf(BANK.near)}.`, { panel: 'office' }, ['Crédit', `${pct((owed / Math.max(1, credit)) * 100)} du plafond · prêt plus cher`]);
   }
   // Prêteur de l'ombre : quota de colis avant l'échéance (règle n° 1).
   const L = company.lender;

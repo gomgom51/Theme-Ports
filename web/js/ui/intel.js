@@ -1,13 +1,13 @@
 // Renseignements sur la fiche du navire : le conseil des vieux briscards (spécialité d'équipage) et ce que
 // rapporte chaque destination, chiffré selon le niveau de l'équipage. Estimations : sim/intel.js.
-import { GOODS } from '../data/goods.js';
+import { goodName } from '../data/goods.js';
 import { CREW_LEVELS } from '../data/ships.js';
 import { fuelPrice } from '../sim/economy.js';
 import { setFuelDeal, buyFuel } from '../sim/actions.js';
 import { tankOf } from '../sim/tech.js';
 import { SEAWORTHY } from '../sim/insurance.js';
 import { portName } from '../sim/core.js';
-import { rank, MAX_RANK, SKILLS, fuelDealOpen, fuelDealOn, FAST_REPAIR_HOURS } from '../sim/crew.js';
+import { rank, MAX_RANK, SKILLS, fuelDealOpen, fuelDealOn, FAST_REPAIR_HOURS, briscardsUnlocked } from '../sim/crew.js';
 import { bestOpportunity, tenderLeads, contractOffers } from '../sim/intel.js';
 import { sellTrend, marketTrend } from '../sim/trade.js';
 import { seesTrends } from '../sim/perks.js';
@@ -16,7 +16,6 @@ import { h, money, tonnes, date, days, pctOf, payText } from './dom.js';
 import { gradeEl } from './grade.js';
 import { pro, but } from './tile.js';
 
-const goodName = (g) => GOODS[g].name.toLowerCase();
 // Même tampon que l'onglet Négoce : commercer avec un pays sous embargo marque le navire (règle n° 1).
 const embargoTag = (...ports) => (ports.some((p) => p && isEmbargoed(p)) ? h('span.tag.warn', { title: 'Pays sous embargo : y commercer marque le navire un an (amendes possibles dans les pays qui appliquent les sanctions).' }, '⚖ embargo') : null);
 
@@ -29,7 +28,7 @@ function goTo(app, ship, port, tab) {
 // Préparer un navire pour un appel d'offres (vieux briscards, niveau PREP_RANK ; choix du propriétaire 2026-12-07) :
 // au port d'achat, l'onglet Négoce met cette marchandise en tête, la quantité réglée sur ce que l'appel d'offres prend
 // encore (cale et stock compris, `src.qty` de bestSources). L'appelant ouvre l'onglet (Négoce sur place, sinon
-// Appareiller vers le port d'achat) ; la mise en avant tient jusqu'à l'achat (ui/panel-ship.js tradeTab).
+// Appareiller vers le port d'achat) ; la mise en avant tient jusqu'à l'achat (ui/panel-ship-trade.js tradeTab).
 export const PREP_RANK = 2;
 export function prepFocus(app, ship, t, src) {
   (app.form.tradeFocus ??= {})[ship.id] = { good: t.good, port: src.port, to: t.port };
@@ -52,8 +51,7 @@ function oppLine(o) {
 // la spécialité, et pour un appel d'offres servi à temps (prix fixe, ni plus haut ni plus bas).
 // Le record « Tout ce qui flotte » donne la même tendance à tous les navires de son détenteur (sim/perks.js), et à
 // l'onglet Marchés (marketTrendTag).
-export const hasFlair = (ship) => rank(ship, 'briscard') >= MAX_RANK;
-export const feelsTrend = (state, ship) => hasFlair(ship) || seesTrends(state, ship.owner);
+export const feelsTrend = (state, ship) => briscardsUnlocked(ship) || seesTrends(state, ship.owner);
 const TREND = {
   up: ['▲', 'good', '▲ probablement plus haut à l\'arrivée', 'Vos vieux briscards sentent la tendance : cours probablement plus haut à l\'arrivée. Une tendance, pas une promesse.', 'Record « Tout ce qui flotte » : cours probablement plus haut à l\'arrivée. Une tendance, pas une promesse.'],
   flat: ['■', '', '■ probablement stable d\'ici l\'arrivée', 'Vos vieux briscards sentent la tendance : cours probablement stable d\'ici l\'arrivée. Une tendance, pas une promesse.', 'Record « Tout ce qui flotte » : cours probablement stable d\'ici l\'arrivée. Une tendance, pas une promesse.'],
@@ -65,14 +63,14 @@ export function trendTag(state, ship, p, g, qty, nDays, words = false) {
   if (k === 'fixed') return null; // appel d'offres servi à temps : prix fixe, le 📣 le dit déjà
   if (k === 'flat' && !words) return null; // rangée compacte : seules ▲ et ▼ s'affichent, « stable » se dit en toutes lettres
   const [icon, cls, text, title, record] = TREND[k];
-  return h('span.tag.trend', { class: cls, title: hasFlair(ship) ? title : record }, words ? text : icon);
+  return h('span.tag.trend', { class: cls, title: briscardsUnlocked(ship) ? title : record }, words ? text : icon);
 }
 // La même tendance en une raison de tuile (carte du négoce, ui/tile.js) ; null quand rien ne la dit.
 const TREND_WHY = { up: 'Prix probablement plus haut à l\'arrivée', flat: 'Prix probablement stable d\'ici l\'arrivée', down: 'Prix probablement plus bas à l\'arrivée' };
 export function trendReason(state, ship, p, g, qty, nDays) {
   if (!feelsTrend(state, ship) || !(qty > 0)) return null;
   const k = sellTrend(state, p, g, qty, nDays, ship.id);
-  return k === 'fixed' ? null : (k === 'down' ? but : pro)(TREND_WHY[k], TREND[k][hasFlair(ship) ? 3 : 4]);
+  return k === 'fixed' ? null : (k === 'down' ? but : pro)(TREND_WHY[k], TREND[k][briscardsUnlocked(ship) ? 3 : 4]);
 }
 // Onglet Marchés : la tendance à un mois du cours de vente d'un port, pour le détenteur du record (▲ ▼, rien si stable).
 const MARKET_TREND = {
@@ -124,7 +122,7 @@ export function briscardCard(app, ship) {
 }
 
 // Ce que rapporte chaque destination, selon l'équipage : rien de plus que le nombre de contrats (équipage de base),
-// le meilleur fret arrondi (confirmé), le bénéfice par jour exact, trajet à vide compris (chevronné et au-delà).
+// le meilleur fret arrondi (formation avancée), le bénéfice par jour exact, trajet à vide compris (formation d'élite et au-delà).
 // Renvoie une fonction (port, contrats pour ce navire) → élément à ajouter à la ligne, ou null.
 export function destPayInfo(app, ship) {
   const { state, ctx } = app;

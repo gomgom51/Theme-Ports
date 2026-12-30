@@ -6,7 +6,7 @@
 // de la saison et paie moins cher l'escorte d'un brise-glace.
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
-import { HOURS_PER_DAY, START_YEAR, yearOf, formatDate, clamp, rand01 } from './util.js';
+import { HOURS_PER_DAY, yearOf, formatDate, clamp, rand01, yearStart } from './util.js';
 import { hasEquip } from './equipment.js';
 import { news, companyOf, portName, shipLog } from './core.js';
 import { money } from './format.js';
@@ -33,7 +33,6 @@ export const iceClass = (ship) => hasEquip(ship, 'glace');
 export const ICE_SHIP = { equipment: ['glace'] };
 
 const DAY = HOURS_PER_DAY;
-const yearStart = (y) => (Date.UTC(y, 0, 1) - Date.UTC(START_YEAR, 0, 1)) / 3600e3;
 const ext = (ship) => (ship && iceClass(ship) ? ICE.iceClass * DAY : 0);
 
 // Dates réelles de l'année y (heures de jeu) : dégel et retour des glaces (mises en cache).

@@ -5,8 +5,9 @@
 // officeView(niveau, nuit) rend { x, y, w, h, frame(stage, t) } : x, y : le coin de la vue dans la pièce (pixels du dessin,
 // 784 × 252). Dans le panneau elle bouge (living.js) ; ailleurs le jeu montre sa photo (web/img/office/vue-*.webp, faite par
 // tools/office-rooms/build.mjs).
-import { bay, mix, toInt } from './pixelship.js';
-import { Duo, F, L, puffs, R, rnd, shade, shipOf, nightAt } from './livingstage.js';
+import { mix, toInt } from './pixelship.js';
+import { Duo, F, L, puffs, R, shade, shipOf, nightAt } from './livingstage.js';
+import { bay, rnd } from './pixmath.js';
 
 const NIGHT = 23;
 const WARM = ['#ffd890', '#ffc46a'];

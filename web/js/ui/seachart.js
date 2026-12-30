@@ -5,7 +5,7 @@
 import { h, tips } from './dom.js';
 import { fittedShip } from './livingsea.js';
 import { hash } from './pixel.js';
-import { bay } from './pixelship.js';
+import { bay } from './pixmath.js';
 
 const CW = 732, CH = 322, DOT = 1.5; // la carte, en pixels de l'interface sur un panneau de largeur normale ; un pixel du dessin
 const ROWS = [46, 138, 236], EDGE = 82, END = [622, 248], MEDAL = 1.6; // MEDAL : la place de la médaille, en bouées

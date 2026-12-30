@@ -9,7 +9,7 @@ import { SHIP_TYPES, SHIP_CATEGORIES, CREW_LEVELS, SURVEY } from '../data/ships.
 import { GOODS, OIL_GOODS, HOLD_NEEDS } from '../data/goods.js';
 import * as eco from './economy.js';
 import {
-  boxLeft, book, news, shipById, contractById, companyOf, creditRoom, interestRate, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, changeVirtue, oilVirtueLoss, costStat, hasCargo,
+  boxLeft, book, news, shipById, contractById, companyOf, creditRoom, borrowCost, heavyDebt, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, changeVirtue, oilVirtueLoss, costStat, hasCargo,
 } from './core.js';
 import { boardHeld, forcedOn, heldWhy } from './pact.js';
 import { LENT } from '../data/trident.js';
@@ -22,7 +22,7 @@ import { clientRefusal, imageFactor, trustedK, ABANDON, abandonFee, abandonGrudg
 import { foulPlay } from './payments.js';
 import { contractK, yardK as yardTimeK, newShipK, tenderPayK, closedPassReady, closedPassAt } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, loanCost, tenderShare, deliverTender, commitOnDeparture, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
-import { skillHandling, wearAvg, rank, MAX_RANK, fuelDealOpen, fuelDealOn } from './crew.js';
+import { skillHandling, wearAvg, rank, MAX_RANK, fuelDealOpen, fuelDealOn, crewGoal, startTraining } from './crew.js';
 import { realKnots, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, canCharge, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { paintOf } from '../data/paints.js';
@@ -1028,26 +1028,34 @@ export function sellShip(state, ctx, shipId) {
 }
 
 // ---------- Équipage ----------
-// Monter en gamme coûte une prime d'embauche (un mois de la différence de salaire).
+// Former l'équipage coûte un mois de la différence de salaire, payé au départ (depuis le niveau déjà payé, si une formation est en cours).
 export function crewChangeFee(state, ship, level) {
-  const T = SHIP_TYPES[ship.type], company = companyOf(state, ship), cur = ship.crew || 0;
+  const T = SHIP_TYPES[ship.type], company = companyOf(state, ship), cur = crewGoal(ship);
   return level > cur ? Math.max(0, Math.round((eco.crewDayCost(T, company.flag, level) - eco.crewDayCost(T, company.flag, cur)) * 30)) : 0;
 }
+// Monter : une formation de quelques jours, à bord, au port ou en mer (sim/crew.js TRAINING). Descendre, ou reprendre les vieux briscards : au port, aussitôt.
 export function setCrew(state, shipId, level) {
   const ship = shipById(state, shipId);
-  if (!ship || (ship.status !== 'port' && ship.status !== 'laidup')) return fail('On ne change d\'équipage qu\'au port.');
+  if (!ship) return fail('Navire introuvable.');
   if (ship.lent) return fail(LENT.crew);
   level = Math.max(0, Math.min(CREW_LEVELS.length - 1, level | 0));
-  if (level === (ship.crew || 0)) return fail('C\'est déjà l\'équipage actuel.');
-  if (CREW_LEVELS[level].unlock && rank(ship, CREW_LEVELS[level].unlock) < MAX_RANK) return fail('Il faut d\'abord la spécialité Vieux briscards au niveau 3.');
-  if (CREW_LEVELS[level].unlock) ship.crewWas = ship.crew || 0;
+  const goal = crewGoal(ship), { unlock, name } = CREW_LEVELS[level];
+  if (level === goal) return fail(ship.training ? 'Cette formation est déjà en cours.' : 'C\'est déjà l\'équipage actuel.');
+  if (unlock && rank(ship, unlock) < MAX_RANK) return fail('Il faut d\'abord la spécialité Vieux briscards au niveau 3.');
+  const up = level > goal && !unlock;
+  if (!up && ship.status !== 'port' && ship.status !== 'laidup') return fail('Ce niveau d\'équipage se reprend au port.');
+  if (!up && !unlock && ship.training) return fail('Une formation est en cours : attendez qu\'elle se termine.');
   const company = companyOf(state, ship);
   const fee = crewChangeFee(state, ship, level);
-  if (fee > company.cash) return fail(`Il faut ${money(fee)} de primes d'embauche.`);
+  if (fee > company.cash) return fail(`Il faut ${money(fee)} pour cette formation.`);
   if (fee) book(state, company, -fee, 'equipage', ship);
-  ship.crew = level;
-  shipLog(state, ship, `Nouvel équipage : ${CREW_LEVELS[level].name.toLowerCase()}`);
-  return { ok: true, fee };
+  if (up) startTraining(state, ship, level);
+  else {
+    if (unlock) { ship.crewWas = goal; ship.training = null; }
+    ship.crew = level;
+    shipLog(state, ship, `Équipage : ${name.toLowerCase()}`);
+  }
+  return { ok: true, fee, training: up };
 }
 
 export function renameShip(state, shipId, name) {
@@ -1076,7 +1084,9 @@ export function borrow(state, companyId, amount) {
 export function buyingPower(state, company, price) {
   const room = creditRoom(state, company);
   const miss = Math.ceil(Math.max(0, price - company.cash) / 10000) * 10000; // la banque prête par tranches de 10 000
-  return { room, miss, short: Math.max(0, miss - Math.floor(room / 10000) * 10000), interestDay: (miss * interestRate(company)) / 365 };
+  // interestDay : ce que l'emprunt ajoute aux intérêts d'un jour ; heavy : il fait passer la dette dans la zone chère (core.loanRate).
+  const heavy = miss > 0 && heavyDebt(state, company, company.debt + miss) && !heavyDebt(state, company);
+  return { room, miss, short: Math.max(0, miss - Math.floor(room / 10000) * 10000), interestDay: borrowCost(state, company)(miss) / 365, heavy };
 }
 // Emprunter juste ce qu'il manque pour un achat (bouton « Emprunter X et acheter »).
 export function borrowFor(state, companyId, price) {

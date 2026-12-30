@@ -62,7 +62,7 @@ export function depotRisks(state, d) {
 }
 
 // Ouragan sur le port (sim/hurricanes.js) : la facture du toit, comme une tempête du mois. hurricane : le film de
-// l'ouragan sur le port suffit (main.js ne joue pas celui de l'entrepôt).
+// l'ouragan sur le port suffit (ui/notes-ships.js ne joue pas celui de l'entrepôt).
 export function depotStormHit(state, c, notes) {
   const d = depotOf(c);
   if (!d || c.bankrupt) return;

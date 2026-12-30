@@ -168,11 +168,14 @@ Object.defineProperty(SHIP_TYPES, 'voilier', { enumerable: false, value: {
   blurb: 'Trois mâts de carbone, des voiles qui se règlent toutes seules. Pas une goutte de carburant : le vent décide du reste.',
 } });
 
+export const familyOf = (type) => SHIP_TYPES[type].holds[0]; // la famille d'un modèle : sa première cale
+
 // Allures : chaque modèle a plusieurs dessins (choix du propriétaire, 2026-12-23 et 24), sans effet sur
 // le jeu : même prix, mêmes chiffres. Une ligne par allure (l'ordre de LOOKS, ui/shipshapes.js) ; from / to : années de
 // construction où elle existe. Un navire garde la sienne toute sa vie (ship.look), son annonce la montre déjà.
 // Par âge : le dessin du modèle, un ancien, un récent. Un chantier ne construit plus l'ancien.
 const BY_AGE = [{ from: 2010 }, { to: 2013 }, { from: 2019 }];
+// Les années où chaque allure d'un modèle se construit, dans l'ordre de ses dessins (LOOKS, ui/shipshapes.js).
 export const SHIP_LOOKS = {
   caboteur: [{}, { from: 2010 }, { to: 2012 }, { from: 2000 }],
   polyvalent: [{}, { from: 2008 }, { to: 2012 }, { from: 2004 }],
@@ -228,23 +231,24 @@ export const SURVEY = {
   fake: { share: 1 / 3, hours: 24, virtue: -3, odds: 0.15, fineMin: 200000, finePerGt: 10, trust: -3, urgent: 1.25 },
 };
 
-// Qualité de l'équipage : un équipage plus aguerri coûte plus cher, provoque moins
+// Niveau de l'équipage (« let's call it training », le propriétaire, 2026-12-29 ; durées : sim/crew.js TRAINING) : mieux formé, il coûte plus cher, provoque moins
 // d'incidents et sait mieux évaluer les dangers (le joueur voit des risques plus précis).
 //  wage   : coefficient sur les salaires
 //  safety : coefficient sur la fréquence des incidents et le risque de naufrage
 //  info   : 0 avis qualitatif, 1 fourchettes, 2 chiffres précis et risque du voyage
 //  fight  : points de défense à l'abordage et au combat à bord (sim/piracy.js)
 //  unlock : niveau qu'on n'engage pas, débloqué par une spécialité de l'équipage (sim/crew.js)
+//  short  : après « équipage »
 //  icon   : portrait à contre-jour (tools/icons/crew.mjs), en grand à gauche des cartes de l'onglet Équipage
 export const CREW_LEVELS = [
-  { name: 'Équipage de base', short: 'de base', icon: '👷', wage: 1, safety: 1, info: 0, fight: 0,
+  { name: 'Formation de base', short: 'de base', icon: '👷', wage: 1, safety: 1, info: 0, fight: 0,
     blurb: 'Le minimum réglementaire. Le capitaine ne vous donne qu\'un avis général sur les dangers.' },
-  { name: 'Équipage confirmé', short: 'confirmé', icon: '🔭', wage: 1.35, safety: 0.85, info: 1, fight: 0.8,
+  { name: 'Formation avancée', short: 'avancé', icon: '🔭', wage: 1.35, safety: 0.85, info: 1, fight: 0.8,
     blurb: 'Des officiers expérimentés : moins d\'incidents, et une estimation chiffrée des risques.' },
-  { name: 'Équipage chevronné', short: 'chevronné', icon: '🧰', wage: 1.8, safety: 0.7, info: 2, fight: 1,
+  { name: 'Formation d\'élite', short: 'd\'élite', icon: '🧰', wage: 1.8, safety: 0.7, info: 2, fight: 1,
     blurb: 'Le chef mécanicien connaît chaque boulon : beaucoup moins d\'incidents, risques évalués précisément, voyage par voyage.' },
   // Débloqué par la spécialité « Vieux briscards » au niveau 3 : sans prime d'embauche, au salaire de base.
-  { name: 'Équipage de vieux briscards', short: 'de vieux briscards', icon: '👴', wage: 1, safety: 0.6, info: 2, fight: 1.3, unlock: 'briscard',
+  { name: 'Vieux briscards', short: 'de vieux briscards', icon: '👴', wage: 1, safety: 0.6, info: 2, fight: 1.3, unlock: 'briscard',
     blurb: 'Ils ont tout vu : le moins d\'incidents, la meilleure défense, des risques chiffrés précisément. Ils restent pour le navire, pas pour la paie.' },
 ];
 

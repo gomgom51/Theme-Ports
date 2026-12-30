@@ -35,5 +35,9 @@ export const pctOf = (x) => `${nf0.format(x * 100)} %`;
 export const chance = (p) => (p < 0.001 ? 'moins de 0,1 %' : p < 0.01 ? `${nf1.format(p * 100)} %` : `${nf0.format(p * 100)} %`);
 // Une chance qui peut être nulle pour de bon (vote des actionnaires, sim/takeover.js) : « 0 % », sinon comme chance().
 export const oddsText = (p) => (p <= 0 ? '0 %' : chance(p));
+// Une durée en jours, dite en mois. Deux comptes existent, et ils ne tombent pas toujours sur le même nombre (75 jours : 2 mois au
+// premier, 3 au second) : garder pour chaque texte celui qu'il a, ou demander au propriétaire avant de les confondre.
+export const monthsOf = (days) => Math.round(days / 365 * 12); // au calendrier : ce que disent les conseillers
+export const monthsOf30 = (days) => Math.round(days / 30); // par tranches de 30 jours : les pages de victoire, la salle de guerre
 // Un nombre avec d décimales exactement : « 2,50 ».
 export const dec = (x, d = 0) => x.toLocaleString('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: d });

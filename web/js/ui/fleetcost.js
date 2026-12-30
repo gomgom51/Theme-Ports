@@ -50,3 +50,11 @@ export function fleetHint(state, cid) {
       : `💼 Pacte des actionnaires : ${limit} navires sans part pour eux.`;
   return h('div', [h('p.hint.siege-hint', { title: rule(free) }, text), h('p.hint.siege-hint', { title: pactRule(limit) }, pact)]);
 }
+// Les mêmes, en étiquettes courtes chez le courtier (choix du propriétaire, 2026-12-29 ; deux phrases avant) : les frais de grande flotte
+// seulement à l'approche (un navire avant le premier qui coûte), le pacte et ce qu'il prendrait sur le prochain. Les règles au survol.
+export function fleetTags(state, cid) {
+  const rank = nextRank(state, cid), free = fleetFree(state, cid), c = state.companies[cid], limit = pactRoom(c);
+  const siege = rank > free ? `🏢 Navire n° ${rank} : + ${money(fleetStep(rank, free))} par mois` : rank >= free - 1 ? `🏢 Sans frais jusqu'à ${free} navires` : null;
+  const pact = !Number.isFinite(limit) ? null : rank > limit ? `💼 Navire n° ${rank} : ${pctOf(cutShare(rank - limit))} du bénéfice aux actionnaires` : `💼 Pacte : ${limit} navires`;
+  return [siege ? h('span.tag', { class: rank > free ? 'warn' : '', title: rule(free) }, siege) : null, pact ? h('span.tag', { class: rank > limit ? 'warn' : '', title: pactRule(limit) }, pact) : null];
+}

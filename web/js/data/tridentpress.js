@@ -1,5 +1,5 @@
 // L'édition spéciale du « Perroquet bourré », le jour où le défi de l'été est joué (ui/specialedition.js) : pour chaque jeu
-// (data/trident.js), le titre, ce que dit l'hôte et la brève du bas de page ; `won` avec un vainqueur, `none` sans.
+// (data/trident.js), le titre, ce que dit l'hôte et la brève du bas de page ; `won` avec un vainqueur, `none` sans (bare : le titre si pas un sac n'est arrivé).
 export const TRIDENT_PRESS = {
   ninety: {
     won: { head: 'Le tour du monde en un été !', words: 'Un record, c\'est une histoire. Celle-là, on la racontera encore dans cinquante ans.', brief: 'Un capitaine demande le remboursement de ses cartes postales.' },
@@ -10,8 +10,8 @@ export const TRIDENT_PRESS = {
     none: { head: 'Pas un drapeau debout', words: 'Dix drapeaux chacun, et aucun debout. Les ports ont attendu.', brief: 'Les goélands cherchent où se poser.' },
   },
   granary: {
-    won: { head: 'Le grenier est plein !', words: 'Ils mangeront cet hiver. Merci à tous. Et un peu plus à l\'un d\'entre vous.', brief: 'Les souris ont demandé l\'adresse.' },
-    none: { head: 'Le grenier est resté vide', words: 'Il fallait le remplir ensemble. Nous ne l\'avons pas fait. Je m\'en souviendrai.', brief: 'Des pirates s\'installent pour un an autour des trois ports.' },
+    won: { head: 'Le grenier est plein !', words: 'Trois ports auront leurs assiettes pleines cet hiver, grâce à vous tous. Et bravo à la compagnie qui a donné l\'exemple !', brief: 'Les souris ont demandé l\'adresse.' },
+    none: { head: 'Grenier rempli, mais seulement partiellement', bare: 'Le grenier est resté vide', words: 'Malheureusement, nos efforts n\'ont pas porté leurs fruits, et l\'hiver sera dur pour ceux qui ont faim. Merci à tous ceux qui ont apporté du grain.', brief: 'Des pirates s\'installent pour un an autour des trois ports.' },
   },
   promise: {
     won: { head: 'Une promesse tenue !', words: 'Un chiffre dit, un chiffre tenu. Je connais peu de gens comme ça. J\'en rase un tous les matins.', brief: 'Trois comptables ont demandé un congé.' },

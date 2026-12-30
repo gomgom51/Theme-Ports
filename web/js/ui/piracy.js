@@ -31,7 +31,7 @@ export function piracyLine(ship, route, speed, company = null, ok = 1, p = null,
   return h('div', [line, guardFixes(app, ship, route, speed, company, ok, p)]);
 }
 // Les parades d'un départ dans les eaux des pirates : gardes pour ce voyage, protection posée ici. Aussi sur le contrat d'un
-// convoi de danger (ui/panel-ship.js), où le navire part tout seul une fois chargé : loaded, ce navire le convoi à bord.
+// convoi de danger (ui/panel-ship-contracts.js), où le navire part tout seul une fois chargé : loaded, ce navire le convoi à bord.
 export function guardFixes(app, ship, route, speed, company, ok, p, loaded = ship) {
   const { state } = app, guards = !!ship.guardsNext;
   const q = guardQuote(route, speed, p);

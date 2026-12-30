@@ -12,8 +12,8 @@
 // Nombres approuvés par le propriétaire, pas encore mesurés. L'état : state.distress { year (la dernière année où une vente s'est
 // ouverte), names (les compagnies déjà passées, des noms propres pour la traduction), sale: { id, name, t, until, value, price } | null }.
 import { HOURS_PER_DAY, formatDate, rand01 } from './util.js';
-import { book, changeVirtue, levelOf, news, portName, rivalsOf } from './core.js';
-import { TAKEOVER, BREAK, NO_BUYS, canBreak, chestOf, mayBuy, netCash, outOfTakeovers, sizeRatio } from './takeover.js';
+import { book, changeVirtue, levelOf, news, portName, rivalsOf, netCash } from './core.js';
+import { TAKEOVER, BREAK, NO_BUYS, canBreak, chestOf, mayBuy, outOfTakeovers, sizeRatio } from './takeover.js';
 import { buysLeft } from './pact.js';
 import { tenth } from './trident/prizes.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';

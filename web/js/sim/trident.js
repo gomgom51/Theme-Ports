@@ -155,6 +155,7 @@ export function tell(state, notes, now) {
   const text = team ? `« ${G.name} » : ${namesOf(state, team)} remportent ${H.of}, remis le 15 septembre.`
     : w && now.data.found?.how === 'owner' ? `« ${G.name} » : personne n'a trouvé. Le tableau était à bord d'un navire de ${w.name}, qui remporte ${H.of}, remis le 15 septembre.`
     : w ? `« ${G.name} » : ${w.name} remporte ${H.of}, remis le 15 septembre.`
+    : now.game === 'granary' && now.data.got ? `« ${G.name} » : grenier rempli, mais seulement partiellement. Personne ne gagne, et des pirates s'installent autour de ${now.data.ports.map(portName).join(', ')} pour un an.`
     : now.game === 'granary' ? `« ${G.name} » : le grenier est resté vide. Personne ne gagne, et des pirates s'installent autour de ${now.data.ports.map(portName).join(', ')} pour un an.`
       : now.game === 'promise' && now.rows.length ? `« ${G.name} » : personne n'a tenu sa promesse. ${H.name} garde son argent.`
         : now.game === 'pairs' ? `« ${G.name} » : aucune équipe n'a fait mieux que l'été dernier. ${H.name} garde son argent.`

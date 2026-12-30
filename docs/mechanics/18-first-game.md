@@ -3,7 +3,7 @@
 Files: `ui/firstgame.js` (what is open, what Petruța advises), `ui/guide.js` (the moments, their words), `ui/calm.js` (the
 one cream card at the top left), `sim/letter.js`, `sim/periods.js`, `ui/letter.js` and `ui/recap.js` (the letters and the short
 summaries), `ui/payment.js` (trust on the
-collection window), `ui/lookcard.js` (the look of the game), `ui/panels.js` (`firstShips`), `ui/advisors.js` (the victory choice). Mock-up picked by the owner on
+collection window), `ui/lookcard.js` (the look of the game), `ui/panel-broker.js` (`firstShips`), `ui/advisors.js` (the victory choice). Mock-up picked by the owner on
 2026-12-22 (« Build all eight moments »): https://claude.ai/artifact/NvpmMMaQc9LxLuVs34MngE
 
 **Why.** The owner, 2026-12-22: « the main feedback i get from new players is : too many informations in front of me, and
@@ -36,21 +36,22 @@ the moments follow the company at the helm.
 | `trade` | the first delivery after `rivals`, or 30 days; the delivery after that one when it already opened `crew` | markets, trading, equipment, Fleet → Earnings and resale |
 | `opps` | an opportunity one of the ships can reach, once `trade` is open and its card read (or 30 days) | the opportunities column, only the cards within reach |
 | `world` | third month | news in the top bar, ports |
-| `order` | the first day the order of the seas leaves Équilibre, once `trade` is open | the order of the seas card (« Moral compass ») |
+| `order` | the first day the order of the seas leaves Équilibre, once `trade` is open; at the latest the last card | the order of the seas card (« Moral compass ») |
 | `pact` | third ship, or 1 June (the shareholders meet at the end of June), or a later year; a link that leads there | Office → Shareholders |
 | `war` | a rival past 75 % of a victory, a move against you, or a link that leads there | Office → War room |
 | `victory` | the « Choisir mon but » button of the first monthly letter; put off, or without letters: the second month without letters, else the third | the choice of a victory, the chosen medal, the advisor's button |
 
 `guide.at[key]` keeps the day a gate opened and how many deliveries were made (« one thing at a time »). A guided game saved before
 v0.101 has no `at`: its gates count from the day it is loaded, and `trade` already open keeps the ranking and the opportunities open.
-The guided game ends `END_DAYS` after its start (196 days: mid-July, after the June shareholders' meeting; `guideOver`).
+The last card comes `END_DAYS` after the start (196 days: mid-July, after the June shareholders' meeting; `guideOver`), once a victory is chosen. The day it
+shows, everything opens for good (`openAll`, `guide.open.all`): any gate still shut, the four victory medals and the Moral compass, even in Équilibre. « Terminer » ends the guided game.
 
 **Never hidden (rule 1 and the owner's picks):** an urgent alert, a loss, a fine, dubious offers, the informant and Mafia
 banners, pirates on the map. Only announcements of deals wait for their corner to open (`QUIET`, `quietNote`): tenders,
 bargain lots, auctions, yard deals, golden deals taken, emergency aid, an activity that closes (pirates around a port are always said), special jobs, the order's stages; new goods, the tech show.
-The order of the seas card (« Moral compass » on screen; owner's pick 2026-12-22) waits even after the guided game is over: in Équilibre it changes nothing, and it
-first left it between years 1.2 and 5.3 in the stored games (`gaugeWaits`, `body.no-order`; « Tout montrer » shows it). That day it appears whole for a few seconds, then folds into its small line.
-After the choice only its medal (and a rival's that gets close) stays on the control panel until the end of the first year. A button or a medal that has not come yet leaves a screwed plate of steel in its place (`panel` in `ui/railart.js`).
+The order of the seas card (« Moral compass » on screen; owner's pick 2026-12-22) waits as long as it stays in Équilibre, where it changes nothing (`body.no-order`), and at the
+latest until the last card. The day it opens it appears whole for a few seconds, then folds into its small line.
+After the choice only its medal (and a rival's that gets close) stays on the control panel, until the last card too (`body[data-medal]`). A button or a medal that has not come yet leaves a screwed plate of steel in its place (`panel` in `ui/railart.js`).
 
 ## The moments (`STEPS` in `ui/guide.js`)
 
@@ -81,10 +82,12 @@ steps aside for a window, a film, the letter, a panel or a ship that arrives, an
   Every ship card, here and in the full list, says what is left after buying, cash or loan (`purchase`, 2026-12-28).
 - **Repairs** (`yardWork`, `repairButtons`): a repair is only advised where the yard of that port can do it, with one button
   (« Réparer · X ») when it takes less than `REPAIR_SHARE` (60 %) of the cash, else the button opens the Chantier tab. In a port
-  whose yard can't, the card names the nearest one that can and how far it is (`nearestYard` in `ui/panel-ship.js`).
+  whose yard can't, the card names the nearest one that can and how far it is (`nearestYard` in `ui/panel-ship-yard.js`).
 - **First two contracts** (`adviseContract`): one card carries « Le conseil de Petruța » and comes first. No embargo, no
   charity, no special job, a shipper under 2 % bankruptcy risk, at least a day to spare; among those, first the ones with two spare days
-  and no known foul play (`foulPlay`), then the best profit per day. The map's green tag is on the same contract (`mapOffers`).
+  and no known foul play (`foulPlay`), as long as they bring at least half as much a day as the best (`CALM_SHARE`), then the best profit per day;
+  never a shipper who will go bankrupt on it, and no card at all when what is left brings less than a quarter of the best ordinary contract (`WORTH_SHARE`; fixed
+  2026-12-29: the ring was on $2,982 in 23 days beside $82k in 4). The map's green tag is on the same contract (`mapOffers`).
 - **Never a bad contract under the ring** (`GOOD` in `ui/guide.js`): a card that warns (embargo, late, a loss: class `wary`) is not
   ringed. A good one out of fuel range at this speed: « Trop vite pour aller si loin », the ring on its « Ralentir à N nœuds »
   button. None at all: « Rien de bon ici », with two ways out, approach shippers or sail empty to a port nearby.
@@ -157,6 +160,9 @@ covers the quarter, on 1 January the year (`spanDue` in `sim/periods.js`), the o
   one wins); the first payment always comes on time; the second ship opens one thing at a time; the guide never rings a losing contract;
   repairs advised only where there is a yard; trading keeps the money for the voyage ([06](06-trade-tenders-finance.md)); embargo and
   pirates told before paying; the first-ship card says where the ship waits. None of it is balance-tested.
+- 2026-12-30, on the last card (« Tout l'écran est ouvert. Votre conseiller vous dira la suite… »): « she IS my advisor? and the other victory conditions
+  are not being displayed, nor the moral compass ». His pick, « When she says the screen is open »: the four medals and the compass appear with that card, and the
+  advisor says « Je ». It replaces the medal alone until the end of the first year and the compass hidden until it first leaves Équilibre.
 
 ## Rule for tiles and summaries
 

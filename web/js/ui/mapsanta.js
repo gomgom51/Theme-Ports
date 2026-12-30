@@ -5,6 +5,7 @@
 import { darkAt } from './mapambient.js';
 import { mapSize } from './mapships.js';
 import { reducedMotion } from './motion.js';
+import { nearLon } from '../sim/util.js';
 
 const SANTA = {
   days: [23, 25], // de décembre, compris
@@ -40,7 +41,6 @@ const LEGS = [ // par continent
 const NEXT = {};
 for (const leg of LEGS) { const [a, b] = leg.split('-'); (NEXT[a] ||= []).push(b); (NEXT[b] ||= []).push(a); }
 
-const nearLon = (lon, ref) => lon + 360 * Math.round((ref - lon) / 360); // la même longitude, au plus près de ref
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const dark = (id) => darkAt(...STOPS[id]);
 const seen = (map, lon, lat) => { const [x, y] = map.toScreen(lon, lat); return x > 0 && y > 0 && x < map.w && y < map.h && !map.covered(x, y); }; // sur la partie libre de la carte

@@ -25,7 +25,7 @@ import { ALL_SHIP_NAMES } from './names.js';
 //             navire enneigé), 'halo' (vaisseau fantôme : coque transparente, brume verte), 'aura' (voile de lumière à pleine
 //             vitesse, couleur `aura` : 'gold' sans rien dire, 'blue', 'white'), 'bubbles' (bulles, fanal devant l'étrave, il
 //             plonge de temps en temps), 'cola' (à bulles), 'tide' (eau turquoise et fleurs), 'ribbon' (deux rubans),
-//             'rainbow' (arc-en-ciel), 'silent' (pas d'écume, il plonge), 'comet' (queue de comète). Par-dessus le sillage : 'glint' (poudre d'or et
+//             'rainbow' (arc-en-ciel), 'silent' (pas d'écume, il plonge), 'comet' (queue de comète), 'piano' (touches de piano). Par-dessus le sillage : 'glint' (poudre d'or et
 //             reflets, une affaire en or à bord), 'speed' (coups de pinceau à pleine vitesse), 'sway' (il titube),
 //             'treasure' (l'or de 'glint', toujours).
 //             Autour du navire : 'stelmo' (feux aux mâts la nuit), 'flag' (pavillon pirate), 'whale' (baleine blanche),
@@ -34,7 +34,7 @@ import { ALL_SHIP_NAMES } from './names.js';
 //             (notes de musique), 'doves', 'parrot' (oiseaux qui tournent autour), 'balloon' (ballon au bout d'un fil),
 //             'iceberg' (il le suit, plus près chaque année), 'dragon' (un voyage sur `breathEvery`, des flammes
 //             jaillissent de l'étrave 3 s ; sa voix `breathFile`, un fichier pour les deux langues, part avec elles),
-//             'requiem' (notes blanches), 'white' (coque toute blanche) ; et, dessinés dans ui/eggtouches.js : 'spout' (il
+//             'requiem' (notes blanches), 'white' (coque toute blanche) ; et, dessinés dans ui/eggtouches.js et ui/eggcrew.js : 'spout' (il
 //             souffle comme une baleine), 'fog' (la brume l'avale et le rend), 'roc' (l'ombre d'un oiseau géant), 'fuses'
 //             (mèches allumées à l'étrave), 'dolphins', 'islet' (son île le suit), 'garland' (guirlande, cadeaux à l'eau,
 //             rennes attelés), 'sirens' (deux sirènes sur un rocher), 'caravels', 'fighters' (deux qui l'escortent), 'saucer' (une soucoupe
@@ -44,8 +44,11 @@ import { ALL_SHIP_NAMES } from './names.js';
 //             sillage), 'bloom' (tirs qui s'ouvrent en fleur), 'hearts' (cœurs au lieu de sa fumée), 'petals' (pluie de
 //             pétales), 'arms' (des bras rament), 'shark' (un requin-baleine sous l'eau), 'haki' (éclairs noirs),
 //             'fireflies' (lucioles de feu), 'room' (un dôme où il change de place), 'cracks' (l'air se fend), 'trap' (un casier à
-//             homards flotte devant, il l'évite et le casier claque dans le vide). Le navire
-//             lui-même bouge : 'stretch' (il s'étire), 'leap' (il bondit hors de l'eau), 'pieces' (il se démonte)
+//             homards flotte devant, il l'évite et le casier claque dans le vide), 'farewell' (des pétales rouges et blancs
+//             s'envolent de lui), 'sparks' (on soude sur le pont), 'crescent' (un croissant de lune se reflète à côté de lui),
+//             'thrust' (une estocade d'argent à l'étrave), 'cards' (des cartes tournent autour de lui), 'lamps' (tous ses feux
+//             allumés). Le navire lui-même bouge : 'stretch' (il s'étire), 'leap' (il bondit hors de l'eau), 'pieces' (il se
+//             démonte), 'joy' (il plonge, puis saute de joie), 'disguise' (il est un autre navire pendant 4 s)
 //   Son (ui/audio.js) :
 //     file  : web/sons/oeufs/<file>.mp3 ; sans fichier, le son synthétisé `synth` joue
 //     voice : le fichier est une voix, en deux prises : <file>-fr.mp3 et <file>-en.mp3, selon la langue du joueur
@@ -69,6 +72,11 @@ import { ALL_SHIP_NAMES } from './names.js';
 //     loseFile, loseVoice : une voix quand le navire perd une bagarre ou se fait piller par des pirates (après fightFile)
 //     replaceHorn : au départ, le son remplace la corne au lieu de la suivre
 //     iceBell : trois coups de cloche au départ vers un port d'hiver (HOME.winter)
+//   only    : navire ou capitaine : l'identifiant d'une compagnie ; le nom ne fait son effet que chez elle (un prénom ou un
+//             mot de tous les jours, qui ne doit surprendre personne ailleurs)
+//   eldest  : compagnie : l'effet de carte (comme `map`) que porte son plus vieux navire, et lui seul (ui/mapeggs.js)
+//   farewell: compagnie : sa voix et son mot reviennent quand un de ses navires se perd en mer, ou quand elle en vend un qui a
+//             fait plus de `farewell` voyages (ui/eggs.js, farewell)
 //   search  : compagnie : le mot ajouté quand une fouille ne trouve rien
 //   askSail : compagnie : chaque départ donné à la main demande confirmation (ui/eggs.js, sailAsk)
 //   day     : compagnie : un jour dit (« AAAA-MM-JJ ») ; ce jour-là, le mot `dayToast` et la brève `dayNews`, deux fonctions
@@ -137,6 +145,10 @@ export const EASTER_EGGS = [
   // Étoile de la Mort (choix du propriétaire, 2026-12-27) : un sillage vert, et rien d'autre. Ni image, ni son, ni
   // moment de l'œuvre : c'est sa règle pour les noms les plus connus.
   { id: 'etoile-mort', kind: 'ship', names: ['Death Star', 'Étoile de la Mort', 'Étoile Noire'], file: 'etoile-mort', voice: true, on: ['rename'], toast: 'Un nom à faire fuir les clients. La peinture, elle, est très jolie.', map: 'reactor', glow: '#8dff9e' },
+  // Les navires d'Expedition 33 (plus bas, son équipage).
+  { id: 'esquie', kind: 'ship', names: ['Esquie'], file: 'esquie', voice: true, on: ['rename'], toast: 'Le plus gros câlin du port. Il flotte, et ça l\'étonne encore.', map: 'joy' },
+  { id: 'lumiere', kind: 'ship', names: ['Lumière'], only: 'expedition-33', file: 'lumiere', voice: true, on: ['rename'], toast: 'Toutes les lampes du bord sont allumées. Même à midi.', map: 'lamps' },
+  { id: 'expedition-34', kind: 'ship', names: ['Expedition 34'], file: 'expedition-34', voice: true, on: ['rename'], toast: 'Chaque chose en son temps.' },
   // Compagnies
   { id: 'indes', kind: 'company', names: ['Compagnie des Indes', 'Compagnie des Indes orientales', 'Compagnie française des Indes orientales', 'French East India Company'],
     file: 'indes', voice: true, on: ['rename'], toast: 'Les vieilles routes des Indes vous attendent.', news: (co) => `${co.name} renaît, deux siècles et demi après sa dissolution.` },
@@ -153,6 +165,11 @@ export const EASTER_EGGS = [
     dayNews: (co) => `Panne étrange chez ${co.name} : les serveurs du siège ne répondent plus qu'à eux-mêmes.` },
   // Electronic Arts (choix du propriétaire, 2026-12-15) : sa phrase.
   { id: 'ea', kind: 'company', names: ['Electronic Arts', 'EA', 'EA Games'], toast: 'Laissez-moi deviner quelle victoire vous visez…' },
+  // Expedition 33 (choix du propriétaire, 2026-12-29) : sa phrase, dite et écrite ; rien d'autre de l'œuvre, et aucun
+  // dévoilement de son histoire.
+  { id: 'expedition-33', kind: 'company', names: ['Expedition 33', 'Clair Obscur Expedition 33'], file: 'ceux-qui-viendront', voice: true, on: ['rename'], toast: 'Pour ceux qui viendront après.', eldest: 'farewell', farewell: 33,
+    news: (co) => `${co.name} ouvre ses bureaux. Nos reporters cherchent encore les trente-deux premières.`,
+    day: '2033-01-01', dayNews: (co) => `Enfin 2033. ${co.name} jure que ce nom était prévu.` },
   // Capitaines
   { id: 'nemo', kind: 'captain', names: ['Nemo'], toast: 'Personne ne m\'a jamais vu à terre.', file: 'nemo', voice: true, on: ['rename'], map: 'bubbles' },
   { id: 'achab', kind: 'captain', names: ['Achab', 'Ahab'], file: 'achab', voice: true, on: ['rename'], toast: 'Elle est là, quelque part…', map: 'whale' },
@@ -242,6 +259,15 @@ export const EASTER_EGGS = [
   { id: 'baggy', kind: 'captain', names: ['Baggy', 'Baggy le Clown', 'Buggy', 'Buggy the Clown'], file: 'baggy', voice: true, on: ['rename'], toast: 'Un capitaine en plusieurs morceaux, mais bien là.', map: ['flag', 'pieces'] },
   { id: 'barbe-blanche', kind: 'captain', names: ['Barbe Blanche', 'Whitebeard', 'Edward Newgate'], file: 'barbe-blanche', voice: true, on: ['rename'], toast: 'Il traite déjà tout l\'équipage comme ses enfants.', map: 'cracks' },
   { id: 'roger', kind: 'captain', names: ['Gol D. Roger', 'Gold Roger', 'Gold D. Roger'], file: 'roger', voice: true, on: ['rename'], toast: 'Il dit avoir caché quelque chose, quelque part.', map: ['flag', 'treasure'] },
+  // L'équipage d'Expedition 33 (choix du propriétaire, 2026-12-29) : quelqu'un du port parle d'eux, jamais eux. `only` : des
+  // prénoms de tous les jours, reconnus seulement dans cette compagnie.
+  { id: 'gustave', kind: 'captain', names: ['Gustave'], only: 'expedition-33', file: 'gustave', voice: true, on: ['rename'], toast: 'Il a déjà réparé la grue du port. Personne ne lui avait rien demandé.', map: 'sparks' },
+  { id: 'lune', kind: 'captain', names: ['Lune'], only: 'expedition-33', file: 'lune', voice: true, on: ['rename'], toast: 'Elle a lu toute la bibliothèque du port. Elle attend la suite.', map: 'crescent' },
+  { id: 'maelle', kind: 'captain', names: ['Maelle'], only: 'expedition-33', file: 'maelle', voice: true, on: ['rename'], toast: 'La plus jeune capitaine du port. Personne ne le lui fait remarquer deux fois.', map: 'thrust' },
+  { id: 'sciel', kind: 'captain', names: ['Sciel'], file: 'sciel', voice: true, on: ['rename'], toast: 'Elle tire une carte avant chaque départ. Le port prend les paris.', map: 'cards' },
+  { id: 'verso', kind: 'captain', names: ['Verso'], file: 'verso', voice: true, on: ['rename'], toast: 'Il n\'a pas dit d\'où il venait. Il a demandé s\'il y avait un piano.', map: 'piano' },
+  { id: 'monoco', kind: 'captain', names: ['Monoco'], file: 'monoco', voice: true, on: ['rename'], toast: 'Il salue tout le monde, puis propose poliment de se battre.', map: 'disguise' },
+  { id: 'esquie-cap', kind: 'captain', names: ['Esquie'], file: 'esquie', voice: true, on: ['rename'], toast: 'Le plus gros câlin du port. Il flotte, et ça l\'étonne encore.', map: 'joy' },
 ];
 
 // Un navire et son capitaine qui vont ensemble : le mot du baptême change ; `file` / `voice` : une voix du couple, jouée au
@@ -262,6 +288,7 @@ const COMBOS = [
   { ship: 'thousand-sunny', captain: 'luffy', toast: 'L\'équipage au chapeau de paille est au complet.' },
   { ship: 'arcadia', captain: 'harlock', toast: 'Le corsaire a retrouvé son navire.', file: 'harlock-arcadia', voice: true },
   { ship: 'octobre-rouge', captain: 'ramius', toast: 'Le commandant et son navire silencieux, enfin réunis.', file: 'ramius-octobre', voice: true },
+  { ship: 'esquie', captain: 'verso', toast: 'Deux vieux amis. L\'un des deux prend toute la place.', file: 'verso-esquie', voice: true },
   { ship: 'hyperion', captain: 'raynor', toast: 'Le cow-boy a retrouvé son croiseur.', file: 'raynor-hyperion', voice: true },
   // La capitaine Tatiana sur un navire au nom d'Elsa (« Elsa », « Reine Elsa »…) : sa voix à elle (enregistrement de l'auteur
   // du jeu, une prise pour les deux langues, 2026-12-14) ; les mots du baptême restent ceux de l'œuf.
@@ -352,11 +379,12 @@ const INDEX = new Map(EASTER_EGGS.flatMap((e) => e.names.map((n) => [`${e.kind}|
 // Les œufs qui se déclenchent sur un mot du nom (`word`), avec leurs noms simplifiés.
 const WORDS = EASTER_EGGS.filter((e) => e.word).map((e) => ({ e, names: e.names.map((n) => ` ${norm(n)} `) }));
 // L'œuf caché derrière ce nom (navire par défaut), ou null : le nom exact d'abord, puis un mot entier du nom (le « 's »
-// anglais ôté : « Elsa's Pride » contient Elsa).
-export const eggFor = (name, kind = 'ship') => {
+// anglais ôté : « Elsa's Pride » contient Elsa). company : le nom de sa compagnie, pour les œufs qui ne font leur effet que
+// chez l'une d'elles (`only`) ; sans lui, ils ne répondent pas.
+export const eggFor = (name, kind = 'ship', company = '') => {
   if (!name) return null;
   const exact = INDEX.get(`${kind}|${norm(name)}`);
-  if (exact) return exact;
+  if (exact && (!exact.only || eggFor(company, 'company')?.id === exact.only)) return exact;
   const words = ` ${norm(String(name).replace(/[\u0027\u2019]s\b/gi, ' '))} `;
   return WORDS.find((w) => w.e.kind === kind && w.names.some((n) => words.includes(n)))?.e || null;
 };
@@ -370,10 +398,10 @@ export const eggFor = (name, kind = 'ship') => {
 const OTHER = { ship: 'captain' };
 const GIVEN = { ship: new Set(ALL_SHIP_NAMES.map(norm)) };
 const MIRRORS = new Map(); // l'œuf de l'autre sorte, vu comme un œuf de celle-ci (`mirror`), un seul objet par œuf et par sorte
-export const voiceEggFor = (name, kind = 'ship') => {
-  const own = eggFor(name, kind);
+export const voiceEggFor = (name, kind = 'ship', company = '') => {
+  const own = eggFor(name, kind, company);
   if (own || !OTHER[kind] || !name || GIVEN[kind].has(norm(name))) return own;
-  const egg = eggFor(name, OTHER[kind]);
+  const egg = eggFor(name, OTHER[kind], company);
   if (!egg) return null;
   const key = `${kind}|${egg.id}`;
   if (!MIRRORS.has(key)) MIRRORS.set(key, { ...egg, kind, mirror: true });

@@ -9,7 +9,7 @@ import { SHIP_TYPES } from '../data/ships.js';
 import { CLIENTS } from '../data/clients.js';
 import { FLAGS, PORTS } from '../data/ports.js';
 import * as eco from '../sim/economy.js';
-import { HOURS_PER_DAY as D, dateOf } from '../sim/util.js';
+import { HOURS_PER_DAY as D, dateOf, yearStart } from '../sim/util.js';
 import { shipsOf, portName, creditLimit } from '../sim/core.js';
 import { contractOffers } from '../sim/intel.js';
 import { buyingPower, listingOpen } from '../sim/actions.js';
@@ -19,7 +19,7 @@ import { shipDwt, sealedTransponder } from '../sim/tech.js';
 import { piracyNow, piracyRisk } from '../sim/piracy.js';
 import { paymentBase } from '../sim/payments.js';
 import { PACT, buysLeft, buysPledged, buysFrom } from '../sim/pact.js';
-import { SHOW, yearStart } from '../sim/boatshow.js';
+import { SHOW } from '../sim/boatshow.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, HONOURS, FAMILIES, hon, recordHolder, recordsHeld } from '../sim/honours.js';
 import { recordReach } from '../sim/closeness.js';
 import { dominationRivals } from '../sim/victory.js';
@@ -137,10 +137,10 @@ const OPP = {
   reef: { get icon() { return reefIcon(26, true); }, title: ({ o }) => reefName(o.id) },
   state: { icon: JOB_ICON.state, title: ({ o }) => jobTitle(o.c) },
   lead: { icon: '📋', title: ({ o }) => [h('span', portName(o.c.from)), ' → ', h('span', portName(o.c.to))] },
-  lot: { icon: '💰', title: ({ o }) => `${portName(o.l.port)} solde ${GOODS[o.l.good].name.toLowerCase()}`, gain: ({ card }) => card.sub },
-  dubious: { icon: '🕴', title: ({ o }) => `${portName(o.l.port)} · lot louche`, gain: ({ card }) => card.sub },
+  lot: { icon: '💰', title: ({ o }) => `${portName(o.l.port)} solde ${GOODS[o.l.good].name.toLowerCase()}`, gain: ({ card }) => card.gain },
+  dubious: { icon: '🕴', title: ({ o }) => `${portName(o.l.port)} · lot louche`, gain: ({ card }) => card.gain },
   auction: { icon: '🏛', title: ({ o }) => `Enchères · ${portName(o.a.port)}` },
-  yarddeal: { icon: '🏗', title: () => 'Commande annulée', gain: ({ card }) => card.sub },
+  yarddeal: { icon: '🏗', title: () => 'Commande annulée', gain: ({ card }) => card.gain },
   navy: { icon: OWN_TOOLS.libere.icon, title: () => 'Cargaisons de la marine', gain: () => `cap moral +${NAVY.order}` },
 };
 const cards = (...kinds) => (app) => openCards(app, kinds).map((x) => {

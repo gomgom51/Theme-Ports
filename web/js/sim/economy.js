@@ -17,10 +17,10 @@ import { portFeeK } from './perks.js';
 import { orderK, PREMIUM_REP, PREMIUM_SHARE, charterK } from './order.js';
 
 export const FUEL_BASE = 620;          // $/t de fuel quand le cours des raffinés est à 1
-export const HOLD_TYPES = ['vrac', 'liquide', 'divers', 'conteneurs', 'chimique', 'gpl', 'gnl', 'vehicules', 'frigo', 'lourd'];
+export const HOLD_TYPES = ['vrac', 'liquide', 'divers', 'conteneurs', 'chimique', 'gpl', 'gnl', 'vehicules', 'frigo', 'lourd']; // les sortes de cales, une par marché du fret
 export const CANAL_FEE = { suez: 12, panama: 10, nsr: 8 }; // $ par unité de jauge brute (Nord-Est : pilotes et brise-glaces)
-export const BID_ASK = 0.01;
-export const BALLAST = 1.8;
+export const BID_ASK = 0.01; // on achète 1 % au-dessus du cours, on vend 1 % au-dessous
+export const BALLAST = 1.8; // ce qu'un contrat paie de plus pour le retour à vide et l'attente
 export const SPREAD = 1.15;   // écart de prix entre ports exportateurs et importateurs (× GOODS.spread)
 export const AI_FLEET = 10;   // taille de flotte visée par l'ordinateur, en « points » (habileté 1)
 export const CYCLE = { sd: 0.0075, max: 0.3 }; // cycle mondial du fret : à-coups quotidiens et amplitude maximale (log)
@@ -32,7 +32,7 @@ export const TUNING = { ballast: BALLAST, spread: SPREAD, aiFleet: AI_FLEET, cyc
 // (des années d'euphorie, puis des années de vaches maigres) et, autour de lui,
 // les à-coups propres à chaque type de cargaison.
 export const FREIGHT_NORMAL = 1.3;
-export const FREIGHT_MIN = 0.6, FREIGHT_MAX = 2.6;
+export const FREIGHT_MIN = 0.6, FREIGHT_MAX = 2.6; // bornes de l'indice du fret
 // Retour du fret vers le niveau du cycle : un écart se résorbe de 1/90 par jour (demi-vie d'environ deux mois).
 export const FREIGHT_REVERT = 90;
 // Trafics à sens unique (pétrole, gaz, fruits...) : le retour se fait presque toujours à vide.
@@ -86,7 +86,7 @@ export function embargoFactor(p, g) {
   const r = role(p, g);
   return r > 0 ? 1.08 : r < 0 ? 0.95 : 1;
 }
-export const EMBARGO_PREMIUM = 1.25;
+export const EMBARGO_PREMIUM = 1.25; // un contrat sous embargo paie un quart de plus
 // Écart de prix d'une marchandise entre ports exportateurs et importateurs, resserré vers
 // une valeur commune : les vracs (écarts larges) gardent à peu près leur marge d'avant, les
 // marchandises chères (écarts minces) en gagnent. Sinon le négoce profite surtout au vrac.
@@ -540,7 +540,7 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
 // Une cargaison promise à la marine (navy, sim/navy.js) ne se voit et ne se prend que par la compagnie qui l'a promise.
 export const cargoOpen = (c, cid) => c.navy == null || c.reservedFor === cid;
 
-export const GOLDEN_CHANCE = 0.03;
+export const GOLDEN_CHANCE = 0.03; // part des contrats qui sont une affaire en or
 // Affaire en or express (un tiers environ) : le chargeur exige un navire plus rapide que celui de référence
 // et un délai sans marge (le voyage du navire de référence, plus 3 jours : qui la prend tard doit forcer
 // l'allure), et paie encore un peu plus. Vitesse exigée et délai montrés sur le contrat (⏰). Une affaire en or ne

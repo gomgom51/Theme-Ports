@@ -7,6 +7,7 @@ import * as eco from '../sim/economy.js';
 import { sellButton } from './sellship.js';
 import { shipsOf, portName, BOOK_LABELS, bookTotal, shipStock, shipYield } from '../sim/core.js';
 import { h, money, num, pct, date, days } from './dom.js';
+import { statSub } from './panel-kit.js';
 import { artForShip } from './shipart.js';
 import { verdictBars } from './salereceipt.js';
 
@@ -60,6 +61,13 @@ export function shipFigures(state, ship) {
   };
 }
 
+// Ce que la flotte rapporte par jour, ici et en tête de Ma flotte : la somme de ses navires, sans ceux qu'il est trop tôt pour
+// juger (le premier plein d'un navire acheté hier vaudrait des centaines de milliers de dollars par jour) ; null : aucun à juger.
+export function fleetPerDay(state, ships) {
+  const judged = ships.map((s) => shipYield(state, s)).filter((y) => y.days >= MIN_DAYS);
+  return judged.length ? judged.reduce((a, y) => a + y.perDay, 0) : null;
+}
+
 // Moyenne de la profession pour un modèle : bénéfice par jour des autres navires du même modèle
 // (toutes compagnies), suivis depuis assez longtemps.
 function modelAverage(state, type, except) {
@@ -69,7 +77,6 @@ function modelAverage(state, type, except) {
 
 const signed = (v) => h('span', { class: v > 0 ? 'pos' : v < 0 ? 'neg' : 'muted' }, money(v, true));
 const perDayText = (f) => (f.perDay == null ? '—' : `${money(f.perDay, true)}/jour`);
-const stat = (label, value, sub) => h('div.stat', [h('div.stat-label', label), h('div.stat-value', value), sub ? h('div.stat-sub', sub) : null]);
 
 const SORTS = [
   ['jour', 'Bénéfice par jour', (f) => f.perDay ?? -Infinity],
@@ -89,13 +96,13 @@ export function shipResults(app) {
   else {
     // Vue d'ensemble de la flotte.
     const judged = ships.filter((x) => !x.f.early && x.f.perDay != null);
-    const fleetDay = ships.reduce((a, x) => a + (x.f.perDay || 0), 0);
+    const fleetDay = fleetPerDay(state, ships.map((x) => x.ship));
     const best = judged.length > 1 ? judged.reduce((a, b) => (b.f.perDay > a.f.perDay ? b : a)) : null;
     const worst = judged.length > 1 ? judged.reduce((a, b) => (b.f.perDay < a.f.perDay ? b : a)) : null;
     box.append(h('div.ship-stats', [
-      stat('Flotte', h('span', { class: fleetDay >= 0 ? 'pos' : 'neg' }, `${money(fleetDay, true)}/jour`), `${ships.length > 1 ? `${ships.length} navires` : `${ships.length} navire`} · moyenne depuis l'achat`),
-      best ? stat('Meilleur', best.ship.name, perDayText(best.f)) : null,
-      worst ? stat('Moins bon', worst.ship.name, perDayText(worst.f)) : null,
+      statSub('Flotte', fleetDay == null ? '—' : h('span', { class: fleetDay >= 0 ? 'pos' : 'neg' }, `${money(fleetDay, true)}/jour`), `${ships.length > 1 ? `${ships.length} navires` : `${ships.length} navire`} · moyenne depuis l'achat`),
+      best ? statSub('Meilleur', best.ship.name, perDayText(best.f)) : null,
+      worst ? statSub('Moins bon', worst.ship.name, perDayText(worst.f)) : null,
     ]));
     // Tri.
     const sortId = SORTS.some(([k]) => k === app.form.shipSort) ? app.form.shipSort : 'jour';
@@ -141,12 +148,12 @@ function shipDetail(app, ship, f) {
   const card = h('div.ship-result-detail');
   const since = ship.boughtT != null && s.since <= ship.boughtT + 1 ? `Depuis l'achat, le ${date(s.since, true)}` : `Suivi depuis le ${date(s.since, true)}`;
   card.append(h('div.ship-stats', [
-    stat('Bénéfice par jour', f.perDay == null ? '—' : signed(f.perDay), since),
-    stat('Résultat', signed(f.result), `${days(f.days)} de service`),
-    stat('Rentabilité', f.annual == null ? '—' : h('span', { class: f.annual >= 0 ? 'pos' : 'neg' }, `${pct(f.annual * 100)}/an`), ship.paid ? `du prix payé (${money(ship.paid)})` : 'prix d\'achat inconnu'),
-    stat('Prix de revente', money(f.resale), ship.paid ? `${money(f.resale - ship.paid, true)} depuis l'achat` : null),
-    avg ? stat('Moyenne du modèle', h('span', { class: avg.avg >= 0 ? 'pos' : 'neg' }, `${money(avg.avg, true)}/jour`), avg.n > 1 ? `${avg.n} autres navires dans la profession` : 'un autre navire dans la profession') : null,
-    f.punctual != null ? stat('Ponctualité', pct(f.punctual * 100), `${s.onTime} à l'heure, ${s.late} en retard`) : null,
+    statSub('Bénéfice par jour', f.perDay == null ? '—' : signed(f.perDay), since),
+    statSub('Résultat', signed(f.result), `${days(f.days)} de service`),
+    statSub('Rentabilité', f.annual == null ? '—' : h('span', { class: f.annual >= 0 ? 'pos' : 'neg' }, `${pct(f.annual * 100)}/an`), ship.paid ? `du prix payé (${money(ship.paid)})` : 'prix d\'achat inconnu'),
+    statSub('Prix de revente', money(f.resale), ship.paid ? `${money(f.resale - ship.paid, true)} depuis l'achat` : null),
+    avg ? statSub('Moyenne du modèle', h('span', { class: avg.avg >= 0 ? 'pos' : 'neg' }, `${money(avg.avg, true)}/jour`), avg.n > 1 ? `${avg.n} autres navires dans la profession` : 'un autre navire dans la profession') : null,
+    f.punctual != null ? statSub('Ponctualité', pct(f.punctual * 100), `${s.onTime} à l'heure, ${s.late} en retard`) : null,
   ]));
 
   // Recettes et dépenses par poste (le négoce en une ligne : ventes moins achats).

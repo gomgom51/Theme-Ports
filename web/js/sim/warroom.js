@@ -24,7 +24,7 @@ import { CLIENTS } from '../data/clients.js';
 import { FUTURE_GOODS } from '../data/goods.js';
 import { corruption, gangName, EMBARGOED } from '../data/sanctions.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { book, news, changeTrust, changeVirtue, sowDoubt, TRUST, standing, ownShips, shipLog, portName, rivalsOf, netWorth, assetWorth } from './core.js';
+import { book, news, changeTrust, changeVirtue, sowDoubt, TRUST, standing, ownShips, shipLog, portName, rivalsOf, netWorth, assetWorth, queueNote } from './core.js';
 import { mafiaTies, starAt, starIn, loseStar, familyIn, DARK_FLAGS, MAFIA } from './mafia.js';
 import { darkPorts } from './dark.js';
 import { shadowHome } from './home.js';
@@ -67,7 +67,8 @@ export const WAR = {
   hit: [0, 2, 3, 4], hitDays: 30, // Frapper ses affaires : il perd 2, 3 ou 4 fois l'argent, en deux coups sous 30 jours
   aiEvery: 90,                  // un ordinateur : un coup par trimestre au plus
 };
-export const ROUTES = { official: 'Officiel', under: 'Sous la table' };
+export const ROUTES = { official: 'Officiel', under: 'Sous la table' }; // les deux façons de payer un coup
+// Les coups contre un rival : le chemin visé, et ce qu'on peut payer, officiellement ou sous la table.
 export const MOVES = {
   contester: { name: 'Contester un record', icon: '🏆', path: 'legend', official: ['argent', 'record', 'confiance'], under: ['argent', 'vertu', 'mefait'],
     get line() { return `Une enquête sur un de ses records : s'il lui en reste moins de ${VICTORY.legendRecords} sûrs, son compte à rebours attend qu'il refasse la preuve.`; } },
@@ -88,6 +89,7 @@ export const MOVES = {
 };
 // Le coup qui vise chaque chemin de victoire.
 export const MOVE_OF = { legend: 'contester', reputation: 'doute', domination: 'barrer', shadow: 'contact' };
+// Ce qui paie un coup.
 export const RES = {
   argent: { name: 'Argent', icon: '💰' },
   confiance: { name: 'Confiance', icon: '🤝' },
@@ -129,12 +131,6 @@ export const nextAt = (c, targetId, move) => c?.warT?.[`${targetId}:${move}`] ??
 export const defenceOn = (state, c, id) => (c?.defences?.[id] ?? -Infinity) > state.t;
 // Mis en gage (sim/perks.js lit company.pawned : l'avantage est coupé tant que l'entrée existe).
 export const pawnedUntil = (c, kind, id) => c?.pawned?.[kind]?.[id] ?? null;
-
-// Messages différés (comme sim/plots.js) : ils partent avec la prochaine journée.
-function queue(state, company, kind, text, extra = {}) {
-  if (!company?.human) return;
-  (state.queuedNotes ??= []).push({ kind, company: company.id, text, ...extra });
-}
 
 // ---------- Ressources : ce qu'on a, ce qu'on choisit, ce qu'on paie ----------
 // Un navire qu'on peut prêter : à soi, à quai, sans rien à faire (ni cargaison, ni départ, ni livraison, ni affaire louche).
@@ -429,10 +425,10 @@ export function launchWar(state, rng, byId, plan) {
   if (plan.route === 'official') {
     const more = todo ? ` ${todo}` : '';
     news(state, names.length > 1 ? `${names[0]} et ${names[1]} : « ${M.name} » contre ${tg.name}.` : `${names[0]} : « ${M.name} » contre ${tg.name}.`, { company: byId, kind: 'event' });
-    queue(state, tg, 'threat', names.length > 1 ? `QG stratégique : ${names[0]} et ${names[1]} jouent « ${M.name} » contre vous. ${effect}${more}` : `QG stratégique : ${names[0]} joue « ${M.name} » contre vous. ${effect}${more}`, { warId: m.id });
+    queueNote(state, tg, 'threat', names.length > 1 ? `QG stratégique : ${names[0]} et ${names[1]} jouent « ${M.name} » contre vous. ${effect}${more}` : `QG stratégique : ${names[0]} joue « ${M.name} » contre vous. ${effect}${more}`, { warId: m.id });
     leaderSigned(state, f.payers, tg, M.name);
   } else {
-    queue(state, tg, 'threat', `Rumeurs : quelqu'un joue « ${M.name} » contre vous. ${effect}${todo ? ` ${todo}` : ''} Un informateur peut dire qui.`, { warId: m.id });
+    queueNote(state, tg, 'threat', `Rumeurs : quelqu'un joue « ${M.name} » contre vous. ${effect}${todo ? ` ${todo}` : ''} Un informateur peut dire qui.`, { warId: m.id });
   }
   return { ok: true, move: m, forecast: f };
 }
@@ -447,14 +443,14 @@ function leak(state, m) {
     const fine = round10k((m.paid?.[c.id] || 0) * WAR.leakFine);
     changeVirtue(c, -WAR.leakVirtue, 'scandales');
     if (fine) book(state, c, -fine, 'sinistres');
-    queue(state, c, 'scandal', fine ? `Scandale : « ${M.name} » contre ${tg.name} s'est ébruité. Vertu −${WAR.leakVirtue} et amende de ${money(fine)}.`
+    queueNote(state, c, 'scandal', fine ? `Scandale : « ${M.name} » contre ${tg.name} s'est ébruité. Vertu −${WAR.leakVirtue} et amende de ${money(fine)}.`
       : `Scandale : « ${M.name} » contre ${tg.name} s'est ébruité. Vertu −${WAR.leakVirtue}.`);
     leaderSay(state, c, tg, 'exposed');
     leaderSay(state, tg, c, 'moveOn', { move: M.name }); // la cible sait enfin qui : un dirigeant s'en souviendra
   }
   const who = payers.map((c) => c.name);
   news(state, who.length > 1 ? `Scandale : ${who[0]} et ${who[1]} sont accusées d'avoir joué « ${M.name} » contre ${tg.name}.` : `Scandale : ${who[0]} est accusée d'avoir joué « ${M.name} » contre ${tg.name}.`, { company: m.by, kind: 'disaster' });
-  queue(state, tg, 'info', who.length > 1 ? `On sait qui a joué « ${M.name} » contre vous : ${who[0]} et ${who[1]}.` : `On sait qui a joué « ${M.name} » contre vous : ${who[0]}.`);
+  queueNote(state, tg, 'info', who.length > 1 ? `On sait qui a joué « ${M.name} » contre vous : ${who[0]} et ${who[1]}.` : `On sait qui a joué « ${M.name} » contre vous : ${who[0]}.`);
 }
 // Un coup de « Frapper ses affaires » : sur un vrai navire de la cible, où qu'il soit ; le montant est perdu pour de bon.
 // Officiel : une guerre des prix (son fret) ; sous la table : fonctionnaires achetés, pirates payés, sabotage (comme les
@@ -487,9 +483,9 @@ function warHit(state, rng, m) {
   // Un dirigeant de l'ordinateur frappé sous la table le dit au joueur qui paie, une fois, sans savoir qui (data/leaderlines.js hit).
   if (m.route === 'under' && m.hits.filter((x) => x.v).length === 1) for (const id of payersOf(m)) leaderSay(state, tg, state.companies[id], 'hit');
   onDealt(state, payersOf(m), amount); // « Le fossoyeur » (sim/honours.js)
-  queue(state, tg, 'campaignHit', `« ${MOVES.frapper.name} » · ${text}.`, { shipId: ship.id });
+  queueNote(state, tg, 'campaignHit', `« ${MOVES.frapper.name} » · ${text}.`, { shipId: ship.id });
   const hit = { kind, shipId: ship.id, port: at || null, zone: kind === 'pirates' ? zone.name : null, target: tg.id, amount, mafia: m.ties > 0 };
-  for (const id of payersOf(m)) queue(state, state.companies[id], 'campaign', `« ${MOVES.frapper.name} » contre ${tg.name} · ${text}.`, { hit });
+  for (const id of payersOf(m)) queueNote(state, state.companies[id], 'campaign', `« ${MOVES.frapper.name} » contre ${tg.name} · ${text}.`, { hit });
 }
 // Le coup fait encore effet ? (le levier reste pris tant que oui)
 function stillOn(state, m) {
@@ -522,19 +518,19 @@ export function warDaily(state, notes, rng) {
       for (const [id, until] of Object.entries(c.pawned?.[kind] || {})) {
         if (until > state.t) continue;
         delete c.pawned[kind][id];
-        queue(state, c, 'info', `Gage rendu : l'avantage de « ${honourName(kind, id)} » revient.`);
+        queueNote(state, c, 'info', `Gage rendu : l'avantage de « ${honourName(kind, id)} » revient.`);
       }
     }
     // Enquêtes : la preuve faite lève l'enquête ; un record perdu l'emporte avec lui (un nouveau détenteur peut être contesté).
     for (const [id, k] of Object.entries(c.contests || {})) {
       if (recordHolder(state, id)?.holder !== c.id) { delete c.contests[id]; continue; }
       if (k.done) continue;
-      if (proofSlips(state, c, id, k)) queue(state, c, 'warn', `Enquête sur « ${RECORDS.armada.name} » : votre flotte est passée sous ${k.size} navires, la preuve repart de zéro.`);
+      if (proofSlips(state, c, id, k)) queueNote(state, c, 'warn', `Enquête sur « ${RECORDS.armada.name} » : votre flotte est passée sous ${k.size} navires, la preuve repart de zéro.`);
       if (proofDone(state, c, id, k)) {
         k.done = true; k.doneT = state.t;
         news(state, `${c.name} refait la preuve de son record « ${RECORDS[id].name} » : l'enquête est levée.`, { company: c.id, kind: 'event' });
-        queue(state, c, 'info', `Enquête levée : la preuve de « ${RECORDS[id].name} » est faite. Ce record ne peut plus être contesté tant que vous le tenez.`);
-        queue(state, state.companies[k.by], 'info', `${c.name} a refait la preuve de « ${RECORDS[id].name} » : votre enquête est levée.`);
+        queueNote(state, c, 'info', `Enquête levée : la preuve de « ${RECORDS[id].name} » est faite. Ce record ne peut plus être contesté tant que vous le tenez.`);
+        queueNote(state, state.companies[k.by], 'info', `${c.name} a refait la preuve de « ${RECORDS[id].name} » : votre enquête est levée.`);
       }
     }
     // Le doute ne retient le compte à rebours que pendant la tenue (sim/victory.js).
@@ -542,13 +538,13 @@ export function warDaily(state, notes, rng) {
     // Étoiles regagnées.
     if (c.contactDebt?.length) {
       const left = c.contactDebt.filter((d) => starIn(c, d.flag) < d.back);
-      if (left.length < c.contactDebt.length) queue(state, c, 'info', left.length ? 'Une étoile regagnée : il en reste à regagner.' : 'Étoiles regagnées : le compte à rebours de la flotte fantôme n\'attend plus.');
+      if (left.length < c.contactDebt.length) queueNote(state, c, 'info', left.length ? 'Une étoile regagnée : il en reste à regagner.' : 'Étoiles regagnées : le compte à rebours de la flotte fantôme n\'attend plus.');
       c.contactDebt = left;
     }
     if (c.voteMalus && c.voteMalus.until <= state.t) c.voteMalus = null;
     for (const id of DEFENCE_IDS) {
       const u = c.defences?.[id];
-      if (u != null && u <= state.t) { delete c.defences[id]; queue(state, c, 'info', `Défense terminée : « ${DEFENCES[id].name} » (un an). Vous pouvez la reprendre au QG stratégique.`); }
+      if (u != null && u <= state.t) { delete c.defences[id]; queueNote(state, c, 'info', `Défense terminée : « ${DEFENCES[id].name} » (un an). Vous pouvez la reprendre au QG stratégique.`); }
     }
   }
 }

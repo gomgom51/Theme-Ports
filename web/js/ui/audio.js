@@ -6,6 +6,7 @@ import { eggDue } from './eggs.js';
 import { getLang } from '../i18n.js';
 import { HOME } from '../sim/home.js';
 import * as S from './sounds.js';
+import { gull, gullRested, loadGulls, GULLS } from './gulls.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { unlockTracks } from './profile.js';
 import { KEYS, readJSON, writeJSON } from './storage.js';
@@ -125,6 +126,9 @@ const SAMPLES = {
   // L'argent sort : le tiroir-caisse qui s'ouvre et son « ding » (« cash register open ding », universfield, Pixabay,
   // fourni par Clement, 2026-12-29), à la place de l'autre caisse, qui reste à l'argent qui entre.
   pay: 'sons/caisse-achat.mp3',
+  // On emprunte à la banque (ui/signature.js) : un stylo qui signe (« signature », oxidvideos, Pixabay, fourni par Clement, 2026-12-30).
+  // Ses trois gestes (l'initiale, le nom, le paraphe) donnent leurs temps à l'encre qui se trace.
+  sign: 'sons/signature.mp3',
   fuel: 'sons/pompe.mp3', cash: 'sons/caisse.mp3', bell: 'sons/cloche.mp3', tick: 'sons/tic-tac.mp3', nofuel: 'sons/tasse-vide.mp3',
   // Confiance : un strike au bowling quand elle monte, un homme qui fait le corbeau des dessins animés japonais quand
   // elle baisse (« ahô… ahô »).
@@ -168,7 +172,7 @@ const SAMPLES = {
   // On clique sur le père Noël de la carte (ui/mapsanta.js) : « Ho ho ho, Merry Christmas! » (Cloud-10, Freesound n° 536245,
   // CC0, fourni par Clement, 2026-12-23), des grelots dessous (ElevenLabs).
   santa: 'sons/pere-noel.mp3',
-  // On forme un équipage à une spécialité (« Former », ui/panel-ship.js) : un son par spécialité, `skill-` et son nom dans
+  // On forme un équipage à une spécialité (« Former », ui/panel-ship-crew.js) : un son par spécialité, `skill-` et son nom dans
   // SKILLS (sim/crew.js), fichiers fournis par Clement le 2026-12-29 (Pixabay) : un coup de feu, une brosse, une clé à cliquet,
   // une porte qui grince, une grue, un chat qui ronronne, et une pipe qu'on allume (l'allumette, deux bouffées, la fumée soufflée).
   'skill-combat': 'sons/equipage-combattants.mp3', 'skill-entretien': 'sons/equipage-entretien.mp3', 'skill-mecanique': 'sons/equipage-mecaniciens.mp3',
@@ -351,6 +355,7 @@ export class AudioManager {
         this.buffers[name] = await this.ctx.decodeAudioData(await res.arrayBuffer());
       } catch { /* on garde la version synthétisée */ }
     }));
+    loadGulls(this.ctx);
     for (const f of HORN_FILES) this.loadHorn(`corne-${f}`); // en arrière-plan : prêtes au premier départ
   }
 
@@ -367,8 +372,10 @@ export class AudioManager {
   // Œuf de Pâques (data/eggs.js) : sons/oeufs/<file>.mp3 s'il existe (chargé à la première fois ; une voix : la prise
   // de la langue du joueur, <file>-fr.mp3 ou <file>-en.mp3, l'autre tant qu'elle manque), sinon son
   // synthétisé de secours. `delay` : secondes avant de jouer (après la corne). `file` / `voice` : un autre son de l'œuf
-  // (sa voix de baptême, `nameFile`). Rend la durée du son en secondes (0 s'il ne joue rien).
-  async playEgg(egg, delay = 0, { file: base = egg?.file, voice = egg?.voice } = {}) {
+  // (sa voix de baptême, `nameFile`) ; `voice` va avec `file` : sans lui, une seule prise pour les deux langues, même si le
+  // son ordinaire de l'œuf est une voix (Luffy). Rend la durée du son en secondes (0 s'il ne joue rien).
+  async playEgg(egg, delay = 0, other = {}) {
+    const { file: base, voice } = other.file ? other : egg || {};
     const c = this.ctx;
     if (!egg || !c || !this.settings.sfx || c.state !== 'running') return 0;
     this.buffers ??= {};
@@ -433,7 +440,7 @@ export class AudioManager {
   }
 
   // Son d'une scène d'événement, chargé à la demande. Choix du propriétaire (2026-12-11) : chaque petite scène a son
-  // son d'ouverture, le projecteur, et le temps qui s'arrête ne sonne plus la cloche (timeSounds, main.js). Gardent le
+  // son d'ouverture, le projecteur, et le temps qui s'arrête ne sonne plus la cloche (timeSounds, ui/pause.js). Gardent le
   // leur : celles de SCENE_SOUNDS (l'ascenseur du bureau, le tableau de la liste noire) et la fête des pirates (sa chanson).
   async playScene(kind, variant = null) {
     const song = this.sceneSong(kind, variant);
@@ -617,8 +624,10 @@ export class AudioManager {
       if (egg?.iceBell && HOME.winter.includes(arg.voyage?.to)) setTimeout(() => this.playSample('bell', { gain: 0.45, fadeOut: 0.2 }), (len + 0.6) * 1000);
       return len;
     } else if (name === 'arrive') {
-      S.gull(c, out, t, { calls: 3, pan: -0.3, distance: 0.25, gain: 0.2 });
-      S.slap(c, out, t + 0.4, { gain: 0.2 });
+      // Une mouette (ui/gulls.js), si l'on n'en a pas entendu depuis un moment ; sinon l'eau qui claque deux fois contre la coque.
+      const cries = gullRested(t, GULLS.rest) && gull(c, out, t, { near: 0.6, reverb: r });
+      S.slap(c, out, t + (cries ? 0.4 : 0), { gain: 0.2 });
+      if (!cries) S.slap(c, out, t + 0.45 + Math.random() * 0.25, { gain: 0.15, pan: 0.3 });
       const egg = arg ? voiceEggFor(arg.name, 'ship') : null;
       const cap = arg ? eggFor(arg.captainName, 'captain') : null;
       const sound = egg?.on?.includes('arrive');

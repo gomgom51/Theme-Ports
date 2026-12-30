@@ -122,6 +122,17 @@ export function news(state, text, opts = {}) {
   if (state.news.length > 160) state.news.length = 160;
 }
 
+// Un message à un joueur (rien pour les autres compagnies), que main.js montre : ui/notes.js, une notification par `kind`. tellPlayer :
+// dans la liste du jour quand on l'a (`notes`), sinon avec la prochaine journée ; queueNote : toujours avec la prochaine journée (celui
+// qu'on vise est peut-être en train de jouer).
+export function tellPlayer(state, company, kind, text, notes, extra = {}) {
+  if (company?.human && !company.bankrupt) (notes || (state.queuedNotes ??= [])).push({ kind, company: company.id, text, ...extra });
+}
+export function queueNote(state, company, kind, text, extra = {}) {
+  if (!company?.human) return;
+  (state.queuedNotes ??= []).push({ kind, company: company.id, text, ...extra });
+}
+
 // La chronique d'une compagnie : les grands moments que le reste de la sauvegarde ne garde pas jusqu'au bout (le journal
 // n'a que 160 nouvelles, pastShips les 30 derniers départs). Seule « La une de la partie » la lit, à la fin (ui/chronicle.js) :
 // elle ne change aucune règle. Entrées { t, k, … } : 'ship' premier navire, 'sunk' naufrage, 'best' plus beau voyage
@@ -143,6 +154,7 @@ export const shipsOf = (state, companyId) => state.ships.filter((s) => s.owner =
 // flotte, ni dans ses frais, ni dans une vente.
 export const ownShips = (state, companyId) => shipsOf(state, companyId).filter((s) => !s.lent);
 // Concurrents encore en lice (ni la compagnie elle-même, ni les faillites).
+export const activeCompanies = (state) => state.companies.filter((c) => !c.bankrupt); // celles qui jouent encore
 export const rivalsOf = (state, companyId) => state.companies.filter((c) => c.id !== companyId && !c.bankrupt);
 // Niveau de bureau acquis (0 à 4) : rachats, victoire de la réputation, pression de la banque.
 export const levelOf = (company) => company.level ?? 0;
@@ -216,6 +228,8 @@ export function cargoLoans(state, companyId) {
   for (const s of state.ships) if (s.owner === companyId && s.cargo?.loan) v += loanOwedAt(s.cargo.loan, state.t);
   return v;
 }
+// La caisse, une fois rendues les dettes : prêt de la banque et prêts sur cargaison.
+export const netCash = (state, c) => c.cash - c.debt - cargoLoans(state, c.id);
 
 // Part de la valeur de la flotte que prête la banque : celle du pacte des actionnaires (sim/pact.js, choix du propriétaire
 // 2026-12-19), BANK.lend avant la première réunion d'une partie d'avant le pacte. Le prêteur de l'ombre (pays sous
@@ -243,7 +257,7 @@ export const isEmpty = (state, company) => !state.ships.some((s) => s.owner === 
 // (`limit` + `limitFleet` × valeur de la flotte), il tire d'abord sur la ligne de crédit libre, puis laisse `noticeDays`
 // jours au joueur avant de saisir un navire (les concurrents : saisie immédiate, comme avant).
 // emptyDays : sans navire ni commande et la dette au-delà de la limite de crédit, les jours avant la faillite (game.checkEmpty).
-export const BANK = { lowCash: 100000, warn: 300000, limit: 300000, limitFleet: 0.1, noticeDays: 14, lend: 0.6, emptyDays: 30, overdraft: 0.2, near: 0.85 }; // lend : part de la flotte prêtée hors pacte (bankShare) ; overdraft : intérêts d'un découvert, par an ; near : part du plafond de crédit à partir de laquelle l'écran prévient (Alertes, barre du haut)
+export const BANK = { lowCash: 100000, warn: 300000, limit: 300000, limitFleet: 0.1, noticeDays: 14, lend: 0.6, emptyDays: 30, overdraft: 0.2, near: 0.85, dear: 0.03 }; // lend : part de la flotte prêtée hors pacte (bankShare) ; overdraft : intérêts d'un découvert, par an ; near : part du plafond de crédit à partir de laquelle l'écran prévient (Alertes, barre du haut) et le prêt coûte `dear` de plus (loanRate)
 export const seizureLimit = (state, company) => BANK.limit + BANK.limitFleet * fleetValue(state, company.id);
 // Pays sous embargo : pas de banque, un prêteur de l'ombre (sim/home.js tient son quota de colis). La banque de l'ombre de
 // la liste noire (sim/shadow.js) prête au même taux. Choix du propriétaire 2026-12-19 : « Put it at 8% for the shadow bank.
@@ -269,6 +283,21 @@ export function interestRate(company) {
   // La banque : le taux du pays, plus jusqu'à 6 points selon la confiance (un prêteur de l'ombre au quota manqué aussi).
   const rate = shadowRate(company) ?? FLAGS[company.flag].rate + ((100 - standing(company).confidence) / 100) * 0.06;
   return Math.max(0.01, rate - loanCut(company)); // haut fait « Le Juste » : 2 points de moins (sim/perks.js)
+}
+// Une dette lourde coûte plus cher (choix du propriétaire, 2026-12-29, « heavy debt costs more ») : BANK.dear de plus sur tout le prêt
+// de la banque tant que ce qu'on doit, prêts sur cargaison compris, dépasse BANK.near du plafond. Pour toutes les compagnies et tous les
+// prêteurs, celui de l'ombre compris. heavyFrom : la dette bancaire à partir de laquelle ça commence.
+export const heavyFrom = (state, company) => creditLimit(state, company) * BANK.near - cargoLoans(state, company.id);
+export const heavyDebt = (state, company, debt = company.debt || 0) => debt > heavyFrom(state, company);
+// Le taux du prêt, pour la dette d'aujourd'hui ou une autre (ce qu'on s'apprête à devoir). interestRate : le taux de base, sans ce surcoût.
+export const loanRate = (state, company, debt = company.debt || 0) => interestRate(company) + (heavyDebt(state, company, debt) ? BANK.dear : 0);
+// La caisse est vide : sous zéro, ou le crédit libre paie depuis (sim/loan.js coverCash) et elle n'est pas remontée à BANK.lowCash. Lu par les conseillers.
+export const dry = (company) => company.cash < 0 || !!company.creditOn;
+// Ce que coûterait par an d'emprunter `more` de plus, le surcoût sur la dette déjà là compris : une fonction, pour peser une liste de navires.
+export function borrowCost(state, company) {
+  const base = interestRate(company), from = heavyFrom(state, company), owed = company.debt || 0;
+  const year = (debt) => debt * (base + (debt > from ? BANK.dear : 0));
+  return (more) => (more > 0 ? year(owed + more) - year(owed) : 0);
 }
 // Infamie (affaires noires, sim/dark.js) : une tache définitive qui abaisse le plafond de réputation.
 // Réputation = la plus basse de deux notes, pour qu'on ne puisse pas n'en pousser qu'une
@@ -368,6 +397,10 @@ export function changeTrust(company, delta, src) {
 // elle se gagne, elle ne vient plus du pavillon. La vertu de départ, elle, garde la qualité du registre.
 export const START_TRUST = 50;
 export const startVirtue = (flag) => Math.round(FLAGS[flag].rating * 0.5 + 25);
+// La confiance vise une cible (sim/trust.js) : base, plus rivals × l'écart de fiabilité avec le marché (adouci tant qu'il y a peu de
+// livraisons : prior), plus deed par haut fait ; jamais sous floor, ni plus de overshoot points au-dessus du plafond. Une livraison à
+// l'heure en rapproche d'une part step. Une perte de slip points compte comme un faux pas, maxSlip au plus ; memory : ce que les
+// chargeurs en gardent d'un mois à l'autre.
 export const TRUST = { base: 82, rivals: 300, step: 0.025, slip: 2.5, maxSlip: 3, memory: 0.9, prior: 20, floor: 20, overshoot: 5, deed: 3, answer: 10 };
 // answer : « Semer le doute » (sim/warroom.js) prend des points de confiance d'un coup ; ce nombre de livraisons à l'heure les rend
 // (choix du propriétaire, 2026-12-25 ; sowDoubt). Avant, ils ne revenaient qu'au pas ordinaire (step) : aux 48 parties du
@@ -476,6 +509,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     fogg: null, // œuf de Pâques du capitaine « Fogg » : le pari du tour du monde en cours (ui/eggs.js)
     eggHome: 0, // œuf de Pâques du capitaine « Ulysse » : retours au port d'attache depuis son baptême (ui/eggs.js)
     icebergT: null, // œuf de Pâques « Titanic » : date du baptême, l'iceberg vient cinq ans plus tard (data/eggs.js ICEBERG)
+    training: null, // formation de l'équipage en cours (sim/crew.js TRAINING) : { to, until }
     crewUp: false, // un point d'équipage gagné à quai (port nouveau, sim/crew.js giveXp), annoncé à l'heure suivante
     pace: null, // l'allure choisie par le joueur pour ses départs (ui/panel-ship.js) ; null : l'allure de service
     fuelDeal: false, // plein automatique quand c'est une bonne affaire (mécaniciens experts au niveau 3, sim/crew.js)

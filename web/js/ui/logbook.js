@@ -15,7 +15,9 @@ import { underWarranty, selfRepairMax, realKnots } from '../sim/tech.js';
 import { rank, SKILLS, skillWear, skillSpeed, skillHandling, MAX_RANK, FAST_REPAIR_HOURS } from '../sim/crew.js';
 import { ageYears, repairIndex } from '../sim/economy.js';
 import { portName } from '../sim/core.js';
+import { hasEquip } from '../sim/equipment.js';
 import { h, money, duration, dialog, pctOf, numMax1, numMax2, payText } from './dom.js';
+import { tr } from '../i18n.js';
 
 // ---------- Les effets, en ×N et en phrase ----------
 const x = (k) => `×${numMax1(k)}`;
@@ -77,33 +79,28 @@ function defectTotals(ship) {
   if (!Object.keys(by).length) return [];
   return effectsFor(all).map((x) => ({ ...x, by: by[x.cost] || null })).sort((a, b) => !!b.cost - !!a.cost);
 }
-// Sous la barre de coque de l'en-tête : la vitesse et le carburant perdus, puis le nombre des autres effets ; le détail
-// au survol, le carnet au clic (la case entière l'ouvre).
-export function defectTotalsEl(ship) {
-  const all = defectTotals(ship);
-  if (!all.length) return null;
-  const costs = all.filter((x) => x.cost), rest = all.filter((x) => !x.cost), n = rest.length;
-  return h('div.g-loss', [
-    ...costs.map((x) => h('span.g-cap.bad', { title: `${x.long}\nÀ réparer : ${x.by.join(', ')}.` }, x.short)),
-    n ? h('span.g-cap', { title: rest.map((x) => x.long).join('\n') }, costs.length ? (n > 1 ? `+${n} autres effets` : '+1 autre effet') : n > 1 ? `${n} effets d'avaries` : '1 effet d\'avarie') : null,
-  ]);
+// Sous la barre de coque de l'en-tête : la vitesse perdue seulement (choix du propriétaire, 2026-12-29 ; le carburant et le nombre des
+// autres effets y étaient depuis le 2026-12-22). Tous les effets se lisent au survol, le carnet au clic (la case entière l'ouvre).
+export function speedLossEl(ship) {
+  const x = defectTotals(ship).find((e) => e.cost === 'knots');
+  return x ? h('span.g-cap.bad', { title: `${tr(x.long)}\n${tr(`À réparer : ${x.by.join(', ')}.`)}` }, x.short) : null;
 }
+export const defectWords = (ship) => defectTotals(ship).map((x) => x.long);
 
 // ---------- Ce que protège le navire, partie par partie ----------
-const has = (ship, id) => !!ship.equipment?.includes(id);
 function benefits(ship) {
   const E = EQUIPMENT, r = (id) => rank(ship, id), out = { coque: [], machines: [], pont: [], all: [] };
   const add = (part, icon, text) => out[part].push({ icon, text });
-  if (has(ship, 'double_coque')) add('coque', E.double_coque.icon, `Coque renforcée : marées noires ${x(E.double_coque.mods.spill)}`);
-  if (has(ship, 'glace')) add('coque', E.glace.icon, 'Classe glace : la quille ne s\'abîme pas dans les glaces');
-  if (has(ship, 'atelier')) {
+  if (hasEquip(ship, 'double_coque')) add('coque', E.double_coque.icon, `Coque renforcée : marées noires ${x(E.double_coque.mods.spill)}`);
+  if (hasEquip(ship, 'glace')) add('coque', E.glace.icon, 'Classe glace : la quille ne s\'abîme pas dans les glaces');
+  if (hasEquip(ship, 'atelier')) {
     add('machines', E.atelier.icon, `Atelier de bord : pannes ÷ 2, une avarie mineure réparée tous les ${DEFECT.atelierDays} j en mer`);
     add('pont', E.atelier.icon, `Atelier de bord : incendies −${pctOf(1 - E.atelier.mods.fire)}, rarement fatals`);
   }
-  if (has(ship, 'economiseur')) add('machines', E.economiseur.icon, `Hélice et peinture économes : carburant −${pctOf(1 - E.economiseur.mods.burn)}`);
-  if (has(ship, 'rotors')) add('machines', E.rotors.icon, `Rotors à vent : carburant −${pctOf(1 - E.rotors.mods.burn)}`);
+  if (hasEquip(ship, 'economiseur')) add('machines', E.economiseur.icon, `Hélice et peinture économes : carburant −${pctOf(1 - E.economiseur.mods.burn)}`);
+  if (hasEquip(ship, 'rotors')) add('machines', E.rotors.icon, `Rotors à vent : carburant −${pctOf(1 - E.rotors.mods.burn)}`);
   if (r('mecanique')) add('machines', SKILLS.mecanique.icon, `Mécaniciens experts : usure −${pctOf(1 - skillWear(ship, 'machines'))}, vitesse +${numMax2((skillSpeed(ship) - 1) * 100)} %`);
-  if (has(ship, 'citadelle')) add('pont', E.citadelle.icon, 'Protection anti-pirates : abordages repoussés');
+  if (hasEquip(ship, 'citadelle')) add('pont', E.citadelle.icon, 'Protection anti-pirates : abordages repoussés');
   if (r('logistique')) add('pont', SKILLS.logistique.icon, `Logisticiens : chargement et déchargement −${pctOf(1 - skillHandling(ship))}`);
   if (r('entretien')) {
     const less = pctOf(1 - skillWear(ship, 'coque'));
@@ -310,7 +307,7 @@ export function openLogbook(app, ship, tip = null) {
 // ---------- Courtier et enchères : le carnet passe avec le navire ----------
 // Tout réparer dans un grand chantier, aux cours d'aujourd'hui.
 export const listingRepairs = (state, l) => listingDefects(l, state.t).reduce((a, e) => a + DEFECT.pts[e.s] * pointCost(SHIP_TYPES[l.type], DEFECT.depth[e.s]), 0) * REPAIR_FACTOR[3] * repairIndex(state);
-// Pour la carte (panels.js listingReasons) : le nombre d'avaries graves et ce que coûterait de tout réparer.
+// Pour la carte (panel-broker.js listingReasons) : le nombre d'avaries graves et ce que coûterait de tout réparer.
 export function listingWear(state, l) {
   return { serious: listingDefects(l, state.t).filter((e) => e.s === 1).length, cost: listingRepairs(state, l) };
 }

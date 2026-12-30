@@ -145,6 +145,7 @@ function retireGear(state) {
   for (const s of state.ships) {
     delete s.equipOff; delete s.trackGap; // transpondeur toujours actif, plus de trou dans la trace
     s.crewUp ??= false;
+    s.training ??= null; // formation de l'équipage (sim/crew.js, 0.114)
     s.guardsNext ??= false;
     s.hurricane ??= null; // choix gardé devant un ouragan (sim/hurricanes.js, 0.044)
     if ((s.xp || 0) > xpCap(s)) s.xp = xpCap(s); // l'expérience s'arrête au dernier palier (IA de bord : 8 points à gagner)
@@ -274,6 +275,7 @@ function fillDefaults(state) {
     c.perShip ??= null; // résultat mensuel moyen d'un navire (frais de grande flotte : game.js, ai.js)
     c.siegeTold ??= false; // la règle des frais de grande flotte déjà dite (game.js) : une partie d'avant la règle la reçoit au premier prélèvement
     c.taxLoss ??= Math.max(0, -(bookTotal(c.lastMonth || {}) - (c.lastMonth?.rachats || 0))); // pertes à déduire des prochains bénéfices (sim/home.js taxDue) ; une partie d'avant reporte la perte du mois dernier, pas encore déduite
+    c.autoRepay ??= 0; c.creditOn ??= false; // le prêt qui se rembourse seul le 1er (mois de frais gardés, 0 : non) ; le crédit libre couvre la caisse vide, déjà dit (sim/loan.js)
     c.taxWarned ??= 0; // date du prélèvement déjà annoncé (game.taxWarn)
     c.futureDone ??= []; // contrats d'avenir livrés à l'heure (bonus de confiance, sim/tech.js)
     c.lastBuyout ??= null; c.sizeWarned ??= []; c.riskWarned ??= {}; c.hostileSeen ??= false; c.bidWait ??= {}; // rachats : un réussi par an, concurrents déjà signalés à l'approche de la taille requise, dernier avis « peut vous racheter » par concurrent, scène de l'offre déjà vue, attente après un refus des actionnaires par cible (sim/takeover.js)

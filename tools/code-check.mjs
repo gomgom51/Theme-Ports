@@ -16,9 +16,12 @@
 //     d'imports qui lit un nom au chargement donne « Cannot access … before initialization », écran noir).
 //  9. Le mode sombre ne change que des couleurs : la copie sombre de css/style.css (darken, ui/darkmode.js) garde chaque
 //     déclaration de chaque règle, entière (une formule coupée rétrécissait les panneaux et envoyait leur poignée à gauche).
+//  10 à 14. La forme du code, dans tools/code-shape.mjs : noms importés qui existent, tailles des fichiers, des fonctions et des
+//     lignes, styles sans usage, une notification traitée une seule fois, la page des réglages à jour.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { shape } from './code-shape.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = join(ROOT, 'web/js');
@@ -227,6 +230,9 @@ if (!process.argv.includes('--fast')) {
     if (props(body) !== props(night) || night.split('(').length !== night.split(')').length) problems.push(`css/style.css  mode sombre : règle abîmée par darken (ui/darkmode.js)  « ${selector.trim().slice(-80)} »`);
   });
 }
+
+// 10 à 14. La forme du code.
+problems.push(...shape({ root: ROOT, files, rel, src, code, plain }));
 
 if (process.argv.includes('--cycles')) for (const k of knots) console.log(`  boucle : ${k.join(', ')}`);
 console.log(`${files.length} fichiers vérifiés ; ${knots.flat().length} modules de sim/ pris dans ${knots.length} boucles d'imports connues (--cycles pour la liste).`);

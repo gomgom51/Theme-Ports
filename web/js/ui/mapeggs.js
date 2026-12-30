@@ -6,16 +6,19 @@
 //   la traîne (TRAIL)  : une eau peinte à la place du sillage, ou par-dessus (`foam`) ; ui/eggpaint.js, paintTrail
 //   le manteau (COAT)  : ce qui épouse la coque, derrière et devant le navire ; ui/eggpaint.js, paintCoat
 //   le reste, ici      : ce qui vole, tombe ou saute autour de lui (neige, pavillon, baleine, pêche, double, dragon…), et la
-//                        suite dans ui/eggtouches.js (TOUCHES), où un effet peut aussi faire bouger le navire lui-même (eggPose)
+//                        suite dans ui/eggtouches.js (TOUCHES) et ui/eggcrew.js, où un effet peut aussi faire bouger le navire lui-même (eggPose)
 // Les mêmes dans les trois vues du navire (☰ → Affichage) : tout se règle sur le dessin qu'on vient d'en poser (frame).
 import { contractById } from '../sim/core.js';
 import { ICEBERG } from '../data/eggs.js';
+import { SHIP_TYPES } from '../data/ships.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
-import { shipEgg, captainEgg, eggDue } from './eggs.js';
+import { shipEgg, captainEgg, companyEgg, eggDue } from './eggs.js';
 import { isNight } from './mapambient.js';
 import { drawCoat, drawPuff, drawHeadingWake } from './mapheading.js';
 import { drawPirateFlag } from './mapflag.js';
 import { TOUCHES, TAU, hash, glow, star } from './eggtouches.js';
+import { CREW_TOUCHES, JOY, guiseAt } from './eggcrew.js';
+import { mapLength } from './shipmesh.js';
 import { darkMode } from './darkmode.js';
 import { reducedMotion } from './motion.js';
 
@@ -34,6 +37,7 @@ const TRAIL = {
   speed: 'slash', // Ichigo
   comet: 'comet', // Capitaine Flam
   treasure: 'dust', // Oro Jackson
+  piano: 'piano', // Verso
 };
 const FOAM = new Set(['glint', 'speed', 'treasure']); // ceux qui se posent sur le sillage habituel
 const COAT = { halo: 'ghost', aura: 'aura', glint: 'gilt', treasure: 'gilt' };
@@ -41,7 +45,7 @@ const SKIN = { snow: 'snow', halo: 'ghost', white: 'white', liquid: 'chrome' };
 const SMOKELESS = ['rings', 'hearts']; // ce qui monte de la cheminée à la place de la fumée
 const AURA_WATER = { gold: '#ffd040', blue: '#4f8cff', white: '#ffffff' };
 // Il plonge de temps en temps : toutes les `every` s de jeu animé, pour `len` s ; la mer le recouvre en `fade` s.
-const DIVE = { bubbles: { every: 34, len: 8 }, silent: { every: 26, len: 13 }, fade: 1.2, early: 4 };
+const DIVE = { bubbles: { every: 34, len: 8 }, silent: { every: 26, len: 13 }, joy: JOY, fade: 1.2, early: 4 };
 const GHOST = [0.34, 0.6]; // le Hollandais volant : son opacité, qui respire entre les deux
 const WHALE = { every: 42, both: 16, len: 4.6 }; // une baleine toutes les ~42 s de jeu animé (16 s avec Pequod et Achab)
 // Les doubles de Naruto : toutes les ~40 s de jeu animé, l'un après l'autre (`apart` s) ; chacun paraît à `show` s et reste
@@ -69,23 +73,37 @@ function dress(names, glow, tint) {
   if (!fx.size) return null;
   const color = kind === 'reactor' ? glow : kind === 'aura' ? AURA_WATER[tint] : null;
   return Object.assign(fx, {
-    glow, tint, foam: !kind || FOAM.has(kind), skin: names.map((n) => SKIN[n]).find(Boolean) || null, touches: [...fx].map((n) => TOUCHES[n]).filter(Boolean), coat: names.map((n) => COAT[n]).find(Boolean) || null,
+    glow, tint, foam: !kind || FOAM.has(kind), skin: names.map((n) => SKIN[n]).find(Boolean) || null, touches: [...fx].map((n) => TOUCHES[n] || CREW_TOUCHES[n]).filter(Boolean), coat: names.map((n) => COAT[n]).find(Boolean) || null,
     trails: kind ? [{ egg: TRAIL[kind], color }, ...(kind === 'bubbles' ? [{ egg: 'beam', ahead: 1.8 }] : [])] : [],
   });
 }
-function namesFx(ship) {
-  const key = `${ship.name}|${ship.captainName || ''}`;
+function namesFx(state, ship, co) {
+  const { egg, id } = eldestOf(state, co), more = id === ship.id ? egg.eldest : '', key = `${ship.name}|${ship.captainName || ''}|${egg?.id || ''}|${more}`;
   if (!byNames.has(key)) {
-    const a = shipEgg(ship), b = ship.captainName ? captainEgg(ship) : null, of = (e) => [e?.map].flat().filter(Boolean), names = [...of(a), ...of(b)];
+    const a = shipEgg(ship, co), b = ship.captainName ? captainEgg(ship, co) : null, of = (e) => [e?.map].flat().filter(Boolean), names = [...of(a), ...of(b), ...of({ map: more })];
     if (of(a).includes('whale') && of(b).includes('whale')) names.push('whales'); // Pequod et Achab : bien plus souvent
     byNames.set(key, dress(names, a?.glow || b?.glow || '#6fd3ff', a?.aura || b?.aura || 'gold'));
     if (byNames.size > 400) byNames.delete(byNames.keys().next().value);
   }
   return byNames.get(key);
 }
+// L'œuf d'une compagnie, et son plus vieux navire si elle le distingue (`eldest`) : relus quand son nom, l'heure ou la flotte change.
+const eldests = new WeakMap();
+function eldestOf(state, co) {
+  let e = eldests.get(co);
+  if (e?.name !== co.name) eldests.set(co, e = { name: co.name, egg: companyEgg(co), id: null });
+  if (e.egg?.eldest && (e.t !== state.t || e.ships !== state.ships || e.n !== state.ships.length)) {
+    let old = null;
+    for (const s of state.ships) if (s.owner === co.id && (!old || s.builtT < old.builtT || (s.builtT === old.builtT && s.id < old.id))) old = s;
+    Object.assign(e, { t: state.t, ships: state.ships, n: state.ships.length, id: old?.id ?? null });
+  }
+  return e;
+}
 export function eggFx(state, ship) {
-  const fx = namesFx(ship);
-  if (!fx || !state.companies[ship.owner]?.human) return null;
+  const co = state.companies[ship.owner];
+  if (!co?.human) return null;
+  const fx = namesFx(state, ship, co);
+  if (!fx) return null;
   if (!fx.has('glint') || (ship.cargo?.contractId && contractById(state, ship.cargo.contractId)?.golden)) return fx;
   // L'or seulement avec une affaire en or à bord : les mêmes effets, sans lui.
   if (!NO_GLINT.has(fx)) NO_GLINT.set(fx, dress([...fx].filter((f) => f !== 'glint'), fx.glow, fx.tint));
@@ -115,7 +133,7 @@ export function drawEggWake(map, g, fx, x, y, spr, dir, L, opts) {
 }
 // Où en est sa plongée : a, de 0 (en surface) à 1 (sous l'eau) ; soon : bientôt, le dessin se prépare.
 function dive(fx, t, seed) {
-  const D = !fx || reducedMotion() ? null : fx.has('bubbles') ? DIVE.bubbles : fx.has('silent') ? DIVE.silent : null;
+  const D = !fx || reducedMotion() ? null : fx.has('bubbles') ? DIVE.bubbles : fx.has('silent') ? DIVE.silent : fx.has('joy') ? DIVE.joy : null;
   if (!D) return { a: 0, soon: false };
   const el = (t + seed * 6) % D.every;
   return { a: Math.max(0, Math.min(1, el / DIVE.fade, (D.len - el) / DIVE.fade)), soon: el > D.every - DIVE.early || el < D.len };
@@ -205,8 +223,19 @@ export function drawEggFx(map, g, fx, x, y, half, pos, ship, t, moving) {
     if (fx.has('fishing') && !(fx.has('whale') && whaleAt(t, seed, fx.has('whales')).el < WHALE.len + 0.5)) fishing(map, g, f, t, seed);
   }
   touch(map, g, fx, f, 'over', t, seed, { moving, dark });
+  const guise = eggGuise(fx, ship, t);
+  if (guise) drawPuff(g, f.cx, f.cy - f.beam * 0.4, { ...half.spr, len: Math.max(mapLength(ship.type), mapLength(guise.type)) * half.spr.u }, guiseAt(t, seed).puff, dark); // à la taille du plus grand des deux
   if (fx.has('dragon')) { const e = breathAt(map, ship, f, t); if (e >= 0 && !still) dragonBreath(g, f, e, seed, dark); }
   g.restore();
+}
+
+// Monoco : le modèle sous lequel son navire se déguise, ou null ; soon : son dessin se prépare (map.js, turned). L'image
+// seulement : le navire garde tout le reste.
+const MODELS = Object.keys(SHIP_TYPES);
+export function eggGuise(fx, ship, t) {
+  if (!fx?.has('disguise') || reducedMotion()) return null;
+  const { n, on, soon } = guiseAt(t, seedOf(ship)), rest = MODELS.filter((m) => m !== ship.type);
+  return soon ? { type: rest[Math.floor(hash(n * 5.7 + ship.id) * rest.length)], on } : null;
 }
 
 // ---------- Les doubles de Naruto ----------

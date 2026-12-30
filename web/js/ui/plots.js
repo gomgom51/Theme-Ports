@@ -30,10 +30,9 @@ export async function jettisonDialog(app, shipId) {
 export function portServicesLink(app, ship) {
   if (ship.owner !== app.ui.activeCompany || ship.status !== 'port' || ship.seized || PORTS[ship.port].far) return null;
   const port = ship.port;
-  return h('button.services-link', { type: 'button', title: 'Qui joue sous la table contre vous au QG stratégique, quels navires rivaux cachent un colis.', onclick: () => app.open('port', port, null, { focus: 'informant' }) }, [
+  return h('button.services-link', { type: 'button', title: 'Un informateur dans ce port : qui joue sous la table contre vous au QG stratégique, quels navires rivaux cachent un colis.', onclick: () => app.open('port', port, null, { focus: 'informant' }) }, [
     h('span.services-icon', '🐀'),
-    h('b.grow', 'Un informateur dans ce port'),
-    h('span.services-go', '→'),
+    h('b', 'Informateur'),
   ]);
 }
 

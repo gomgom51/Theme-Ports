@@ -32,12 +32,12 @@ Missing slots are filled (each extra one at 60 % chance unless initial fill). Re
 Expired untaken contracts are dropped. Golden deals are never announced (owner's call: no card, no toast before
 being there): they are discovered on the ship sheet's Contracts tab at the port, where the first sight by a ship for which it is golden (below) plays the coin
 sound (`gold`, a 1.6 s cut of the author's clip, `sons/pieces-or.mp3`) and blinks the card for 2.4 s
-(`goldenFirstSight` in `ui/panel-ship.js`, remembered in `company.seenOpps['golden:<id>']`). Owner's rule (2026-12-08): a golden deal out of this ship's reach
+(`goldenFirstSight` in `ui/panel-ship-contracts.js`, remembered in `company.seenOpps['golden:<id>']`). Owner's rule (2026-12-08): a golden deal out of this ship's reach
 (listed under « Hors de portée ») neither rings nor blinks and is not marked seen, so it rings the first time a ship
 that can take it shows it. Express golden deals
 (`GOLDEN_EXPRESS`, a third of them) show an `⏰ express` tag with the minimum speed.
 
-On the ship sheet's Contracts tab (`contractsTab` / `contractCard` in `ui/panel-ship.js`): the contracts this ship can take
+On the ship sheet's Contracts tab (`contractsTab` / `contractCard` in `ui/panel-ship-contracts.js`): the contracts this ship can take
 come first, then **one door** (`doorCard`: the best-paid contract closed only by trust, an embargo one last), then the
 Prospect card, then « Les N autres cargaisons de ce port », folded (open by itself when none can be taken). The informant
 and Mafia banners stay above the list (players would not find them otherwise).
@@ -45,18 +45,22 @@ and Mafia banners stay above the list (players would not find them otherwise).
 **The card** (owner's pick 2026-12-22, « implement more of those at scale… having the contracts with the reason why you
 cannot take it in one line is huge in terms of ui »; the rule for every tile is in [conventions](../conventions.md)):
 cargo and tonnes, « current port → destination » with flags (`routeChip(to, { from })`), arrival and deadline; at the
-right the freight, « Marge ≈ … » (« Perte ≈ … » when it loses money; owner, 2026-12-29) once the voyage is paid and the profit per day; then at most three reasons
-(`contractReasons`, `ui/tile.js`): days to spare or the delay and what it costs (pay and trust points, `lateTrust`), the shipper (usually on time, disputes,
-shaky finances), virtue, the embargo. A risk is never dropped to keep the list at three (rule 1). Exact figures on hover
-(`riskSummary` in `ui/payment.js`); the red risk line only shows when non-payment reaches 1 % (`PAY_RISK_SHOWN`), and
-single hull, false certificate, fragile coast and ice keep their own line. Tags kept in
-the title: golden, express, urgent, avenir, ☣ polluting, reserved, and the perks already in the price.
-**The virtue line** (`virtueLine`) is on every contract whose cargo changes virtue, with the heart beside the word as on the
-opportunity cards (owner, 2026-12-23: « on the virtue line, where the word is »): « Marchandise utile : votre vertu 💚 monte un
-peu » when it raises virtue delivered on time (useful goods, a clean golden deal), « Pétrole : votre vertu 💔 baisse un peu »
-for oil (owner, same day: « a green broken heart »; 💔 is drawn in green in the icon font). The card then has room
-for one reason more, so the line never drops out, and the trust door's card and the one out of range at this speed carry it
-too. The trade tile of an oil cargo carries the same line, in place of its old title tag « 💚 vertu − ».
+right **the payment in large, in navy** (« because that's what you receive »), then « Marge ≈ … » (« Perte ≈ … » when it loses money) once the
+voyage is paid, then the profit per day in grey (owner's order, 2026-12-30; the day before, the per-day figure had been put first and in large
+without his asking: « revert it to the old »). Below, **signs
+instead of sentences** (`contractSigns`, `sign` / `signBad` in `ui/tile.js`, whole sentence on hover; his line-by-line picks of 2026-12-29):
+- **the shipper's logo and name** (`shipperChip` in `ui/payment.js`, logos in `ui/shipperlogo.js`: a plate in the house's colour, his pick
+  2026-12-30, also in the office's « Qui vous fait confiance »; « Put the name of the companies … and let us hoover on their names to know if
+  there's an issue »): its dot is green (pays on time), amber (late or disputes), red (shaky finances); the hover says which, with the odds
+  (`riskSummary`); a green edge for a loyal partner;
+- **only what is wrong, or changes a score**: the delay (⏰ days late, 💰 pay lost, 🤝 ▼ points lost, `lateTrust`; « juste à temps » under a day to
+  spare), 💚 ▲ or 💔 ▼ (`virtueSign`), non-payment from 1 % up with the sum at stake (`unpaidSign`, `PAY_RISK_SHOWN`), ⚖ embargo
+  (`embargoSign`), ☣ fragile coast at the destination (`fragileSign`). Days to spare are no longer written (« i dont need the line
+  telling me how many days i have to spare »): they are on the deadline's hover. A big risk keeps its words (rule 1).
+
+A fragile coast in the port where the ship waits is said once above the list (`fragileLine`), not on each card. The speed that hull and
+engine defects cost is under the condition bar only. Tags kept in the title: golden, express, urgent, avenir, ☣ polluting (with 💔 ▼ for
+oil), reserved, and the perks already in the price. The trade tile keeps the same order (sum, for how many tonnes, per day in grey), and 💔 ▼ for oil.
 Emergency aid says « Vertu 💚 +6 » on its own line.
 
 **A contract this ship cannot take** says why in one line, with the number that is missing: `contractBlock`
@@ -116,7 +120,7 @@ pay = est.total × ballast × margin × riskPremium × giant(GIANT.prime 1.3) ×
       × reserved(1 + RESERVE_BONUS 0.04) × golden(1.6–2.2) × express(1.15)
 golden      = then raised if needed to stay GOLDEN_LEAD.priced ahead of the port's other contracts (above)
 giant       = prime de grand volume, on every contract over GIANT.cargo (150 000 t) whatever its pool (`c.giantPay`,
-              tag « grand volume +30 % » on the contract card, `giantTag` in ui/panel-ship.js): the shipper saves a
+              tag « grand volume +30 % » on the contract card, `giantTag` in ui/panel-ship-tags.js): the shipper saves a
               second ship. Without it a giant was paid its own cost × the same mark-up as a small ship, so its only
               scale bonus was (dwt/12500)^0.05 while it waited longer for cargo.
 ballast     = BALLAST (1.8) + (BALLAST_HOLD[hold] − 1) × 1.5        (one-way trades pay more)
@@ -154,11 +158,11 @@ someone else; **State cargo** with an active embargo stamp ([10](10-world-events
 **trust** < `minRep` (waived for blacklisted companies in shady ports); deadline passed.
 
 The same rules count the contracts "pour ce navire" on each port of the Appareiller list (`departTab` in
-`ui/panel-ship.js`, `checkContract` on the ship as if it were empty in that port), plus the contract must still be
+`ui/panel-ship-sail.js`, `checkContract` on the ship as if it were empty in that port), plus the contract must still be
 on offer when the ship gets there (`expires` ≥ arrival). Before v0.010 that count only checked capacity, draft,
 speed and terminals, so it promised contracts the ship would be refused (trust, shipper, ice class) or find gone.
 
-The "réservé pour vous" tag explains its origin (`reservedTip` in `ui/panel-ship.js`): a loyal shipper (freight
+The "réservé pour vous" tag explains its origin (`reservedTip` in `ui/panel-ship-tags.js`): a loyal shipper (freight
 +`RESERVE_BONUS`), a prospecting lead (`c.prospect`, freight × `PROSPECT.pay`), a family-first contract (`c.family`,
 no trust requirement).
 
@@ -184,7 +188,7 @@ An emergency push button, never a routine tactic: the same high price every time
 - Why players need it: a pollution ban or the blacklist that comes after signing makes `planVoyage` refuse the
   contract's destination, so the ship waited with its cargo (forever on the blacklist), and a detained ship with
   contract cargo could not be sold.
-- UI (`abandonRow` / `abandonFlow` in `ui/panel-ship.js`): a red text chip « ⚠ Abandonner le contrat… » at the
+- UI (`abandonRow` / `abandonFlow` in `ui/panel-ship-sail.js`): a red text chip « ⚠ Abandonner le contrat… » at the
   bottom of the Appareiller card of a ship loaded for a contract (shown even when the destination is closed), away
   from « Appareiller ». The window (red top edge, `.dialog.urgent`) lists the whole price before the decision
   (rule 1): penalty, trust, the shipper's refusal date, unloading time, and that a late delivery costs less. Its red
@@ -234,8 +238,8 @@ in `ui/payment.js`). The icon font draws ★ in gold whatever the colour, so the
   2026-12-25, which only an all-in respected company ever reached), on top of image pay; not
   emergency aid (`trustedK`). `trustedNext` gives the next step, said on the contract tag and in the top bar. `shipperK` = image × trusted is what every pay estimate reads (AI, captain at the helm,
   intel, the contract card's price), so the screen and the signature agree. Tag « 🤝 confiance +2 % » (its own %) on the contract
-  card (`trustedTag` in `ui/panel-ship.js`), a line on the Réputation card of the reputation page.
-- **Office → Chargeurs** (`clientsTab` in `ui/panels.js`): the shippers you have worked with (deliveries, incidents or
+  card (`trustedTag` in `ui/panel-ship-tags.js`), a line on the Réputation card of the reputation page.
+- **Office → Réputation**, the shippers' part (`shippers` in `ui/panel-office.js`): the shippers you have worked with (deliveries, incidents or
   a grudge), then « Chez les concurrents », each rival's shippers at loyalty 2 or more with their loyalty scale
   (partners, ≥ `LOYAL`, framed in green; owner's twist 2026-11-30: you see who has built a lot of trust), then the
   shippers never served folded under « Jamais servis (n) ».

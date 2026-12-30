@@ -11,10 +11,11 @@ import { weatherAt } from '../sim/events.js';
 import { iceOpen } from '../sim/ice.js';
 import { clamp01 } from './pixel.js';
 import { shipStyle } from './pixelship.js';
-import { Duo, F, L, lerp, nightAt, puffs, R, rnd, shade, shipOf } from './livingstage.js';
+import { Duo, F, L, lerp, nightAt, puffs, R, shade, shipOf } from './livingstage.js';
 import { floodlit, lookOf, paintShore } from './harbourlooks.js';
 import { SHIP_ART } from './shipshapes.js';
 import { fittedShip, metres, sheetLine, sheetShip, sheetWant } from './livingsea.js';
+import { rnd } from './pixmath.js';
 
 const BOX = ['#b2502f', '#3c6788', '#c2953a', '#76405c', '#487a50', '#8b9096', '#d6cfbd', '#9c3b38', '#2f5f73', '#cf7d35'];
 // Ce qu'on voit sur le quai, d'après ce que le port exporte le plus.

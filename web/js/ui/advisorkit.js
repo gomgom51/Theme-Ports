@@ -1,9 +1,9 @@
 // Le petit atelier des dessins de 80 × 80 (images des compagnies, cadre des portraits) : la grille de pixels, le mélange de deux
 // couleurs, un bruit qui redonne toujours le même dessin. Les formes à plat : ui/flatkit.js.
+import { toHex } from './pixmath.js';
 export const W = 80, H = 80;
 
 export const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-const toHex = (a) => '#' + a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 export const mix = (a, b, k) => { const A = hex(a), B = hex(b); return toHex(A.map((v, i) => v + (B[i] - v) * k)); };
 export class Pix {
   constructor(w = W, h = H) { this.w = w; this.h = h; this.c = new Array(w * h).fill('#000000'); this.m = new Uint8Array(w * h); }

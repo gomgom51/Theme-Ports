@@ -12,11 +12,11 @@
 // dit ce qui reste à faire, pas quand : la dernière ligne droite a duré de trois mois à cinq ans dans les parties relevées,
 // les autres la défendent.
 import { HOURS_PER_DAY } from './util.js';
-import { assetWorth, levelOf, infamyTotal } from './core.js';
+import { assetWorth, levelOf, infamyTotal, activeCompanies, netCash } from './core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { PORTS } from '../data/ports.js';
-import { VICTORY, VICTORY_KINDS, victoryOn, activeCompanies, dominationRivals, shadowLead, shadowReady, shadowFrozen, legendFrozen, repLow, setRoad } from './victory.js';
-import { TAKEOVER, OFFERS, mayBuy, sizeRatio, takeoverOdds, takeoverPrice, takeoverFee, netCash, chestOf, pendingBid, breakOf, breakerOf, overLimit, reprieveOf, bidWaitOf } from './takeover.js';
+import { VICTORY, VICTORY_KINDS, victoryOn, dominationRivals, shadowLead, shadowReady, shadowFrozen, legendFrozen, repLow, setRoad } from './victory.js';
+import { TAKEOVER, OFFERS, mayBuy, sizeRatio, takeoverOdds, takeoverPrice, takeoverFee, chestOf, pendingBid, breakOf, breakerOf, overLimit, reprieveOf, bidWaitOf } from './takeover.js';
 import { RECORDS, RECORD_IDS, recordHolder, recordWeight, legendCount, duelOf, BADGES, DEEDS, DEED_IDS, EVIL, EVIL_IDS, hon, deedCount } from './honours.js';
 import { DARK_FLAGS, MAFIA, starIn, ladderOf, rungs, familyIn } from './mafia.js';
 import { BLACKLIST } from './shadow.js';

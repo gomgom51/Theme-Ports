@@ -17,7 +17,7 @@
 // L'état vit dans state.war, comme les autres coups : { move: 'vente', ship, shipName, value, half, price, share, until,
 // leaving (préavis passé), done ('won', 'kept' ou 'void'), won (date du départ), used (sa peur a servi à une offre) }.
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { book, news, changeVirtue, standing, ownShips, shipById, shipLog, shipTrack, pastShip, fleetName, levelOf } from './core.js';
+import { book, news, changeVirtue, standing, ownShips, shipById, shipLog, shipTrack, pastShip, fleetName, levelOf, tellPlayer } from './core.js';
 import { shipValue } from './economy.js';
 import { boardHeld, buysLeft, saleFree } from './pact.js';
 import { onHostile } from './honours.js';
@@ -88,11 +88,6 @@ export function forceForecast(state, byId, targetId, row) {
 // Cette compagnie, une fois payée la vertu de n ventes forcées.
 const less = (c, n = 1) => ({ ...c, virtue: Math.max(0, standing(c).virtue - n * FORCED.virtue) });
 
-// Un message à un joueur : la liste du jour quand on l'a, sinon il part avec la prochaine journée.
-function tell(state, company, kind, text, notes, extra = {}) {
-  if (company?.human && !company.bankrupt) (notes || (state.queuedNotes ??= [])).push({ kind, company: company.id, text, ...extra });
-}
-
 // Forcer la vente : tout est payé aujourd'hui, et le préavis commence.
 export function forceSale(state, byId, targetId, shipId) {
   const why = forceWhy(state, byId, targetId);
@@ -112,7 +107,7 @@ export function forceSale(state, byId, targetId, shipId) {
   (state.war ??= []).push(m);
   shipLog(state, x.ship, `${by.name} paie l'équipage pour prendre ce navire : réponse d'ici le ${formatDate(until)}`);
   news(state, `${by.name} force la vente du ${m.shipName} de ${tg.name} : ${money(m.price)}, ${FORCED.price} fois sa valeur, presque tout pour l'équipage. ${tg.name} a une semaine pour le garder.`, { company: byId, kind: 'event' });
-  tell(state, tg, 'threat', `${by.name} force la vente du ${m.shipName} : l'équipage est payé pour partir avec. Sans réponse d'ici le ${formatDate(until, true)}, il change de compagnie et vous touchez ${money(m.half)}, la moitié de sa valeur. Pour le garder : ${money(m.value)} à l'équipage.`, null, { saleId: m.id });
+  tellPlayer(state, tg, 'threat', `${by.name} force la vente du ${m.shipName} : l'équipage est payé pour partir avec. Sans réponse d'ici le ${formatDate(until, true)}, il change de compagnie et vous touchez ${money(m.half)}, la moitié de sa valeur. Pour le garder : ${money(m.value)} à l'équipage.`, null, { saleId: m.id });
   leaderSigned(state, [byId], tg, FORCED.name);
   return { ok: true, move: m };
 }
@@ -128,7 +123,7 @@ export function keepForced(state, id, notes = null) {
   book(state, by, m.price, 'rachats');
   close(state, m, 'kept');
   news(state, `${tg.name} garde le ${m.shipName} : ${money(m.value)} à son équipage. L'achat forcé de ${by.name} tombe.`, { company: tg.id, kind: 'event' });
-  tell(state, by, 'info', `${tg.name} garde le ${m.shipName} en payant son équipage : vos ${money(m.price)} vous sont rendus, pas vos ${FORCED.virtue} points de vertu.`, notes);
+  tellPlayer(state, by, 'info', `${tg.name} garde le ${m.shipName} en payant son équipage : vos ${money(m.price)} vous sont rendus, pas vos ${FORCED.virtue} points de vertu.`, notes);
   return { ok: true, move: m };
 }
 // Laisser partir le navire sans attendre la fin du préavis.
@@ -161,8 +156,8 @@ function handOver(state, m, ship, notes) {
   close(state, m, 'won');
   m.won = state.t;
   news(state, `Le ${ship.name} et son équipage quittent ${tg.name} pour ${by.name}.`, { company: by.id, kind: 'fleet' });
-  tell(state, by, 'info', `Le ${ship.name} est à vous, avec son équipage. Les actionnaires de ${tg.name} prennent peur : votre prochaine offre d'ici un an a plus de chances.`, notes, { shipId: ship.id });
-  tell(state, tg, 'warn', `Le ${m.shipName} et son équipage sont partis chez ${by.name}. Vous touchez ${money(m.half)}.`, notes);
+  tellPlayer(state, by, 'info', `Le ${ship.name} est à vous, avec son équipage. Les actionnaires de ${tg.name} prennent peur : votre prochaine offre d'ici un an a plus de chances.`, notes, { shipId: ship.id });
+  tellPlayer(state, tg, 'warn', `Le ${m.shipName} et son équipage sont partis chez ${by.name}. Vous touchez ${money(m.half)}.`, notes);
 }
 // Le navire n'est plus là, ou l'une des deux compagnies : l'acheteur encore debout est remboursé.
 function cancel(state, m, notes) {
@@ -170,7 +165,7 @@ function cancel(state, m, notes) {
   close(state, m, 'void');
   if (by.bankrupt) return;
   book(state, by, m.price, 'rachats');
-  tell(state, by, 'info', `Le ${m.shipName} n'est plus à ${state.companies[m.target].name} : la vente forcée tombe, vos ${money(m.price)} vous sont rendus.`, notes);
+  tellPlayer(state, by, 'info', `Le ${m.shipName} n'est plus à ${state.companies[m.target].name} : la vente forcée tombe, vos ${money(m.price)} vous sont rendus.`, notes);
 }
 // Chaque heure (game.stepHour, avec la vente du conseil, entre les navires et leurs ordres) : la réponse au bout du préavis, et le
 // départ du navire dès qu'il est libre.

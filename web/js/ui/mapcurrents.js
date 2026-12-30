@@ -211,7 +211,7 @@ function dotArrows(s, p, t, u, inks, seen, X, Y) {
 export function drawCurrents(map, g, zones, pen) {
   const pick = currentLook();
   if (pick === 'none') return;
-  const { dpr, w, h } = map, { cx, cy, scale } = map.view, warm = summer(map), style = mapStyle(), now = performance.now(), t = reducedMotion() ? FLOW.still : now / 1000;
+  const { dpr, w, h } = map, { cx, cy, scale } = map.view, warm = summer(map), style = mapStyle(), now = performance.now(), t = reducedMotion() ? FLOW.still : FLOW.still + (map.animT || 0); // comme les sillages : en pause, la mer s'arrête (choix du propriétaire, 2026-12-29)
   const P = pixelStyle() ? pixelSize(map) : 1, dots = P > 1, ui = mapSize().ui * Math.min(FLOW.most, Math.max(1, scale / map.minScale) ** FLOW.grow);
   // Les courants, remis à l'échelle quand le zoom change (ou la saison) ; la nuit et l'eau noire avancent lentement.
   let F = map.flow;
@@ -235,9 +235,9 @@ export function drawCurrents(map, g, zones, pen) {
   } else {
     // La grille de la carte : l'image déborde d'un point de chaque côté, et son coin tombe sur elle.
     const W = Math.ceil(g.canvas.width / P) + 2, H = Math.ceil(g.canvas.height / P) + 2, s = sheetOf(map, W, H), k = P / dpr;
-    const ox = (Math.round((dpr * w) / 2 - cx * scale * dpr) % P) - P, oy = (Math.round((dpr * h) / 2 - cy * scale * dpr) % P) - P, key = [cx, cy, scale, pick, style, F.dark, t === FLOW.still].join();
-    if (s.key !== key || (t !== FLOW.still && now - s.when >= FLOW.pace)) {
-      s.key = key; s.when = now; s.px.fill(0);
+    const ox = (Math.round((dpr * w) / 2 - cx * scale * dpr) % P) - P, oy = (Math.round((dpr * h) / 2 - cy * scale * dpr) % P) - P, key = [cx, cy, scale, pick, style, F.dark, reducedMotion()].join();
+    if (s.key !== key || (t !== s.t && now - s.when >= FLOW.pace)) {
+      s.key = key; s.when = now; s.t = t; s.px.fill(0);
       const small = F.dots?.k === k ? F.dots : (F.dots = { k, list: new Map(F.list.map((p) => [p, lay(p.c, scale / k)])) });
       each((p, X, Y, seen) => { const q = small.list.get(p); q.dark = p.dark; (pick === 'arrows' ? dotArrows : dotThreads)(s, q, t, ui / k, inks, (x, y) => seen(x * k, y * k), (X * dpr - ox) / P, (Y * dpr - oy) / P); });
       s.g.putImageData(s.im, 0, 0);

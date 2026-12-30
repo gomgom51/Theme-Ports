@@ -7,7 +7,9 @@ import { farOf } from '../sim/far.js';
 import { guestCard, guestWindow } from './guestgames.js';
 import { lightsOut, words } from './guestvisit.js';
 import { SHIP_TYPES } from '../data/ships.js';
+import { GOODS } from '../data/goods.js';
 import { TRIDENT, TRIDENT_GAMES, TRIDENT_HOSTS } from '../data/trident.js';
+import { TRIDENT_PRESS } from '../data/tridentpress.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
 import { cratePending, buyWreck, crateChoice, loadWhy, searchPort, starTowns, takeGrain, wreckPort } from '../sim/trident/acts.js';
 import { namesOf, prizePending, takePrize, tridentNow, tridentRows } from '../sim/trident.js';
@@ -34,7 +36,7 @@ import { homeTag, wonBonusBox } from './homebonus.js';
 import { artKey } from './futureships.js';
 import { flagSVG } from './flags.js';
 import { scenesOn } from './scenes.js';
-import { but, lockEl, pro, reasonsEl } from './tile.js';
+import { but, factIcon, lockEl, pro, reasonsEl, sign, risk } from './tile.js';
 import { h, bar, date, dialog, money, num, num1, tonnes, payText } from './dom.js';
 import { openStage } from './challengefilm.js';
 import { tridentFilm, tridentYear } from './tridentfilm.js';
@@ -76,7 +78,7 @@ export function rankingEl(state, now, cid) {
 const placeOf = (state, now, cid) => { if (now.game === 'promise' && !now.closed) return null; const i = tridentRows(state, now).findIndex((r) => has(r, cid) && ranked(now, r)); return i < 0 ? null : i + 1; };
 
 // ---------- Ce qu'un navire peut faire ----------
-// Le défi sur la page d'un navire (ui/panel-ship.js), ou null.
+// Le défi sur la page d'un navire (ui/panel-ship-head.js), ou null.
 export function shipChallenge(app, ship) {
   const { state } = app, now = live(state);
   if (!now || (ship.owner !== app.ui.activeCompany && now.game !== 'paint')) return null; // le tableau : chacun peut nommer le navire d'un autre
@@ -131,13 +133,14 @@ const ACTIONS = {
     const under = shipsOf(state, cid).filter((s) => s.cargo?.contractId && contractById(state, s.cargo.contractId)?.charity?.granary === now.year);
     const btn = (s, o) => h('button.tri-grain', { disabled: o.late, title: o.late ? 'Il arriverait après le 31 août.' : null, onclick: () => { const r = app.act(() => takeGrain(state, ctx, s.id, o.to)); if (r?.ok) redraw(); } }, [h('b', `Vers ${portName(o.to)}`), h('span.small', o.late ? 'trop tard' : `${date(o.eta, true)} · payé ${money(o.pay)}`), h('span.small.neg', `coûte environ ${money(o.pay / TRIDENT.granary.pay)}`)]);
     return [h('h3', 'Le grenier, pour tout le monde'), h('div.tri-fill', [bar(fill, { good: 0, warn: 0 }), h('b', `${tonnes(X.got)} sur ${tonnes(X.goal)}`)]),
-      h('p.small', X.full != null ? `Plein : ${TRIDENT.granary.virtue} points de vertu fin août pour tous ceux qui ont aidé, et ${TRIDENT.granary.xp} jours d'expérience à l'équipage pour chaque voyage. Le prix se joue encore jusque-là.` : `Il manque du grain à ${X.ports.map(portName).join(', ')}.`),
+      X.full == null ? null : h('p.small', `Plein : ${TRIDENT.granary.virtue} points de vertu fin août pour tous ceux qui ont aidé, et ${TRIDENT.granary.xp} jours d'expérience à l'équipage pour chaque voyage. Le prix se joue encore jusque-là.`),
+      h('div.tri-ports', [GOODS.cereales.icon, h('b', 'Livrer à'), ...X.ports.map((p) => portButton(app, p))]),
       X.full != null ? null : h('p.small', `S'il se remplit : ${TRIDENT.granary.virtue} points de vertu pour tous ceux qui ont aidé, et ${TRIDENT.granary.xp} jours d'expérience à l'équipage pour chaque voyage.`),
       X.full != null ? null : h('p.small.warn-text', `⚠ S'il n'est pas plein le 31 août : personne ne gagne, et des pirates s'installent un an autour de ces trois ports.`),
       h('h3', 'Charger du grain'),
       ...(free.length ? free.map(({ s, list }) => row(state, s, `à quai à ${portName(s.port)} · ${tonnes(list[0].qty)}`, h('div.tri-grains', list.map((o) => btn(s, o))))) : [h('p.muted.small', 'Aucun de vos navires libres n\'est dans un port à grain, cales vides.')]),
       ...(under.length ? [h('h3', 'Vos navires en route'), ...under.map((s) => row(state, s, whereIs(state, s), h('b', tonnes(s.cargo.qty))))] : []),
-      h('p.muted.small', `Le grain se charge à ${GRAIN_PORTS.map(portName).join(', ')}, par un navire qui peut en porter.`)];
+      h('p.muted.small', 'Le grain se charge ici, par un navire qui peut en porter :'), h('div.tri-ports', GRAIN_PORTS.map((p) => portButton(app, p)))];
   },
   promise(app, now, cid, redraw) {
     const { state } = app, c = state.companies[cid], sealed = now.data.sealed[cid], why = sealWhy(state, cid), base = promiseNeed(now, cid, 0);
@@ -198,6 +201,8 @@ const prizeEl = (state, now) => {
   return h('div.tri-prize', [h('small', 'À gagner'), h('b', H.prize), h('span.small', !T ? H.what : cash >= 1e5 ? `Le ${now.ship.name}, ${T.name.toLowerCase()} neuf, et environ ${money(cash)}.` : `Le ${now.ship.name}, ${T.name.toLowerCase()} neuf.`)]);
 };
 const whenEl = (state, now) => h('span.tri-when', now.closed ? `La nuit du Trident : le 15 septembre, dans ${daysLeft(state, now.gala)} j` : `Jusqu'au 31 août : encore ${daysLeft(state, now.end)} j`);
+// Ce que dit l'hôte dans la fenêtre. Au grenier, Grace suit ce qui se passe : l'annonce, puis le grenier plein, puis ses mots du journal.
+const hostSays = (now, G) => (now.game !== 'granary' ? G.say : now.closed ? TRIDENT_PRESS.granary[now.won ? 'won' : 'none'].words : now.data.full != null ? G.full : G.say);
 // first : le 1er juin d'un hôte de passage, avant que les lumières s'éteignent (juneShow).
 export function challengeDialog(app, { first = false, shown = null } = {}) {
   const { state } = app, now = tridentNow(state);
@@ -207,7 +212,7 @@ export function challengeDialog(app, { first = false, shown = null } = {}) {
     if (now.host === 'guest') { wrap.replaceChildren(...guestWindow(app, now, whenEl(state, now), first)); return; }
     const cid = app.ui.activeCompany, w = now.won && state.companies[now.won.cid], team = now.won?.all?.length > 1 ? now.won.all : null, act = SUMMER[now.game]?.act || ACTIONS[now.game];
     wrap.replaceChildren(
-      h('div.tri-top', [advisorPortrait(now.host, 132), h('div.tri-say', [h('span.tri-who', { 'data-no-tr': '' }, H.name), h('div.tri-game', G.name), h('p', G.say)]), h('div.tri-side', [prizeEl(state, now), whenEl(state, now)])]),
+      h('div.tri-top', [advisorPortrait(now.host, 132), h('div.tri-say', [h('span.tri-who', { 'data-no-tr': '' }, H.name), h('div.tri-game', G.name), h('p', hostSays(now, G))]), h('div.tri-side', [prizeEl(state, now), whenEl(state, now)])]),
       h('ul.tri-rules', [h('li', G.win), h('li', G.limit), h('li.muted', 'Ne pas jouer ne coûte rien.')]),
       h('div.tri-cols', [
         h('div.tri-do', now.closed ? [h('h3', 'C\'est fini'), h('p', w ? (team?.includes(cid) ? 'Votre équipe l\'emporte. Un trident pour chacune et le prix, partagé, le 15 septembre.' : team ? `${namesOf(state, team)} l'emportent. Un trident pour chacune et le prix, partagé, le 15 septembre.` : w.id === cid ? 'Vous l\'emportez. Le trident et son prix vous attendent le 15 septembre.' : `${w.name} l'emporte. Le trident et son prix seront remis le 15 septembre.`) : `Personne ne l'emporte : ${H.name} garde son trident.`), now.game === 'crate' && cratePending(state, cid) ? h('button.btn.primary', { onclick: async () => { await crateDialog(app); redraw(); } }, 'Que faire de la caisse ?') : null] : act(app, now, cid, redraw).filter(Boolean)),
@@ -241,6 +246,16 @@ export async function crateDialog(app) {
 
 // ---------- La carte des opportunités, les notifications ----------
 export const challengeOpen = (state) => { const now = live(state); return now ? { key: `trident:${now.year}`, kind: 'trident', n: now, open: true } : null; };
+// Où livrer, quand le jeu a ses ports (choix du propriétaire, 2026-12-29) : un toucher ouvre le port, comme sur la carte d'une aide (ui/opps.js).
+const GOAL = {
+  granary: { icon: GOODS.cereales.icon, say: 'Livrer à', ports: (X) => X.ports },
+  cities: { icon: '⚓', say: 'Livrer à', ports: (X) => X.ports },
+  light: { icon: '⚙', say: 'Pièces à rapporter à', ports: (X) => [X.port] },
+};
+function goalRow(app, now) {
+  const G = GOAL[now.game];
+  return G ? h('div.opp-from', [G.icon, h('span.small', G.say), ...G.ports(now.data).map((p) => h('button.opp-port', { type: 'button', onclick: () => { app.open('port', p); app.map.centerOn(PORTS[p].lon, PORTS[p].lat, Math.max(app.map.view.scale, 4)); } }, portName(p)))]) : null;
+}
 export function challengeCard(app, o) {
   const { state } = app, now = o.n, cid = app.ui.activeCompany, H = TRIDENT_HOSTS[now.host], G = TRIDENT_GAMES[now.game], guest = now.host === 'guest', place = guest ? null : placeOf(state, now, cid), todo = unsigned(state, cid);
   if (guest) return guestCard(now, () => challengeDialog(app), daysLeft(state, now.end));
@@ -250,8 +265,9 @@ export function challengeCard(app, o) {
     head: [h('span.opp-icon', '🔱'), h('b', G.name)],
     sum, sub: h('span', sub),
     shut: null,
-    reasons: [pro(H.prize), todo ? but(todo) : null].filter(Boolean),
-    facts: `Le défi de ${H.name}, encore ${daysLeft(state, now.end)} j`,
+    reasons: [sign('🏆', H.prize, H.prize, H.what || null), todo ? risk('⏰', todo) : null].filter(Boolean),
+    row: goalRow(app, now),
+    facts: factIcon('⏳', `${daysLeft(state, now.end)} j`, `Le défi de ${H.name}, encore ${daysLeft(state, now.end)} j`),
     actions: [h('button.btn.small.primary', { type: 'button', onclick: () => challengeDialog(app) }, 'Voir')],
     more: [h('b', `Le Trident des Sept Mers ${now.year}`), h('div', G.win), h('div', G.limit), h('div', 'Ne pas jouer ne coûte rien.')],
   };
@@ -279,7 +295,7 @@ export function challengeAlerts(state, cid, add) {
   const p = now && !now.closed && now.game === 'makeover' ? now.data.pick[cid] : null, s = p && shipById(state, p.ship);
   if (s?.owner === cid && s.condition < TRIDENT.makeover.need && now.end - state.t < 31 * D) add('watch', '🔱', `Le ${s.name} n'est qu'à ${num(s.condition)} % d'état : il en faut ${TRIDENT.makeover.need} % le 31 août pour le défi d'Augustin.`, { ship: s.id, tab: 'chantier' }, [s.name, `état ${num(s.condition)} % sur ${TRIDENT.makeover.need} %`]);
 }
-// Le port gagné chez Petruța, sur la page de ce port (ui/panels.js).
+// Le port gagné chez Petruța, sur la page de ce port (ui/panel-port.js).
 export function harbourLine(state, port, cid) {
   const c = harbourOwner(state, port);
   if (!c) return null;

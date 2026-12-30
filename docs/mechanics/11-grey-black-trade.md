@@ -29,7 +29,7 @@ signed with (`c.embargo`: a mark only if it was signed under embargo, rule 1).
   transponder halves it) → fine `clamp(25 % × taint value, 500 k, 12 M)` (× 0.7 if the company's
   flag is not enforcing; `SANCTION` = `share`, `min`, `max`, `offFlag`, read by `sanctionFine` and `sanctionK` in `sim/shady.js`), virtue −`SANCTION_VIRTUE` (8), stain, taint cleared, AI avoids embargo for a year.
   `sanctionPreview` / `sanctionRisk` show odds and fine before trading and before departure. The window before an embargo
-  contract or trade (`embargoOk` in `ui/panel-ship.js`, 2026-12-22) puts « Vous gagnez » and « Vous risquez, pendant N mois »
+  contract or trade (`embargoOk` in `ui/panel-ship-kit.js`, 2026-12-22) puts « Vous gagnez » and « Vous risquez, pendant N mois »
   side by side, then the virtue at stake (never said before). The fine is said as a minimum (« amende minimum 1,88 M$ », owner
   2026-12-24, « just add minimum, hover to know more »): it grows with every later embargo deal of the ship while the mark
   lasts, up to the ceiling, where the word goes away; the hover gives the share, the floor, the ceiling and that a paid fine clears the mark. For goods you buy yourself, it comes before the purchase, for the
@@ -402,7 +402,7 @@ The three newest kinds have their own delivery and aftermath films (`ui/bigdark.
   caught… the threat doesn't come from the authorities… it comes from the Mafia that lost someone important »; vendetta
   length « one year, or until it strikes »): a ★4 `noir` kind. Any ship with
   empty holds (`jobFor` skips `darkCapable`); no delivery film yet (`film: false`: the parcel handover plays), aftermath
-  news of its own (`AFTERMATH.vip`, toast only: `main.js` skips the `darknews` film for it). Customs find him in
+  news of its own (`AFTERMATH.vip`, toast only: `ui/notes-shadow.js` skips the `darknews` film for it). Customs find him in
   `max(VIP.detectMin 20 %, detectionChance × VIP.detect 2)`, capped 90 % (`darkDetect(..., kind)`). **Caught**
   (`vipCaught`): the authorities take him and hold the ship `VIP.heldDays` 3 days (`busyWhat 'saisie'`); no fine, no
   confiscation, no scandal, the secret file stays secret; a star lost with the gang (it is a ★4 job, so ★4 → ★3); order of the seas moves as for any catch (`'caught'`).
@@ -458,12 +458,12 @@ toast never says it was their cargo (owner's call 2026-12-07: "the player knows"
 no link to the delivery either (owner's call: the player makes the connection).
 **Films** (owner's ask 2026-12-07: "it's not just a package"; drawn to avoid the customs and pirate sets): a delivered
 dark job plays `darkpaid` with `variant = darkKind` (on the `paid` note) instead of the parcel swap `paid`, then the
-envelope as before; titles `DARK_TITLES` in `main.js`. Deliveries (`ui/bigdark.js`), redrawn in big
+envelope as before; titles `DARK_TITLES` in `ui/notes-shadow.js`. Deliveries (`ui/bigdark.js`), redrawn in big
 picture for v0.101: weapons, drugs and passengers stay sober (a derrick and long crates; bales at sea by night; a line of people before
 dawn, no joke); the three ★3 kinds may be lighter: counterfeits (three buyers show off, the third a pair of expensive sneakers; no real
 brand), cigarettes (the captain lights a docker's cigarette, then the crew under the no-smoking sign, then the whole port, the
 lighthouse too), toxic waste. A dark job's aftermath news plays `darknews` (`variant = { key, office }`, owner's pick 2026-12-08,
-`ui/bignews.js`): the evening news on a TV in the player's own pixel office (`officeOf` in `main.js`: the level reached, the lavish room
+`ui/bignews.js`): the evening news on a TV in the player's own pixel office (`officeOf` in `ui/notekit.js`: the level reached, the lavish room
 if blacklisted); the camera goes into the screen, shows one report per kind, and back out, where the captain has seen it. Never a body. Without an office (credits) it plays in an anonymous dark room. ☰ → Scènes
 "Suites de vos affaires noires : scène / notification" (`KEYS.darkNews`, `darkNewsOn`); ordinary parcels keep the toast. Never names real groups (store policy: people smuggling, not trafficking). None at an isolated
 terminal with no town (`NO_TOWN`: Sabetta, Prudhoe Bay, Nome, Churchill, Ras Laffan, Ras Tanura).

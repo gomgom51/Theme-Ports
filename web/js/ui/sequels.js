@@ -1,31 +1,29 @@
 // Les suites d'une opportunité à l'écran (sim/sequels.js) : la ligne « Suite » des cartes, ce qui est arrivé à un port sur sa
 // page (activité fermée, pirates, ville qui a grandi) avec de quoi en sortir, et l'alerte des navires cernés par des pirates.
 import { PORTS } from '../data/ports.js';
-import { GOODS } from '../data/goods.js';
+import { goodName } from '../data/goods.js';
 import { SEQUEL, SEQUELS } from '../data/sequels.js';
 import { portName, shipsOf, companyOf } from '../sim/core.js';
 import { reliefOf, reliefTo } from '../sim/sequels.js';
 import { PORT_PIRATES, regionZone } from '../sim/piracy.js';
 import { h, money, tonnes, date, pctOf } from './dom.js';
+import { companyName } from './panel-kit.js';
 
 // Sous le titre d'une carte : d'où vient cette suite.
 export const followLine = (text) => h('div.opp-follow', [h('b', 'Suite'), ' · ', h('span', text)]);
 
-const name = (g) => GOODS[g].name.toLowerCase();
-const company = (state, id) => h('b', { 'data-no-tr': '' }, state.companies[id]?.name || '?');
-
 // Une activité fermée ou qui va l'être, et la commande qui la sauve ou la rouvre.
 function closedLines(app, x) {
   const { state } = app, T = SEQUELS[x.good], t = reliefOf(state, x), P = PORTS[x.port];
-  const less = x.out ? `Plus aucun contrat à l'arrivée (${name(x.good)}) ni au départ (${name(x.out)}).` : `Plus aucun contrat à l'arrivée (${name(x.good)}).`;
+  const less = x.out ? `Plus aucun contrat à l'arrivée (${goodName(x.good)}) ni au départ (${goodName(x.out)}).` : `Plus aucun contrat à l'arrivée (${goodName(x.good)}).`;
   const look = () => { app.form.good = x.good; app.open('markets', null, 'produits'); };
   return h('div.port-sequel', [
     h('p.warn-text', [h('span', '🏭'), ' ', h('b', x.done ? [h('span', T.mark), ' ', h('span', `jusqu'au ${date(x.until, true)}`), '.'] : `À ${P.name}, ${T.shut} le ${date(x.from, true)}, pour ${SEQUEL.close.years} ans.`), ' ', h('span', less), x.done ? null : h('span', ' Les contrats signés sont honorés.')]),
     t && t.left > 0 ? h('div.row', [
-      h('span.grow', x.done ? `Pour la rouvrir : livrer ${tonnes(t.left)} (${name(x.good)}), payées ${money(t.unit)}/t` : `Pour l'éviter : livrer ${tonnes(t.left)} (${name(x.good)}), payées ${money(t.unit)}/t`),
+      h('span.grow', x.done ? `Pour la rouvrir : livrer ${tonnes(t.left)} (${goodName(x.good)}), payées ${money(t.unit)}/t` : `Pour l'éviter : livrer ${tonnes(t.left)} (${goodName(x.good)}), payées ${money(t.unit)}/t`),
       h('button.btn.small', { onclick: look }, 'Où acheter'),
     ]) : null,
-    ...(t?.commits || []).map((c) => h('div.muted.small', [company(state, c.company), ' ', h('span', `livrera ${tonnes(c.qty)} vers le ${date(c.eta, true)}`)])),
+    ...(t?.commits || []).map((c) => h('div.muted.small', [companyName(state, c.company), ' ', h('span', `livrera ${tonnes(c.qty)} vers le ${date(c.eta, true)}`)])),
   ]);
 }
 
@@ -35,9 +33,9 @@ function pirateLines(app, x) {
   return h('div.port-sequel', [
     h('p.warn-text', [h('span', '☠'), ' ', h('b', `Pirates autour du port jusqu'au ${date(x.until, true)}.`), ' ', h('span', `Environ ${pctOf(PORT_PIRATES.odds)} de risque d'attaque à chaque entrée ou sortie ; le risque exact se lit avant chaque départ.`),
       z ? h('span', x.told ? ` Ils ont gagné toute la région (${z.name}).` : ` Sans aide, ils gagneront toute la région le ${date(x.spread, true)} (${z.name}).`) : null]),
-    ship ? h('div.row', h('span.grow', [h('span', 'Une aide est en route :'), ' ', h('b', { 'data-no-tr': '' }, ship.name), ' (', company(state, companyOf(state, ship).id), ')']))
+    ship ? h('div.row', h('span.grow', [h('span', 'Une aide est en route :'), ' ', h('b', { 'data-no-tr': '' }, ship.name), ' (', companyName(state, companyOf(state, ship).id), ')']))
       : c ? h('div.row', [
-        h('span.grow', `Une aide les chasse : ${tonnes(c.qty)} (${name(c.good)}), à charger à ${portName(c.from)}, pour ${money(c.pay)}`),
+        h('span.grow', `Une aide les chasse : ${tonnes(c.qty)} (${goodName(c.good)}), à charger à ${portName(c.from)}, pour ${money(c.pay)}`),
         h('button.btn.small', { onclick: () => app.open('port', c.from) }, portName(c.from)),
       ]) : null,
   ]);
@@ -49,7 +47,7 @@ export function portSequels(app, id) {
   return [
     ...S.pirates.filter((x) => x.port === id).map((x) => pirateLines(app, x)),
     ...S.closed.filter((x) => x.port === id).map((x) => closedLines(app, x)),
-    ...S.grown.filter((x) => x.port === id).map((x) => h('p.hint', `✨ À ${PORTS[id].name}, ${SEQUELS[x.what].full} : plus de contrats jusqu'au ${date(x.until, true)} (${name(x.good)}).`)),
+    ...S.grown.filter((x) => x.port === id).map((x) => h('p.hint', `✨ À ${PORTS[id].name}, ${SEQUELS[x.what].full} : plus de contrats jusqu'au ${date(x.until, true)} (${goodName(x.good)}).`)),
   ];
 }
 // Le nom de l'activité fermée, pour la bulle de la carte (ui/portmarks.js).

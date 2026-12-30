@@ -1,6 +1,8 @@
-// Bruitages du port, entièrement synthétisés (aucun fichier son) avec la Web Audio API.
+// Bruitages du port, synthétisés avec la Web Audio API (sauf les mouettes, enregistrées : ui/gulls.js).
 // Chaque fonction programme un son à l'instant `t` (temps du contexte audio) vers `out`.
 // Elles marchent aussi dans un OfflineAudioContext (rendu d'un aperçu, tests).
+
+import { gull, gullRested, GULLS } from './gulls.js';
 
 const noiseCache = new WeakMap();
 
@@ -126,42 +128,6 @@ export function slap(ctx, out, t, { gain = 0.25, pan = 0 } = {}) {
   lp.type = 'lowpass'; lp.frequency.value = 500 + Math.random() * 500; lp.Q.value = 3;
   const g = envelope(ctx, t, { attack: 0.03, decay: 0.35, peak: gain });
   src.connect(lp).connect(g).connect(panner(ctx, pan, out));
-}
-
-// ---------- Mouettes ----------
-// Série de cris « kiaaou kiou kiou » : glissando de fréquence, voix éraillée (modulation de
-// fréquence rapide), filtre de formant. distance : 0 (proche) à 1 (lointaine).
-export function gull(ctx, out, t, { calls = 3, base = 1650, gain = 0.22, pan = 0, distance = 0.3 } = {}) {
-  const dest = panner(ctx, pan, out);
-  const air = ctx.createBiquadFilter();
-  air.type = 'lowpass'; air.frequency.value = 7000 - distance * 4500;
-  air.connect(dest);
-  let tt = t, f0 = base * (0.9 + Math.random() * 0.2);
-  for (let i = 0; i < calls; i++) {
-    const long = i === 0 && Math.random() < 0.7;
-    const dur = long ? 0.42 + Math.random() * 0.12 : 0.17 + Math.random() * 0.07;
-    const osc = ctx.createOscillator();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(f0 * 0.75, tt);
-    osc.frequency.linearRampToValueAtTime(f0 * 1.22, tt + dur * 0.22);
-    osc.frequency.exponentialRampToValueAtTime(f0 * (long ? 0.52 : 0.68), tt + dur);
-    const mod = ctx.createOscillator();
-    mod.frequency.value = 38 + Math.random() * 30;
-    const modGain = ctx.createGain();
-    modGain.gain.value = f0 * 0.06;
-    mod.connect(modGain).connect(osc.frequency);
-    const formant = ctx.createBiquadFilter();
-    formant.type = 'bandpass'; formant.frequency.value = 2300; formant.Q.value = 1.2;
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass'; hp.frequency.value = 700;
-    const g = envelope(ctx, tt, { attack: 0.025, hold: dur * 0.35, decay: dur * 0.6, peak: gain * (1 - distance * 0.6) * (i ? 0.85 : 1) });
-    osc.connect(formant).connect(hp).connect(g).connect(air);
-    osc.start(tt); mod.start(tt);
-    osc.stop(tt + dur + 0.05); mod.stop(tt + dur + 0.05);
-    tt += dur + 0.06 + Math.random() * 0.12;
-    f0 *= 0.95;
-  }
-  return tt - t;
 }
 
 // ---------- Corne de brume ----------
@@ -416,11 +382,7 @@ export const SCENES = {
     events: {
       wave: { first: [0.2, 1], every: [3.2, 6], play: (c, o, t, r) => wave(c, o, t, { gain: 0.22 + Math.random() * 0.12, dur: 4.5 + Math.random() * 2.5, pan: Math.random() * 1.2 - 0.6 }) },
       slap: { first: [1, 3], every: [1.8, 4.5], play: (c, o, t) => slap(c, o, t, { gain: 0.12 + Math.random() * 0.1, pan: Math.random() * 1.4 - 0.7 }) },
-      gull: { first: [0.6, 1.5], every: [3.5, 9], play: (c, o, t) => {
-        const pan = Math.random() * 1.6 - 0.8;
-        const d = gull(c, o, t, { calls: 2 + Math.floor(Math.random() * 4), pan, distance: Math.random() * 0.7 });
-        if (Math.random() < 0.35) gull(c, o, t + d + 0.3, { calls: 2 + Math.floor(Math.random() * 2), base: 1900, pan: -pan, distance: 0.6 }); // une autre lui répond
-      } },
+      gull: { first: [0.6, 1.5], every: GULLS.title, play: (c, o, t, r) => gull(c, o, t, { near: Math.random() * 0.6, reverb: r }) },
       dock: { first: [2.5, 4], every: [3.5, 9], play: (c, o, t, r) => {
         const pan = Math.random() * 1.4 - 0.7, x = Math.random();
         if (x < 0.45) crate(c, o, t, { gain: 0.32 + Math.random() * 0.2, pan, size: 0.8 + Math.random() * 0.6, reverb: r });
@@ -431,12 +393,12 @@ export const SCENES = {
       horn: { first: [1.4, 1.8], every: [38, 70], play: (c, o, t, r) => horn(c, o, t, { dur: 2.4 + Math.random() * 1.2, freq: 92 + Math.random() * 16, distance: 0.35 + Math.random() * 0.4, reverb: r }) },
     },
   },
-  // En jeu : la mer et quelques mouettes au loin, discrètement.
+  // En jeu : la mer et quelques mouettes au loin, discrètement, jamais deux fois de suite le même cri (ui/gulls.js).
   game: {
     bed: 0,
     events: {
       wave: { first: [0.5, 2], every: [4.5, 8.5], play: (c, o, t) => wave(c, o, t, { gain: 0.13 + Math.random() * 0.07, dur: 5 + Math.random() * 2.5, pan: Math.random() * 1.2 - 0.6 }) },
-      gull: { first: [6, 15], every: [22, 50], play: (c, o, t) => gull(c, o, t, { calls: 2 + Math.floor(Math.random() * 3), pan: Math.random() * 1.6 - 0.8, distance: 0.55 + Math.random() * 0.4, gain: 0.16 }) },
+      gull: { first: [6, 20], every: GULLS.every, play: (c, o, t, r) => { if (gullRested(t, GULLS.far)) gull(c, o, t, { reverb: r }); } },
     },
   },
 };

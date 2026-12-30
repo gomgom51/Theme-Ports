@@ -142,7 +142,8 @@ windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/pa
   original take, same pitch, owner's pick 2026-12-26), then the challenge
   window `challengeDialog`: rules in two lines, what you can do, the ranking. The film follows its song (`TRACKS.trident`,
   `tridentYear`, [../musique-suno.md](../musique-suno.md)); « Passer » skips it.
-- **All summer**: an opportunity card (`challengeCard`), what is left to do in the important notifications (`challengeAlerts`), a line on the
+- **All summer**: an opportunity card (`challengeCard`; *The granary*, *Two cities* and *The great work* name their ports on it as buttons that open
+  the port, `GOAL`; the granary's window has the same buttons, a name in the text would only flash the city behind the window), what is left to do in the important notifications (`challengeAlerts`), a line on the
   ship's page and the tick next to the destination (`shipChallenge`, `errandTick`), « Fouille du port » on the map.
 - **On the map, all summer** (`ui/maptrident.js`, drawn with the port names; `ui/mapsummer.js` for what floats: race, calls, whales, briefcase, bottles): *Ten flags*, every company's pennant on its port, yours a bit
   bigger; *The crate*, a cross on searched ports and a « ? » crate on the possible ones once `FEW` (16) or fewer are left, sooner with « Les
@@ -150,6 +151,9 @@ windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/pa
   the countries your ship has done. Nothing for the promise and the makeover. Hovering a port says it in words (`summerTip`). A mark takes
   the spot that covers the least (`placeMarks`): names move around it, and no name is lost because of it.
 - **Won**: the special edition of « Le Perroquet bourré » (`specialEdition`), then the front page of the newspaper for 16 days.
+- **What Grace says in the granary game** follows the granary (`hostSays` in `ui/challenge.js`): her call in June (`say`), « Le grenier est plein… » from the
+  day it fills (`full`, `data/trident.js`), then her words of the newspaper once the summer is over (`data/tridentpress.js`). Not full on 31 August, the
+  headline and the news tell a partly filled granary (`head`) from one where not a tonne arrived (`bare`).
 - **15 September**: `tridentEvening` chains `tridentNight` (16.9 s: the host celebrates beside the winner, `ui/happyfaces.js`), the card, one
   `tridentPrize` per prize (10 s for every host; yours after `choiceCard` when there is a choice) and `tridentNext` (13.8 s). It plays whole
   whoever wins (owner's pick 2026-12-26). Grace's prize shows how the compass moves: the winner wins the maritime council over, row by row, and
@@ -253,6 +257,8 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
 
 ## Owner's design notes
 
+- Grace's words in the granary game (2026-12-30): « it doesnt make sense », « there's no coherent speech ». He wrote the lines himself, June, full, won and
+  partly filled, French and English: keep his wording.
 - Leo's and Max's big money (2026-12-28), after the twenty games of v0.109 (Leo's first ship worth about a whole company, and the games not
   decided by it): « that's exactly the goal : big prize that do not look your victory » (look = lock). They stay this big.
 - The granary: « Please teach the players to fill the granary as well » rather than a smaller goal (2026-12-28).

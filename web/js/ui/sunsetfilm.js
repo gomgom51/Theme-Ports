@@ -2,7 +2,8 @@
 // Tout ce qui est entre nous et le soleil est une ombre bordée d'un mince trait de lumière ; les seules autres lumières sont
 // les lampes et les fenêtres. Une seule gamme de couleurs du couchant pour le ciel, la mer et les bords. Un pixel dessiné =
 // un bloc entier à l'écran. Joué par ui/intro.js.
-import { BAYER, hash } from './pixel.js';
+import { BAYER } from './pixel.js';
+import { rnd } from './pixmath.js';
 
 export const RAMP = [
   '#120c20',
@@ -30,7 +31,6 @@ const BAY = BAYER.map((v) => (v + 0.5) / 16);
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v),
   lerp = (a, b, k) => a + (b - a) * k,
   ease = (p) => p * p * (3 - 2 * p);
-const rnd = (i) => hash(i, 0) / 4294967296;
 // Bruit doux tiré d'une table de 64 × 64 qui se répète.
 const N = 64,
   TAB = Float32Array.from({ length: N * N }, (_, i) => rnd(i + 5));

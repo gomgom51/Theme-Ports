@@ -24,14 +24,13 @@ import { ROAD } from '../../closeness.js';
 import { VICTORY } from '../../victory.js';
 import { BLACKLIST } from '../../shadow.js';
 import { SUPPLY, supplyPay } from '../../supplies.js';
-import { shadow } from '../shadow.js';
+import { finesAtSea, shadow } from '../shadow.js';
 import { D, m } from '../base.js';
 
 const R = ROAD.shadow, flagOf = (p) => PORTS[p].flag;
 const MISSIONS = Object.keys(MAFIA.ladder).reduce((a, lv) => a + rungs(lv), 0);
 const COUNTRY = R.star / 100, STEP = COUNTRY / MISSIONS; // ✮4 dans un pays, une mission, sur la route
 const WORST = 0.35;   // le pire d'une affaire (amende et caution) au plus cette part des actifs
-const finesAtSea = (x) => x.ships.reduce((s, sh) => s + (sh.dark ? darkFine(sh.dark.pay) : 0) + (sh.contraband ? seizureFine(sh.contraband.pay) : 0), 0);
 
 // Les services rendus, la grosse affaire, la famille et le certificat de complaisance : les gestes du cerveau d'avant.
 export const ghost = Object.assign(Object.create(shadow), {

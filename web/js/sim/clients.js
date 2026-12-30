@@ -19,8 +19,8 @@ import { moveOrder, familyOn, ORDER } from './order.js';
 
 const D = HOURS_PER_DAY;
 export const LOYAL = 4; // fidélité à partir de laquelle on est « partenaire fidèle »
-export const MAX_LOYALTY = 10;
-export const GRUDGE_DAYS = 120;
+export const MAX_LOYALTY = 10; // la fidélité d'un chargeur, au plus
+export const GRUDGE_DAYS = 120; // jours où un chargeur dénoncé ne vous propose plus rien
 export const DENOUNCE_REP = 2; // vertu gagnée par la compagnie qui dénonce (la première fois de l'année : DENOUNCE_WEAR)
 // Une dénonciation compte moitié moins (k) que la précédente de la même année civile, pour la vertu comme pour
 // l'ordre des mers (choix du propriétaire 2026-12-24) : sans limite, la compagnie la plus respectée en faisait 14 par an, sa
@@ -28,8 +28,8 @@ export const DENOUNCE_REP = 2; // vertu gagnée par la compagnie qui dénonce (l
 // Le compte repart à zéro chaque 1er janvier (choix du propriétaire 2026-12-25) : compté sur 365 jours glissants, une
 // compagnie qui dénonce souvent ne retrouvait jamais sa première (343 dénonciations en deux parties, 9 points de boussole).
 export const DENOUNCE_WEAR = { k: 0.5 };
-export const RESERVE_DAYS = 3;
-export const RESERVE_BONUS = 0.04;
+export const RESERVE_DAYS = 3; // jours où un contrat réservé n'est qu'à vous
+export const RESERVE_BONUS = 0.04; // un contrat réservé paie cette part de plus
 export const RESERVE_LOYALTY = 6; // fidélité qui vaut la priorité sur une partie des contrats
 export const RESERVE_SHARE = 0.25; // part des contrats du chargeur proposés d'abord à ce partenaire
 const FLOOR = 15; // note plancher d'un chargeur

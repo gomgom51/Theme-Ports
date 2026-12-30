@@ -7,8 +7,8 @@
 // l'avancement de chacune), en points sur 100, face au concurrent le plus avancé sur ce chemin. Pour « Le plus riche » (Petruța), la valeur nette à la date limite
 // au rythme des douze derniers mois, face à la plus grosse.
 import { HOURS_PER_DAY } from './util.js';
-import { netWorth } from './core.js';
-import { VICTORY_KINDS, victoryOn, victoryProgress, activeCompanies } from './victory.js';
+import { netWorth, activeCompanies } from './core.js';
+import { VICTORY_KINDS, victoryOn, victoryProgress } from './victory.js';
 import { closeness } from './closeness.js';
 
 // Où en est une compagnie sur un chemin (0 à 1), étapes à moitié faites comprises.

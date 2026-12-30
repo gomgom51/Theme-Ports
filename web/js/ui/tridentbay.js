@@ -2,13 +2,13 @@
 // ses barques, la scène flottante sous sa grande voile. Les trois films de la soirée s'y passent (tridentgala.js, tridentprize.js).
 import { bank, burst as rocket, dark, grad, human, lantern, lite, sail, shine, starry, tint, vessel, wire } from './bigfilm.js';
 import { captain } from './bigcast.js';
-import { bay as bayer } from './pixelship.js';
 import { star, water } from './tridentstage.js';
 import { FW, FH, INK, back, in3, mix, smooth, clamp01, hash, R, sheet, keep, slab, closeUp, face, span, typed, widthOf, DEEP, HUE } from './tridentkit.js';
 import { talker } from './talker.js';
 import { captainImage } from './captains.js';
 import { shownStyle } from './portraits.js';
 import { happy } from './happyfaces.js';
+import { bay as bayer } from './pixmath.js';
 
 export const NIGHT = ['#060816', '#0a1030', '#141a44', '#26265a', '#43345f'], DEEPSEA = ['#26284e', '#141a3a', '#0a0f26', '#060918'];
 

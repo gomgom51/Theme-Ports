@@ -1,8 +1,9 @@
 // « Que peut faire ce navire ? » (idée retenue par le propriétaire, 2026-12-22 : « brilliant »). Un de vos navires attend
 // à quai, son onglet Contrats ouvert : la carte pâlit et montre ses contrats, un par ville, le meilleur d'abord. Chaque
-// étiquette porte le bénéfice et la durée de la tuile du contrat (ui/panel-ship.js mapOffers, le même calcul), en rouge
-// quand elle avertit (retard probable, embargo) ; un clic mène à la tuile. Les routes sont à l'encre : le vert et le rouge
-// en tirets sont déjà des couleurs de compagnie, le sarcelle la route d'Appareiller.
+// étiquette porte la somme payée, le grand chiffre de la tuile du contrat (ui/panel-ship-contracts.js mapOffers), et la durée, en
+// rouge quand elle avertit (retard probable, embargo) ; un clic mène à la tuile. Une seule route est en gras : celle du contrat
+// sous le pointeur, dans la liste ; le meilleur se reconnaît à son étiquette verte (choix du propriétaire, 2026-12-30). Les
+// routes sont à l'encre : le vert et le rouge en tirets sont déjà des couleurs de compagnie, le sarcelle la route d'Appareiller.
 import { tr } from '../i18n.js';
 import { PORTS } from '../data/ports.js';
 import { mapSize } from './mapships.js';
@@ -11,33 +12,36 @@ import { mapInk } from './mapink.js';
 
 const TAG = {
   names: 0.65, ships: 0.55, waters: 0.8, // opacité des noms des ports, des autres navires et des eaux des pirates pendant ce temps
-  best: '#2c7a4b', warn: '#b8322a', plain: '#43525c', paper: '#fbf8f1', ink: '#1c2a33',
+  best: '#2c7a4b', warn: '#b8322a', plain: '#43525c', paper: '#fbf8f1', ink: '#1c2a33', navy: '#14243a',
+  thin: 2.2, bold: 4.6, // épaisseur des routes, et de celle du contrat sous le pointeur
   place: 400, // millisecondes entre deux recherches de place des étiquettes (l'interface peut bouger)
 };
 export const FADE = { names: TAG.names, ships: TAG.ships, waters: TAG.waters };
 
 export function fadeMap(map, g) { g.fillStyle = mapInk().veil; g.fillRect(0, 0, map.w, map.h); }
 
-// offers : { ship, from, list: [{ id, to, points, money, days, icon, gold, warn, top }] }, le meilleur en premier. sans : la police.
+// offers : { ship, from, list: [{ id, to, points, pay, days, icon, gold, warn, top }] }, le meilleur en premier. sans : la police.
 export function drawOffers(map, g, offers, sans) {
   const u = mapSize().ui, { list, from } = offers, ink = mapInk();
   const at = (id) => map.toScreen(PORTS[id].lon, PORTS[id].lat);
-  const end = map.preview?.points.at(-1); // la route survolée dans le panneau est déjà dessinée
+  const on = map.preview?.points, end = on?.at(-1); // la route du contrat sous le pointeur, dans le panneau
+  const pointed = (o) => !!end && o.points.at(-1)[0] === end[0] && o.points.at(-1)[1] === end[1];
   const flow = reducedMotion() ? 0 : -((performance.now() / 1000) * 18 * u) % (14 * u);
-  for (const o of [...list].reverse()) {
-    if (end && o.points.at(-1)[0] === end[0] && o.points.at(-1)[1] === end[1]) continue;
-    const w = (o.top ? 4 : 2.2) * u;
-    map.polyline(g, o.points, 0, ink.offerHalo, [], w + 2.4 * u, null);
+  const road = (points, color, width) => {
+    map.polyline(g, points, 0, ink.offerHalo, [], (width + 2.4) * u, null);
     g.lineDashOffset = flow;
-    map.polyline(g, o.points, 0, o.top ? ink.offerBest : ink.offer, [9 * u, 5 * u], w, null);
+    map.polyline(g, points, 0, color, [9 * u, 5 * u], width * u, null);
     g.lineDashOffset = 0;
-  }
-  const ring = (id, color, R) => {
-    g.beginPath(); g.arc(...at(id), R * u, 0, Math.PI * 2);
+  };
+  for (const o of [...list].reverse()) if (!pointed(o)) road(o.points, ink.offer, TAG.thin);
+  if (on) road(on, ink.offerOn, TAG.bold);
+  const ring = ([x, y], color, R) => {
+    g.beginPath(); g.arc(x, y, R * u, 0, Math.PI * 2);
     g.fillStyle = TAG.paper; g.fill(); g.lineWidth = 3.4 * u; g.strokeStyle = color; g.stroke();
   };
-  ring(from, '#0f6f76', 8);
-  for (const o of list) ring(o.to, '#14243a', o.top ? 7.5 : 6);
+  ring(at(from), '#0f6f76', 8);
+  for (const o of list) ring(at(o.to), TAG.navy, 6);
+  if (end) ring(map.toScreen(end[0], end[1]), TAG.navy, 7.5); // aussi un contrat sans étiquette (trop loin à cette allure, pas pour ce navire)
   for (const t of placeTags(map, g, offers, u, sans)) drawTag(g, t, u, sans);
 }
 
@@ -56,7 +60,7 @@ function placeTags(map, g, offers, u, sans) {
     const [x, y] = at(o.to);
     if (x < 0 || x > map.w || y < 0 || y > map.h) continue;
     const k = o.top ? 1.12 : 0.92, [f1, f2] = fonts(k, u, sans);
-    const sum = `${o.gold ? '★ ' : ''}${o.icon} ${tr(o.money)}`, where = [tr(PORTS[o.to].name), tr(o.days), o.warn ? tr(o.warn) : null].filter(Boolean).join(' · ');
+    const sum = `${o.gold ? '★ ' : ''}${o.icon} ${tr(o.pay)}`, where = [tr(PORTS[o.to].name), tr(o.days), o.warn ? tr(o.warn) : null].filter(Boolean).join(' · ');
     g.font = f1; const w1 = g.measureText(sum).width;
     g.font = f2; const w2 = g.measureText(where).width;
     const W = Math.max(w1, w2) + 20 * k * u, H = 45 * k * u, m = 13 * u;
@@ -82,7 +86,7 @@ function drawTag(g, { o, k, sum, where, x, y, w, h }, u, sans) {
   g.restore();
   box(); g.lineWidth = 2 * u; g.strokeStyle = o.top ? TAG.paper : o.warn ? TAG.warn : TAG.plain; g.stroke();
   g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.fillStyle = o.top ? '#fff' : TAG.best; g.font = f1; g.fillText(sum, x + 10 * k * u, y + h * 0.33);
+  g.fillStyle = o.top ? '#fff' : TAG.navy; g.font = f1; g.fillText(sum, x + 10 * k * u, y + h * 0.33);
   g.fillStyle = o.top ? 'rgba(255,255,255,0.92)' : o.warn ? TAG.warn : TAG.ink; g.font = f2; g.fillText(where, x + 10 * k * u, y + h * 0.73);
 }
 

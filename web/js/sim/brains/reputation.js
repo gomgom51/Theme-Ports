@@ -9,7 +9,7 @@ import { SHIP_TYPES } from '../../data/ships.js';
 import { PORTS } from '../../data/ports.js';
 import * as eco from '../economy.js';
 import { tripCost } from '../ai.js';
-import { GOODS, OIL_GOODS, USEFUL_GOODS, FOSSIL_GOODS } from '../../data/goods.js';
+import { OIL_GOODS, USEFUL_GOODS, FOSSIL_GOODS, dirtyGood } from '../../data/goods.js';
 import { TECH_TRUST } from '../../data/tech.js';
 import { VIRTUE_SOURCES, standing, shipsOf, virtueCap, trustCap, repCap, oilVirtueLoss } from '../core.js';
 import { aidVirtue, aidStep } from '../dark.js';
@@ -25,11 +25,10 @@ import { SHOW } from '../boatshow.js';
 import { imageDefects } from '../defects.js';
 import { VICTORY } from '../victory.js';
 import { ROAD } from '../closeness.js';
-import { dateOf } from '../util.js';
+import { monthIndex } from '../util.js';
 import { D, m } from './base.js';
 import { shadow } from './shadow.js';
 
-const dirty = (g) => (GOODS[g]?.pollution || 0) >= 0.2; // ☣ : ce qui casse « Mers propres »
 // Familles qui ont assez de cargaisons propres (pas de pétrolier ni de chimiquier : tout ce qu'ils portent salit).
 const CLEAN_FAMILIES = ['divers', 'lourd', 'vrac', 'conteneurs', 'vehicules', 'frigo', 'gpl', 'gnl'];
 const clean = (type) => CLEAN_FAMILIES.includes(SHIP_TYPES[type].holds[0]);
@@ -49,7 +48,6 @@ export const RESPECT = { cleanShare: 0.1, months: 12 };
 // (choix du propriétaire 2026-12-20, après l'analyse des parties de la v0.057 : un point perdu sous 100 se regagne mal en
 // VICTORY.repHoldGrace jours, les gains étant réduits près du plafond).
 const counting = (x) => !!x.c.repHold;
-const monthOf = (st) => { const d = dateOf(st.t); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
 // Une coque propre de 30 ans au plus que le budget paie aujourd'hui (buyFilter), revu une fois par jour.
 function youngFits(x) {
   const day = Math.floor(x.st.t / D);
@@ -89,7 +87,7 @@ export const reputation = {
   // gagnait −0,1 M$ par an chez elle, 3,8 à 5,6 chez les autres, partie 1 de la v0.056).
   guard(x, id) {
     const W = x.mem.work;
-    if (!W || monthOf(x.st) - W.from < RESPECT.months) return false;
+    if (!W || monthIndex(x.st.t) - W.from < RESPECT.months) return false;
     if (id === 'merspropres' && hon(x.c).deeds.merspropres) return false;
     return this.share(x, id === 'merspropres' ? 1 : 2) < RESPECT.cleanShare;
   },
@@ -101,7 +99,7 @@ export const reputation = {
   // Un chargement au compte du mois (afterLoad) : [tout, ☣, gris] ; les mois sortis de la fenêtre s'oublient.
   log(x, v, { dirty: d = false, grey = false } = {}) {
     if (!(v > 0)) return;
-    const now = monthOf(x.st), W = (x.mem.work ??= { from: now, m: {} }), row = (W.m[now] ??= [0, 0, 0]);
+    const now = monthIndex(x.st.t), W = (x.mem.work ??= { from: now, m: {} }), row = (W.m[now] ??= [0, 0, 0]);
     row[0] += v;
     if (d) row[1] += v;
     if (grey) row[2] += v;
@@ -133,7 +131,7 @@ export const reputation = {
   // se le permettre.
   cargoOk(x, g, o = null) {
     const oil = OIL_GOODS.includes(g);
-    if ((oil || dirty(g)) && (counting(x) || (this.guard(x, 'merspropres') && this.guardPaid(x, o)))) return false;
+    if ((oil || dirtyGood(g)) && (counting(x) || (this.guard(x, 'merspropres') && this.guardPaid(x, o)))) return false;
     return !oil || this.affordable(x, oilVirtueLoss(x.c));
   },
   denounce: () => true, // vertu, ordre des mers et « Lanceur d'alerte »
@@ -151,7 +149,7 @@ export const reputation = {
   // s'il est tenu) se paie.
   afterLoad(x, ship, o) {
     const g = o.kind === 'contract' ? o.c.good : o.good, from = o.kind === 'contract' ? o.c.from : ship.port;
-    this.log(x, o.profit, { dirty: OIL_GOODS.includes(g) || dirty(g), grey: eco.isEmbargoedPort(from) || eco.isEmbargoedPort(o.to) });
+    this.log(x, o.profit, { dirty: OIL_GOODS.includes(g) || dirtyGood(g), grey: eco.isEmbargoedPort(from) || eco.isEmbargoedPort(o.to) });
     if (o.kind !== 'contract' || ship.contraband || this.guard(x, 'mainspropres')) return;
     const offer = x.withRng((rng) => proposeParcel(x.st, x.ctx, rng, ship, o.to));
     const ok = offer && shadow.parcelOk(x, ship, offer);
@@ -288,7 +286,7 @@ export const reputation = {
   buyFilter: (x, l) => clean(l.type) && (l.age <= 30 || x.ships.length < 2 || !youngFits(x)),
   shipWish: (x, type) => clean(type),
   day(x) {
-    const { st } = x, d = dateOf(st.t), month = d.getUTCFullYear() * 12 + d.getUTCMonth();
+    const { st } = x, month = monthIndex(st.t);
     if (x.mem.planM !== month) {
       x.mem.planM = month;
       this.replan(x);

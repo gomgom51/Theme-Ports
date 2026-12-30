@@ -23,6 +23,8 @@ Sticky (`company.level` never goes down). Gates: takeovers and claims (they open
 and 3 it is a different room, not the honest one recoloured (owner's pick 2026-12-24: « do things a bit different for level 2 and 3?
 maybe less red »): level 2 in bottle green (blinds, billiard lamp, swordfish, bottles in the bookcase, smuggled crates), level 3 in violet and
 ebony (velvet curtains, black panther, the hat man's portrait between two sconces); the desk and the honours stay in the same place.
+The Bureau button of the control panel shows the company's building at the same level (shed, house, brick headquarters, clock tower, glass tower; `ui/railoffice.js`,
+owner's pick 2026-12-30); it is the honest one on the blacklist too.
 A new level plays the elevator film (`office`, `ui/bigoffice.js`, owner's pick 2026-11-30, redone 2026-12-24): the old
 captain rides up with his box, one floor slab per level gained (and the rooms in between), a brass floor dial lights the new
 level, the lamps come on as he crosses the dark room, he sits at his new desk and raises his mug, confetti. On the blacklist he wears a purple cap with a silver badge (owner's ask 2026-12-24) and raises a glass. The office turning ostentatious on the blacklist plays the departure-board scene
@@ -112,7 +114,7 @@ before `techShow`.
   `techShowDialog`): your ships, the favourite and why, the ranking.
 - **The ceremony** (`salonCeremony` in `ui/salon.js`; owner's picks 2026-12-19: an animation in the game's UI « in the
   vein of » the opportunity Flash, not the same effect; « close to full screen … it's only once a year »). On 1 January
-  of a year whose parade was judged, the `techshow` note opens it instead of the plain Salon naval window (`main.js`).
+  of a year whose parade was judged, the `techshow` note opens it instead of the plain Salon naval window (`ui/notes-world.js`).
   Entry « Projecteurs »: the scenes' projector cue, the room darkens, two spotlights sweep, the panel (80 % × 85 % of
   the screen) rises slowly like a launched ship, then the year's curtain (next bullet but one) opens inside it and vanishes. Around it, a
   painted frieze across the top of the screen, matched to that curtain, and three flagpoles on each side raising the host country's
@@ -479,7 +481,7 @@ balance-measured.
   everyone's progress on the four medal buttons of the control panel (`ui/rail.js`, `.vic-rail`, `data-victory`; 🚩 domination,
   🌟 reputation, 🏆 legend, 🗡 shadow; `updateVictoryRail` in `main.js`, once per game day): eight lamps around each
   medal, one for 12.5 %, the next one lighting little by little (`lamps` in `ui/railart.js`; halo at 75 %, breathing at 90 %) and a red dot when a rival reaches 75 % (beating at 90 %). A medal opens
-  panel `victory` (`victoryPanel` in `ui/panels.js`), one page per path (owner's pick 2026-12-22): the header and the race on top (« The victory pages » below), then domination →
+  panel `victory` (`victoryPanel` in `ui/panel-victory.js`), one page per path (owner's pick 2026-12-22): the header and the race on top (« The victory pages » below), then domination →
   the companies (portraits, takeovers and claims; the war room moved to the Office's « QG stratégique » tab, owner's ask
   2026-12-21); reputation → deeds; legend → records; shadow → the shadow road and misdeeds. The family's moves are
   bought in the war room since 2026-12-26; the shadow page keeps one line on them (🔒 until `shadowReady`). The header of each of the four
@@ -613,7 +615,7 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   ship of yours at the quay, empty holds first, in a shady port first for the last two; none docked: the next one to arrive; `parcels` opens
   the « Offres discrètes » tab when the port has some, `gangship` the Contracts tab, where the gang's cards are),
   or `yard:<ship>`, `load:<ship>`, `ship:<ship>`, `port:<port>` (where an emergency aid loads). It changes nothing in the game. No button on a line that names no screen.
-  At the broker with nothing affordable, the list shows the cheapest ship and the sum still missing, credit included (`usedTab` in `ui/panels.js`).
+  At the broker with nothing affordable, the list shows the cheapest ship and the sum still missing, credit included (`usedTab` in `ui/panel-broker.js`).
 - **Rule 1, no doubling:** the official 75 % / 90 % warnings stay in `victory.js`. A stage finished on a step that
   already has a scene (office level, deed, record, blacklist) gets no victory line: the advisor only explains the next
   stage, after the scene (the box waits behind scenes).
@@ -628,7 +630,7 @@ debt and a rival close to winning; nothing before the end of the first month, no
 
 | Value | Warns when | Counts as back when | Subject |
 |---|---|---|---|
-| Cash | under `cash.days` (30) days of last month's costs; below zero « La caisse est vide » speaks instead | 60 days | `cash` |
+| Cash | under `cash.days` (30) days of last month's costs; below zero, or while the free credit pays (`dry`), « La caisse est vide » speaks instead | 60 days | `cash` |
 | A rival close to winning | the official 75 %, then 90 %, of a victory | none is | `rival` |
 | Debt | `debt.share` (70 %) of the credit limit | 50 % | `debt` |
 | June promise | under `promise.pace` (75 %) of its pace, from a quarter of the year on; honours are counted one by one | on pace | `board` |
@@ -656,9 +658,14 @@ A new advisor starts from today's values (`watchAnew`); what was said stays said
 day, never on the day of a warning; one that waits longer than `CHEER.keep` (15) days is dropped. Every cheer ends on what comes next (« Et maintenant ? »).
 
 - **A step of the road done**: his word for that step (`step:<key>`), then the next step in the same box. A step done out of turn waits for a calm day.
+  Max's steps from « Choisir sa proie » to « Racheter ou briser » also pass when a rival disappears without you: no cheer then (`earned` on the step; « Premier combat, première victoire ! » is for a rival you eliminated).
 - **Moments** (`MOMENTS`): the last stretch (Max one rival left, Petruța first with `endMonths` (15) months to go, the others their countdown), half of it, clearly in front (from the second year: the
   lead asked of a rival in « En tête », or number one for Petruța), the first honour of his path, each office level, a kept June promise, 25 then 100 on-time deliveries in a row, reputation back, another warned value back (once), a War
-  room move of yours that stopped a rival's countdown, the best year so far (1 January, from the second one, takeovers left out).
+  room move of yours that stopped a rival's countdown (the rival is named), the best year so far (1 January, from the second one, takeovers left out).
+- **A cheer says what it is about** (owner, 2026-12-30, on Grace's « Votre parole est donnée ! »: « Without it linked to the shareholders, since she pops up, there's no
+  way for the player to understand this is linked »): the box opens days after the deed, so the line names the deed first, the flavour comes after.
+  He then read 83 lines beside a new version, one by one: 51 new ones kept (promises, deliveries on time, full holds, ship slots, countdowns stopped, most of Viktor's and Leo's steps), 32 old ones too
+  (every office level, « à l'heure » the first time, Max's rivals down), and the title stays « Bravo ! » alone (he turned down « Bravo ! · Promesse signée »).
 - What is already behind the player when the advisor is chosen, or in an older save, passes without a word (`passCheers`). Saved: `advisor.cheers`, `glad` (waiting), `struck`, `year`.
 
 ### The library (`ui/advisorbook.js`, `data/advisorbook.js`; owner's ask and pick 2026-12-28)
@@ -681,10 +688,11 @@ a catchphrase in the biggest type, hid the advice behind a click on the portrait
 From top to bottom:
 
 - **He speaks** (`speaker`, given to the panel as `banner`, kept from one refresh to the next): the moving material of his victory
-  (`victoryArt`, with stacks of banknotes for « Le plus riche »), his portrait cut out of its background and large (`cutFace` in
-  `ui/portraits.js`), his name, and in the bubble the current step's line, written word by word with the moving mouth the first time
-  (`cardSays`; a line the talking box has already said is shown at once), again on a click on the portrait. Only the mouth, the eyes
-  and the eyebrows move: the outline (`cut`) follows the head at rest.
+  (`victoryArt`, with stacks of banknotes for « Le plus riche »), his portrait, his name, and in the bubble the current step's line,
+  written word by word with the moving mouth the first time (`cardSays`; a line the talking box has already said is shown at once),
+  again on a click on the portrait. The portrait is the whole picture with its own backdrop, no frame, up to the edges, and moves as in
+  the talking box (`wideFace` in `ui/portraits.js`; owner's pick 2026-12-30, « whole picture, no frame », instead of a person cut out
+  of the background, which nobody had asked for): always the fine drawing of the style the player picked, except « Anime, gros pixels ».
 - **The steel strip**: the victory (whole rule on hover, a click opens its page), the course word (`A.course`), and what is still
   missing to win (`NEED`: two or three numbers; the countdown replaces the reputation once it runs).
 - **Two tabs**: « La route » (the chart and what follows) and « La bibliothèque » (« The library » above). The top and the strip stay.
@@ -794,12 +802,12 @@ four embargoed countries: rewrite them if those change. Old lines stay in `i18n/
 **Money before « buy »** (owner's pick 2026-12-24, `moneyMood`, `buying`): a stage that makes the player buy (`buying`: ship places,
 trading up, a level, ship families) is said three ways, each once: the normal line; « pay cash, not credit » when the average freight rate is
 `WATCH.freight.fall` (5 %) under the one of `WATCH.freight.days` (60) days before (`state.marketHistory`, the curves of the Markets page, so
-nothing the player cannot see; true 10 to 33 % of the time on the 28 saves of `tests/saves`); « buy nothing » when the cash is below zero. « Fill your places » always adds to keep
-enough for fuel and repairs (2026-12-28: four blind players out of five were below zero by the end of May), and the broker's cards say what is left after buying (`purchase` in `ui/panels.js`). The warning on the least cost-effective ship waits too.
+nothing the player cannot see; true 10 to 33 % of the time on the 28 saves of `tests/saves`); « buy nothing » when the cash is below zero or lives on credit (`dry` in `sim/core.js`). « Fill your places » always adds to keep
+enough for fuel and repairs (2026-12-28: four blind players out of five were below zero by the end of May), and the broker's cards say what is left after buying (`purchase` in `ui/shipbuy.js`). The warning on the least cost-effective ship waits too.
 
-**The cash is gone** (`brokeLine`, title « La caisse est vide », owner's pick 2026-12-24): the day the cash goes below zero, whatever the advisor
+**The cash is gone** (`brokeLine`, title « La caisse est vide », owner's pick 2026-12-24): the day the cash goes below zero, whether the free credit pays or not (`dry`, [12](12-finance-bank.md)), whatever the advisor
 and also before the choice in a guided first game: a laden ship stuck at the quay → send it off more slowly, within the deadline; an empty one → a
-short contract where a ship already waits; all at sea → buy nothing before the next delivery (`BANK.overdraft` a year). Once per
+short contract where a ship already waits; all at sea → buy nothing before the next delivery (what it costs a year: `loanRate`, or `BANK.overdraft` once no credit is left). Once per
 game; the alert on low cash (`BANK.lowCash`) stays.
 
 **Off the road** (`offRoad`, title « Hors de la route », owner's pick 2026-12-24): said the same day, once, with what brings the player back.

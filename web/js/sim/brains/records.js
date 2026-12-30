@@ -13,7 +13,7 @@
 //  - contestPick : l'enquête sur le record le plus long à prouver de nouveau, parmi ceux dont elle a besoin (avant : le premier de
 //    la liste, souvent prouvé en deux mois).
 import { PORT_IDS } from '../../data/ports.js';
-import { SHIP_TYPES } from '../../data/ships.js';
+import { familyOf } from '../../data/ships.js';
 import { D } from './base.js';
 import { RECORDS, RECORD_IDS, HONOURS, recordHolder } from '../honours.js';
 import { recordReach, ROAD } from '../closeness.js';
@@ -31,7 +31,6 @@ export const RACE = {
   tie: 0.05,    // à presque égalité, le port nouveau : ce chargement vaut cette part de son bénéfice en plus
   empty: 0.5,   // atteint à vide, un port nouveau vaut la moitié : reste à y faire affaire
 };
-const fam = (type) => SHIP_TYPES[type].holds[0];
 // Ce qu'il reste de la valeur d'un avantage lointain quand un dollar d'aujourd'hui en rapporterait bien plus dans la flotte (planner.js growth).
 const later = (x) => 1 - x.growth();
 const free = (st, id) => { const h = recordHolder(st, id); return !h || !!st.companies[h.holder]?.bankrupt; };
@@ -77,8 +76,8 @@ export function hullWorth(x, type) {
 }
 function familyWorth(x, type) {
   if (x.brain.kind === 'legend' || !free(x.st, 'familles')) return 0;
-  const have = new Set(x.ships.map((s) => fam(s.type)));
-  if (have.has(fam(type))) return 0;
+  const have = new Set(x.ships.map((s) => familyOf(s.type)));
+  if (have.has(familyOf(type))) return 0;
   const k = racing(x, 'familles') ? x.worthOfGain((ROAD.legend.chase / 100 / HONOURS.families) * (1 + x.mem.counter.e)) : 0;
   return k + (later(x) * PERKS.newShip * yearOf(x, 'navires') * RACE.years * (have.size / HONOURS.families)) / HONOURS.families;
 }

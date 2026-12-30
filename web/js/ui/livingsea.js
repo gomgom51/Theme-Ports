@@ -12,8 +12,9 @@ import { shipStyle } from './pixelship.js';
 import { artKey } from './futureships.js';
 import { SHIP_ART } from './shipshapes.js';
 import { wearOf } from './shipart.js';
-import { Duo, F, lerp, nightAt, puffs, R, rnd, shipOf } from './livingstage.js';
+import { Duo, F, lerp, nightAt, puffs, R, shipOf } from './livingstage.js';
 import { SEAMARKS, paintMark, paintShore } from './harbourlooks.js';
+import { rnd } from './pixmath.js';
 
 const HULL = 4; // la rangée de vagues où flotte le navire, sur huit
 const SPAN = { min: 80, max: 320, share: 0.12 }; // milles avant (et après) une côte où elle se voit
