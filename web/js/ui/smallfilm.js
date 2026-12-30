@@ -9,7 +9,7 @@
 // - Une fenêtre s'ouvre par-dessus : le film l'attend. Une longue lettre ou un conseiller qui descend jusqu'à sa place : le film
 //   suivant attend qu'elle soit rangée (et le temps garde sa vitesse).
 import { h, keyText, toast, windowOpen } from './dom.js';
-import { SCENES, drawFilm, filmCanvas, filmLength } from './scenes.js';
+import { SCENES, drawFilm, filmCanvas, filmLength, filmSound } from './scenes.js';
 import { rehearse } from './bigfilm.js';
 import { animationsOn } from './motion.js';
 import { localRect, viewport } from './scale.js';
@@ -101,12 +101,12 @@ export function filmTick(app, dt) {
   pace(app);
 }
 function step(app, dt) {
-  const c = cur, S = SCENES[c.kind];
+  const c = cur;
   c.t += dt;
   if (app.speed) c.stopped = false; // le temps est reparti
   c.box.classList.toggle('stopped', c.stopped);
   if (c.t >= c.long && !c.stopped && !c.over) c.gone = true;
-  if (S.sound && !c.heard && c.t >= S.sound[1]) { c.heard = true; app.audio.playEgg({ id: c.kind }, 0, { file: S.sound[0] }); }
+  c.heard ||= filmSound(app, c.kind, c.t, c.o.ship);
   c.in = Math.min(1, c.in + dt / SLIDE);
   if (c.gone) c.out = animationsOn() ? c.out + dt / SLIDE : 1;
   if (c.out >= 1) { shut(); return; }

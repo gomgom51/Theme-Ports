@@ -9,8 +9,7 @@
 import { R, hash, clamp01 } from './pixel.js';
 import { bank, dark, foam, grad, hanging, human, keep, lampPost, mirror, sail, sheet, shine, SKINS, smooth, span, starry, tint, vessel, wire } from './bigfilm.js';
 import { digits } from './bigsmall.js';
-import { Duo } from './livingstage.js';
-import { floodlit, paintShore } from './harbourlooks.js';
+import { coast, floodlit } from './harbourlooks.js';
 import { flagSVG } from './flags.js';
 
 const NAVY = '#2b4d6e';
@@ -79,13 +78,6 @@ function crowd(g, t, w, y, s, n, { k = 0.6, cheer = 0, flags = false, cap = 0.36
   }
 }
 
-// La côte d'un port, rendue opaque (sa transparence note la distance) et voilée de k vers la teinte du ciel, d'autant plus qu'elle est loin.
-const coast = (port, w, hz, cx, k, big, sky, amt) => keep(`coast${port}|${w}|${cx}|${sky}`, () => {
-  const d = new Duo(w, hz); paintShore(d, hz, port, cx, k, big);
-  const q = d.a.getContext('2d'), im = q.getImageData(0, 0, w, hz), p = im.data, c = [1, 3, 5].map((i) => parseInt(sky.slice(i, i + 2), 16));
-  for (let i = 0; i < p.length; i += 4) { const a = p[i + 3]; if (a < 60) { p[i + 3] = 0; continue; } const far = Math.min(1, amt * (0.55 + (1 - a / 255) * 1.1)); for (let j = 0; j < 3; j++) p[i + j] = p[i + j] * (1 - far) * 0.9 + c[j] * far; p[i + 3] = 255; }
-  q.putImageData(im, 0, 0); return d;
-});
 // ---------- A. La nef d'exposition ----------
 export const AW = 683, AH = 284;
 const FLOOR = 222, CX = 341;

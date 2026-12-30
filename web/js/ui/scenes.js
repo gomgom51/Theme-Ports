@@ -36,6 +36,7 @@ import { paintBigVote, paintBigPact } from './bigboard.js';
 import { paintStoreOpen, paintStoreTheft, paintStoreWater, paintStoreFire, paintStoreRats, paintStoreStorm, paintStoreBlaze } from './bigstore.js';
 import { paintBigBought, paintBigFound, paintBigChristening, paintBigRival, paintBigCrew, paintBigSeized } from './bigfleet.js';
 import { paintBigCap, paintBigWheel } from './bighelm.js';
+import { GOODBYE, HORN, paintBigGoodbye } from './biggoodbye.js';
 import { paintBigNewGood } from './bigwares.js';
 import { paintBigNewGear } from './biggear.js';
 import { paintBigWorks } from './bigworks.js';
@@ -132,6 +133,8 @@ export const SCENES = {
   // ---------- Votre compagnie ----------
   buyship: { title: 'Un navire de plus dans la flotte', mood: 'good', draw: paintBigBought },
   brokerfound: { title: `${BROKER.first} a trouvé votre navire`, mood: 'info', draw: paintBigFound },
+  // Le navire vendu s'en va, son équipage reste (image choisie par le propriétaire, 2026-12-30). port : celui de la vente.
+  goodbye: { title: 'Un navire s\'en va', mood: 'info', wait: GOODBYE, horn: HORN, draw: paintBigGoodbye },
   newbuild: { title: 'Baptême d\'un navire neuf', mood: 'good', wait: 12, draw: paintBigChristening },
   rivalship: { title: 'Un concurrent agrandit sa flotte', mood: 'info', wait: 12, draw: paintBigRival }, // variant 'kind/new' : navire neuf ; o.own : votre compagnie
   crewxp: { title: 'Un équipage gagne en expérience', mood: 'good', wait: 12, draw: paintBigCrew }, // variant : le niveau de l'équipage
@@ -166,6 +169,13 @@ export const SCENES = {
 // La durée d'un film (secondes), et son image à l'instant t : la même pour la fenêtre et pour le petit écran.
 const WAIT = 10;
 export const filmLength = (kind, variant = null) => { const w = SCENES[kind]?.wait; return (typeof w === 'function' ? w(variant) : w) || WAIT; };
+// Le bruit d'un film, à sa seconde : `sound`, un son enregistré ; `horn`, la corne du navire (o.ship). Rend vrai une fois joué.
+export function filmSound(app, kind, t, ship) {
+  const { sound, horn } = SCENES[kind];
+  if (!(t >= (horn ?? sound?.[1]))) return false;
+  if (horn) app.audio?.hoot?.(ship); else app.audio?.playEgg?.({ id: kind }, 0, { file: sound[0] });
+  return true;
+}
 export function filmCanvas() {
   const canvas = h('canvas.scene-canvas', { width: W * RES, height: H * RES, 'aria-hidden': 'true' }), g = canvas.getContext('2d');
   g.imageSmoothingEnabled = false;
@@ -251,7 +261,7 @@ export function showScene(app, kind, { title, text = '', content = null, color =
       if (at && at !== last) { last = at; if (Math.abs((now - t0) / 1000 - at) > 0.08) t0 = now - at * 1000; }
       const t = Math.max(0, now - t0) / 1000;
       if (next && t >= wait) { close(null); return; } // le film est fini : place à la fenêtre qui suit
-      if (S.sound && !heard && t >= S.sound[1]) { heard = true; app.audio?.playEgg?.({ id: kind }, 0, { file: S.sound[0] }); }
+      heard ||= filmSound(app, kind, t, ship);
       paint(t);
       nextFrame(frame);
     };

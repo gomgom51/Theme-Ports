@@ -496,6 +496,13 @@ export class AudioManager {
     return n * H.dur + (n - 1) * (H.gap || 0.3) + 0.7;
   }
 
+  // La corne d'un navire, seule (sans la chaîne ni les voix de « depart ») : celui d'un film (sceneShipOf). Il garde sa hauteur à lui.
+  hoot(ship) {
+    if (!this.ctx || !this.settings.sfx || this.ctx.state !== 'running' || !ship) return;
+    this.stir('depart');
+    this.playHorn(hornFamily(ship.type), hornPitch(ship.type, ship.id), undefined, HORN_SPECIAL[ship.type]);
+  }
+
   // Joue un son enregistré : extrait de `duration` secondes avec fondu de sortie, dès que possible ou à
   // l'instant `at` (horloge audio). Rend sa durée (s), ou false s'il manque.
   playSample(name, { gain = 0.8, duration = null, fadeOut = 0.3, rate = 1, at = null, from = 0, kept = null } = {}) {

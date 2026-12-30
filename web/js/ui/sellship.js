@@ -5,23 +5,33 @@ import { salePrice, aidOwed } from '../sim/economy.js';
 import { hasCargo, shipTrack, shipYield } from '../sim/core.js';
 import { crewAfterSale } from './crewnext.js';
 import { confirmBox, date, h, money, num, plural } from './dom.js';
+import { playScene } from './popups.js';
 import { lastShipWarn } from './risk.js';
+import { scenesOn } from './scenes.js';
+import { sceneShipOf } from './sceneship.js';
 import { artForShip } from './shipart.js';
 
 const SELL_WHY = 'Pour le vendre : à quai, inoccupé et cales vides.';
 // Se vend-il maintenant ? (à quai ou désarmé, sans opération en cours, cales vides : sim/actions.js sellShip)
 export const canSell = (ship) => (ship.status === 'port' || ship.status === 'laidup') && !ship.busyWhat && !hasCargo(ship);
 export function sellButton(app, ship, { close = false } = {}) {
-  const { state, ctx } = app, can = canSell(ship), v = salePrice(state, ship), aid = aidOwed(state, ship);
+  const { state } = app, can = canSell(ship), v = salePrice(state, ship), aid = aidOwed(state, ship);
   const held = ship.busyWhat === 'détention'; // retenu par les inspecteurs : l'onglet « En cours » le vend en l'état
-  return h('button.btn.small.danger', { disabled: !can, title: can ? (aid > 0 ? `Aide de l'État à rembourser : ${money(aid)} (déjà déduite)` : null) : held ? 'Retenu par les inspecteurs : l\'onglet « En cours » le vend en l\'état.' : SELL_WHY, onclick: async () => {
-    const go = await sellWindow(app, ship, `Vendre le ${ship.name} ?`, `Le courtier en offre ${money(v)}.`);
-    if (go) app.act(() => act.sellShip(state, ctx, ship.id, go), { close });
-  } }, `Vendre · ${money(v)}`);
+  return h('button.btn.small.danger', { disabled: !can, title: can ? (aid > 0 ? `Aide de l'État à rembourser : ${money(aid)} (déjà déduite)` : null) : held ? 'Retenu par les inspecteurs : l\'onglet « En cours » le vend en l\'état.' : SELL_WHY, onclick: () => sellNow(app, ship, `Vendre le ${ship.name} ?`, `Le courtier en offre ${money(v)}.`, { close }) }, `Vendre · ${money(v)}`);
+}
+// La fenêtre, la vente, puis le petit film de l'adieu si l'équipage reste (`stays` : ni renvoyé, ni sans expérience ; ui/biggoodbye.js).
+export async function sellNow(app, ship, title, offer, opts) {
+  const go = await sellWindow(app, ship, title, offer);
+  if (!go) return;
+  // Pris avant la vente : après, il n'est plus là.
+  const { color, logo } = app.state.companies[ship.owner], leaving = { ...sceneShipOf(app.state, ship), id: ship.id };
+  const film = { title: `Adieu, ${ship.name}`, text: 'Son équipage reste avec vous.', color, logo, port: ship.port, ship: leaving };
+  const r = app.act(() => act.sellShip(app.state, app.ctx, ship.id, go), opts);
+  if (r?.ok && r.stays && scenesOn()) playScene(app, 'goodbye', film);
 }
 // L'adieu (choix du propriétaire, 2026-12-30) : le navire une dernière fois, ce qu'il a fait pour la compagnie, l'offre, et où va son équipage.
 // Rend null s'il le garde, sinon ce que sellShip doit savoir : { fire } (équipage renvoyé).
-export async function sellWindow(app, ship, title, offer) {
+async function sellWindow(app, ship, title, offer) {
   const { state } = app, company = state.companies[ship.owner], s = shipTrack(state, ship), won = shipYield(state, ship).result;
   const first = company.chron.find((e) => e.k === 'ship'), since = date(s.since);
   const pick = { fire: false };
