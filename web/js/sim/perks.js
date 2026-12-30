@@ -14,7 +14,7 @@ export const PERKS = {
   // Sans tache : choix du propriétaire 2026-12-20 (« i want a real perk », carte : la banque prête 10 % de plus) ;
   // l'assurance 25 % moins chère d'avant valait 12 à 32 k$ par an en année 3.
   credit: 0.1,     // Sans tache : part de la valeur de la flotte que la banque prête en plus, au-dessus du plafond du pacte
-  aidPay: 1,       // Main tendue : part du coût du voyage que paie une aide d'urgence (au lieu de dark.CHARITY.payShare)
+  aidPay: 1,       // Main tendue : part du coût de son voyage que rembourse une aide d'urgence (sans le haut fait : rien)
   reserve: 2,      // Partenaires fidèles : × la part des contrats qu'un chargeur fidèle réserve
   loan: 0.02,      // Le Juste : intérêt de la banque en moins (2 points)
   crewXp: 2,       // École de la mer : points d'expérience d'un nouvel équipage
@@ -55,8 +55,8 @@ export const holdsRecord = (state, cid, id) => cid != null && state?.records?.[i
 export const holdsEvil = (state, cid, id) => cid != null && state?.evil?.[id]?.holder === cid && !pawned(state.companies[cid], 'evil', id);
 
 // ---------- Hauts faits (acquis pour toujours) ----------
-// Main tendue : plus aucun droit de port dans les villes aidées (hon.aidPorts, tenu par honours.onAid), et les aides
-// d'urgence payées PERKS.aidPay de leur coût (aidK, dans contractK ; choix du propriétaire 2026-12-20 : « keep both perks »).
+// Main tendue : plus aucun droit de port dans les villes aidées (hon.aidPorts, tenu par honours.onAid), et les voyages
+// d'aide remboursés, PERKS.aidPay de leur coût (farePay ; choix du propriétaire 2026-12-20 : « keep both perks »).
 export const aidedPort = (company, port) => hasDeed(company, 'aide') && !!company.hon.aidPorts?.[port];
 // Sans tache : la banque prête PERKS.credit de la flotte en plus, quel que soit le prêteur (sim/core.js creditShare).
 export const creditBonus = (company) => (hasDeed(company, 'sanstache') ? PERKS.credit : 0);
@@ -81,12 +81,14 @@ export const pressK = (company) => (hasDeed(company, 'pavois') ? 1 - PERKS.press
 export const freeShips = (state, cid) => (holdsRecord(state, cid, 'armada') ? PERKS.freeShips : 0);
 // L'ami des villes : la part livrée à un appel d'offres payée 10 % de plus (à la vente, actions.quoteSale).
 export const tenderPayK = (state, cid) => (holdsRecord(state, cid, 'villes') ? 1 + PERKS.tenderPay : 1);
-// Main tendue : une aide d'urgence payée PERKS.aidPay de son coût, au lieu de la part de l'appel (contract.charity.share).
-const aidK = (state, cid, contract) => (contract?.charity?.share && hasDeed(state?.companies?.[cid], 'aide') ? PERKS.aidPay / contract.charity.share : 1);
-// Le coup de l'année (affaires en or), Réglé comme une horloge (tous les contrats), Tout l'avenir à bord (contrats d'avenir),
-// Main tendue (aides) : fret ×, fixé à la signature.
+// Le fret d'un contrat pour cette compagnie, avant ses suppléments. Une aide d'urgence ne paie rien (sim/dark.js charityContract) ;
+// « Main tendue » s'en fait rembourser le voyage, PERKS.aidPay de son coût (contract.charity.cost), écrit dans pay à la signature.
+export const aidRefund = (state, cid, contract) => (contract?.charity?.cost && !contract.pay && hasDeed(state?.companies?.[cid], 'aide') ? contract.charity.cost * PERKS.aidPay : 0);
+export const farePay = (state, cid, contract) => contract.pay + aidRefund(state, cid, contract);
+// Le coup de l'année (affaires en or), Réglé comme une horloge (tous les contrats), Tout l'avenir à bord (contrats d'avenir) :
+// fret ×, fixé à la signature.
 export const contractK = (state, cid, contract) => (holdsRecord(state, cid, 'ponctuel') ? 1 + PERKS.contracts : 1) * (contract?.golden && holdsRecord(state, cid, 'coup') ? 1 + PERKS.golden : 1)
-  * (contract?.future && holdsRecord(state, cid, 'avenir') ? 1 + PERKS.future : 1) * aidK(state, cid, contract);
+  * (contract?.future && holdsRecord(state, cid, 'avenir') ? 1 + PERKS.future : 1);
 // Le brise-glace, « Maître du Nord » : les navires de classe glace de son détenteur passent le passage du Nord-Est comme
 // s'il n'y avait pas de glace (sim/ice.js ; fixé au départ sur le voyage, voyage.polar).
 export const polarPass = (state, cid) => holdsRecord(state, cid, 'glace');

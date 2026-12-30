@@ -35,7 +35,7 @@ function pirateLines(app, x) {
       z ? h('span', x.told ? ` Ils ont gagné toute la région (${z.name}).` : ` Sans aide, ils gagneront toute la région le ${date(x.spread, true)} (${z.name}).`) : null]),
     ship ? h('div.row', h('span.grow', [h('span', 'Une aide est en route :'), ' ', h('b', { 'data-no-tr': '' }, ship.name), ' (', companyName(state, companyOf(state, ship).id), ')']))
       : c ? h('div.row', [
-        h('span.grow', `Une aide les chasse : ${tonnes(c.qty)} (${goodName(c.good)}), à charger à ${portName(c.from)}, pour ${money(c.pay)}`),
+        h('span.grow', `Une aide les chasse : ${tonnes(c.qty)} (${goodName(c.good)}), à charger à ${portName(c.from)}, sans paie`),
         h('button.btn.small', { onclick: () => app.open('port', c.from) }, portName(c.from)),
       ]) : null,
   ]);

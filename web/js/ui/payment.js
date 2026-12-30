@@ -1,5 +1,5 @@
 // Fenêtre d'encaissement d'un contrat livré.
-import { CLIENTS, STYLE_LABEL, STYLE_SAY, stars } from '../data/clients.js';
+import { ASSOCIATIONS, associationId, CLIENTS, STYLE_LABEL, STYLE_SAY, stars } from '../data/clients.js';
 import { GOODS } from '../data/goods.js';
 import { portName } from '../sim/core.js';
 import { resolution, collect, paymentBase, arbitrationOdds, foulPlay } from '../sim/payments.js';
@@ -76,6 +76,13 @@ export function shipperChip(state, company, clientId, ship) {
   if (!C) return null;
   const loyal = relationOf(company, clientId).loyalty >= LOYAL;
   return h('span.shipper', { class: loyal ? 'ok loyal' : SHIPPER_TONE[C.style], title: tips([loyal ? `${C.name}, votre partenaire fidèle` : STYLE_SAY[C.style](C.name), `Fiabilité ${Math.round(clientRel(state, clientId))}/100`, riskSummary(state, company, clientId, ship)]) }, [shipperLogo(clientId), C.name]);
+}
+
+// Le chargeur d'une aide d'urgence : son association, à la place des chargeurs d'habitude.
+export function associationChip(name) {
+  const id = associationId(name);
+  if (!id) return null;
+  return h('span.shipper.aid', { title: ASSOCIATIONS[id].reef ? `${name}, association qui soigne les récifs : elle donne les coraux, elle ne paie pas le voyage.` : `${name}, association humanitaire : elle donne l'aide, elle ne paie pas le voyage.` }, [shipperLogo(id), name]);
 }
 
 // Après un mauvais procédé : dénoncer ou rester discret. Les deux issues sont détaillées.
@@ -204,7 +211,7 @@ export function pendingList(app) {
   return h('div', [
     pays.length ? h('h3', `Paiements à encaisser (${pays.length})`) : null,
     pays.length ? h('div.list.compact', pays.map((p) => h('div.row', [
-      h('span.grow', [h('b', `${GOODS[p.good].icon} ${p.shipName}`), h('div.small.muted', [`${tonnes(p.qty)} livrées à ${portName(p.to)} · `, CLIENTS[p.client]?.name || 'chargeur'])]),
+      h('span.grow', [h('b', `${GOODS[p.good].icon} ${p.shipName}`), h('div.small.muted', [`${tonnes(p.qty)} livrées à ${portName(p.to)} · `, CLIENTS[p.client]?.name || p.charity || 'chargeur'])]),
       h('b', money(paymentBase(p))),
       h('button.btn.primary.small', { onclick: () => openPayment(app, p.id) }, 'Encaisser'),
     ]))) : null,

@@ -2,7 +2,7 @@
 // les mêmes actions que les joueurs humains.
 import { shipperK } from './clients.js';
 import { foulK } from './payments.js';
-import { contractK } from './perks.js';
+import { contractK, farePay } from './perks.js';
 import { nationalYard, winterPayK, electricLead } from './home.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
@@ -415,7 +415,7 @@ export function jobOptions(state, ctx, ship, o) {
     // Aide d'urgence : à perte ; seule l'IA vertueuse (qui vise la victoire de la réputation) y gagne de la vertu utile.
     const virtuous = !!o.virtuous;
     const repValue = c.charity && virtuous ? aidVirtue(state, company, c) * 300000 : c.navy != null && !company.human ? navyStep(state, company, c) * NAVY.aiPoint : 0; // vertu dégressive si elle a déjà livré cette marchandise à cet appel ; une cargaison de la marine : le cap moral qu'elle fait monter
-    const pay = c.pay * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c) * foulK(state, company, c); // chargeur soucieux de son image ; port d'hiver ; records et haut fait (sim/perks.js)
+    const pay = farePay(state, company.id, c) * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c) * foulK(state, company, c); // chargeur soucieux de son image ; port d'hiver ; records et haut fait (sim/perks.js)
     // L'IA vertueuse (victoire de la réputation) fuit le pétrole, qui lui coûte de la vertu : elle n'en
     // transporte que faute de mieux.
     const oilShame = virtuous && OIL_GOODS.includes(c.good) ? pay * VIRTUOUS_OIL_PENALTY : 0;

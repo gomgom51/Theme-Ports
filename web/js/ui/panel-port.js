@@ -85,10 +85,11 @@ export function portPanel(app, id) {
     h('div', [h('h3', 'Importe'), imp.length ? h('div.list.compact', imp.map((g) => goodRow(g, 'imp'))) : h('p.muted', 'Rien')]),
   ]));
   if (app.company()?.human && id === app.company().homePort) body.append(depotSection(app)); // entrepôt (ui/depot.js)
-  const contracts = state.contracts.filter((c) => c.from === id && c.takenBy === null && eco.cargoOpen(c, app.ui.activeCompany));
+  const contracts = state.contracts.filter((c) => c.from === id && c.takenBy === null && eco.cargoOpen(c, app.ui.activeCompany))
+    .sort((a, b) => !!b.charity - !!a.charity); // l'aide d'urgence d'abord : sa carte d'opportunité mène ici
   body.append(h('h3', `Contrats au départ (${contracts.length})`));
   body.append(contracts.length ? h('div.list.compact', contracts.slice(0, 8).map((c) => h('div.row', [
-    h('span.grow', `${GOODS[c.good].icon} ${GOODS[c.good].name} · ${tonnes(c.qty)} → ${portName(c.to)}`),
+    h('span.grow', [c.charity ? '❤ ' : null, h('span', `${GOODS[c.good].icon} ${GOODS[c.good].name} · ${tonnes(c.qty)} → ${portName(c.to)}`)]),
     h('b', money(contractPay(state, app.company(), c))),
   ])), contracts.length > 8 ? h('div.muted.small', `+${contracts.length - 8}`) : null) : h('p.muted', 'Aucun pour le moment.'));
   // Tous les navires à quai, les vôtres d'abord : sur la carte, l'étiquette d'une compagnie au bout du nom du port

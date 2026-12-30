@@ -144,7 +144,7 @@ Triangle. The map draws the polygon the simulation reads. Two rules (« both rul
   tanker. Nobody is punished;
 - **replanting** (« maybe investing in replanting can grant virtue points »): the first company to do it gains virtue, and the
   reef has its colours back in six months (`REEF.heal`). Either pay `REEF.pay` (4 M$, `payReef`, virtue +8 `REEF.payVirtue`, at
-  once), or carry young corals: an aid contract (manufactured goods, `openReefAid` in `sim/dark.js`, `charity.reef`) to the port
+  once), or carry young corals: an unpaid aid contract (manufactured goods, `openReefAid` in `sim/dark.js`, `charity.reef`) to the port
   next to the reef (`port`: Jeddah, Sydney, Houston, Veracruz, Colombo, Jakarta), virtue +6 like any aid on time. Late, the reef
   is replanted without virtue. While a ship carries corals nobody can pay (`payBlock`). Under six months from its end, the reef
   heals alone and nothing is offered (`replantEnd`). A computer company of the virtuous leaning with four times the price in

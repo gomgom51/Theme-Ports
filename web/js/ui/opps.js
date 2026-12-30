@@ -11,12 +11,15 @@ import * as eco from '../sim/economy.js';
 import { portName, shipsOf, VIRTUE_SOURCES } from '../sim/core.js';
 import { formatDay } from '../sim/util.js';
 import { getLang } from '../i18n.js';
-import { aidVirtue, CHARITY } from '../sim/dark.js';
+import { aidVirtue } from '../sim/dark.js';
 import { NAVY, navyOp, navyDone, navyName } from '../sim/navy.js';
 import { reefName, reefAid, reefOpen, payBlock } from '../sim/reefs.js';
 import { REEF } from '../data/reefs.js';
 import { reefIcon, reefCause, openReef } from './reefs.js';
-import { hasDeed, PERKS } from '../sim/perks.js';
+import { hasDeed } from '../sim/perks.js';
+import { associationId } from '../data/clients.js';
+import { isEmbargoed } from '../sim/shady.js';
+import { shipperLogo } from './shipperlogo.js';
 import { lotStory, dubiousStory, DUBIOUS, tenderSeen, lotSeen, tenderBonusShare } from '../sim/trade.js';
 import { sequelWarn } from '../data/sequels.js';
 import { followLine } from './sequels.js';
@@ -28,7 +31,7 @@ import { yardMark } from './yardlogos.js';
 import { optionName } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { h, money, tonnes, date, days, pct, pctOf, numMax1 } from './dom.js';
-import { tellEl, lockEl, sign, but, risk, leftFact } from './tile.js';
+import { tellEl, lockEl, sign, pro, but, risk, leftFact } from './tile.js';
 import { buyingPower } from '../sim/actions.js';
 import { etaOf } from './panel-ship-kit.js';
 import { localRect, viewport } from './scale.js';
@@ -240,23 +243,24 @@ function aidCard(app, o) {
   const able = [...best.values()].sort((a, b) => a.days - b.days);
   const why = able.length ? null : o.list.map((c) => noShip(state, cid, { ...c, ports: [c.from, c.to], until: end, late })).sort((a, b) => b.n - a.n)[0].text;
   const refund = hasDeed(state.companies[cid], 'aide'); // « Main tendue » : le voyage payé à son coût (PERKS.aidPay)
+  const froms = [...new Set(o.list.map((c) => c.from))], barred = froms.find(isEmbargoed); // l'aide se charge aussi dans un pays sous embargo, sans tampon
   const goTo = (p) => { app.open('port', p); app.map.centerOn(PORTS[p].lon, PORTS[p].lat, Math.max(app.map.view.scale, 4)); };
   return {
     head: [h('span.opp-icon', '❤'), h('b', `Aide · ${portName(o.to)}`)],
     ...(o.charity.step ? { follow: 'la ville attend toujours de l\'aide', warn: risk('⚠', sequelWarn(null)) } : {}),
     sum: `💚 +${numMax1(Math.max(...o.list.map((c) => aidVirtue(state, state.companies[cid], c))))}`,
     shut: why,
-    reasons: [shipSign(able[0]), refund ? sign('💰', 'voyage payé', '« Main tendue » : le coût du voyage vous est payé') : but('Payée moins que le coût du voyage', 'Vous y perdez de l\'argent.')],
-    // Les ports où charger : un toucher ouvre le port.
-    row: h('div.opp-from', [...new Set(o.list.map((c) => c.from))].map((p) => {
+    reasons: [shipSign(able[0]), refund ? sign('💰', 'voyage payé', '« Main tendue » : le coût du voyage vous est payé') : but('Non payée : le voyage est à vos frais', 'L\'association donne l\'aide ; vous donnez le voyage.'), barred && pro(`L'embargo sur ${portName(barred)} ne vaut pas pour l'aide`, 'Ni tampon sur le navire, ni amende.')],
+    // L'association a déjà réuni l'aide (« it should be explained », le propriétaire, 2026-12-30) : où elle attend ; un toucher ouvre le port.
+    row: h('div.opp-from', [h('div.opp-ready', [shipperLogo(associationId(o.charity.name)), h('span', `Aide déjà réunie par ${o.charity.name}. Elle attend à :`)]), ...froms.map((p) => {
       const here = o.list.filter((c) => c.from === p);
       return h('button.opp-port', { type: 'button', onclick: () => goTo(p), title: here.map((c) => `${GOODS[c.good].name} · ${tonnes(c.qty)}`).join(' ; ') }, `${[...new Set(here.map((c) => GOODS[c.good].icon))].join('')} ${portName(p)}`);
-    })),
+    })]),
     facts: factsLine(state, end),
     actions: [],
     more: [
       h('b', 'Aide d\'urgence'),
-      h('div', [h('span', o.charity.name), ' ', h('span', `cherche des navires. Payée ${pctOf(refund ? PERKS.aidPay : o.charity.share ?? CHARITY.payShare)} du coût du voyage ; vertu +${o.charity.rep} si elle arrive à l'heure.`)]),
+      h('div', `Vertu +${o.charity.rep} si elle arrive à l'heure.`),
       h('div', 'Le délai de livraison court à partir de la signature.'),
       h('div.muted', `Par marchandise : vertu entière à votre 1re livraison, puis ${repeatSteps()}`),
       ...shipsMore(able),

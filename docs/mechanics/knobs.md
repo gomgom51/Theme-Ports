@@ -416,11 +416,9 @@ Les affaires noires et leur contraire
 | `DROP` | le largage au large d'un port fermé : pour ces affaires, avec ce risque de plus | `kinds`, `risk` |
 | `RANSOM` | Saisie d'un navire (règle n° 1 : l'écran montre le même calcul) : caution de la justice quand la douane trouve une cargaison noire (part de la valeur du navire, plancher), rançon d'un gang pour le navire ou… | `bail`, `bailMin`, `ship`, `shipMin`, `crew`, `perSailor`, `fine` |
 | `AFTERMATH` (inside this file only) | — | `armes`, `drogue`, `migrants`, `faux_billets`, `drogue_colis`, `armes_colis`, `medicaments`, `contrefacons`, `cigarettes`, `dechets`, `vip` |
-| `CHARITY` | days : durée de l'appel d'une catastrophe (3 à 5 semaines, comme les lots soldés ; choix du propriétaire 2026-12-04, 6 jours avant : plus court qu'un trajet d'aide) | `rep`, `payShare`, `days`, `cooldown`, `randomRate`, `stormNm`, `stormForce`, `memory` |
-| `CHARITIES` | memory : jours pendant lesquels un appel d'aide garde le compte des livraisons (bien plus que l'appel et le voyage) |  |
+| `CHARITY` | days : durée de l'appel d'une catastrophe (3 à 5 semaines, comme les lots soldés ; choix du propriétaire 2026-12-04, 6 jours avant : plus court qu'un trajet d'aide) | `rep`, `days`, `cooldown`, `randomRate`, `stormNm`, `stormForce`, `memory` |
 | `AID_GOODS` | la cargaison d'une aide d'urgence, et ses chances d'être tirée |  |
 | `DISASTER_PORTS` (inside this file only) | Ports exposés aux catastrophes hors tempêtes, et celles qui leur arrivent vraiment (relief, failles, deltas) | `chittagong`, `manille`, `karachi`, `jakarta`, `veracruz`, `valparaiso`, `mersin`, `colombo`, `ho_chi_minh`, `luanda` |
-| `REEF_CARE` | Un récif blanchi (sim/reefs.js) : un contrat d'aide à la fois apporte de jeunes coraux à son port voisin, tant que le replanter sert à quelque chose |  |
 
 ### `sim/defects.js`
 
@@ -1339,6 +1337,7 @@ Chargeurs (clients des contrats de fret)
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
 | `CLIENTS` | Chargeurs (clients des contrats de fret) | `beauce`, `pampa`, `prairie`, `nil`, `pilbara`, `ferro`, `huanghai`, `hunterbank`, `kalahari`, `agrifert`, `potasse`, `gulfcrest`, `bonny`, `petromar`… (30) |
+| `ASSOCIATIONS` | Les associations de l'aide d'urgence (sim/dark.js charityContract) : de vrais chargeurs, qui ne paient rien (choix du propriétaire, 2026-12-30 : « a real contract that doesnt pay with a company that is… | `bouee`, `amarres`, `escales`, `corail` |
 | `STYLE_LABEL` | — | `ponctuel`, `lent`, `pinailleur`, `fragile` |
 | `STYLE_SAY` | Son tempérament en une phrase, son nom compris (la raison d'une tuile de contrat, ui/panel-ship-contracts.js) | `ponctuel`, `lent`, `pinailleur`, `fragile` |
 
@@ -1552,7 +1551,7 @@ Le Trident des Sept Mers (choix du propriétaire, 2026-12-26) : chaque été, un
 
 ### `data/tridentpress.js`
 
-L'édition spéciale du « Perroquet bourré », le jour où le défi de l'été est joué (ui/specialedition.js) : pour chaque jeu (data/trident.js), le titre, ce que dit l'hôte et la brève du bas de page ; `won` avec un vainqueur, `none` sans
+L'édition spéciale du « Perroquet bourré », le jour où le défi de l'été est joué (ui/specialedition.js) : pour chaque jeu (data/trident.js), le titre, ce que dit l'hôte et la brève du bas de page ; `won` avec un vainqueur, `none` sans (bare : le titre si pas…
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|

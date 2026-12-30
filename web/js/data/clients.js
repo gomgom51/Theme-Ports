@@ -38,6 +38,18 @@ export const CLIENTS = {
   btr: { name: 'Bois Tropicaux Réunis', goods: ['bois'], reliability: 42, style: 'fragile' },
 };
 
+// Les associations de l'aide d'urgence (sim/dark.js charityContract) : de vrais chargeurs, qui ne paient rien (choix du propriétaire,
+// 2026-12-30 : « a real contract that doesnt pay with a company that is literally a humanitarian association »). Hors de CLIENTS : ni
+// fidélité, ni facture, ni fret d'habitude. reef : l'association des récifs (sim/reefs.js), jamais tirée pour une ville.
+export const ASSOCIATIONS = {
+  bouee: { name: 'Fondation Bouée de Secours' },
+  amarres: { name: 'Les Amarres Solidaires' },
+  escales: { name: 'Escales sans frontières' },
+  corail: { name: 'Les Jardiniers du corail', reef: true },
+};
+// Un contrat garde le nom de son association (charity.name) : son identifiant ici, ou null (le grenier vide du Trident).
+export const associationId = (name) => Object.keys(ASSOCIATIONS).find((id) => ASSOCIATIONS[id].name === name) ?? null;
+
 export const STYLE_LABEL = {
   ponctuel: 'paie d\'habitude à l\'heure',
   lent: 'paie souvent en retard',

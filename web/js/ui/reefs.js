@@ -36,7 +36,7 @@ export function reefWindow(app, id) {
     const ways = r && canHelp(state, id) ? [
       h('div.reef-way', [h('span.grow', [h('b', 'Payer le replantage'), h('span.sub', no || 'Tout de suite, sans navire')]), h('span.reef-gain', `💚 +${REEF.payVirtue}`),
         h('button.btn.pay.small', { disabled: !!no, onclick: () => pay(close) }, payText(money(REEF.pay)))]),
-      aid && !ship ? h('div.reef-way', [h('span.grow', [h('b', 'Apporter de jeunes coraux'), h('span.sub', `${tonnes(aid.qty)} de ${portName(aid.from)} à ${portName(aid.to)}, payées ${money(aid.pay)}`)]), h('span.reef-gain', `💚 +${numMax1(aidVirtue(state, co, aid))}`),
+      aid && !ship ? h('div.reef-way', [h('span.grow', [h('b', 'Apporter de jeunes coraux'), h('span.sub', `${tonnes(aid.qty)} de ${portName(aid.from)} à ${portName(aid.to)}, sans paie`)]), h('span.reef-gain', `💚 +${numMax1(aidVirtue(state, co, aid))}`),
         h('button.btn.small', { onclick: () => { close(true); app.open('port', aid.from); } }, portName(aid.from))]) : null,
     ] : [];
     return h('div.reef-body', [

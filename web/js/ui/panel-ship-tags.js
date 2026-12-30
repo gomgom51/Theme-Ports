@@ -2,13 +2,17 @@
 // vertu ou votre lien avec le chargeur, et d'où vient un contrat réservé.
 import * as eco from '../sim/economy.js';
 import { IMAGE_PAY, imageFactor, RESERVE_BONUS, trustedK, trustedNext } from '../sim/clients.js';
+import { virtueCap } from '../sim/core.js';
+import { aidVirtue } from '../sim/dark.js';
 import { greenVirtueK, winterPayK } from '../sim/home.js';
 import { NAVY, navyDone, navyName, navyOp } from '../sim/navy.js';
-import { contractK, hasDeed, PERKS } from '../sim/perks.js';
+import { aidRefund, contractK, farePay, PERKS } from '../sim/perks.js';
 import { PROSPECT } from '../sim/prospect.js';
+import { reefName } from '../sim/reefs.js';
+import { isEmbargoed } from '../sim/shady.js';
 import { CLIENTS } from '../data/clients.js';
 import { dirtyGood, isCleanGood, OIL_GOODS, USEFUL_GOODS } from '../data/goods.js';
-import { date, h, pctOf, tips, tonnes } from './dom.js';
+import { date, h, numMax1, pctOf, tips, tonnes } from './dom.js';
 import { sign, signBad } from './tile.js';
 
 export function reservedTip(c) {
@@ -66,10 +70,26 @@ export function greenTag(company, c) {
 // payé (compris dans le prix affiché). Haut fait « Main tendue » : une aide d'urgence payée au prix plein.
 export function honourPayTag(state, company, c) {
   const k = contractK(state, company.id, c);
+  if (aidRefund(state, company.id, c)) return h('span.tag.good', { title: 'Haut fait « Main tendue » : cette aide d\'urgence vous est payée au prix plein de son voyage. Compris dans le prix affiché, fixé à la signature.' }, '❤️ prix plein');
   if (k === 1) return null;
-  if (c.charity && hasDeed(company, 'aide')) return h('span.tag.good', { title: 'Haut fait « Main tendue » : cette aide d\'urgence vous est payée au prix plein de son voyage. Compris dans le prix affiché, fixé à la signature.' }, '❤️ prix plein');
   return h('span.tag.good', { title: `Avantage de vos records : « Réglé comme une horloge », chaque contrat +${pctOf(PERKS.contracts)} ; « Le coup de l'année », les affaires en or +${pctOf(PERKS.golden)} ; « Tout l'avenir à bord », les contrats d'avenir +${pctOf(PERKS.future)}. Compris dans le prix affiché, fixé à la signature.` }, `🏆 record +${Math.round((k - 1) * 100)} %`);
 }
+// Une aide d'urgence (sim/dark.js charityContract) : d'où vient la marchandise, qui ne paie pas, et ce qu'on y gagne (« it should be
+// explained », le propriétaire, 2026-12-30).
+export function aidLine(state, company, c) {
+  if (!c.charity) return null;
+  const v = numMax1(aidVirtue(state, company, c)), unpaid = !(farePay(state, company.id, c) > 0), cap = virtueCap(company);
+  return h('div.card-sub', [
+    c.charity.granary ? `❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Vertu 💚 +${v} si elle arrive à l'heure.`
+      : [h('span', c.charity.reef ? `❤ De jeunes coraux pour replanter un récif (${reefName(c.charity.reef)}), prêts à partir.` : '❤ L\'aide est déjà réunie, prête à partir.'), ' ',
+        unpaid ? h('span', 'L\'association ne paie pas le voyage.') : null, ' ',
+        h('span', c.charity.reef ? `Vertu 💚 +${v} si le chargement arrive à l'heure.` : `Vertu 💚 +${v} si elle arrive à l'heure.`)],
+    cap < 100 ? ` Plafond de votre vertu : ${cap}.` : null,
+  ].flat());
+}
+// L'aide qui part d'un pays sous embargo, ou qui y va : permise, donc ni tampon ni amende (choix du propriétaire, 2026-12-30). Dit sur
+// le contrat, puisque la carte montre le pays sous embargo.
+export const aidEmbargoSign = (c) => (c.charity && (isEmbargoed(c.from) || isEmbargoed(c.to)) ? sign('⚖', 'embargo : aide permise', 'Pays sous embargo, mais l\'aide d\'urgence y est permise.', 'Ni tampon sur le navire, ni amende.') : null);
 // Transporteur de confiance (sim/clients.js) : dès 60 de réputation, chaque chargeur paie un peu plus (compris dans le prix affiché).
 export function trustedTag(company, c) {
   const k = trustedK(company, c);
