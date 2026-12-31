@@ -32,7 +32,7 @@ export const WORLD_EVENT = { perDay: 1 / 29 };
 // ils ne feraient que monter les prix.
 //  goods : les marchandises ; what : les mêmes, dans la phrase « Pour vous » (changer les deux) ; extra : ce qui les suit (le prix des
 //  réparations suit l'acier et les machines, sim/defects.js) ; days : durée ; months : les mois où elle peut commencer (0 = janvier ;
-//  null : toute l'année) ; weight : son poids dans EVENTS ; title, icon : son nom et son signe à l'écran ; text : la nouvelle ; end : sa fin.
+//  null : toute l'année) ; weight : son poids dans EVENTS ; title, icon : son nom et son signe à l'écran (le dessin d'une de ses marchandises ; l'hiver, la flamme du gaz) ; text : la nouvelle ; end : sa fin.
 export const CRISES = {
   guerre_automobile: { title: 'Guerre commerciale de l\'automobile', icon: '🚗', goods: ['vehicules', 'camions'], what: 'les voitures et les camions', days: [60, 120], months: null, weight: 1,
     text: 'Taxes sur les voitures importées annoncées, suspendues, relevées : personne ne sait ce que vaudra demain une voiture ou un camion.',
@@ -51,7 +51,7 @@ export const CRISES = {
   guerre_bois: { title: 'Guerre commerciale du bois', icon: '🪵', goods: ['bois'], what: 'le bois', days: [60, 120], months: null, weight: 1,
     text: 'Droits sur le bois de construction relevés, contestés, réduits : le prix de la planche fait le yo-yo.',
     end: 'Accord sur le bois de construction : son prix se calme.' },
-  hiver_incertain: { title: 'Hiver incertain', icon: '🌡', goods: ['gnl', 'gpl', 'engrais', 'chimie'], what: 'le gaz naturel liquéfié, le GPL, les engrais et les produits chimiques', days: [45, 75], months: [10, 11, 0, 1], weight: 4,
+  hiver_incertain: { title: 'Hiver incertain', icon: '🔥', goods: ['gnl', 'gpl', 'engrais', 'chimie'], what: 'le gaz naturel liquéfié, le GPL, les engrais et les produits chimiques', days: [45, 75], months: [10, 11, 0, 1], weight: 4,
     text: 'Doux ou glacial ? Les prévisions changent chaque semaine, et avec elles le prix du gaz et de ce qu\'on en tire : engrais et produits chimiques.',
     end: 'Le printemps arrive : le gaz, les engrais et les produits chimiques retrouvent des prix plus calmes.' },
 };
