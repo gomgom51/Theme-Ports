@@ -166,8 +166,8 @@ year starts afresh). **Not balance-tested.**
 
 **The confidential cargo, sailed elsewhere** (`sim/trident/elsewhere.js`, window and letter in `ui/elsewhere.js`; knobs `council.sealed.elsewhere`). **Not balance-tested.**
 
-- **Nothing announces it**: neither Grace's prize, nor the contract, nor a message. Once the cargo is signed, if a gang gives the company at least `star` (2), the phone rings:
-  one of its men (`elsewhereDialog`): the council's seal was seen. One city only (`elsewhereOffer`): the highest star under ✮4, the nearest if equal, that the ship reaches in one leg;
+- **Nothing announces it**: neither Grace's prize, nor the contract, nor a message. Once the cargo is signed, if a gang gives the company at least `star` (2), the phone it gave
+  her in the ✮2 film rings (`elsewhereDialog`; the picture is the film's, `ringingPhone` in `ui/biggang.js`; it buzzes in time with `sons/telephone-gang.mp3`, `RINGS`): the council's seal was seen. One city only (`elsewhereOffer`): the highest star under ✮4, the nearest if equal, that the ship reaches in one leg;
   never a gang with a grudge or a vendetta against the company, nor an ice port (Sabetta: no town there).
 - **Everything is written before the choice** (rule 1): the pay × `pay` (2) and one more star with that gang (`grantStar`), against the trust of an abandoned contract
   (`ABANDON.trust`, 15), the end of the council's year and no confidential cargo ever again (`company.sealBroken`); pirates on the new route. Closing the window = deliver to the council.
@@ -320,7 +320,8 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
   letter is the lore keeper's. Refused there: any hint of it on Grace's prize; medicine or people as the hidden cargo.
   The words on the phone are his too: « The boss knows... I thought you'd wanna know... », in French « J'appelle pour ce que tu sais... parce
   que le patron sait... » (2026-12-31). He phones because he is in his own city, far
-  from the ship: « he can wait on the quai but he cannot meet the player ».
+  from the ship: « he can wait on the quai but he cannot meet the player ». On which phone: « They literally give me a burner phone on the 1st star. »
+  (the ✮2 film). The ring is his file, « cut properly to get the ring ».
 
 - Grace's words in the granary game (2026-12-30): « it doesnt make sense », « there's no coherent speech ». He wrote the lines himself, June, full, won and
   partly filled, French and English: keep his wording.

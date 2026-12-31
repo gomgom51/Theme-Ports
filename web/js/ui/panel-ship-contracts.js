@@ -257,9 +257,12 @@ function contractCard(app, ship, { c, why, est, slow, worth, profit, perDay, lat
       why ? null : h('div.keep-day', { title: sums }, `${money(perDay)}/j`),
       fuelNote ? slowButton(app, ship, slow, { 'data-guide': worth ? 'slow' : null }) : h('button.btn.small', { class: wary ? '' : 'primary', 'data-guide': 'accept', onclick: async () => {
         if (c.embargo && !(await embargoOk(app, ship, isEmbargoed(c.from) ? c.from : c.to, c.pay, profit))) return;
-        const r = app.act(() => act.acceptContract(state, ctx, ship.id, c.id, { speed, autoRefuel: true }), { sound: 'crates' });
+        const r = app.act(() => act.acceptContract(state, ctx, ship.id, c.id, { speed, autoRefuel: true }), { sound: c.sealed ? null : 'crates' });
         if (r?.ok) {
-          if (c.sealed && await elsewhereDialog(app, ship)) return; // le téléphone sonne (ui/elsewhere.js)
+          if (c.sealed) { // le téléphone sonne d'abord (ui/elsewhere.js), les caisses quand on sait où elles vont
+            if (await elsewhereDialog(app, ship)) return;
+            app.audio.play('crates');
+          }
           app.toast(`Chargement en cours. Le ${ship.name} partira automatiquement pour ${portName(c.to)} (plein fait si nécessaire).`);
           await maybeProposeParcel(app, ship, c.to);
         }

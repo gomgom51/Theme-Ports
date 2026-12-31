@@ -77,6 +77,11 @@ function phoneShot(g, t, f) { // l'appareil de tout près, dans votre main ; en 
   for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) { const c = j === 0 && i === 0 ? '#5cc85c' : j === 0 && i === 2 ? '#d85040' : '#c4c8d0'; R(g, x - 44 + i * 32, 156 + j * 25, 24, 16, c); R(g, x - 44 + i * 32, 156 + j * 25, 24, 3, lite(c, 0.4)); R(g, x - 44 + i * 32, 170 + j * 25, 24, 2, dark(c, 0.6)); }
   for (let i = 0; i < 4; i++) { R(g, x + 52, 158 + i * 24, 44, 20, S); R(g, x + 52, 158 + i * 24, 6, 20, D); R(g, x + 52, 176 + i * 24, 44, 2, D); } R(g, x - 92, 168, 40, 30, S); R(g, x - 58, 174, 8, 18, '#f4d8bc');
 }
+// Le même, hors du film, quand le gang vous appelle (ui/elsewhere.js) : la main et l'appareil, sans le quai. shake : il vibre.
+export const PHONE_CUT = { x: 132, y: 0, w: 236, h: 300 };
+export function ringingPhone(g, t, flag, shake) {
+  const { x, y } = PHONE_CUT; g.save(); g.translate(-x + (shake ? (Math.floor(t * 30) % 2 ? 2 : -2) : 0), -y); phoneShot(g, t, landOf(flag)); g.restore();
+}
 // Votre téléphone à vous : une ardoise claire, l'écran bleu. Dessous, de tout près : une fiche de contact sans nom, sans numéro.
 const slab = (g, x, y, s) => { R(g, x - 2.6 * s, y - 9.4 * s, 5.4 * s, 10.4 * s, '#dfe5ec'); R(g, x - 2 * s, y - 8.6 * s, 4.2 * s, 8 * s, '#3a86c8'); R(g, x - 0.8 * s, y - 7.8 * s, 1.8 * s, 1.8 * s, '#ffffff'); R(g, x - 1.4 * s, y - 5.8 * s, 3 * s, 1.4 * s, '#ffffff'); R(g, x - 1.4 * s, y - 3.4 * s, 3 * s, 0.8 * s, '#a8d0f0'); };
 const bokeh = (g, L) => { R(g, 0, 0, GW, GH, '#15121c'); for (const [a, b, r, c] of L) { shine(g, a, b, r * 1.5, r * 1.5, c, 0.35); oval(g, a, b, r * 0.5, r * 0.5, dark(c, 0.4)); } };

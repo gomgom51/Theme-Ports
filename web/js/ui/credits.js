@@ -40,6 +40,7 @@ const SECTIONS = [
     ['Interrupteur de la musique', '« click button », universfield'],
     ['Sas du QG stratégique', '« starwars_inspired_andor_interrogation_room_door_opening_and_closing_sound_06262025 », Artninja (freesound.org/s/813566), licence CC BY 4.0, extrait'],
     ['Voile', '« saildeploy », freesound_community'],
+    ['Téléphone du gang', '« mobile phone nokia 8210 three ringtones », freesound_community'],
     ['Combattants', '« pistol shot », mrfriends'],
     ['Spécialistes de l\'entretien', '« cleaning oven », freesound_community'],
     ['Mécaniciens experts', '« ratchet socket wrench tool », freesound_community'],
