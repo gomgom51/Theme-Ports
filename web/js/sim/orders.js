@@ -19,7 +19,7 @@ import { shipLog, portName, contractById, book } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { money, pctOf } from './format.js';
 import { crewMaxed, BRISCARD_LEVEL, loseBriscardPoint } from './crew.js';
-import { inspectionThreshold, isStrict, hullRisk, certRisk, strictRisk } from './incidents.js';
+import { inspectionThreshold, isStrict, strictRisk } from './incidents.js';
 import { surveyOpen, surveyLate, surveyDaysLeft, surveyQuote, refitDue } from './survey.js';
 import { piracyAlong, piracyNow } from './piracy.js';
 import { grudgeAt, vendettaOf } from './dark.js';
@@ -33,6 +33,8 @@ import { contractK, farePay } from './perks.js';
 import { winterPayK } from './home.js';
 import { quoteSellAt, buyableStock } from './trade.js';
 import { jobOptions, bestOutlet, carryCargo, tripCost } from './ai.js';
+import { routeFlags, flagText, newRisk } from './routeflags.js';
+import { LEADS, workLead, noCargoEver } from './worklead.js';
 import { shipDwt, tankOf, goodOpen } from './tech.js';
 
 const D = HOURS_PER_DAY;
@@ -53,7 +55,7 @@ export const ORDERS = {
   tradeShare: 0.8,
   keepDays: 30,
   keepCash: 300000,
-  // search : jours de mer à vide jusqu'où il va chercher du travail quand rien ne paie ici (0 : il attend) ;
+  // search : jours de mer à vide jusqu'où il va chercher du travail quand rien ne paie ici (0 : il attend ; sim/worklead.js) ;
   // favour : la marchandise préférée, prise dès qu'elle rapporte, ici ou à portée (choix du propriétaire, 2026-12-21).
   limits: { pirates: false, embargo: false, polluting: false, oil: false, maxDays: 30, trade: 2e6, repairBelow: 65, search: 7, favour: null },
 };
@@ -63,7 +65,7 @@ export const MAX_DAYS_CHOICES = [10, 20, 30, 45, 60]; // voyage le plus long, en
 export const NO_LIMIT = Number.MAX_SAFE_INTEGER;
 export const TRADE_CHOICES = [0, 1e6, 2e6, 5e6, 10e6, NO_LIMIT]; // négoce au comptant, jusqu'à cette somme
 export const REPAIR_CHOICES = [55, 60, 65, 70, 75]; // passer au chantier sous cet état, %
-export const SEARCH_CHOICES = [0, 3, 7, 15]; // jours de mer à vide pour chercher du travail
+export const SEARCH_CHOICES = [0, 3, 7, 15, 30]; // jours de mer à vide pour chercher du travail
 // Les marchandises que ce navire peut porter aujourd'hui (celles de l'avenir une fois arrivées) : le choix de la
 // marchandise préférée du capitaine.
 export const favourChoices = (state, ship) => Object.keys(GOODS).filter((g) => eco.holdFor(ship.type, g) && (!GOODS[g].future || goodOpen(state, g)));
@@ -106,31 +108,6 @@ export function captainFeeDay(state, ship) {
   return ORDERS.captainFee * eco.crewDayCost(T, company.flag, ORDERS.captainLevel) / T.crew; // un homme, pas tout l'équipage
 }
 
-// ---------- Les risques d'un trajet, vus par l'ordre (règle 1) ----------
-// Une liste de marqueurs : ceux présents quand le joueur donne l'ordre sont acceptés ; un nouveau fait appeler.
-function routeFlags(state, ctx, ship, from, to) {
-  const company = state.companies[ship.owner];
-  const out = [];
-  const closed = ctx.closedCanals(state, ship);
-  const route = ctx.route(from, to, closed);
-  const P = piracyNow(state);
-  for (const z of piracyAlong(route, P)) out.push(`pirates:${z.zone.id}${P.k[z.zone.id] > 1 ? ':boost' : ''}`); // une vague est un risque nouveau : l'ordre fait appeler
-  if (eco.isEmbargoedPort(to) || eco.isEmbargoedPort(from)) out.push('embargo');
-  if (grudgeAt(state, company, to)) out.push('gang');
-  if (vendettaOf(state, company, to)) out.push('vendetta');
-  if (hullRisk(ship, to)) out.push('single-hull');
-  if (certRisk(ship, to)) out.push('fake-cert');
-  if (papersRisk(state, ship, to)) out.push('papers');
-  return out;
-}
-const FLAG_TEXT = {
-  pirates: 'une zone de pirates sur la route', embargo: 'un pays sous embargo',
-  gang: 'un gang qui vous en veut à destination', vendetta: 'la vendetta de la Mafia à destination', 'single-hull': 'un contrôle des pétroliers à simple coque',
-  'fake-cert': 'un contrôle des certificats d\'inspection', papers: 'un contrôle des papiers réécrits',
-  ice: 'les glaces à l\'arrivée', worn: 'un navire usé dans un port exigeant',
-};
-const flagText = (f) => FLAG_TEXT[f.split(':')[0]] || f;
-
 // Cap moral : le plus bas et le plus haut niveaux que le joueur a acceptés pour ce navire (le jour de l'ordre, puis chaque fois
 // qu'il a dit oui à un appel). Le capitaine compare des paliers, ceux qui sont annoncés à tous (sim/order.js, orderBand) : la
 // jauge bouge un peu chaque jour, et la comparer au point près lui faisait refuser presque tout.
@@ -154,7 +131,7 @@ export function setCaptain(state, shipId, limits) {
   if (!ship) return { ok: false, msg: 'Navire introuvable.' };
   if (!canCaptain(ship)) return { ok: false, msg: captainWhy(ship) };
   const was = ship.orders?.kind === 'captain';
-  ship.orders = { kind: 'captain', limits: { ...ORDERS.limits, ...limits }, calling: null, asks: null, since: state.t, seaOrder: orderOf(state), seen: null };
+  ship.orders = { kind: 'captain', limits: { ...ORDERS.limits, ...limits }, calling: null, asks: null, empties: 0, since: state.t, seaOrder: orderOf(state), seen: null };
   ship.captainLimits = ship.orders.limits; // retrouvées la prochaine fois qu'on lui confie le navire
   if (!was) shipLog(state, ship, 'Le capitaine choisit désormais lui-même ses chargements');
   return { ok: true };
@@ -172,6 +149,7 @@ export function resumeOrders(state, shipId) {
   o.asks = null;
   o.calling = null;
   o.idleSince = null;
+  o.empties = 0;
   o.next = 0;
   return { ok: true };
 }
@@ -191,19 +169,29 @@ export function takeBack(state, shipId) {
 
 // ---------- Une heure : les navires sous ordres qui sont libres agissent ----------
 // say(kind, ship, text) : la notification au joueur (game.js) ; kind 'idle' arrête le temps (pause auto).
+// Une ligne qui a appelé attend « Relancer ». Le capitaine, lui, cherche toujours (choix du propriétaire, 2026-12-31) : dès qu'un chargement
+// paie, il repart et l'appel s'efface ; sinon l'appel reste, sans nouvelle notification, seule sa raison suit.
 export function ordersHour(state, ctx, ship, say) {
   const o = ship.orders;
-  if (!o || o.calling || ship.status !== 'port' || ship.busyWhat || ship.plan) return;
+  if (!o || (o.calling && o.kind !== 'captain')) return;
+  if (o.calling && ship.status === 'sea') { o.calling = null; o.asks = null; o.idleSince = null; o.next = 0; } // vous lui avez trouvé un contrat : il reprend au bout
+  if (ship.status !== 'port' || ship.busyWhat || ship.plan) return;
   if (ship.hijacked || ship.seized || ship.dark) return;
   if (o.next && o.next > state.t) return;
+  const { calling: was, asks: asked } = o;
+  if (was && ship.cargo) return; // cette cargaison a posé le problème, ou vous l'avez achetée : elle attend votre décision
   const call = (reason) => {
     o.calling = reason;
-    o.next = 0;
+    o.next = was ? state.t + ORDERS.recheckH : 0;
+    if (was) return;
     shipLog(state, ship, `Appel du capitaine : ${reason}`);
     say('idle', ship, `Le ${ship.name} vous appelle : ${reason}.`);
   };
-  if (o.kind === 'line') lineStep(state, ctx, ship, o, call);
-  else if (o.kind === 'captain') captainStep(state, ctx, ship, o, call);
+  if (o.kind === 'line') { lineStep(state, ctx, ship, o, call); return; }
+  if (o.kind !== 'captain') return;
+  o.calling = null; o.asks = null;
+  captainStep(state, ctx, ship, o, call, !!was);
+  if (was && !o.calling && ship.status === 'port' && !ship.busyWhat && !ship.plan && !ship.cargo) { o.calling = was; o.asks = asked; o.next = state.t + ORDERS.recheckH; }
 }
 
 // Partir, en s'assurant de pouvoir payer le plein (sinon il appelle).
@@ -249,16 +237,6 @@ function surveyHere(state, ship, call) {
 }
 // La visite presse (un mois ou moins, ou en retard) : il faut un chantier.
 const surveyPressing = (state, ship) => surveyOpen(state, ship) && (surveyLate(state, ship) || surveyDaysLeft(state, ship) <= SURVEY.sail);
-
-// Un risque nouveau, absent quand l'ordre a été donné ? (règle 1)
-function newRisk(state, ctx, ship, to, accepted) {
-  const flags = routeFlags(state, ctx, ship, ship.port, to);
-  const age = eco.ageYears(state, ship);
-  if (ship.condition < inspectionThreshold(age) && isStrict(to)) flags.push('worn');
-  const p = act.planVoyage(state, ctx, ship, to, SHIP_TYPES[ship.type].speed);
-  if (p.iceRisk > 0) flags.push('ice');
-  return flags.find((f) => !accepted.includes(f)) || null;
-}
 
 // ---------- Ligne régulière ----------
 function lineStep(state, ctx, ship, o, call) {
@@ -394,15 +372,16 @@ function captainEyes(state, ctx, ship, o) {
   // dans les limites) pèse par son meilleur chargement, le trajet à vide compté en coût et en jours. Un contrat compte
   // s'il est encore là à l'arrivée et livrable à temps ; jamais retourner à vide d'où il vient.
   const reach = (goods, tradeBudget, loose = false) => {
-    const out = [], open = new Set();
+    const out = [], open = new Map(); // port → la dernière heure où un contrat l'y attend (un achat : toujours)
     if (!L.search) return out;
-    for (const c of state.contracts) if (c.takenBy === null && c.from !== here && eco.holdFor(ship.type, c.good) && (!goods || goods.includes(c.good))) open.add(c.from);
-    if (goods && tradeBudget > 0) for (const p of PORT_IDS) if (goods.some((g) => PORTS[p].exp[g])) open.add(p);
-    for (const p of open) {
+    for (const c of state.contracts) if (c.takenBy === null && c.from !== here && eco.holdFor(ship.type, c.good) && (!goods || goods.includes(c.good))) open.set(c.from, Math.max(open.get(c.from) || 0, c.expires));
+    if (goods && tradeBudget > 0) for (const p of PORT_IDS) if (goods.some((g) => PORTS[p].exp[g])) open.set(p, Infinity);
+    for (const [p, until] of open) {
       if (p === o.cameFrom || !eco.fitsPort(p, ship) || strictRisk(ship, p) || grudgeAt(state, company, p) || vendettaOf(state, company, p)) continue;
       const empty = tripCost(state, ctx, ship, p);
       if (!empty || empty.days > L.search || (!loose && !routeOk(p, empty))) continue;
       const arrive = state.t + empty.days * D;
+      if (until <= arrive) continue;
       for (const x of look({ ...ship, port: p }, goods, tradeBudget, loose)) {
         if (x.kind === 'contract' && (x.c.expires <= arrive || arrive + (x.days + 1) * D > x.c.deadline)) continue;
         const profit = x.profit - empty.cost;
@@ -441,17 +420,21 @@ function captainEyes(state, ctx, ship, o) {
     const away = around(null, 0);
     return away ? { away } : null;
   };
-  return { routeOk, choose, refused, purse, low, high, sea };
+  // Rien à prendre, ni ici ni à portée : le port qui a d'ordinaire du travail pour lui (sim/worklead.js). Il garde keepCash en caisse.
+  const nextLead = () => (L.search ? workLead(state, ctx, ship, { look, refuse, goodOk }, { max: L.search, cameFrom: o.cameFrom, cash: company.cash - ORDERS.keepCash }) : null);
+  // Hors de ses limites, pour le dire au joueur quand il l'appelle.
+  const farLead = () => workLead(state, ctx, ship, { look, refuse, goodOk }, { max: Infinity, cameFrom: o.cameFrom, loose: true });
+  return { routeOk, choose, refused, nextLead, farLead, purse, low, high, sea };
 }
 const goodOf = (x) => (x.kind === 'contract' ? x.c.good : x.good);
 
-function captainStep(state, ctx, ship, o, call) {
+function captainStep(state, ctx, ship, o, call, again) {
   const T = SHIP_TYPES[ship.type];
   const company = state.companies[ship.owner];
   const here = ship.port;
   const L = o.limits;
   if (!canCaptain(ship)) { call('le vieux briscard a quitté le navire : le capitaine ne choisit plus seul'); return; }
-  const { routeOk, choose, refused, low, high, sea } = captainEyes(state, ctx, ship, o);
+  const { routeOk, choose, refused, nextLead, farLead, low, high, sea } = captainEyes(state, ctx, ship, o);
   // Contrat à bord, départ raté (carburant) : on repart.
   if (ship.cargo?.contractId) {
     const c = contractById(state, ship.cargo.contractId);
@@ -512,7 +495,7 @@ function captainStep(state, ctx, ship, o, call) {
     return `le risque d'une amende d'embargo de ${money(R.fine)} passe de ${pctOf(sanctionRisk(state, ship, at, high).odds)} à ${pctOf(R.odds)} : le cap moral a monté`;
   };
   const take = (best) => {
-    o.idleSince = null; o.cameFrom = null;
+    o.idleSince = null; o.cameFrom = null; o.empties = 0;
     if (best.kind === 'contract') {
       const p = act.planVoyage(state, ctx, ship, best.c.to, T.speed);
       const fuel = p.error ? 0 : Math.max(0, Math.min(tankOf(ship), p.needFuel * 1.12) - ship.fuel) * eco.fuelPrice(state, here, ship);
@@ -534,7 +517,8 @@ function captainStep(state, ctx, ship, o, call) {
   if (pick?.job) { take(pick.job); return; }
   if (pick?.away) { go(pick.away); return; }
   o.idleSince ??= state.t;
-  const late = state.t - o.idleSince > ORDERS.callDays * D;
+  const idle = state.t - o.idleSince, late = idle > ORDERS.callDays * D, tired = (o.empties || 0) >= LEADS.trips;
+  if (again && Math.floor(idle / ORDERS.recheckH) % 2) return; // il a déjà appelé : la suite, plus longue à calculer, une fois par jour
   // Seul un risque apparu depuis l'ordre l'arrête : il demande tout de suite, sans attendre callDays jours.
   const fresh = orderBand(sea) !== orderBand(low) || orderBand(sea) !== orderBand(high) || papersActive(state, ship)?.t > o.since;
   const left = late || fresh ? refused() : [];
@@ -544,11 +528,20 @@ function captainStep(state, ctx, ship, o, call) {
     call(`un risque a changé depuis votre accord ; laissé à quai : ${leftText(ask)}, mais ${askText(ask)}`);
     return;
   }
+  const lead = !tired && (idle >= LEADS.scoutDays * D || noCargoEver(here, ship.type)) ? nextLead() : null;
+  if (lead) {
+    o.idleSince = null; o.cameFrom = here; o.empties = (o.empties || 0) + 1;
+    if (sail(state, ctx, ship, lead.port, T.speed, call)) shipLog(state, ship, `Le capitaine part à vide pour ${portName(lead.port)}, où il y a du travail (contrats pour ce navire : ${lead.can})`);
+    return;
+  }
   if (late) {
     const n = ORDERS.callDays;
-    call(left.length ? `rien ne paie dans vos limites depuis ${n} jours ; laissé à quai : ${leftText(left[0])}, mais ${whyText(left[0])}`
-      : L.search ? `rien ne paie depuis ${n} jours, ici ou à moins de ${L.search} jours de mer à vide, même hors de vos limites`
-        : `rien ne paie ici depuis ${n} jours, même hors de vos limites`);
+    if (left.length) { call(`rien ne paie dans vos limites depuis ${n} jours ; laissé à quai : ${leftText(left[0])}, mais ${whyText(left[0])}`); return; }
+    const far = farLead(), why = tired ? `rien ne paie depuis ${n} jours, après ${LEADS.trips} trajets à vide`
+      : L.search ? `rien ne paie depuis ${n} jours, ici ou à moins de ${L.search} jours de mer à vide, même hors de vos limites` : `rien ne paie ici depuis ${n} jours, même hors de vos limites`;
+    const stop = far && (WHY[far.why] || (L.search && far.cost > company.cash - ORDERS.keepCash ? `il garde ${money(ORDERS.keepCash)} en caisse` : null));
+    call(!far ? why : stop ? `${why} ; du travail pour lui à ${portName(far.port)} (${Math.ceil(far.days)} j à vide), mais ${stop}`
+      : `${why} ; du travail pour lui à ${portName(far.port)} (${Math.ceil(far.days)} j à vide)`);
     return;
   }
   o.next = state.t + ORDERS.recheckH;
@@ -556,19 +549,22 @@ function captainStep(state, ctx, ship, o, call) {
 
 // Ce qu'il ferait aujourd'hui avec ces limites, cales vides, au port où il est (en route : celui où il va), pour la fenêtre qui les règle.
 // pick : ce qu'il prend ; left : ce qui rapporterait plus par jour, et que l'une de vos limites (why) lui fait laisser ; none : elles
-// ne lui laissent rien à porter ; yard : il passe d'abord au chantier ; purse : ce qu'il peut mettre dans un achat.
+// ne lui laissent rien à porter ; yard : il passe d'abord au chantier ; purse : ce qu'il peut mettre dans un achat ; lead : sans rien à
+// prendre, le port où il irait à vide chercher du travail ; far : celui que l'une de vos limites (why) lui interdit, quand il n'a rien d'autre.
 const byPlayer = ['pirates', 'embargo', 'oil', 'polluting', 'long', 'trade'];
 export function captainPreview(state, ctx, ship, limits) {
   const port = ship.status === 'sea' ? ship.voyage?.to : ship.plan?.to || ship.port;
   if (!port) return null;
   const at = { ...ship, port, status: 'port', cargo: null, plan: null, voyage: null, busyWhat: null };
-  const { choose, refused, purse } = captainEyes(state, ctx, at, { limits, seaOrder: orderOf(state), since: state.t });
+  const { choose, refused, nextLead, farLead, purse } = captainEyes(state, ctx, at, { limits, seaOrder: orderOf(state), since: state.t });
   const job = (x, from, empty, profit) => ({ good: goodOf(x), from, to: x.to, days: x.days + (empty?.days || 0), profit });
   const perDay = (x) => (x ? x.profit / Math.max(1, x.days) : 0);
   const got = choose(), pick = !got ? null : got.job ? job(got.job, port, null, got.job.profit) : job(got.away.job, got.away.port, got.away.empty, got.away.profit);
   const left = refused().filter((r) => byPlayer.includes(r.why)).map((r) => ({ ...job(r.job, r.from, r.empty, r.profit), why: r.why }))
     .sort((a, b) => perDay(b) - perDay(a)).find((x) => perDay(x) > perDay(pick)) || null;
-  return { port, pick, left, purse, none: nothingAllowed(state, ship, limits), yard: !!repairNeed(state, at, limits.repairBelow) };
+  const none = nothingAllowed(state, ship, limits), lead = pick || none ? null : nextLead(), beyond = pick || none || lead || left ? null : farLead();
+  const why = !beyond ? null : byPlayer.includes(beyond.why) ? beyond.why : !beyond.why && beyond.days > limits.search ? 'search' : null;
+  return { port, pick, left, purse, none, lead, far: why && { ...beyond, why }, yard: !!repairNeed(state, at, limits.repairBelow) };
 }
 
 // Honoraires du capitaine à la barre, chaque jour (même quand il attend : il reste à bord).

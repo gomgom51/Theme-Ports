@@ -1,10 +1,11 @@
 // La fenêtre du capitaine à la barre (choix du propriétaire, 2026-12-31) : à gauche, l'homme à sa barre et ce qu'il prendrait aujourd'hui
 // avec ces limites (O.captainPreview, refait à chaque clic) ; à droite, vos limites, toutes les réponses visibles, la vôtre en bleu
-// marine. Seules les questions qui veulent dire quelque chose pour ce navire se posent (O.captainAsks).
+// marine. Rien à prendre : le port où il irait à vide chercher du travail (r.lead). Seules les questions qui veulent dire quelque chose pour ce navire se posent (O.captainAsks).
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import { PORTS } from '../data/ports.js';
 import { portName } from '../sim/core.js';
 import * as O from '../sim/orders.js';
+import { LEADS } from '../sim/worklead.js';
 import { h, money, pctOf, dialog } from './dom.js';
 import { flagEl } from './flags.js';
 import { segment } from './choice.js';
@@ -18,7 +19,7 @@ const names = (goods) => goods.map((g) => GOODS[g].name).join(', ');
 const good = (g) => [GOODS[g].icon, ' ', h('span', GOODS[g].name)];
 const port = (p) => [flagEl(PORTS[p].flag), ' ', h('span', portName(p))];
 // La limite qui lui fait laisser un chargement, sous le nom qu'elle porte à droite.
-const LIMIT = { pirates: '☠ Zones de pirates', embargo: '⚖ Pays sous embargo', oil: 'Pétrole', long: 'Voyage le plus long', trade: 'Négoce' };
+const LIMIT = { pirates: '☠ Zones de pirates', embargo: '⚖ Pays sous embargo', oil: 'Pétrole', long: 'Voyage le plus long', trade: 'Négoce', search: 'Chercher du travail' };
 
 export async function captainDialog(app, ship) {
   const { state, ctx } = app;
@@ -28,19 +29,27 @@ export async function captainDialog(app, ship) {
   const favour = () => (carries.includes(L.favour) && O.goodAllowed(L, L.favour) ? L.favour : null);
 
   // ---------- Ce qu'il prendrait aujourd'hui ----------
+  const small = (text) => h('small', text);
   const today = h('div.cw-today'), purse = h('small');
   const line = (cls, x, here, more = null) => h(cls, [
     h('span', [...good(x.good), h('span.cw-road', [...(x.from === here ? [] : [...port(x.from), ' ']), '→ ', ...port(x.to)])]),
     h('span.cw-sum', [h('b', `+${money(x.profit)}`), h('small', `${Math.ceil(x.days)} j`)]), more]);
+  // Le port où il irait à vide chercher du travail, son prix en rouge.
+  const lead = (cls, x, more = null) => h(cls, [
+    h('span', [h('span', 'À vide'), ' → ', ...port(x.port), h('span.cw-road', `Contrats pour ce navire : ${x.can}`),
+      x.wait && !more ? h('span.cw-road', `Départ après ${LEADS.scoutDays} jours sans rien ici`) : '']),
+    h('span.cw-sum', [h('b', `−${money(x.cost)}`), h('small', `${Math.ceil(x.days)} j`)]), more]);
+  const locked = (why) => h('span.cw-why', ['🔒 ', h('span', 'Vos limites :'), ' ', h('span', why)]);
   function preview() {
     const r = O.captainPreview(state, ctx, ship, { ...L, favour: favour() });
     if (!r) { today.hidden = true; return; }
-    const none = r.none ? 'Vos limites ne lui laissent rien à transporter' : r.left ? 'Aucun chargement pour lui' : 'Aucun chargement, même hors de vos limites';
+    const none = r.none ? 'Vos limites ne lui laissent rien à transporter' : r.left || r.lead || r.far ? 'Aucun chargement pour lui' : 'Aucun chargement, même hors de vos limites';
     today.replaceChildren(
       h('div.cw-label', `Aujourd'hui, à ${portName(r.port)}`),
       r.yard ? h('div.cw-yard', '🔧 D\'abord au chantier') : '',
       r.pick ? line('div.cw-job', r.pick, r.port) : h('b.cw-none', { class: r.none ? 'warn-text' : '' }, none),
-      r.left ? line('div.cw-left', r.left, r.port, h('span.cw-why', ['🔒 ', h('span', 'Vos limites :'), ' ', h('span', LIMIT[r.left.why] || names(asks.polluting))])) : '');
+      r.lead ? lead('div.cw-job.cw-lead', r.lead) : r.far ? lead('div.cw-left', r.far, locked(LIMIT[r.far.why])) : '',
+      r.left ? line('div.cw-left', r.left, r.port, locked(LIMIT[r.left.why] || names(asks.polluting))) : '');
     purse.textContent = L.trade === O.NO_LIMIT ? `${money(r.purse)} aujourd'hui` : 'comptant, sans prêt';
   }
 
@@ -56,7 +65,6 @@ export async function captainDialog(app, ship) {
   const changed = () => { favKeys(); clearTimeout(asked); asked = setTimeout(preview, 30); };
   const row = (name, key, options, { note = null, title = null } = {}) => h('div.cw-row', { class: key === 'trade' ? 'sums' : null, title }, [
     h('span.cw-name', [h('span', name), note]), segment(name, options, () => L[key], (v) => { L[key] = v; changed(); })]);
-  const small = (text) => h('small', text);
   const { tradeShare, keepDays, keepCash, callDays } = O.ORDERS;
   const limits = h('div.cw-limits', [
     h('h3', 'Vos limites'),
@@ -70,7 +78,7 @@ export async function captainDialog(app, ship) {
       title: `Il met de côté le plein, ${keepDays} jours de frais et ${money(keepCash)}, et dépense au plus ${pctOf(tradeShare)} du reste. Jamais de prêt.` }),
     row('Passage au chantier sous', 'repairBelow', O.REPAIR_CHOICES.map((v) => [v, `${v} %`])),
     row('Chercher du travail', 'search', O.SEARCH_CHOICES.map((d) => [d, d ? `${d} j` : 'non']), { note: small('à vide'),
-      title: 'Quand rien ne paie ici, il part à vide vers le meilleur contrat à portée, le trajet à vide compté.' }),
+      title: 'Quand rien ne paie ici, il part à vide vers le meilleur contrat à portée, ou vers le port qui a d\'ordinaire du travail pour lui.' }),
     h('hr'),
     h('div.cw-fav', { title: 'Elle passe avant tout le reste dès qu\'elle rapporte, ici ou à portée.' }, [h('span.cw-name', 'Marchandise préférée'), favs]),
   ]);
@@ -92,7 +100,7 @@ export async function captainDialog(app, ship) {
       h('div.cw-side', [canvas, today, h('div.cw-facts', [
         h('div', { title: 'Trois fois le salaire d\'un marin d\'élite : il fait le travail du patron.' }, ['💰 ', h('span', 'Honoraires :'), ' ', h('b', `${money(O.captainFeeDay(state, ship))}/jour`)]),
         carries.some((x) => OIL_GOODS.includes(x)) && !asks.oil.length ? h('div', { title: 'Chaque cargaison de pétrole coûte un peu de vertu.' }, [GOODS.brut.icon, ' ', h('span', 'Pétrole : vertu −')]) : null,
-        h('div', { title: 'Les encaissements restent pour vous. Litige, douane, rançon, glaces : ces décisions aussi.' }, ['📣 ', h('span', `Vous appelle après ${callDays} jours sans travail`)]),
+        h('div', { title: 'Il cherche toujours : dès qu\'un chargement paie, il repart. Les encaissements restent pour vous, comme les litiges, la douane, les rançons et les glaces.' }, ['📣 ', h('span', `Vous appelle après ${callDays} jours sans travail`)]),
         h('div.warn-text', { title: 'Le vieux briscard quitte le navire. Le niveau perdu se regagne en mer.' }, ['⚠ ', h('span', 'Reprendre la barre sans son appel : un niveau de Vieux briscards perdu')]),
       ])]),
       limits,

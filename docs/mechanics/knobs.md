@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-555 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+556 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -724,7 +724,6 @@ Ordres permanents des joueurs : la ligne régulière (↻) et le capitaine à la
 | `TRADE_CHOICES` | négoce au comptant, jusqu'à cette somme |  |
 | `REPAIR_CHOICES` | passer au chantier sous cet état, % |  |
 | `SEARCH_CHOICES` | jours de mer à vide pour chercher du travail |  |
-| `FLAG_TEXT` (inside this file only) | — | `pirates`, `embargo`, `gang`, `vendetta`, `single-hull`, `fake-cert`, `papers`, `ice`, `worn` |
 | `WHY` (inside this file only) | Ce qui lui fait laisser un chargement, dit au joueur quand il l'appelle ; ASKS : les risques apparus depuis l'ordre, que « Accepter ce risque » règle (resumeOrders) | `embargo`, `pirates`, `wave`, `vendetta`, `worn`, `oil`, `polluting` |
 | `ASKS` (inside this file only) | — | `papers`, `compassPirates`, `compassFine` |
 
@@ -860,6 +859,14 @@ Rouvrir un record (QG stratégique, « Pour votre propre victoire », sim/owntoo
 |---|---|---|
 | `REOPEN` | the subject of the file, just above | `name`, `days`, `half`, `by`, `holder`, `aiMonths`, `aiLead` |
 | `EXTRA` (inside this file only) | Ce qu'une preuve faite ajoute à la barre du record pris (honours.js moveRecord) : pour les records qui se comptent | `villes`, `glace`, `ponctuel` |
+
+### `sim/routeflags.js`
+
+Les risques d'un trajet, vus par un ordre permanent (sim/orders.js, règle 1) : une liste de marqueurs
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `FLAG_TEXT` (inside this file only) | — | `pirates`, `embargo`, `gang`, `vendetta`, `single-hull`, `fake-cert`, `papers`, `ice`, `worn` |
 
 ### `sim/routing.js`
 
@@ -1301,6 +1308,14 @@ Les petites roues (demande du propriétaire, 2026-12-30 : « ideally, we should 
 | `LESSONS` | Les sujets des conseils simples, dans l'ordre où ils servent |  |
 | `STEPS` (inside this file only) | Les étapes de débutant (sim/advisors.js basicsOf) |  |
 | `ASK_FROM` | Le 1er janvier a déjà le salon naval et la lettre de l'année : la question vient à partir de ce jour de janvier |  |
+
+### `sim/worklead.js`
+
+Où un navire trouve d'ordinaire du travail : le capitaine à la barre (sim/orders.js) y va à vide quand rien ne paie, ni ici ni à portée (choix du propriétaire, 2026-12-31)
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `LEADS` | the subject of the file, just above | `scoutDays`, `trips`, `odds`, `more`, `some`, `few`, `near` |
 
 ### `sim/yarddeal.js`
 
