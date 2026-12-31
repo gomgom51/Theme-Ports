@@ -116,8 +116,9 @@ const TRACKS = {
 // sans musique, elle garde le projecteur des autres.
 const SCENE_SONGS = { pirates: 'pirates', 'gangLevel:KP-4': 'familyKP', 'gangLevel:RU-4': 'familyRU', 'gangLevel:IR-4': 'familyIR', 'gangLevel:VE-4': 'familyVE' };
 
-// Les chansons de fin passent toujours, même musique coupée (choix du propriétaire, 2026-12-31 ; musicOn). La musique coupée, elles suivent son
-// dernier réglage, mais jamais plus bas que ceci : son curseur tiré à zéro laisse derrière lui le dernier cran, 5 %, qui ne s'entend pas.
+// Les chansons de fin et celle du générique passent toujours, même musique coupée (choix du propriétaire, 2026-12-31 ; musicOn). La musique
+// coupée, elles suivent son dernier réglage, mais jamais plus bas que ceci : son curseur tiré à zéro laisse derrière lui le dernier cran, 5 %, qui ne s'entend pas.
+const ALWAYS_PLAYED = new Set(['end', 'credits']);
 const END_SONG_LEVEL = 0.5;
 
 // Seconde chanson → la première, avec qui elle alterne (et qui reste seule si le fichier de la seconde manque).
@@ -772,13 +773,13 @@ export class AudioManager {
     if (kind === 'master' || kind === 'music') this.applyMusicVolume();
     this.save();
   }
-  // La musique joue-t-elle sur cet écran ? Le réglage du joueur, sauf pour la fin de partie : sa chanson passe toujours, à moins que tout
+  // La musique joue-t-elle sur cet écran ? Le réglage du joueur, sauf à la fin de partie et au générique : leur chanson passe toujours, à moins que tout
   // le son soit coupé (la musique, l'ambiance et les bruitages ; le volume général à zéro la rend muette aussi).
   musicOn(scene) {
     const { music, ambience, sfx } = this.settings;
-    return music || (scene === 'end' && (ambience || sfx));
+    return music || (ALWAYS_PLAYED.has(scene) && (ambience || sfx));
   }
-  // Volume d'un morceau : le sien, multiplié par le général et celui de la musique (coupée, seule une chanson de fin joue : END_SONG_LEVEL).
+  // Volume d'un morceau : le sien, multiplié par le général et celui de la musique (coupée, seules les chansons de fin et du générique jouent : END_SONG_LEVEL).
   musicLevel(base) {
     const { master, music, musicVol } = this.settings;
     return base * master * (music ? musicVol : Math.max(musicVol, END_SONG_LEVEL));

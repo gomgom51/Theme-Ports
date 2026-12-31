@@ -94,7 +94,7 @@ export function creditsScreen(app, { company = null, header = null, onDone = () 
   const root = document.getElementById('screen');
   const color = company?.color || '#c4362c', captain = skipperOf(company);
   const reduced = reducedMotion();
-  app.audio.setScene('credits');
+  app.audio.setScene('credits'); // sa chanson passe même musique coupée (musicOn dans audio.js)
   unlockTracks(['credits']); // juke-box : débloqué même sans le son
 
   const line = (l) => (Array.isArray(l) ? h('div.cr-line', [h('span', l[0]), h('small', l[1])]) : h('div.cr-line', h('span', l)));
@@ -197,6 +197,7 @@ export function creditsScreen(app, { company = null, header = null, onDone = () 
     cancelAnimationFrame(raf);
     anim?.cancel();
     document.removeEventListener('keydown', onKey, true);
+    if (!app.audio.settings.music) app.audio.setScene(null); // musique coupée : la chanson s'en va avec le générique (elle boucle, et tournerait sur les résultats)
     onDone();
   }
 }
