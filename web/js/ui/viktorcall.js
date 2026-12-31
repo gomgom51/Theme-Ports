@@ -13,15 +13,15 @@ import { jettisonDialog } from './plots.js';
 
 // Ce qu'il dit : le danger, où, et quoi faire. guards : des gardes sont déjà pris pour ce voyage.
 const SAYS = {
-  parcel: (p) => `La douane de ${p}. Ils trouveront le colis. Jetez-le, ou cherchez un autre quai.`,
+  parcel: (p) => `La douane de ${p}. Ils trouveront le colis. Jetez-le, ou oubliez ${p}.`,
   patrol: () => 'Les garde-côtes, en mer. Ils trouveront le colis. Jetez-le, ou changez de route.',
   dark: (p) => `La douane de ${p}. Ils ouvriront la cale. N'y allez pas cette fois.`,
   mark: (p) => `À ${p}, on lira votre tampon d'embargo. Il y a des quais où personne ne lit.`,
-  papers: (p) => `À ${p}, on retrouvera l'ancien nom du navire. Il y a des quais où personne ne lit.`,
+  papers: (p) => `À ${p}, on retrouvera l'ancien nom du navire. Ailleurs, on a la mémoire plus courte.`,
   gang: (p) => `Le gang de ${p} n'a rien oublié. Il prendra le navire. Allez ailleurs.`,
   held: (p) => `Les inspecteurs de ${p} garderont le navire. Réparez-le avant, ou allez ailleurs.`,
   hull: (p) => `À ${p}, on contrôlera cette vieille coque. Il y a des quais moins curieux.`,
-  cert: (p) => `À ${p}, on verra que le certificat est faux. Il y a des quais moins curieux.`,
+  cert: (p) => `À ${p}, on verra que le certificat est faux. Ailleurs, on ne regarde que la signature.`,
   pirates: (p, guards) => (guards ? 'Des pirates, en route. Vos gardes ne suffiront pas. Changez de cap.' : 'Des pirates, en route. Ils monteront à bord. Prenez des gardes, ou un autre cap.'),
 };
 const CLEAR = (p) => `Personne ne vous attend à ${p}. Partez. Et vous ne m'avez jamais appelé.`;
@@ -53,7 +53,7 @@ async function deal(app, ship, to, trip, q) {
   const sailor = [h('span', 'Un point d\'équipage :'), ' ', h('span', id ? SKILLS[id].name : 'pas encore attribué'), id ? ` ${from} → ${from - 1}` : null];
   const yes = await dialog({ title: 'Une place chez Viktor Grom', cls: 'viktor-deal', body: h('div', [
     h('div.viktor-head', [advisorPortrait('viktor', 132), h('div', [
-      h('p.max-say', 'J\'ai fait une place dans mon équipage. Donnez-moi un marin, et je vous dis s\'ils vous arrêtent.'),
+      h('p.max-say', 'J\'ai fait une place dans mon équipage. Donnez-moi un marin, et je vous dis si on vous arrête.'),
       h('p.small', `Votre marin change de bord et navigue désormais pour lui. La réponse de Viktor vaut pour ce voyage vers ${portName(to)} ; il se trompe une fois sur ${oneIn()}.`)])]),
     h('ul.cost-list', [
       line(id ? SKILLS[id].icon : '⭐', sailor, [canCaptain(ship) ? 'Votre capitaine reste à la barre.' : null, ...(canLine(ship) && pointsEarned(ship) <= XP_STEPS.length ? [' ', h('span', 'La ligne régulière se referme, le temps de regagner ce point.')] : [])]),

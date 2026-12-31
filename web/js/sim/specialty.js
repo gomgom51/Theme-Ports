@@ -39,8 +39,8 @@ export function graceAid(state, c, n) {
   const way = n.cause ? aidWay(state, c, n.port) : null;
   if (!way) return null;
   const days = Math.ceil((way.t - state.t) / D), from = portName(way.contract.from), end = AID_ENDS[Math.floor(state.t / D) % AID_ENDS.length];
-  return days > 0 ? `${n.cause} à ${portName(n.port)} ! L'aide attend à ${from}, votre ${way.ship.name} y est dans ${days} j. ${end}`
-    : `${n.cause} à ${portName(n.port)} ! L'aide attend à ${from}, votre ${way.ship.name} est sur place. ${end}`;
+  return days > 0 ? `${n.cause} à ${portName(n.port)} ! L'aide est prête à ${from}, votre ${way.ship.name} y est dans ${days} j. ${end}`
+    : `${n.cause} à ${portName(n.port)} ! L'aide est prête à ${from}, votre ${way.ship.name} est sur place. ${end}`;
 }
 
 // ---------- Petruța et Viktor : les deux formations ----------

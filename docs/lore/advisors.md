@@ -81,7 +81,7 @@ Texts: `web/js/data/advisorlines.js` (what they say), `advisorbook.js` (what eac
 - **Seen [S]:** pearls, a bright dress, a pen in her hand, in the council chamber with the great sea chart behind her. In the prize film she leads the council with that pen.
 - **Her answer at the Trident:** « The one the world can count on. »
 - **She announces an emergency aid [O]** when one of your ships can go: what happened, where the aid waits, which ship is closest, then « nous ». Never a
-  reproach if you stay [G].
+  reproach if you stay [G]. An association gathers the aid [O]; she passes the call on, and « Conseil maritime » in her box is only her post.
 - **Her prize is her word.** She vouches for you, and for a year the maritime council trusts you with its contracts: the idea is the owner's [O]. If you sell the council's confidential cargo to a gang, she takes the
   blame, in a letter of two sentences: « J'ai dit au Conseil que l'erreur venait de moi. Ils m'ont crue. » / “I told the Council the mistake was mine. They believed me.” [G] No reproach, and her word can be won
   again. The council, on the other hand, never trusts you with that cargo twice.
@@ -106,7 +106,8 @@ Her lines in the granary game were written by the owner: keep his wording ([19-t
 - **Seen [S]:** silver hair, black leather jacket, a wide smile, spotlights, a rising chart, a gold cup.
 - **His answer at the Trident:** « The one history remembers. »
 - **He presents the year's innovation at the ship show [O]**, one line a year that turns it into his own career [G]: « Plus un seul arrêt au stand. Avec ça,
-  j'avais deux titres de plus. » He never explains the machine: the plate beside him does.
+  j'avais deux titres de plus. » He never explains the machine: the plate beside him does. It is a way of
+  speaking: no text gives him one sport.
 
 | French | English |
 |---|---|
@@ -122,15 +123,15 @@ Her lines in the granary game were written by the owner: keep his wording ([19-t
 - **Looks at first:** who is watching, and what it leaves behind: a file, a habit, a face someone remembers.
 - **How he speaks:** cold, dry, mocking; no exclamation mark. Every honest thing has a second use: « Grain is wonderful. So much room under it. » A compliment is
   followed by « I said nothing ».
-- **Never:** a dark job without its risk. The goods, the pay, the port or the date of a gang's job: he names a town once, the day it trusts you, and you go and see [O].
+- **Never:** an answer before he is paid; the dangers themselves stay on the screen for free, « already provided for free » [O]. A dark job without its risk. The goods, the pay, the port or the date of a gang's job: he names a town once, the day it trusts you, and you go and see [O].
 - **Seen [S]:** a cold heavyweight, blond flat-top, black vest with no insignia, an earpiece, a snowy harbour at night and a searchlight. His brows never move [O], except one, once, in his happy
   portrait.
 - **His answer at the Trident:** « The one who dares everything. »
 - **He gives the Elite crew training [O]**: « Ne demandez pas comment. » [G]
-- **He sells one answer: will this trip be stopped, and by whom [O].** « He's not the free advisor of everyone » [O]: he says nothing before he is paid, with money
-  and one of the ship's sailors. He has made room for that sailor in his own crew, and the sea's mood goes down, because « you basically give away someone
-  to the shadow staffing » [O]. He never takes the old hand at the helm [O], is right 95 % of the time [O], and the window says so. When the way is clear: « Et vous
-  ne m'avez jamais appelé. » [G] Rules: [mechanics 11](../mechanics/11-grey-black-trade.md).
+- **He sells one answer: will this trip be stopped, and by whom [O].** « He's not the free advisor of everyone » [O]: the price is money and one of the ship's
+  sailors. He has made room for that sailor in his own crew, and the sea's mood goes down, because « you basically give away someone to the shadow
+  staffing » [O]. Never the old hand at the helm [O]. He can be wrong, and the window says how often [O]. When the way is clear: « Et vous ne m'avez jamais
+  appelé. » [G] What becomes of the sailor, how big that crew is and where it sails: nobody has decided. It is his own, not a gang's. Rules: [mechanics 11](../mechanics/11-grey-black-trade.md).
 
 | French | English |
 |---|---|
