@@ -947,15 +947,15 @@ function deliverContract(state, ship, rng, notes) {
   const trustWas = company.confidence; // avant l'avarie et la livraison : la fenêtre de paiement dit la variation entière
   if (damage > 0.005 && !forgiven) changeTrust(company, -damage * 8, 'cargaisons avariées');
   // Le paiement passe par l'encaissement (bouton « Encaisser » pour les joueurs).
-  const payment = createPayment(state, ship, c, penalty, damage);
+  const payment = c.charity && !c.pay ? null : createPayment(state, ship, c, penalty, damage); // une aide d'urgence ne paie rien : rien à encaisser
   if (c.embargo) taintShip(state, ship, c.to, c.pay); // le statut d'embargo signé fait foi (règle n° 1, embargo levé ou revenu)
   if (c.charity?.granary) note(state, notes, 'charity', ship, `Le ${ship.name} a livré du grain à ${portName(c.to)} pour le grenier vide.`);
   else if (c.charity?.reef) note(state, notes, 'reef', ship, penalty > 0 ? `Le ${ship.name} a livré de jeunes coraux à ${portName(c.to)}, mais en retard : le récif est replanté, sans gain de vertu.` : `Le ${ship.name} a livré de jeunes coraux à ${portName(c.to)} : le récif est replanté, vertu +${numMax1(aidVirtue(state, company, c))}.`);
   else if (c.charity) note(state, notes, 'charity', ship, penalty > 0 ? `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}, mais en retard : pas de gain de vertu.` : `Le ${ship.name} a livré l'aide d'urgence de ${c.charity.name} à ${portName(c.to)}. La population vous remercie : vertu +${numMax1(aidVirtue(state, company, c))}.`);
-  if (company.human) {
+  if (payment && company.human) {
     note(state, notes, 'payment', ship, `Le ${ship.name} a livré à ${portName(c.to)}. Paiement à encaisser.`);
     notes[notes.length - 1].paymentId = payment.id;
-  } else {
+  } else if (payment) {
     const res = resolution(state, rng, payment);
     const contest = res.event?.kind === 'contestation' && res.event.withheld > 150000 && rng.chance(0.5);
     const r = collect(state, rng, payment.id, contest ? 'contester' : 'accepter');
@@ -995,7 +995,7 @@ function deliverContract(state, ship, rng, notes) {
     if (c.future) company.futureDone = [...company.futureDone.filter((t) => state.t - t < TECH_TRUST.futureDays * D), state.t];
     shipLog(state, ship, `Livraison à ${portName(c.to)} : ${money(pay)}`);
   }
-  payment.trust = company.confidence - trustWas; // ce que la livraison a fait à la confiance : dit à l'encaissement (ui/payment.js)
+  if (payment) payment.trust = company.confidence - trustWas; // ce que la livraison a fait à la confiance : dit à l'encaissement (ui/payment.js)
   state.contracts = state.contracts.filter((x) => x !== c);
 }
 

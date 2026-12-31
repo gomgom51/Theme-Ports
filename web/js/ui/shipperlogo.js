@@ -203,6 +203,30 @@ const LOGOS = {
     ['m', 'M24.5 18a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0 -15 0ZM8.5 46a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0 -15 0ZM40.5 46a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0 -15 0Z'],
     ['k', 'M29 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0ZM13 46a3 3 0 1 0 6 0a3 3 0 1 0 -6 0ZM45 46a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z'],
   ],
+  // Les associations de l'aide d'urgence (data/clients.js ASSOCIATIONS).
+  // Fondation Bouée de Secours : une bouée.
+  bouee: ['#c4472e',
+    ['m', 'M2 32a30 30 0 1 0 60 0a30 30 0 1 0 -60 0Z'],
+    ['k', 'M19 32a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z'],
+    ['k', 'M7.5 14.6L14.6 7.5L25.2 18.1L18.1 25.2ZM49.4 7.5L56.5 14.6L45.9 25.2L38.8 18.1ZM56.5 49.4L49.4 56.5L38.8 45.9L45.9 38.8ZM14.6 56.5L7.5 49.4L18.1 38.8L25.2 45.9Z'],
+  ],
+  // Les Amarres Solidaires : une bitte où deux bateaux s'amarrent ensemble.
+  amarres: ['#256b70',
+    ['m', 'M13 14C13 5 51 5 51 14C51 20 45 22 43 22V52H53V61H11V52H21V22C19 22 13 20 13 14Z'],
+    ['k', 'M21 27H43V29.5H21ZM21 36H43V38.5H21ZM21 45H43V47.5H21Z'],
+    ['s', 'M1 25L21 29.5V36L1 31.5ZM63 34L43 38.5V45L63 40.5Z'],
+  ],
+  // Escales sans frontières : un cœur qui arrive par la mer.
+  escales: ['#3c57a0',
+    ['m', 'M32 35C16 25 11 17 14 9C18 0 29 1 32 10C35 1 46 0 50 9C53 17 48 25 32 35Z'],
+    ['m', 'M4 39H60L53 53H11Z'],
+    ['s', 'M3 58C8 53 13 53 17.5 58C22 63 27 63 32 58C37 53 42 53 46.5 58C51 63 56 63 61 58V61C56 66 51 66 46.5 61C42 56 37 56 32 61C27 66 22 66 17.5 61C13 56 8 56 3 61Z'],
+  ],
+  // Les Jardiniers du corail : une branche de corail replantée.
+  corail: ['#c65a72',
+    ['m', 'M27 56L28 40L15 31C8 27 5 15 11 14C17 13 15 22 20 25L28 30L25 9C25 1 36 1 36 9L36 27L44 20C47 16 44 5 51 5C58 5 57 17 53 23L47 29L54 29C61 28 62 37 55 37L44 37L37 43L38 56Z'],
+    ['s', 'M10 62C12 52 52 52 54 62Z'],
+  ],
 };
 
 function plate([field, ...parts]) {
@@ -211,7 +235,7 @@ function plate([field, ...parts]) {
     + '<path d="M4 46C20 40 44 52 60 44V50A11 11 0 0 1 49 61H15A11 11 0 0 1 4 50Z" opacity=".13"/><g transform="translate(7.04 7.04) scale(.78)">'
     + `${parts.map(([c, d]) => `<path d="${d}" fill="${color[c] ?? c}"/>`).join('')}</g></svg>`;
 }
-// Une adresse par chargeur, gardée toute la partie (trente petites images au plus) ; null pour un chargeur sans logo.
+// Une adresse par chargeur, gardée toute la partie (une petite image chacun) ; null pour un chargeur sans logo.
 const urls = new Map();
 export function shipperLogo(id) {
   if (!LOGOS[id]) return null;

@@ -1289,6 +1289,7 @@ html.no-motion .sal-reveal { animation: none; }
 .shipper::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--good); }
 .shipper.wary::before { background: #e0a02c; }
 .shipper.bad::before { background: var(--bad); }
+.shipper.aid::before { display: none; } /* une association ne paie pas : pas de pastille « paie bien » */
 .shipper.loyal { border-color: var(--good); }
 .card.contract { position: relative; }
 .card.contract .price { font-size: 19px; }
@@ -2523,6 +2524,7 @@ html:not(.no-motion) .row.selected.focus-flash { animation-name: focus-flash-sel
 .opp-icon { color: #c9971f; font-size: 15px; margin-right: 5px; }
 .opp.aid .opp-icon { color: #c4385a; }
 .opp-from { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 3px; }
+.opp-ready { flex: 1 0 100%; display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 1.25; }
 .opp-port { border: 1px solid var(--line-2); background: var(--paper-2); border-radius: 999px; padding: 0 8px; min-height: 28px; font-size: 12px; cursor: var(--cursor-click); }
 .opp-port:hover { border-color: var(--teal); }
 .opp-logo { line-height: 0; display: inline-block; }

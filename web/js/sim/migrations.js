@@ -255,6 +255,8 @@ function fillDefaults(state) {
   // compagnies prévenues d'un appel d'offres (t.told ; null : partie d'avant, l'oreille des villes déjà prévenue).
   // Mauvais procédé d'un chargeur (c.fate, sim/payments.js) : absent sur un contrat signé avant, tiré à l'encaissement.
   for (const c of state.contracts) if (c.charity) c.charity.leg ??= null; // délai de l'aide depuis la signature (sim/dark.js) ; null : date fixe d'avant
+  // Une aide ne paie plus rien (0.115) : celles que personne n'a signées suivent la règle, celles en mer gardent leur prix (45 % du coût).
+  for (const c of state.contracts) if (c.charity && !c.charity.granary && c.takenBy === null && c.pay > 0) { c.charity.cost = Math.round(c.pay / (c.charity.share ?? 0.45) / 1000) * 1000; c.pay = 0; delete c.charity.share; }
   state.market.cycle ??= 0;
   state.trustReport ??= null;
   const logos = ['ancre', 'phare', 'barre', 'rose']; // les emblèmes de l'époque (avant le choix du logo)

@@ -149,7 +149,7 @@ export const reputation = {
   // s'il est tenu) se paie.
   afterLoad(x, ship, o) {
     const g = o.kind === 'contract' ? o.c.good : o.good, from = o.kind === 'contract' ? o.c.from : ship.port;
-    this.log(x, o.profit, { dirty: OIL_GOODS.includes(g) || dirtyGood(g), grey: eco.isEmbargoedPort(from) || eco.isEmbargoedPort(o.to) });
+    this.log(x, o.profit, { dirty: OIL_GOODS.includes(g) || dirtyGood(g), grey: !o.c?.charity && (eco.isEmbargoedPort(from) || eco.isEmbargoedPort(o.to)) });
     if (o.kind !== 'contract' || ship.contraband || this.guard(x, 'mainspropres')) return;
     const offer = x.withRng((rng) => proposeParcel(x.st, x.ctx, rng, ship, o.to));
     const ok = offer && shadow.parcelOk(x, ship, offer);

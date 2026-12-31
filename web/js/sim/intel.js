@@ -15,7 +15,7 @@ import { HOURS_PER_DAY } from './util.js';
 import * as eco from './economy.js';
 import { tenderAt, tenderRoom, tenderSeen, lotAt, lotRoom, buyableStock, buysHere } from './trade.js';
 import { shipperK } from './clients.js';
-import { contractK } from './perks.js';
+import { contractK, farePay } from './perks.js';
 import { familyDiscount, winterPayK, gradeBonus } from './home.js';
 import { respectCut } from './lowrespect.js';
 import { bannedUntil, hullBanned } from './pollution.js';
@@ -90,7 +90,7 @@ export function contractOffers(state, ctx, ship) {
     const legH = eco.legOf(c), due = legH ? arrive + legH : c.deadline; // aide d'urgence : le délai court à partir de la signature
     if (!leg || arrive + leg.days * D > due) continue;
     const days = at.wait + rep.days + leg.days;
-    const pay = c.pay * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c);
+    const pay = farePay(state, company.id, c) * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c);
     const profit = pay - rep.cost - leg.cost;
     out.push({ kind: 'contract', contract: c, port: c.from, to: c.to, good: c.good, toPort: at.wait + rep.days, days, profit, perDay: profit / Math.max(1, days), legPerDay: (pay - leg.cost) / Math.max(1, leg.days) });
   }

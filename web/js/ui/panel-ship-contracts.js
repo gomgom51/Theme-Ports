@@ -3,15 +3,13 @@ import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
 import * as crew from '../sim/crew.js';
 import { shipperK } from '../sim/clients.js';
-import { portName, virtueCap } from '../sim/core.js';
-import { aidVirtue } from '../sim/dark.js';
+import { portName } from '../sim/core.js';
 import { familyBlocked, winterPayK } from '../sim/home.js';
 import { isSeasonal } from '../sim/ice.js';
 import { orderK } from '../sim/order.js';
-import { contractK } from '../sim/perks.js';
+import { contractK, farePay } from '../sim/perks.js';
 import { piracyNow } from '../sim/piracy.js';
 import { canProspect, prospectOdds, startProspect } from '../sim/prospect.js';
-import { reefName } from '../sim/reefs.js';
 import { stateBill, withJob } from '../sim/seajobs.js';
 import { isEmbargoed } from '../sim/shady.js';
 import { isElectric } from '../sim/tech.js';
@@ -20,15 +18,15 @@ import { say } from '../data/guest.js';
 import { FLAGS, PORTS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { boardCard } from './dark.js';
-import { date, days, fold, h, money, num, num1, numMax1, pct, pctOf, tips } from './dom.js';
+import { date, days, fold, h, money, num, num1, pct, pctOf, tips } from './dom.js';
 import { tr } from '../i18n.js';
 import { adviceRibbon, adviseContract } from './firstgame.js';
 import { flagEl } from './flags.js';
 import { briscardCard } from './intel.js';
 import { contactsCard } from './mafia.js';
 import { embargoOk, embargoSign, goodsTitle, iceLines, pressRoute, slowButton, speedControl, tripEstimate } from './panel-ship-kit.js';
-import { dirtyTag, giantTag, greenTag, honourPayTag, imageTag, navyTip, reservedTip, trustedTag, virtueSign, winterTag } from './panel-ship-tags.js';
-import { foulLine, shipperChip, unpaidSign } from './payment.js';
+import { aidEmbargoSign, aidLine, dirtyTag, giantTag, greenTag, honourPayTag, imageTag, navyTip, reservedTip, trustedTag, virtueSign, winterTag } from './panel-ship-tags.js';
+import { associationChip, foulLine, shipperChip, unpaidSign } from './payment.js';
 import { guardFixes } from './piracy.js';
 import { reefLine } from './reefs.js';
 import { certLine, fragileLine, fragileSign, hullLine } from './risk.js';
@@ -191,24 +189,26 @@ function contractSigns(state, ship, c, { eta = null, late = 0 } = {}) {
   if (late > 0) {
     const n = Math.max(1, Math.round(-gap)), lost = Math.round(eco.lateTrust(late));
     out.push(signBad('⏰', late < 0.005 ? 'quelques heures de retard' : n > 1 ? `${n} jours de retard` : '1 jour de retard', 'Arrivée prévue après la date limite, à cette vitesse.', spoil),
-      late < 0.005 ? null : signBad('💰', `−${pctOf(late)}`, `Payé ${pctOf(late)} de moins, à cause du retard.`),
+      late < 0.005 || !contractPay(state, company, c) ? null : signBad('💰', `−${pctOf(late)}`, `Payé ${pctOf(late)} de moins, à cause du retard.`),
       signBad('🤝', `▼ ${lost}`, lost > 1 ? `Livré en retard : ${lost} points de confiance perdus.` : 'Livré en retard : 1 point de confiance perdu.'));
   } else if (gap != null && gap < 1) out.push(signBad('⏰', 'juste à temps', 'Moins d\'un jour de marge avant la date limite.', spoil));
   out.push(OIL_GOODS.includes(c.good) && dirtyGood(c.good) ? null : virtueSign(c)); // le pétrole : sur son étiquette « polluant »
   if (c.future) out.push(sign('🤝', '▲', 'Livré à l\'heure, il relève votre confiance.', `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents, fret mieux payé.`));
   if (c.embargo) out.push(embargoSign(state, ship));
+  out.push(aidEmbargoSign(c));
   out.push(fragileSign(c), c.client ? unpaidSign(state, company, c.client, c.pay) : null);
-  const row = signsEl(out), who = shipperChip(state, company, c.client, ship);
+  const row = signsEl(out), who = c.charity ? associationChip(c.charity.name) : shipperChip(state, company, c.client, ship);
   return who || row ? h('div.contract-signs', [who, row]) : null;
 }
 const spareTip = (c, eta) => { const n = Math.floor((c.deadline - eta) / 24); return n > 1 ? `${n} jours d'avance` : n === 1 ? '1 jour d\'avance' : null; };
 // Ce qui relève le prix affiché (image, port d'hiver, records, confiance, grand volume) : une étiquette ; à plusieurs, une
 // seule, et chaque avantage au survol.
 function payTags(state, company, c) {
-  const tags = [imageTag(company, c), giantTag(c), winterTag(company, c), honourPayTag(state, company, c), trustedTag(company, c), greenTag(company, c)].filter(Boolean);
+  const paid = contractPay(state, company, c) > 0; // une aide d'urgence ne paie rien : aucun supplément à annoncer
+  const tags = [...(paid ? [imageTag(company, c), giantTag(c), winterTag(company, c), honourPayTag(state, company, c), trustedTag(company, c)] : []), greenTag(company, c)].filter(Boolean);
   return tags.length > 1 ? [h('span.tag.good', { title: tags.map((t) => t.title).join('\n') }, `${tags.length} avantages dans le prix`)] : tags;
 }
-export const contractPay = (state, company, c) => c.pay * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c);
+export const contractPay = (state, company, c) => farePay(state, company.id, c) * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c);
 
 // Un contrat que ce navire peut prendre : la marchandise, la route, deux ou trois raisons, la somme et ce qu'il en reste.
 function contractCard(app, ship, { c, why, est, slow, worth, profit, perDay, late }, speed, gold = false, advised = false) {
@@ -232,13 +232,13 @@ function contractCard(app, ship, { c, why, est, slow, worth, profit, perDay, lat
   return pressRoute(app, h('div.card.contract', { class: [gold ? 'golden' : '', blink ? 'blink' : '', advised ? 'advised' : '', wary ? 'wary' : ''].join(' '), style: blink, 'data-contract': c.id, onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
     advised ? adviceRibbon() : null,
     h('div.card-main', [
-      h('div.card-title', [...goodsTitle(c), c.special ? jobTag(c) : null, gold ? h('span.tag.gold', { title: `Rare : un chargeur pressé paie bien plus que d'habitude. L'offre expire le ${date(c.expires, true)}.` }, '★ affaire en or') : null, c.express ? h('span.tag.warn', { title: `Express : navire de ${num1(c.minSpeed)} nœuds au moins, livraison avant le ${date(c.deadline, true)}, sans marge (prise tard, il faudra forcer l'allure).` }, '⏰ express') : null, c.urgent ? h('span.tag.warn', 'urgent') : null, c.future ? h('span.tag.good', { title: `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents. Fret mieux payé ; livré à l'heure, il relève la confiance des chargeurs.` }, `avenir ${c.minGen}`) : null, dirtyTag(c), ...payTags(state, company, c), c.navy != null ? h('span.tag.good', { title: navyTip(state, company) }, '🚷 pour la marine') : reserved ? h('span.tag.good', { title: reservedTip(c) }, 'réservé pour vous') : null, c.ice ? h('span.tag.warn', { title: 'Fin de saison : livrable seulement par un navire de classe glace (fret mieux payé).' }, '🧊 classe glace') : null, c.charity ? h('span.tag.good', { title: 'Aide d\'urgence : payée à prix coûtant partiel (vous perdrez de l\'argent), mais elle rend de la vertu.' }, '❤ aide d\'urgence') : null]),
+      h('div.card-title', [...goodsTitle(c), c.special ? jobTag(c) : null, gold ? h('span.tag.gold', { title: `Rare : un chargeur pressé paie bien plus que d'habitude. L'offre expire le ${date(c.expires, true)}.` }, '★ affaire en or') : null, c.express ? h('span.tag.warn', { title: `Express : navire de ${num1(c.minSpeed)} nœuds au moins, livraison avant le ${date(c.deadline, true)}, sans marge (prise tard, il faudra forcer l'allure).` }, '⏰ express') : null, c.urgent ? h('span.tag.warn', 'urgent') : null, c.future ? h('span.tag.good', { title: `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents. Fret mieux payé ; livré à l'heure, il relève la confiance des chargeurs.` }, `avenir ${c.minGen}`) : null, dirtyTag(c), ...payTags(state, company, c), c.navy != null ? h('span.tag.good', { title: navyTip(state, company) }, '🚷 pour la marine') : reserved ? h('span.tag.good', { title: reservedTip(c) }, 'réservé pour vous') : null, c.ice ? h('span.tag.warn', { title: 'Fin de saison : livrable seulement par un navire de classe glace (fret mieux payé).' }, '🧊 classe glace') : null, c.charity ? h('span.tag.good', { title: 'Aide d\'urgence : une association la donne et cherche un navire pour la porter. Livrée à l\'heure, elle rapporte de la vertu.' }, '❤ aide d\'urgence') : null]),
       routeChip(c.to, { from: c.from, eta, estimate: true, deadline: c.deadline, late: late > 0, dueTitle: eta ? spareTip(c, eta) : null }),
       contractSigns(state, ship, c, { eta, late }),
       why || !c.special ? null : reasonsEl(jobReasons(state, ship, c, est.route, speed), 4), // convoi de danger, cargaison d'État (sim/seajobs.js) : en toutes lettres avant de signer
       why || c.special?.kind !== 'convoy' ? null : guardFixes(app, ship, est.route, speed, company, orderK(state, 'pirates'), piracyNow(state, withJob(ship, c)), withJob(ship, c)), // il part tout seul une fois chargé : les gardes se prennent ici
       ...(isSeasonal(c.to) || est?.canals?.includes('nsr') ? iceLines(state, ship, c.to, est && !est.why ? est : null) : []),
-      c.charity ? h('div.card-sub', [c.charity.reef ? `❤ ${c.charity.name} : de jeunes coraux pour replanter un récif (${reefName(c.charity.reef)}), payés à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si le chargement arrive à l'heure.` : `❤ ${c.charity.name} : aide d'urgence, payée à prix coûtant partiel. Vertu 💚 +${numMax1(aidVirtue(state, company, c))} si elle arrive à l'heure.`, virtueCap(company) < 100 ? ` Plafond de votre vertu : ${virtueCap(company)}.` : null]) : null,
+      aidLine(state, company, c),
       why ? null : foulLine(state, company, c),
       hullLine(ship, c.to),
       certLine(ship, c.to),

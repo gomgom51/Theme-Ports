@@ -20,7 +20,7 @@ import { taintShip, isEmbargoed, taintActive, taintEnd } from './shady.js';
 import { burnMod } from './equipment.js';
 import { clientRefusal, imageFactor, trustedK, ABANDON, abandonFee, abandonGrudge } from './clients.js';
 import { foulPlay } from './payments.js';
-import { contractK, yardK as yardTimeK, newShipK, tenderPayK, closedPassReady, closedPassAt } from './perks.js';
+import { contractK, farePay, yardK as yardTimeK, newShipK, tenderPayK, closedPassReady, closedPassAt } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, loanCost, tenderShare, deliverTender, commitOnDeparture, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
 import { skillHandling, wearAvg, rank, MAX_RANK, fuelDealOpen, fuelDealOn, crewGoal, startTraining } from './crew.js';
 import { crewNext } from './crewmove.js';
@@ -561,6 +561,7 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   c.takenAt = state.t; c.takenCo = ship.owner; // pour les cartes d'opportunité (« prise par … »)
   const leg = eco.legOf(c);
   if (leg) c.deadline = state.t + leg; // aide d'urgence, mission spéciale : le délai court à partir de la signature
+  c.pay = farePay(state, ship.owner, c); // une aide d'urgence : rien, ou son voyage remboursé (« Main tendue »)
   // Chargeur soucieux de son image : le fret suit la vertu du transporteur (affiché avant).
   const img = imageFactor(companyOf(state, ship), c.client);
   if (img !== 1) { c.pay = Math.round((c.pay * img) / 1000) * 1000; c.imageK = img; }

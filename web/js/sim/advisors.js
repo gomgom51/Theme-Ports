@@ -28,7 +28,7 @@ import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
 import { councilWaits } from './council.js';
 import { hon, deedCount, recordsHeld, legendCount, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, HONOURS, IMAGE, BADGES, badgePlaces, badgesNote } from './honours.js';
 import { TAKEOVER, BREAK, OFFERS, sizeRatio, raidCash, chestOf, takeoverOdds, takeoverPrice, takeoverFee, canTakeover, overLimit, breakerOf, ownBreak } from './takeover.js';
-import { SANCTION, DARK_KINDS, CHARITY, darkPorts, vendettaOf } from './dark.js';
+import { SANCTION, DARK_KINDS, darkPorts, vendettaOf } from './dark.js';
 import { BRIBE } from './bribe.js';
 import { MAFIA, STAR_NAMES, starAt, familyIn, DARK_FLAGS } from './mafia.js';
 import { lowRespect } from './lowrespect.js';
@@ -471,8 +471,8 @@ function routeOf(state, c, id) {
       // d'urgence est une étape, laisser les ☣ un conseil de « Comment ça marche ». Dit le jour où un appel que
       // vous pouvez servir s'ouvre.
       stage('aid', 'Répondre à un appel à l\'aide', 'Une aide d\'urgence livrée', call ? `port:${call.from}` : 'deeds',
-        () => `Après une catastrophe, une association cherche des navires : deux ou trois contrats vers le port touché, payés ${pctOf(CHARITY.payShare)} de ce que coûte le voyage. Si vous les livrez tous à temps, ils comptent ${HONOURS.aidFull} fois.`,
-        () => sayOf(id, call ? 'aidNow' : 'aid', { n: HONOURS.aid, share: pctOf(CHARITY.payShare) }),
+        () => `Après une catastrophe, une association a déjà réuni l'aide et cherche des navires bénévoles : deux ou trois contrats vers le port touché, sans paie. Si vous les livrez tous à temps, ils comptent ${HONOURS.aidFull} fois.`,
+        () => sayOf(id, call ? 'aidNow' : 'aid', { n: HONOURS.aid }),
         () => `« ${DEEDS.aide.name} » : ${DEEDS.aide.progress(state, c).text}`,
         () => H.aid > 0, { wait: ADVISE.wait.luck, now: true, count: () => [H.aid, 1], moment: () => !!call }),
       stage('show', 'Le salon naval', 'Présenter un navire au défilé', 'show',

@@ -61,7 +61,9 @@ instead of sentences** (`contractSigns`, `sign` / `signBad` in `ui/tile.js`, who
 A fragile coast in the port where the ship waits is said once above the list (`fragileLine`), not on each card. The speed that hull and
 engine defects cost is under the condition bar only. Tags kept in the title: golden, express, urgent, avenir, ☣ polluting (with 💔 ▼ for
 oil), reserved, and the perks already in the price. The trade tile keeps the same order (sum, for how many tonnes, per day in grey), and 💔 ▼ for oil.
-Emergency aid says « Vertu 💚 +6 » on its own line.
+Emergency aid shows its association as the shipper (`associationChip`: logo and name, no dot) and one line, `aidLine`: the aid is already gathered,
+the association does not pay for the trip, « Vertu 💚 +6 » if on time. Under embargo it says « embargo : aide permise » instead of the warning
+([10](10-world-events.md)). An unpaid delivery opens no payment window.
 
 **A contract this ship cannot take** says why in one line, with the number that is missing: `contractBlock`
 (`sim/actions.js`) returns `{ k, text, … }` (`hold`, `size`, `trust`, `port`, `speed`, `range`, `gen`, `client`, `closed`,
@@ -275,7 +277,7 @@ Players see only the odds, as before, unless they hold the deed « Lanceur d'ale
 Rivals and the captain at the helm holding the deed value marked contracts lower (`foulK`, `FOUL_LOSS`). A contract
 signed before this version has no `fate` and is drawn at collection as before. Records « Réglé comme une horloge »
 (+3 %) and « Le coup de l'année » (golden deals +30 %, owner's pick 2026-12-20) raise the pay at signing (`contractK`, tag
-« 🏆 record » on the offer); so does the deed « Main tendue » for an aid contract (full price, tag « ❤️ prix plein »); see
+« 🏆 record » on the offer); so does the deed « Main tendue » for an aid contract (full price instead of nothing, tag « ❤️ prix plein »); see
 [15](15-victories-honours.md).
 
 Dispute: accept the 5–20 % withholding, or **contest** (fees 3 %, win odds `arbitrationOdds` =

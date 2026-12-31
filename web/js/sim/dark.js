@@ -30,6 +30,7 @@ import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_LEVELS } from '../data/ships.js';
 import { ENFORCING, gangName } from '../data/sanctions.js';
 import { GOODS } from '../data/goods.js';
+import { ASSOCIATIONS } from '../data/clients.js';
 import { sequelWarn } from '../data/sequels.js';
 import { book, news, changeReputation, changeVirtue, portName, shipLog, shipById, companyOf, costStat, removeShip, repCap, lastTrip, repeatShare, infamyTotal } from './core.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
@@ -722,9 +723,9 @@ function aftermathDaily(state, notes) {
 // ---------- Pro bono : aide d'urgence ----------
 // days : durée de l'appel d'une catastrophe (3 à 5 semaines, comme les lots soldés ; choix du propriétaire 2026-12-04,
 // 6 jours avant : plus court qu'un trajet d'aide). Le délai de livraison court à partir de la signature (charity.leg).
-export const CHARITY = { rep: 6, payShare: 0.45, days: [21, 35], cooldown: 90, randomRate: 1 / 70, stormNm: 0.5, stormForce: 11, memory: 180 };
+export const CHARITY = { rep: 6, days: [21, 35], cooldown: 90, randomRate: 1 / 70, stormNm: 0.5, stormForce: 11, memory: 180 };
 // memory : jours pendant lesquels un appel d'aide garde le compte des livraisons (bien plus que l'appel et le voyage).
-export const CHARITIES = ['Fondation Bouée de Secours', 'Les Amarres Solidaires', 'Escales sans frontières'];
+const CHARITIES = Object.values(ASSOCIATIONS).filter((a) => !a.reef).map((a) => a.name);
 export const AID_GOODS = [['cereales', 3], ['manufactures', 2], ['raffines', 1]]; // la cargaison d'une aide d'urgence, et ses chances d'être tirée
 // Ports exposés aux catastrophes hors tempêtes, et celles qui leur arrivent vraiment (relief, failles, deltas).
 const DISASTER_PORTS = {
@@ -734,12 +735,17 @@ const DISASTER_PORTS = {
   ho_chi_minh: ['Inondations'], luanda: ['Inondations', 'Glissements de terrain'],
 };
 
-export function charityContract(state, ctx, rng, to, charity, until, goods = AID_GOODS) {
+// Un contrat d'aide : l'association (data/clients.js ASSOCIATIONS) a déjà réuni la marchandise, dans un port qui en exporte ; elle
+// n'a que cela à donner, le voyage est à vos frais (choix du propriétaire, 2026-12-30 ; avant, 45 % de son coût, d'un port tiré au
+// hasard, souvent un port qui importe lui-même cette marchandise). cost : ce que coûte ce voyage, remboursé au haut fait « Main
+// tendue » (sim/perks.js farePay). embargo reste faux même depuis un pays sous embargo : l'aide y est permise, sans tampon ni amende.
+// made : le port peut-il fournir cette cargaison ? (de jeunes coraux : partout.)
+function charityContract(state, ctx, rng, to, charity, until, goods = AID_GOODS, made = eco.exportsGood) {
+  const near = PORT_IDS.filter((p) => p !== to && PORTS[p].size >= 3 && !PORTS[p].ice && (ctx.distanceInfo(p, to)?.nm ?? 1e9) < 4500);
+  const ready = goods.filter(([g]) => near.some((p) => made(p, g)));
+  if (!ready.length) return null;
   for (let tries = 0; tries < 8; tries++) {
-    const good = rng.weighted(goods);
-    const froms = PORT_IDS.filter((p) => p !== to && PORTS[p].size >= 3 && !PORTS[p].ice && (ctx.distanceInfo(p, to)?.nm ?? 1e9) < 4500);
-    if (!froms.length) return null;
-    const from = rng.pick(froms);
+    const good = rng.weighted(ready), from = rng.pick(near.filter((p) => made(p, good)));
     const types = Object.entries(SHIP_TYPES).filter(([id, T]) => !T.vintage && eco.holdFor(id, good) && eco.portHandles(from, eco.holdFor(id, good)) && eco.portHandles(to, eco.holdFor(id, good)) && eco.fitsPort(from, id) && eco.fitsPort(to, id) && T.dwt <= 60000);
     if (!types.length) continue;
     const [typeId, T] = rng.pick(types);
@@ -750,9 +756,9 @@ export function charityContract(state, ctx, rng, to, charity, until, goods = AID
     const leg = Math.round((est.days * 1.15 + 3) * D); // délai de livraison, compté depuis la signature
     return {
       id: state.nextId++, from, to, good, qty, hold: eco.holdFor(typeId, good),
-      pay: Math.round((est.total * CHARITY.payShare) / 1000) * 1000, urgent: true, minRep: 0, client: null,
+      pay: 0, urgent: true, minRep: 0, client: null,
       regional: false, big: false, minSpeed: 0, embargo: false, ice: false, golden: false, clientRep: 0,
-      reservedFor: null, reservedUntil: 0, charity: { name: charity, rep: CHARITY.rep, t: state.t, leg, share: CHARITY.payShare }, // share : la part du coût payée (haut fait « Main tendue » : sim/perks.js)
+      reservedFor: null, reservedUntil: 0, charity: { name: charity, rep: CHARITY.rep, t: state.t, leg, cost: Math.round(est.total / 1000) * 1000 },
       fuelAtStart: Math.round(eco.worldFuelPrice(state)), priceAtStart: state.market.world[good],
       nm: Math.round(info.nm), deadline: state.t + leg, expires: until, takenBy: null,
     };
@@ -782,13 +788,13 @@ export function openAid(state, ctx, rng, port, charity, cause, fits = null) {
   state.aidCalls = state.aidCalls.filter((a) => state.t - a.t < CHARITY.memory * D);
   const call = { port, t: state.t, served: {}, n, until, charity, step: again ? 'again' : null }; // n : contrats de l'appel (servi en entier, sim/honours.js aidFull) ; until, step : sa suite (sim/sequels.js)
   state.aidCalls.push(call);
-  // L'aide part d'autres ports que le port sinistré : on dit lesquels, et jusqu'à quand.
+  // Où l'aide attend, déjà réunie, et jusqu'à quand.
   const aid = state.contracts.filter((c) => c.charity && aidCall(state, c) === call);
   const froms = [...new Set(aid.map((c) => c.from))];
   const text = again
-    ? `Second appel à l'aide pour ${portName(port)} : ${charity} cherche toujours des navires au départ de ${froms.map(portName).join(', ')}, jusqu'au ${formatDate(until, true)}. ${sequelWarn(null)}`
-    : `${cause} à ${portName(port)} : ${charity} cherche des navires au départ de ${froms.map(portName).join(', ')}, jusqu'au ${formatDate(until, true)}.`;
-  news(state, again ? text : `${cause} à ${portName(port)} : ${charity} cherche des navires pour l'aide d'urgence, au départ de ${froms.map(portName).join(', ')}, jusqu'au ${formatDate(until, true)} (contrats à prix coûtant, partiels).`, { kind: 'event', topic: 'opp' });
+    ? `Second appel à l'aide pour ${portName(port)} : l'association ${charity} cherche toujours des navires bénévoles, jusqu'au ${formatDate(until, true)}. Son aide est prête à charger à ${froms.map(portName).join(', ')}. ${sequelWarn(null)}`
+    : `${cause} à ${portName(port)} : l'association ${charity} cherche des navires bénévoles, jusqu'au ${formatDate(until, true)}. Son aide est déjà réunie, prête à charger à ${froms.map(portName).join(', ')}.`;
+  news(state, text, { kind: 'event', topic: 'opp' });
   for (const co of state.companies) {
     if (co.human && !co.bankrupt) (state.queuedNotes ??= []).push({ kind: 'aid', company: co.id, port, froms, until, text });
   }
@@ -806,9 +812,8 @@ export function openRelief(state, ctx, rng, port, until) {
 }
 // Un récif blanchi (sim/reefs.js) : un contrat d'aide à la fois apporte de jeunes coraux à son port voisin, tant que le
 // replanter sert à quelque chose. Un secours comme ci-dessus : pas d'appel servi en entier (n : 0), pas de suite.
-export const REEF_CARE = 'Les Jardiniers du corail';
 function openReefAid(state, ctx, rng, id) {
-  const { port } = reefById(id), c = charityContract(state, ctx, rng, port, REEF_CARE, replantEnd(state.reefs[id]), [['manufactures', 1]]);
+  const { port } = reefById(id), c = charityContract(state, ctx, rng, port, ASSOCIATIONS.corail.name, replantEnd(state.reefs[id]), [['manufactures', 1]], () => true);
   if (!c) return;
   c.charity.reef = id;
   state.contracts.push(c);
@@ -867,7 +872,7 @@ export function charityDelivered(state, company, ship, c, late) {
     news(state, `${company.name} fait replanter un récif : ${reefName(c.charity.reef)}.`, { company: company.id, kind: 'event' });
     return full;
   }
-  news(state, `${company.name} achemine l'aide d'urgence de ${c.charity.name} à ${portName(c.to)} avec le ${ship.name}.`, { company: company.id, kind: 'event' });
+  news(state, `${company.name} livre à ${portName(c.to)} l'aide réunie par ${c.charity.name}, avec le ${ship.name}.`, { company: company.id, kind: 'event' });
   return full;
 }
 

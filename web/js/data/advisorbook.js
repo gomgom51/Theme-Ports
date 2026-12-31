@@ -629,7 +629,7 @@ export const SUBJECTS = {
     way: {
       max: [['load', 'Demandez aux chargeurs, et s\'ils disent non, partez demain !']],
       petruta: [['sail', 'Partez à vide vers le port le plus proche qui a trois contrats ou plus.'], ['ship', 'Marché maigre : désarmez-le.']],
-      grace: [['aid', (x) => `Un appel à l'aide paie peu, mais apporte ${x.aidV} points de vertu.`]],
+      grace: [['aid', (x) => `Un appel à l'aide ne paie rien, mais apporte ${x.aidV} points de vertu.`]],
       leo: [['ports', 'Envoyez-le vers le port le plus proche qui manque à votre liste.']],
       viktor: [['sail', 'Le port louche le plus proche. Quelqu\'un a toujours besoin d\'un chauffeur.']],
     },
@@ -660,7 +660,7 @@ export const SUBJECTS = {
     ch: 'work', name: 'Les opportunités',
     facts: [
       'Appels d\'offres : une ville achète à prix fixe jusqu\'à une date, premier arrivé, premier servi.',
-      'Lots à prix cassé : des marchandises vendues sous le marché. Appels à l\'aide : petite paie, beaucoup de vertu.',
+      'Lots à prix cassé : des marchandises vendues sous le marché. Appels à l\'aide : aucune paie, beaucoup de vertu.',
       'Chaque carte dit lesquels de vos navires peuvent y être à temps.',
     ],
     take: {

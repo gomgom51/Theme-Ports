@@ -261,7 +261,7 @@ texts and stories per good `SEQUELS`, after an aid `REBUILD`; `sequelsDaily` run
   also makes the activity grow: the port exports more of what it makes (else imports more of that good), weight ×
   `grow.k` 1.5 up to `grow.cap` 1.2, for 2 years. A chain stops after one next chapter. Solved by a rival: the story ends there.
 - **Nobody came** (under 25 % delivered by everyone together, or no aid at all, even late): the call comes back once, `wait`
-  days later. A tender asks for half the tonnes (`share`) at the top of the premium range; an aid pays and gives virtue as before.
+  days later. A tender asks for half the tonnes (`share`) at the top of the premium range; an aid gives virtue as before.
   The card says what happens next (`sequelWarn`, rule 1). It comes only if that can happen at this port (below) and a player has a
   ship that can answer. A bargain lot nobody bought has no second call.
 - **Missed again, a tender**: the activity closes (`shut`). Announced `close.notice` (30) days ahead, for 2 years: the good leaves

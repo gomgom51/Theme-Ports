@@ -29,7 +29,7 @@ import { orderK, orderOf, orderBand, ORDER } from './order.js';
 import { isPolluting } from './pollution.js';
 import { shipperK } from './clients.js';
 import { foulK } from './payments.js';
-import { contractK } from './perks.js';
+import { contractK, farePay } from './perks.js';
 import { winterPayK } from './home.js';
 import { quoteSellAt, buyableStock } from './trade.js';
 import { jobOptions, bestOutlet, carryCargo, tripCost } from './ai.js';
@@ -275,7 +275,7 @@ function lineStep(state, ctx, ship, o, call) {
     const loadH = eco.handlingHours(here, c.hold, c.qty, ship.type) + eco.handlingHours(other, c.hold, c.qty, ship.type);
     const trip = tripCost(state, ctx, ship, other, loadH);
     if (!trip || state.t + (trip.days + 1) * D > c.deadline) continue;
-    const pay = c.pay * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c) * foulK(state, company, c); // records et haut fait (sim/perks.js)
+    const pay = farePay(state, company.id, c) * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c) * foulK(state, company, c); // records et haut fait (sim/perks.js)
     options.push({ kind: 'contract', c, profit: pay - trip.cost });
   }
   if (o.trade && o.trade.at === here) {
