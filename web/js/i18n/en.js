@@ -12776,7 +12776,7 @@ export default {
   "{0} : deux familles fâchées depuis trois générations ont dîné ensemble. On parle d'un paquet arrivé par la mer.": "{0}: two families who had not spoken for three generations have had dinner together. People talk of a package that came by sea.",
   // La même, portée ailleurs (ui/elsewhere.js, sim/trident/elsewhere.js).
   "Quelqu'un attend sur le quai": "Someone is waiting on the quay",
-  "« La douane n'a même pas levé les yeux. Le patron, si. »": "“Customs never even looked up. The boss did.”",
+  "« Le patron est au courant… J'ai pensé que ça vous intéresserait… »": "“The boss knows… I thought you'd wanna know…”",
   "On a vu le sceau du Conseil. Il ne demande pas ce qu'il y a dedans.": "The council's seal was seen. He does not ask what is inside.",
   "Au Conseil": "To the council",
   "À son patron": "To his boss",

@@ -318,6 +318,7 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
 - Elsewhere (2026-12-30): « i wonder if we should introduce an option where, when you are Mafia level 2, you could ship it elsewhere.... ». His words for the newspaper: « [the embargoed
   city] experiences a new economic boom. A city where $ cash is now king again. » He picked « It really grows » over a line in the newspaper only. Grace takes the blame, and her
   letter is the lore keeper's. Refused there: any hint of it on Grace's prize; medicine or people as the hidden cargo.
+  The words of the one waiting on the quay are his too: « The boss knows... I thought you'd wanna know... ».
 
 - Grace's words in the granary game (2026-12-30): « it doesnt make sense », « there's no coherent speech ». He wrote the lines himself, June, full, won and
   partly filled, French and English: keep his wording.

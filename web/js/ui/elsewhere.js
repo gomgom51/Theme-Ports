@@ -20,7 +20,7 @@ export async function elsewhereDialog(app, ship) {
     title: 'Quelqu\'un attend sur le quai', cls: 'tri-crate', dark: true, shake: false,
     body: h('div', [
       gangHead(company, o.port),
-      h('p.quay-word', '« La douane n\'a même pas levé les yeux. Le patron, si. »'),
+      h('p.quay-word', '« Le patron est au courant… J\'ai pensé que ça vous intéresserait… »'),
       h('p', 'On a vu le sceau du Conseil. Il ne demande pas ce qu\'il y a dedans.'),
       h('div.tri-two', [
         card('', 'Au Conseil', routeChip(c.to, { deadline: c.deadline }), [pro(money(c.pay)), pro(`🤝 +${numMax1(gain)}, à l'heure`)]),
