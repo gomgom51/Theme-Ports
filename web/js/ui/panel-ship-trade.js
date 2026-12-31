@@ -23,6 +23,7 @@ import { confirmBox, date, days, dialog, h, money, num, numMax1, payText, pct, t
 import { cashQuip } from './eggs.js';
 import { flagEl } from './flags.js';
 import { feelsTrend, trendReason, trendTag } from './intel.js';
+import { maxBlock, maxCall } from './maxcall.js';
 import { respectLine, respectReason } from './lowrespect.js';
 import { gangCutLine, partnerLine, partnerReason, partnerTag } from './mafia.js';
 import { stat } from './panel-kit.js';
@@ -503,6 +504,7 @@ async function buyDialog(app, ship, g, q, dests, to = dests[0].p) {
     const L = mode === 'origin' ? finCost(origin) : mode === 'dest' ? finCost(buyer) : null, fin = L ? L.interest + L.short : 0;
     const after = e.sell - quote.total - e.d.est.cost - fin - partnerCut(state, company, dest, e.sell - quote.total - fin);
     result = after;
+    const max = () => maxBlock(app, ship, g, dest, days0, e.sell * (1 - Math.min(q, e.tender || 0) / q), e.sell - quote.total - e.d.est.cost - e.gang, render), called = maxCall(app, ship, g, dest);
     body.replaceChildren(...[
       h('p', `Prix moyen ${money(quote.avg)}/t, manutention comprise : ${money(quote.total)}.`),
       board,
@@ -520,7 +522,8 @@ async function buyDialog(app, ship, g, q, dests, to = dests[0].p) {
       partnerLine(state, company, dest),
       e.d.fixed != null ? h('p.small', `🔱 Prix fixe du grenier : ${money(e.d.fixed)}/t. Il couvre l'achat et le voyage, et ne bougera pas d'ici l'arrivée.`)
         : e.tender >= q ? h('p.small', '📣 Prix fixe de l\'appel d\'offres : il ne bougera pas d\'ici l\'arrivée.')
-        : h('p.small', [`Au cours d'aujourd'hui : il peut bouger d'environ ±${swingPct(state, g, days0)} % d'ici l'arrivée.`, ...trendAfter(state, ship, dest, g, q, days0, true)]),
+        : called ? max() : h('p.small', [`Au cours d'aujourd'hui : il peut bouger d'environ ±${swingPct(state, g, days0)} % d'ici l'arrivée.`, ...trendAfter(state, ship, dest, g, q, days0, true)]),
+      e.d.fixed != null || e.tender >= q || called ? null : max(), // l'appel à Max Mako (ui/maxcall.js)
       piracyLine(ship, e.d.est.route, e.d.est.speed, company, orderK(state, 'pirates'), piracyNow(state, ship)),
       h('h4', 'Paiement'),
       h('div.fin-options', opts),
@@ -547,7 +550,7 @@ async function buyDialog(app, ship, g, q, dests, to = dests[0].p) {
   // vente là-bas ne le redemandera pas.
   const aim = est(dest), ask = isEmbargoed(dest) && !isEmbargoed(ship.port);
   if (ask && !(await embargoOk(app, ship, dest, aim.sell, aim.d.net))) return;
-  if (eco.shakenOf(state, g) && aim.d.fixed == null && aim.tender < q && !(await shakenOk(app, g, dest, aim, result, q))) return;
+  if (eco.shakenOf(state, g) && aim.d.fixed == null && aim.tender < q && !(await shakenOk(app, ship, g, dest, aim, result, q))) return;
   if (mode === 'bank') {
     const need = Math.max(0, Math.ceil((quote.total * 1.01 - company.cash) / 10000) * 10000);
     if (!app.act(() => act.borrow(state, company.id, need))?.ok) return;

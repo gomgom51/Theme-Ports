@@ -258,7 +258,9 @@ function fillDefaults(state) {
   // Une aide ne paie plus rien (0.115) : celles que personne n'a signées suivent la règle, celles en mer gardent leur prix (45 % du coût).
   for (const c of state.contracts) if (c.charity && !c.charity.granary && c.takenBy === null && c.pay > 0) { c.charity.cost = Math.round(c.pay / (c.charity.share ?? 0.45) / 1000) * 1000; c.pay = 0; delete c.charity.share; }
   state.market.cycle ??= 0;
-  state.market.shaken ??= {}; // prix instables (sim/economy.js SHAKEN) : aucun avant 0.116
+  state.market.shaken ??= {};
+  state.market.ahead ??= {}; // tirages d'avance du cours mondial, lus par Max Mako (sim/maxcall.js)
+  state.maxCalls ??= { list: [], errs: {} }; // appels à Max Mako du jour et son erreur par compagnie et marchandise // prix instables (sim/economy.js SHAKEN) : aucun avant 0.116
   state.trustReport ??= null;
   const logos = ['ancre', 'phare', 'barre', 'rose']; // les emblèmes de l'époque (avant le choix du logo)
   state.companies.forEach((c, i) => {
