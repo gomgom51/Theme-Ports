@@ -216,7 +216,7 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
   (`TRADE_CHOICES`, up to « sans limite », `NO_LIMIT`: owner's pick 2026-12-31, at 10 M$ ten of the 22 models could never fill the 40 % of the hold
   `jobOptions` asks for; whatever the limit he spends at most `tradeShare` 80 % of the cash left once a full tank, `keepDays` 30 days of
   the ship's costs and `keepCash` 300 k$ are set aside, and never borrows), repair threshold (`REPAIR_CHOICES`), « Chercher du travail autour » (`search`, `SEARCH_CHOICES` 0 / 3 / 7 / 15 / 30 days at
-  sea empty, default 7) and « Marchandise préférée » (`favour`, a good the ship can carry today, `favourChoices`; none by
+  sea empty, default 15, 7 before v0.116) and « Marchandise préférée » (`favour`, a good the ship can carry today, `favourChoices`; none by
   default). `captainStep` scores options with the AI's own `jobOptions` and `bestOutlet`
   (see [16](16-ai.md)) with no estimation noise and no cargo loan, filtered by the limits, hostile ports, paid pirates
   and worn-ship-to-strict-port (detention). Neither he nor a regular line takes a special job of the order of the seas
@@ -297,7 +297,7 @@ above say how the code does it). Keep them up to date with the code like the res
   hands her over ([01](01-architecture.md), `helm`). Rule 1: a ship under orders never
   takes a risk the player did not see when giving the order; a new one makes it call and wait. A captain with nothing to catch sails to where
   work usually is, and keeps looking after a call (owner, 2026-12-31: « a human player also pointed out captains calling while having available contracts », then his pick « Yes, and keep
-  looking after a call »); not balance-tested. Trade « sans limite »: « add no limit indeed »
+  looking after a call »), and may sail 15 days empty by default (« Yes 15 as default », 2026-12-31; a captain already at the helm keeps his own number); not balance-tested. Trade « sans limite »: « add no limit indeed »
   (owner, 2026-12-31); not balance-tested.
 - Ice (rule 1): freeze/thaw dates are random each year but the window is always shown,
   the exact date is announced `ICE.announce` days ahead, and every ice cost (escort in or

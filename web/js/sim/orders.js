@@ -56,8 +56,9 @@ export const ORDERS = {
   keepDays: 30,
   keepCash: 300000,
   // search : jours de mer à vide jusqu'où il va chercher du travail quand rien ne paie ici (0 : il attend ; sim/worklead.js) ;
+  // 15 au départ : « Yes 15 as default » (choix du propriétaire, 2026-12-31 ; avant, 7) ;
   // favour : la marchandise préférée, prise dès qu'elle rapporte, ici ou à portée (choix du propriétaire, 2026-12-21).
-  limits: { pirates: false, embargo: false, polluting: false, oil: false, maxDays: 30, trade: 2e6, repairBelow: 65, search: 7, favour: null },
+  limits: { pirates: false, embargo: false, polluting: false, oil: false, maxDays: 30, trade: 2e6, repairBelow: 65, search: 15, favour: null },
 };
 export const MAX_DAYS_CHOICES = [10, 20, 30, 45, 60]; // voyage le plus long, en jours
 // Sans limite : seule la réserve ci-dessus l'arrête (choix du propriétaire, 2026-12-31 : à 10 M$, dix modèles sur vingt-deux ne pouvaient
