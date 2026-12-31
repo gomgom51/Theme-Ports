@@ -1954,6 +1954,7 @@ export default {
   "🚢 Sa flotte compte maintenant {0} navire{1}.": "🚢 Its fleet now numbers {0} ship{1}.",
   "Un concurrent lance un navire neuf": "A rival launches a new ship",
   "Un navire s'en va": "A ship sails away",
+  "Plongée sur l'épave": "Diving on the wreck",
   "Adieu, {0}": "Farewell, {0}",
   "Son équipage reste avec vous.": "Her crew stays with you.",
   "Le {0} est à vous : l'équipage hisse vos couleurs à {1}.": "The {0} is yours: the crew hoists your colours in {1}.",

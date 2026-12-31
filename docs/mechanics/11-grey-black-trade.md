@@ -109,7 +109,7 @@ rewritten papers, is **gone for good**: no trace, no new name. A new embargo dea
   - **Dive on a wreck** (`state.wrecks`), yours or a rival's: the cross on the map (`ui/mapwrecks.js`: name under the pointer, a click opens
     `wreckWindow`; paler once taken). A ship leaves her route ([08](08-voyages-routing-ice.md) « Through a point at sea »), stays `dive` 48 h above
     and brings the plate up. One number per wreck: the first ship **to arrive** takes it (`w.by`), one that comes too late sails on without
-    stopping. Days, fuel, a late contract and the pirates of the new road are shown beside each ship at sea before « Y plonger »; a docked
+    stopping. The plate aboard, a note `dive` plays the film of the dive (`ui/bigdive.js`). Days, fuel, a late contract and the pirates of the new road are shown beside each ship at sea before « Y plonger »; a docked
     ship chooses with her destination (a tick in « Appareiller », `wreckTick`, whose risk lines then count the new road). Refused
     (`diveWhy`): dark cargo or hidden parcels aboard, another point at sea ahead, a road that cannot be interrupted, a ship held. More than `off` 40
     miles away because of a hurricane: no dive, the wreck stays free. No depth limit: the game holds no sea depth.

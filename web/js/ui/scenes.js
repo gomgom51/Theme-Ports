@@ -37,6 +37,7 @@ import { paintStoreOpen, paintStoreTheft, paintStoreWater, paintStoreFire, paint
 import { paintBigBought, paintBigFound, paintBigChristening, paintBigRival, paintBigCrew, paintBigSeized } from './bigfleet.js';
 import { paintBigCap, paintBigWheel } from './bighelm.js';
 import { GOODBYE, HORN, paintBigGoodbye } from './biggoodbye.js';
+import { DIVE, paintBigDive } from './bigdive.js';
 import { paintBigNewGood } from './bigwares.js';
 import { paintBigNewGear } from './biggear.js';
 import { paintBigWorks } from './bigworks.js';
@@ -135,6 +136,8 @@ export const SCENES = {
   brokerfound: { title: `${BROKER.first} a trouvé votre navire`, mood: 'info', draw: paintBigFound },
   // Le navire vendu s'en va, son équipage reste (image choisie par le propriétaire, 2026-12-30). port : celui de la vente.
   goodbye: { title: 'Un navire s\'en va', mood: 'info', wait: GOODBYE, horn: HORN, draw: paintBigGoodbye },
+  // La plaque d'une épave est à bord (sim/deadship.js, diveDone). wreck : { name, type, own }, le navire coulé.
+  dive: { title: 'Plongée sur l\'épave', mood: 'info', wait: DIVE, still: 8.75, draw: paintBigDive },
   newbuild: { title: 'Baptême d\'un navire neuf', mood: 'good', wait: 12, draw: paintBigChristening },
   rivalship: { title: 'Un concurrent agrandit sa flotte', mood: 'info', wait: 12, draw: paintBigRival }, // variant 'kind/new' : navire neuf ; o.own : votre compagnie
   crewxp: { title: 'Un équipage gagne en expérience', mood: 'good', wait: 12, draw: paintBigCrew }, // variant : le niveau de l'équipage

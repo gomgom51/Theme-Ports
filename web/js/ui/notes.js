@@ -120,6 +120,7 @@ function plainFilm(app, n) {
   if (n.kind === 'sanction' && n.fine) return ['sanction']; // les trois amendes de l'embargo (la coque simple n'a pas de scène)
   if (n.kind === 'campaign' && n.hit && campaignScenesOn()) return ['campaign', campaignFilm(app, n)];
   if (n.kind === 'brawl' && SCENES.brawl && brawlScenesOn()) return ['brawl', brawlFilm(app, n)];
+  if (n.kind === 'dive' && n.wreck) return ['dive', { wreck: n.wreck }];
   if (n.newbuild && ship) return ['newbuild', { variant: shipKind(ship.type) }];
   return null;
 }
