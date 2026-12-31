@@ -207,13 +207,12 @@ export class MapView {
   }
   // Cadre une route dans la partie visible (sous la barre, à gauche du panneau), en glissant
   // doucement ; ne bouge pas si elle est déjà entièrement visible, et ne fait que dézoomer.
-  // opts.x0 : bord gauche de la partie visible (une fenêtre à gauche, ui/hurricane.js) ; opts.zoomIn : cadre aussi en
-  // zoomant, même si tout est déjà visible.
+  // opts.zoomIn : cadre aussi en zoomant, même si tout est déjà visible. À côté d'une fenêtre : frameBeside (ui/beside.js).
   fitRoute(points, opts = {}) {
     if (!points?.length) return;
     const right = this.visibleRight();
     if (right < this.w * 0.35) return; // panneau presque plein écran (téléphone) : rien à cadrer
-    const area = { x0: opts.x0 ?? 16, x1: right - 16, y0: 110, y1: this.h - 60 };
+    const area = { x0: 16, x1: right - 16, y0: 110, y1: this.h - 60 };
     const inside = points.every(([lon, lat]) => { const [x, y] = this.toScreen(lon, lat); return x > area.x0 && x < area.x1 && y > area.y0 && y < area.y1; });
     if (inside && !opts.zoomIn) return;
     const lons = [points[0][0]];

@@ -9,6 +9,7 @@ import { openCall, openCalls } from '../sim/trident/call.js';
 import { podName } from '../sim/trident/whales.js';
 import { haversineNm } from '../sim/routing.js';
 import { portName } from '../sim/core.js';
+import { showBeside } from './beside.js';
 import { h, date, days, dialog, money, num, tonnes } from './dom.js';
 import { closeWindow, sumLine } from './summerkit.js';
 
@@ -55,8 +56,10 @@ export async function pickSpot(app, ship, { to = null, speed = null, done = null
     if (q.error) { app.toast(q.error, { kind: 'warn', timeout: 5000 }); continue; }
     const before = app.basePreview;
     app.setPreview({ points: q.points }); app.map.aimed = { at, ring: TRIDENT.whales.near };
-    const v = await dialog({ title: `Faire passer le ${ship.name} par ici ?`, cls: 'aimed', shake: false, body: h('div', [...quoteLines(ship, q, to || ship.voyage.to), podHint(now, spot, q), h('p.muted.small', `Il ralentit à ${TRIDENT.whales.kn} nœuds dans ces eaux, puis reprend sa route.`)]),
+    const asked = dialog({ title: `Faire passer le ${ship.name} par ici ?`, cls: 'aimed', shake: false, body: h('div', [...quoteLines(ship, q, to || ship.voyage.to), podHint(now, spot, q), h('p.muted.small', `Il ralentit à ${TRIDENT.whales.kn} nœuds dans ces eaux, puis reprend sa route.`)]),
       buttons: [{ label: 'Renoncer', value: null, kind: 'ghost' }, { label: 'Un autre point', value: 'again' }, { label: 'Passer par ici', value: 'yes', kind: 'primary' }] });
+    showBeside(app.map, '.dialog.aimed', at, TRIDENT.whales.near);
+    const v = await asked;
     app.setPreview(before || null); app.map.aimed = null;
     if (v === 'again') continue;
     if (v === 'yes') app.act(() => sendBy(state, ctx, ship.id, spot, to), { sound: 'sail' });

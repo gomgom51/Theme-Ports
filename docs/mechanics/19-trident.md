@@ -100,7 +100,9 @@ changing her restarts her count; a ship sold or lost can be replaced until 1 Jul
 
 - **At sea**: `sim/trident/detour.js` (pass through a point, throw a bottle), `sim/trident/drift.js` (the summer sea, read in the map's
   currents: the only part of the simulation that reads them, with the sailing ship below), `ui/aim.js` (aiming a point on the map, with what the
-  detour costs before you say yes). A detour can take fuel at sea when the tank would run short: it is priced in the same line.
+  detour costs before you say yes: that window opens in the middle of the screen, like the others (owner's pick 2026-12-31; at the top
+  left before). When it would hide the point you clicked, the map slides sideways to show it beside the window: `showBeside`, `ui/beside.js`). A detour
+  can take fuel at sea when the tank would run short: it is priced in the same line.
 - **The sailing ship** the race's winner keeps (`prizes.giveBoat`, `SHIP_TYPES.voilier`): [07](07-ships-crew-equipment.md), [08](08-voyages-routing-ice.md).
 - Measured before writing the rules (36 old saves, no new run): a small port gets one or two deliveries a summer, hence the doubled orders; a
   rescue ship anywhere arrives within 12 days 60 % of the time, within 20 days 96 %; a rival can already be waiting for the briefcase 27 % of the time
