@@ -209,7 +209,7 @@ year starts afresh). **Not balance-tested.**
   great work* (load a piece, half a day; or drop one at the site), *The same cargo for everyone* (sell), *The briefcase* (take it). Nothing is
   abandoned and no rule is added: late at the client's, it is the usual late penalty ([05](05-contracts-clients-payments.md)), said before the yes
   with the days, the fuel, the port fees and the tolls (`stopQuote`). How she leaves her route: [08](08-voyages-routing-ice.md), « A stop on the way ».
-  - **Refused** (`stopBlock`): dark cargo, hidden parcel, special or confidential cargo, a ship held, a hurricane decision waiting, an unlisted
+  - **Refused** (`stopBlock`): dark cargo, hidden parcel, special or confidential cargo, a dive on a wreck planned or under way ([11](11-grey-black-trade.md)), a ship held, a hurricane decision waiting, an unlisted
     anchorage, the sailing ship. Refused too: a port that would not take her, tanks too small, there after 31 August.
   - **Given up** at any time before the port (« Reprendre sa route », `dropStop`). When the stop is no longer any use (crate found, piece gone,
     briefcase away, summer over), she goes back to her route by herself and a message says so (`stopsDaily`).

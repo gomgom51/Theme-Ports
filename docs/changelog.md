@@ -4,6 +4,71 @@ What each release changes for players, newest first. Every release bundle adds i
 included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
 before v0.010: [catalogue.md](catalogue.md).
 
+## v0.116
+
+Goods whose price can go either way, a paid word from Max Mako or Viktor before you commit, a way to clean a ship of her embargo, captains who go and find
+work, and ships that stop for the Trident without dropping their client. **Not balance-tested**: everything under « Rule changes »; no full game was played for
+them, only the release's robots. **Not seen in Firefox yet**.
+
+### New: what you see and hear
+
+- **Each advisor appears for what they know best,** whichever advisor you picked. Petruța gives the Advanced crew training and Viktor the Elite one. Grace announces an
+  emergency aid when one of your ships can reach it, and « Show me » opens its card. Leo presents the year's innovation at the ship show.
+- **Seven new films.** Five trade wars (two beavers told to cut, stop, cut again, until they lose patience) and an uncertain winter (a polar bear with a button), and the
+  dive on a wreck. They play small, without stopping the game.
+- **☰ → Scenes, made again.** Three pictures say where films play: on the side, in the center, or none; below, one chip per film. A film opened big has a box, « Always
+  play films here ». Lines before and after: 17 → 3 pictures, 13 chips and 2 lines.
+- **A Warehouse tab on the ship** docked at your own warehouse, to load or to store. The Load key is navy, with the tonnes and the handling cost written on it. On the
+  warehouse page, each good has a Load key per empty ship docked there.
+- **The captain's window shows every answer,** the chosen one in navy, with what he would take today inside your limits and the better job one of them makes him leave.
+- **The songs of the endings and of the credits play even with the music off.** With all the sound cut, they stay silent.
+- **The whale road's window opens in the middle of the screen,** and the hurricane's at the bottom right. The map moves so that the point, the ship and the route stay
+  visible beside it.
+- **The family's moves in the War room** have one short line each, larger, and the whole sentence once picked. In French, « Appeler la famille » and « Douane achetée ».
+- **About forty French sentences fit both captains,** the old one and the red-haired one.
+
+### Rule changes
+
+- **Unstable prices.** Five trade wars, one per family of goods (cars and trucks, machinery, manufactured goods, steel, timber), and an uncertain winter (liquefied gases,
+  fertilizer, chemicals). While one lasts, the price of its goods moves three times more each day, up or down with the same odds. Buying opens a window first: the result if the price goes
+  up or down, the risk of losing money, and the end date. A contract or a tender still pays its fixed price. A regular line asks you before buying such a good, and a captain
+  never buys one alone.
+- **Max Mako's price call,** before you buy a cargo: for 10 % of what is at stake, $10k at least, his price range is half as wide, and right about two times in three. He can't see an event that starts after the
+  call.
+- **Viktor Grom's call,** before you set sail with at least a 10 % chance of being stopped: will you be, and by whom. He is right 95 % of the time. His price is one crew
+  point of that ship, 10 % of what the worst danger would cost, and 1 point off the moral compass. The captain at the helm is never taken. If the parcel is what gets you caught, a key throws it
+  overboard.
+- **A ship's embargo mark can be erased for good, once a year.** Get a dead ship's number of the same kind: have one of your ships broken up in Karachi or Chittagong, for her steel only, or
+  send a ship to dive for two days on a wreck, yours or a rival's; the first to arrive takes the number. Then have it welded on in one of these two ports, in 48 hours, for the price
+  of rewritten papers. A new embargo deal marks her again.
+- **Captains find their own work.** With nothing to load, a captain sails empty to the port that has the most work for his ship, inside your limits. After a call he keeps looking, and leaves as soon
+  as something pays. « Look for work » starts at 15 days (7 before) and goes up to 30. His trade limit has a sixth key, « no limit »; he still never borrows. A tanker starts with oil
+  allowed, a chemical tanker with chemicals. A ship that already had a captain keeps her limits.
+- **A ship on her way can stop for the Trident,** cargo aboard, then sail on to her client by herself: the missing crate, the great work, the same cargo for everyone, the briefcase. If that
+  makes her late, only the usual late fee applies, and it is shown before you say yes. You can call it off at any time.
+- **Ten flags: every delivery plants a flag.** A large box, already ticked, saves the flag for later when you untick it. **Two cities, one harbour: every delivery there is a vote,** with no box.
+- **« Code of silence » smothers every good deed.** For six months, nothing good a company does raises the moral compass; before, only a reported shipper was stopped. Good deeds still count for
+  everything else, and the navy or a council measure still raises it.
+- **« Customs on the payroll » covers parcels as well as dark cargo.**
+- **Losing ✮4 in a country takes two months off the family's running moves,** instead of stopping them all.
+
+### Bug fixes
+
+- **A captain waited and called while there was work for him.** Cause: he only sailed for a contract already on the board and still there when he arrived, and after a call he slept until
+  « Resume ».
+- **A ship held by pirates sailed on after a year without an answer, and paying the ransom then took the money for nothing, at each click.** Cause: she was held for 365 days, not until paid. Guard: she
+  stays held until you pay, and a check replays it (`tests/qa-bugs.test.mjs`).
+- **« Golden Sabre plays "Hit its business" against you. It loses… »** Cause: the attacker's sentence was reused for the target. It now says what **you** lose, and gives the date once.
+- **« 0 day late: penalty of 0% », and money taken all the same.** It now says « A few hours late ».
+- **Unpaid aid showed as a cargo at « $0 »** in the port's other cargoes. It now says « unpaid ».
+- **The same delivery to a city was announced two days running,** when it was decided and when the ship sailed. Once is enough, unless the tonnage changed.
+- **A dispute held the whole payment for a month without saying so.** The window now says it. Words before and after, in French: 18 → 24.
+- **Two French letters in the English tender advice** (« 27 j »).
+- **In Petruța's two games, a delivery whose box was not ticked counted for nothing,** and a dark cargo was described as an empty hold.
+- **« Watch the film again » after the credits played it over the credits' song,** and an ending's song that was over started again when you came back to the window.
+
+The checks above are in `tests/qa-bugs.test.mjs` for the War room sentence, the late hours and the double announcement.
+
 ## v0.115
 
 Films with finer people and the captain you picked, a woman captain, crews that outlive their ship, a real prize for Grace's Trident, a granary that counts the

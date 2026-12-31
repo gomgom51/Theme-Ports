@@ -111,7 +111,7 @@ rewritten papers, is **gone for good**: no trace, no new name. A new embargo dea
     and brings the plate up. One number per wreck: the first ship **to arrive** takes it (`w.by`), one that comes too late sails on without
     stopping. The plate aboard, a note `dive` plays the film of the dive (`ui/bigdive.js`). Days, fuel, a late contract and the pirates of the new road are shown beside each ship at sea before « Y plonger »; a docked
     ship chooses with her destination (a tick in « Appareiller », `wreckTick`, whose risk lines then count the new road). Refused
-    (`diveWhy`): dark cargo or hidden parcels aboard, another point at sea ahead, a road that cannot be interrupted, a ship held. More than `off` 40
+    (`diveWhy`): dark cargo or hidden parcels aboard, another point at sea ahead, a stop for the Trident under way ([19](19-trident.md)), a road that cannot be interrupted, a ship held. More than `off` 40
     miles away because of a hurricane: no dive, the wreck stays free. No depth limit: the game holds no sea depth.
 - **The weld** (`deadQuote`, `buyDeadNumber`): Karachi or Chittagong, once every `days` 365 per company (`company.deadShipT`), not
   blacklisted, `hours` 48 at the quay (`busyWhat 'soudure'`), `discret` book. **Price = rewritten papers' price** (`papersCost`): the real cost
