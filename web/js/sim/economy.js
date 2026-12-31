@@ -59,7 +59,7 @@ export function initMarket(rng) {
       ports[p][g] = { ou: rng.normal() * GOODS[g].vol * 3, imp: 0, stock: stockCap(p, g) * rng.range(0.4, 0.9) };
     }
   }
-  return { market: { world, freight, cycle, fuelPremium: 1, shipIndex: Math.exp(cycle * 0.9), repairLoad: 1 }, ports };
+  return { market: { world, freight, cycle, fuelPremium: 1, shipIndex: Math.exp(cycle * 0.9), repairLoad: 1, shaken: {} }, ports };
 }
 
 export const role = (p, g) => (PORTS[p].imp[g] || 0) - (PORTS[p].exp[g] || 0);
@@ -141,6 +141,17 @@ export function availableStock(state, p, g) {
   return exportsGood(p, g) ? Math.floor(state.ports[p][g].stock / 100) * 100 : 0;
 }
 
+// Prix instable (une crise du monde, sim/events.js) : le cours mondial d'une marchandise bouge `k` fois plus fort jusqu'à `until`,
+// sans pencher vers le haut ou vers le bas (en moyenne il vaut ce qu'il aurait valu). Le cours propre à chaque port ne change pas.
+// market.shaken[g] = { until, why } : why, l'événement qui l'a rendu instable (son nom à l'écran, ui/panel-ship-kit.js).
+export const SHAKEN = { k: 3 };
+export const shakenOf = (state, g) => { const s = state.market.shaken?.[g]; return s && s.until > state.t ? s : null; };
+export function shake(state, goods, until, why) {
+  for (const g of goods) if (!(shakenOf(state, g)?.until > until)) state.market.shaken[g] = { until, why };
+}
+// Le pas quotidien du cours mondial aujourd'hui (GOODS.vol, ou k fois plus quand il est instable).
+export const volOf = (state, g) => GOODS[g].vol * (shakenOf(state, g) ? SHAKEN.k : 1);
+
 // Coûts de manutention payés par le négociant ($/t), à l'achat et à la vente.
 export const HANDLING_COST = { vrac: 3, liquide: 1.5, divers: 12, conteneurs: 10, chimique: 4, gpl: 3, gnl: 2.5, vehicules: 35, frigo: 18, lourd: 60 };
 
@@ -151,7 +162,8 @@ export function dailyMarketUpdate(state, rng) {
     const G = GOODS[g];
     const z = g === 'brut' || g === 'raffines' ? 0.8 * oilShock + 0.6 * rng.normal() : rng.normal();
     let x = Math.log(m.world[g]);
-    x += -x / 180 + G.vol * z;
+    const v = volOf(state, g);
+    x += -x / 180 + v * z - (v * v - G.vol * G.vol) / 2; // le dernier terme : instable ne veut pas dire plus cher en moyenne
     m.world[g] = clamp(Math.exp(x), 0.45, 2.6);
   }
   // Cycle mondial : demi-vie d'environ neuf mois, écart type d'environ 11 %.

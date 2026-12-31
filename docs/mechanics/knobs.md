@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-554 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+557 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -467,6 +467,7 @@ Moteur économique : cours mondiaux, marchés locaux (offre et demande), carbura
 | `BALLAST_HOLD` | Trafics à sens unique (pétrole, gaz, fruits...) : le retour se fait presque toujours à vide | `divers`, `vrac`, `conteneurs`, `lourd`, `chimique`, `liquide`, `vehicules`, `gpl`, `gnl`, `frigo` |
 | `EMBARGO_PREMIUM` | un contrat sous embargo paie un quart de plus |  |
 | `TRADE_MARK` | La marque qu'un achat ou une vente laisse sur le prix d'un port (choix du propriétaire 2026-12-24 : « prices should be influenced more by past trades, and longer ») : `mark` fois l'effet de cette transaction… | `mark`, `days` |
+| `SHAKEN` | Prix instable (une crise du monde, sim/events.js) : le cours mondial d'une marchandise bouge `k` fois plus fort jusqu'à `until`, sans pencher vers le haut ou vers le bas (en moyenne il vaut ce qu'il aurait… | `k` |
 | `HANDLING_COST` | Coûts de manutention payés par le négociant ($/t), à l'achat et à la vente | `vrac`, `liquide`, `divers`, `conteneurs`, `chimique`, `gpl`, `gnl`, `vehicules`, `frigo`, `lourd` |
 | `FUEL_STEPS` | Conseil des mécaniciens experts (sim/advice.js, plein automatique de actions.launch) : écart entre le prix attendu ailleurs et celui d'ici (> 0 : moins cher ici) |  |
 | `NEWBUILD_AID` | Aide du pavillon aux navires neufs (FLAGS.subsidy) : elle baisse le prix payé, mais le navire revendu avant `years` ans en rend une part (au prorata du temps restant) | `years` |
@@ -490,6 +491,8 @@ Moteur économique : cours mondiaux, marchés locaux (offre et demande), carbura
 |---|---|---|
 | `OIL_CRISIS` | Crise mondiale du raffinage : durée (jours) ; sa fréquence est son poids dans EVENTS | `days` |
 | `DROUGHT` | Sécheresse : le cours mondial de chaque marchandise × un tirage (choix du propriétaire 2026-12-29 : le café et la viande aussi) | `cereales`, `cafe_cacao`, `fruits` |
+| `WORLD_EVENT` | Un événement du monde tiré par jour, environ (sans la marée noire ni le récif, tirés à part) | `perDay` |
+| `CRISES` | Crises qui rendent des prix instables (choix du propriétaire 2026-12-31 : « some events should increase the volatility of some products, instead of moving it up or down », pour les marchandises qu'aucun… | `guerre_automobile`, `guerre_machines`, `guerre_manufactures`, `guerre_acier`, `guerre_bois`, `hiver_incertain` |
 | `EVENT_MEMORY` | Mémoire du monde : un événement ne revient pas avant `repeat` jours, et son contraire n'arrive pas moins de `opposite` jours après lui (« le pétrole flambe » trois fois de suite, ou « trop de navires, les taux… | `repeat`, `opposite`, `against` |
 | `THIRST` (inside this file only) | Les appels d'offres d'une sécheresse | `cereales`, `cafe_cacao`, `fruits` |
 | `EVENTS` | Chaque événement modifie l'économie ; certains durent (canal fermé, grève) |  |
@@ -724,7 +727,7 @@ Ordres permanents des joueurs : la ligne régulière (↻) et le capitaine à la
 | `TRADE_CHOICES` | négoce au comptant, jusqu'à cette somme |  |
 | `SEARCH_CHOICES` | jours de mer à vide pour chercher du travail |  |
 | `FLAG_TEXT` (inside this file only) | — | `pirates`, `embargo`, `gang`, `vendetta`, `single-hull`, `fake-cert`, `papers`, `ice`, `worn` |
-| `WHY` (inside this file only) | Ce qui lui fait laisser un chargement, dit au joueur quand il l'appelle ; ASKS : les risques apparus depuis l'ordre, que « Accepter ce risque » règle (resumeOrders) | `embargo`, `pirates`, `wave`, `vendetta`, `worn`, `oil`, `polluting` |
+| `WHY` (inside this file only) | Ce qui lui fait laisser un chargement, dit au joueur quand il l'appelle ; ASKS : les risques apparus depuis l'ordre, que « Accepter ce risque » règle (resumeOrders) | `embargo`, `pirates`, `wave`, `vendetta`, `worn`, `oil`, `polluting`, `shaken` |
 | `ASKS` (inside this file only) | — | `papers`, `compassPirates`, `compassFine` |
 
 ### `sim/owntools.js`

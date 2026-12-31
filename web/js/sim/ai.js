@@ -462,7 +462,7 @@ export function jobOptions(state, ctx, ship, o) {
           // navires) : sans lui, l'IA négocie trop, sa flotte grandit moins et elle devient fragile.
           const locked = ((buy.total - loan) * AI_CAPITAL_COST * Math.max(1, trip.days)) / 365;
           // Prudence : on retire une marge de risque proportionnelle à la durée et à la volatilité.
-          const risk = buy.total * GOODS[g].vol * Math.sqrt(trip.days) * 1.2;
+          const risk = buy.total * eco.volOf(state, g) * Math.sqrt(trip.days) * 1.2; // un prix instable pèse trois fois plus
           // Le bruit porte sur le cours de revente (quelques %), pas sur toute la valeur :
           // sinon l'IA choisit systématiquement les erreurs d'estimation les plus optimistes.
           const tainted = (eco.isEmbargoedPort(here) ? buy.total : 0) + (eco.isEmbargoedPort(p) ? sell : 0);

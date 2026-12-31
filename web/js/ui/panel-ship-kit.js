@@ -7,16 +7,18 @@ import { CANAL_NAMES } from '../sim/context.js';
 import { contractById, hasCargo, portName, slowShare, slowVirtue, VIRTUE_SOURCES } from '../sim/core.js';
 import { portStormOf } from '../sim/hurricanes.js';
 import { escortText, forecastText, isSeasonal } from '../sim/ice.js';
+import { crisisTitle } from '../sim/events.js';
 import { orderK } from '../sim/order.js';
 import { onOrders } from '../sim/orders.js';
 import { piracyNow, piracyRisk } from '../sim/piracy.js';
 import { isEmbargoed, markDays, papersActive, SANCTION, SANCTION_VIRTUE, sanctionK, sanctionPreview, taintActive } from '../sim/shady.js';
+import { priceSwing } from '../sim/trade.js';
 import { isElectric, isSail, realKnots, tankOf, techKnots } from '../sim/tech.js';
 import { GOODS, isSealed } from '../data/goods.js';
 import { PORTS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { TRIDENT } from '../data/trident.js';
-import { confirmBox, days, dialog, duration, h, money, num, num1, pct, pctOf, tips, tonnes, capital } from './dom.js';
+import { confirmBox, days, dialog, duration, h, money, num, num1, pct, pctOf, tips, tonnes, capital, date } from './dom.js';
 import { openGate } from './firstgame.js';
 import { defectLoss, sailWords } from './gauge.js';
 import { justWarn } from './risk.js';
@@ -61,6 +63,34 @@ export async function embargoOk(app, ship, port, value, gain, after = 'une fois 
     papersActive(app.state, ship) ? h('p.warn-text', 'Ses papiers réécrits tomberont : le tampon revient, ancienne piste comprise.') : null,
     justWarn(co),
   ]), buttons: [{ label: 'Laisser cette affaire', value: false, kind: 'ghost' }, { label: 'Prendre le risque', value: true }] });
+}
+
+// Un prix instable (sim/economy.js SHAKEN, une crise du monde) : la raison sur sa carte, puis une question comme celle de l'embargo,
+// juste avant de payer (choix du propriétaire 2026-12-31 : « a warning pop up before buying highly volatile goods like we do for embargo »).
+const shakenTill = (state, g) => { const s = eco.shakenOf(state, g); return `${crisisTitle(s.why)} jusqu'au ${date(s.until, true)}`; };
+export const shakenRisk = (state, g, nDays) => risk(null, `Prix instable : ±${pct(priceSwing(state, g, nDays) * 100)} d'ici l'arrivée`, shakenTill(state, g));
+// aim : la vente visée (buyDialog), gain : ce qu'il reste au cours d'aujourd'hui une fois le voyage payé. La part couverte par un appel
+// d'offres ne bouge pas ; le reste bouge d'environ ±priceSwing (un écart type : deux voyages sur trois finissent entre les deux sommes).
+export function shakenOk(app, g, port, aim, gain, qty) {
+  const { state } = app, free = aim.sell * (1 - Math.min(qty, aim.tender || 0) / qty);
+  const swing = free * priceSwing(state, g, aim.d.est.totalDays);
+  const side = (label, v, note) => h('div', [h('div.gr-k', label), h('div.gr-v', { class: v >= 0 ? 'pos' : 'neg' }, `≈ ${money(v, true)}`), h('div.small', note)]);
+  return dialog({ title: `${GOODS[g].name} : un prix instable`, cls: 'embargo-ask', body: h('div', [
+    h('div.gain-risk', [
+      side('Si le prix monte', gain + swing, `à ${portName(port)}, une fois le voyage payé`),
+      side('Si le prix baisse', gain - swing, `${pct(lossOdds(gain, swing) * 100)} de risque de perdre de l'argent`),
+    ]),
+    h('p.small', `Au prix d'aujourd'hui : ${money(gain, true)}. Deux voyages sur trois finissent entre ces deux sommes.`),
+    h('div.standing-block', [h('span.sb-icon', { 'aria-hidden': 'true' }, GOODS[g].icon), h('div', [h('b', shakenTill(state, g)),
+      h('div.small', `D'ici là, ce prix bouge ${eco.SHAKEN.k} fois plus que d'habitude. Un contrat ou un appel d'offres paie un prix fixe.`)])]),
+  ]), buttons: [{ label: 'Laisser cette affaire', value: false, kind: 'ghost' }, { label: 'Prendre le risque', value: true }] });
+}
+// La part des voyages qui finissent à perte, pour un gain moyen et un écart type (loi normale ; erf d'Abramowitz et Stegun 7.1.25).
+function lossOdds(gain, swing) {
+  if (!(swing > 0)) return gain < 0 ? 1 : 0;
+  const z = gain / swing / Math.SQRT2, t = 1 / (1 + 0.47047 * Math.abs(z));
+  const erf = 1 - (0.3480242 * t - 0.0958798 * t * t + 0.7478556 * t ** 3) * Math.exp(-z * z);
+  return 0.5 * (1 - Math.sign(z) * erf);
 }
 
 export const STATUS_ICON = { sea: '🌊', port: '⚓', laidup: '💤' };

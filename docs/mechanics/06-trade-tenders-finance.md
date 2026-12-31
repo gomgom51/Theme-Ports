@@ -40,6 +40,18 @@ the slider and the outlets for cargo on board price the sale at **today's** pric
 The screens say so, with the usual random swing over the trip (`priceSwing(good, days)`: one standard deviation of the
 daily world and local steps, about ±9 % in a month for crude or coffee, ±2 % for machines; the buy dialog uses the
 chosen destination's days, the outlets list one month). A sale fully covered by a tender says « 📣 Prix fixe ».
+`priceSwing(state, good, days)` counts the days of the trip that fall inside an unstable period ([04](04-economy-market.md),
+`SHAKEN`) at `k`² times the variance.
+**Unstable price warning** (owner's ask 2026-12-31: « we need on trade to give some warning pop up before buying highly
+volatile goods like we do for embargo »): while a good is unstable, its trade card says « Prix instable : ±N % d'ici
+l'arrivée » (`shakenRisk`, a written risk that is never dropped, cause and end date on hover) in place of « Le prix peut bouger
+pendant ces N jours ». Pressing Acheter then asks, after the embargo question and before paying (`shakenOk` in
+`ui/panel-ship-kit.js`, the embargo window's look): « Si le prix monte » / « Si le prix baisse » (today's result ± one
+standard deviation of the sale not covered by a tender), the share of trips that end at a loss (normal law), today's result,
+then the crisis and its end date, « this price moves 3 times more than usual; a contract or a tender pays a fixed price ».
+Asked at every purchase of an unstable good, never when a tender or the granary's fixed price covers the whole sale. Calm
+goods never ask, so the window stays rare enough to be read (proposal approved by the owner 2026-12-31). The warehouse's « Acheter pour le
+stock » rows carry a « prix instable » tag with the same hover (`ui/depot.js`).
 Only a crew with Vieux briscards at rank 3 sees the trend (`sellTrend`: expected arrival price from `quoteTradeAt`
 vs today's, beyond `TREND_STEP` 1.5 % → ▲ probably higher / ■ probably steady / ▼ probably lower; nothing for a
 tender-covered sale), as an arrow on every destination row and outlet (▲ / ▼ only; steady shows nothing there) and in

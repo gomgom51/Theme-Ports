@@ -190,7 +190,7 @@ barre; owner's names, 2026-11-30, EN "Player at the helm" / "Captain at the helm
 review 2026-11-30): with none unlocked there is no "Ordres" row. What unlocks a mode is said on the Crew tab, and
 the unlock itself is announced by a toast naming where the chip appears. Above it, one row holds the ship's status pill
 (« ⚓ À quai à … », owner's call 2026-11-30: on the line of what the ship carries, not beside its name) and ends with what is in the holds (`holdTag`: "À bord :" then the goods icon and tonnage, or "vide";
-the goods name and fill share on hover, owner's pick), so the cargo shows on every tab of the sheet. `ship.orders` = `{kind: 'line' or 'captain', …, calling, asks, since, seaOrder, seen}` (`seaOrder`: the order of the seas the day it was given, rule 1, [10](10-world-events.md); `seen`: the lowest and highest levels the player has said yes to since; `asks`: the new risk a call asks about, `compass` or `papers`); `null`
+the goods name and fill share on hover, owner's pick), so the cargo shows on every tab of the sheet. `ship.orders` = `{kind: 'line' or 'captain', …, calling, asks, since, seaOrder, seen}` (`seaOrder`: the order of the seas the day it was given, rule 1, [10](10-world-events.md); `seen`: the lowest and highest levels the player has said yes to since; `asks`: the new risk a call asks about, `compass`, `papers` or, for a line, `shaken`; `steady`: the end of the crisis a line was allowed to trade through); `null`
 = by hand.
 
 | Mode | Gate | Cost | Taking control back |
@@ -205,7 +205,9 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
   below `repairBelow` 60 % (to `repairTo` 92: the most urgent defects that yard fixes, `idsToReach`), then pick the best of: contracts to the other end (`pay − trip cost`)
   and the line trade at its buying end (sale − purchase − trip − empty return, cash only). Sails empty when a load
   waits at the other end; otherwise waits and calls after `lineWaitDays` 3. A negative line trade calls ("la marge
-  passe sous zéro").
+  passe sous zéro"). When the line's good has an unstable price ([04](04-economy-market.md) `SHAKEN`) and buying it is
+  the best option, the line calls instead (« … à prix instable jusqu'au …, ±N % d'ici … ; la ligne ne l'achète pas sans votre
+  accord », `asks: 'shaken'`); ▶ Accepter ce risque lets it buy until that crisis ends (`steady` = its end date).
 - **Yard surveys under orders** (`surveyHere`, see [07](07-ships-crew-equipment.md)): both orders do the survey as soon as
   its window is open at a yard here (the price is announced two months ahead); no cash → call. The end-of-life refit
   is the player's decision: the ship calls `SURVEY.sail` 30 days before it. Within those 30 days or overdue with no yard
@@ -217,7 +219,8 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
   sea empty, default 7) and « Marchandise préférée » (`favour`, a good the ship can carry today, `favourChoices`; none by
   default). `captainStep` scores options with the AI's own `jobOptions` and `bestOutlet`
   (see [16](16-ai.md)) with no estimation noise and no cargo loan, filtered by the limits, hostile ports, paid pirates
-  and worn-ship-to-strict-port (detention). Neither he nor a regular line takes a special job of the order of the seas
+  and worn-ship-to-strict-port (detention). He never buys a good whose price is unstable (the `skip` of `look`; contracts of
+  that good are fine): his call names it (« son prix est instable jusqu'au … », `WHY.shaken`). Neither he nor a regular line takes a special job of the order of the seas
   (`noJobs`, [10](10-world-events.md)): its risk is the player's to accept. Sells traded cargo at the best outlet (never back to a port the cargo already left, see [16](16-ai.md)), repairs, goes to the nearest yard
   under 52 % with no yard here. Then, in this order (owner's picks 2026-12-21): the favoured good here when it makes a
   profit; the favoured good within the search range; the best job here when one pays; when nothing pays here, the best
