@@ -3787,10 +3787,11 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-suspect.on { border-color: var(--navy); box-shadow: inset 4px 0 0 var(--navy); }
 .tri-out { text-decoration: line-through; }
 .tri-suspect > .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Viser un point de la mer (ui/aim.js) : la bande en haut de la carte, puis le prix du détour à gauche, la route visible à côté. */
+/* Viser un point de la mer (ui/aim.js) : la bande en haut de la carte, puis le prix du détour au milieu de l'écran, sans
+   voile : la carte glisse quand la fenêtre cacherait le point choisi (choix du propriétaire, 2026-12-31). */
 .aim-bar { position: fixed; z-index: 31; left: 50%; transform: translateX(-50%); top: calc(var(--hud-h) + var(--safe-t) + 60px); display: flex; align-items: center; gap: 14px; padding: 9px 12px 9px 18px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); font-size: 16px; font-weight: 600; }
 .panel-open .aim-bar { left: calc((100 * var(--vw) - var(--rail-w) - var(--panel-cur)) / 2); max-width: calc(100 * var(--vw) - var(--rail-w) - var(--panel-cur) - 24px); } /* au milieu de la carte qui reste */
-.dialog-wrap:has(> .dialog.aimed) { background: transparent; justify-content: flex-start; align-items: flex-start; padding: 96px 16px 16px 20px; pointer-events: none; }
+.dialog-wrap:has(> .dialog.aimed) { background: transparent; pointer-events: none; }
 .dialog.aimed { pointer-events: auto; width: min(460px, 100%); }
 .dialog.aimed .tri-sum { margin: 5px 0; }
 .tri-lots { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
