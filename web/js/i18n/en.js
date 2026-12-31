@@ -6117,7 +6117,7 @@ export default {
   "{0} mois de plus sans avancer. Le public s'en va. Donnez-lui une raison de revenir.": "{0} more months without a step. The crowd is leaving. Give them a reason to come back.",
   "{0} mois de plus. La marine dort bien. C'est votre faute.": "{0} more months. The navy sleeps well. That is your fault.",
   "{0} mois de plus sans une étape. La marine dort bien. C'est votre faute.": "{0} more months without a step. The navy sleeps well. That is your fault.",
-  "Votre premier honneur, capitaine ! Les actionnaires sentent la victoire, et il nous rend plus lourds, gratuitement ! Encore un, allez !": "Your first honour, captain! Shareholders smell a winner, and it makes us heavier for free! One more, come on!",
+  "Votre premier honneur, capitaine ! Les actionnaires sentent la victoire proche ! Et il nous rend plus lourds, gratuitement ! Encore un, allez !": "Your first honour, captain! Shareholders smell a winner, and it makes us heavier for free! One more, come on!",
   "Votre premier honneur. … Bine. Je ne le dis pas souvent. Deux valent quatre fois un. Allez.": "Your first honour. … Bine. I do not say that often. Two are worth four times one. Go.",
   "Votre premier haut fait ! Je me suis levée pour applaudir, seule, dans mon bureau ! Encore {0}, et votre réputation peut toucher 100 !": "Your first good deed! I stood up and applauded, alone, in my office! {0} more, and your reputation can touch 100!",
   "Votre premier record ! Vous sentez ça ? Je l'ai senti quarante fois. Encore {0}, et personne ne vous oublie.": "Your first record! Feel that? I felt it forty times. {0} more, and nobody forgets you.",
