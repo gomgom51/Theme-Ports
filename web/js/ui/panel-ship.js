@@ -4,7 +4,7 @@
 //   panel-ship-contracts.js  Contrats        panel-ship-sail.js   Appareiller et Voyage
 //   panel-ship-trade.js      Négoce          panel-ship-yard.js   Chantier, Navire, En cours, Désarmé
 //   panel-ship-crew.js       Équipage        orders.js            Ordres (sous un capitaine ou une ligne)
-//   shady.js                 Offres discrètes
+//   shady.js                 Offres discrètes  depot.js           Entrepôt (à quai là où est le vôtre)
 //   panel-ship-kit.js        ce que ces onglets partagent ; panel-ship-tags.js : les étiquettes d'un contrat
 import * as act from '../sim/actions.js';
 import * as crew from '../sim/crew.js';
@@ -14,6 +14,7 @@ import { EQUIPMENT } from '../data/equipment.js';
 import { PORTS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { typePick } from './cargolist.js';
+import { depotTabDef } from './depot.js';
 import { h, promptBox } from './dom.js';
 import { nameRefused, shipNamed } from './eggs.js';
 import { gearMini } from './gear.js';
@@ -101,6 +102,7 @@ export function shipPanel(app, id, tab) {
     tabs = [
       ['contrats', 'Contrats', () => contractsTab(app, ship)],
       ['negoce', 'Négoce', () => tradeTab(app, ship)],
+      depotTabDef(app, ship),
       yardTabDef,
       ['depart', 'Appareiller', () => departTab(app, ship)],
       hasOffersTab(state, ship) ? ['discret', 'Offres discrètes', () => offersTab(app, ship)] : null,

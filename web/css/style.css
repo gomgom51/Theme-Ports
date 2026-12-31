@@ -842,6 +842,9 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .goods-row { gap: 8px; }
 .goods-row > .grow { display: flex; flex-direction: column; gap: 1px; }
 .goods-row > b { white-space: nowrap; }
+/* Entrepôt : sous un lot du stock, les touches qui le chargent sur vos navires à quai. */
+.depot-lot { flex-wrap: wrap; }
+.depot-load { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .card {
   display: flex; gap: 10px; align-items: center; background: var(--paper-2); border: 1px solid var(--line);
   border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px;
@@ -2424,7 +2427,7 @@ html.no-motion body.first :is(#hud-news, #hud-star svg, #hud-virtue, #hud-quote,
 @keyframes hud-draw { from { clip-path: inset(-6px 100% -6px -6px); } to { clip-path: inset(-6px); } }
 @keyframes hud-push { from { max-width: 0; min-width: 0; padding-left: 0; overflow: hidden; } to { max-width: 400px; overflow: hidden; } }
 body.first:not(.o-port) #panel .tabs:has([data-tab="contrats"], [data-tab="voyage"], [data-tab="attente"]):not(:has([data-tab="discret"].active)), body.first:not(.o-port) :is(.ship-gauges, .later), body.first:not(.o-trade) .ship-gear,
-body.first:not(.o-port) #panel .tabs [data-tab="journal"], body.first:not(.o-trade) #panel .tabs [data-tab="negoce"], body.first:not(.o-crew) #panel .tabs [data-tab="equipage"],
+body.first:not(.o-port) #panel .tabs [data-tab="journal"], body.first:not(.o-trade) #panel .tabs :is([data-tab="negoce"], [data-tab="entrepot"]), body.first:not(.o-crew) #panel .tabs [data-tab="equipage"],
 body.first:not(.o-trade) #panel .tabs:has([data-tab="gains"]),
 body.first:not(.o-fleet) #panel .tabs:has([data-tab="occasion"]) { display: none !important; }
 /* La victoire choisie : sa médaille seule, et celle d'une victoire qu'un concurrent approche (point rouge). */

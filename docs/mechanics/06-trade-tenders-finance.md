@@ -384,9 +384,13 @@ the same good, origin, grade and hold merge). The computer never builds one (its
   market, building sold, [14](14-rivalry-takeovers.md)); in a bank seizure the stock is sold before any ship
   (`liquidateDepot`, note `depotBank`, time stops, [12](12-finance-bank.md)).
 - UI: section « Votre entrepôt » on the home port's page (without one: what it holds and costs a month, and the Build button; then space, month's costs, insurance chip, risks, stock with
-  « Vendre · montant », quick purchase chips, enlarge, sell); on a ship's Trade tab at home, « Mettre en entrepôt » for
-  its trade cargo or « Charger depuis l'entrepôt » when its holds are empty; a cargo out of the warehouse is tagged
-  « sortie de l'entrepôt » there.
+  « Vendre · montant » and, under each good, one paying key per empty ship docked there that can take it, « Charger 12 500 t sur Lady Grace ·
+  38 k$ » (`loadKey`; the sum is the handling; ships under standing orders are left out; no such ship: one line says to bring one), quick
+  purchase chips, enlarge, sell).
+  On the ship, tab **Entrepôt** (`depotTabDef`, owner's ask 2026-12-31: loading was hard to find), only while she is docked where the
+  warehouse is and waits for orders, greyed while a contract or dark cargo fills the holds: « Mettre en entrepôt » for her trade cargo,
+  « Charger depuis l'entrepôt » when her holds are empty, and « Voir l'entrepôt » to the port page. The same card stays on her Négoce tab;
+  a cargo out of the warehouse is tagged « sortie de l'entrepôt » there.
 
 ## Price guarantee (legacy)
 
