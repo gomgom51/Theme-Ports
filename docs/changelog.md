@@ -53,7 +53,7 @@ its confidential cargo, and the crews that stay (« Rule changes »); no full ga
 
 ### Bug fixes
 
-- **The map froze for one second at each zoom** with « Real-time night ». Cause: the glow of the city lights was painted again in one go each time a zoom came to
+- **The map froze for up to one second at each zoom** in Firefox, with « Real-time night ». Cause: the glow of the city lights was painted again in one go each time a zoom came to
   rest. Guard: it is painted in the background while the map keeps the last lights, and `tools/speed.mjs` now zooms with the night on.
 - **You could bring the most grain to the granary and lose.** Cause: only grain loaded with a button in Grace's window counted, in trips of the three best ships, and no
   screen said so. Guard: the ranking counts the tonnes sold, and two checks replay it (`tests/qa-bugs.test.mjs`).
