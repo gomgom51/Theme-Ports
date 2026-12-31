@@ -5,7 +5,8 @@ Files: `sim/events.js` (`EVENTS`, `OIL_CRISIS`, `OUTSIDE_SPILL`, `dailyEvents`),
 
 ## Random world events (`dailyEvents`)
 
-Chance 1/35 per day (≈ one every 5 weeks), weighted pick among possible events. **World memory**
+Chance 1/29 per day (`WORLD_EVENT.perDay`, ≈ one a month; 1/35 until v0.115, raised when the six price crises below joined the table so
+that the other events stay as frequent as before), weighted pick among possible events. **World memory**
 (`EVENT_MEMORY`): an event does not come back within 180 days, and its opposites (`against`: oil up/down,
 record harvest/drought, China stimulus/slowdown, container rush/overcapacity/recession/recovery) are
 excluded for 120 days after it (`state.lastEvents`), so the news never says one thing and its contrary
@@ -87,6 +88,23 @@ and 63. The random stream is unchanged (no new draw).
 | suez_ferme | 1 | Suez closed 6–28 days, liquid ×1.12, container ×1.1 freight; order ▼3 when the cause is the Red Sea tensions |
 | panama_secheresse | 1 | Panama draft limit 10.5–12 m for 30–90 days; « Pour vous » says so when none of your ships is too deep |
 | greve | 2 | dock strike at a random port 4–14 days: loading/unloading wait for the end (map: thin mustard line under the port's name; date on the port card) |
+| guerre_automobile | 1 | **Auto trade war**: cars and trucks at an unstable price for 60–120 days (below) |
+| guerre_machines | 1 | **Machinery trade war**: machinery, 60–120 days; engine repairs follow its price |
+| guerre_manufactures | 1 | **Manufactured goods trade war**: manufactured goods, 60–120 days |
+| guerre_acier | 1 | **Steel trade war**: steel, 60–120 days; hull repairs follow its price |
+| guerre_bois | 1 | **Timber trade war**: timber, 60–120 days |
+| hiver_incertain | 4 | **Uncertain winter**, starts November to February only: LNG, LPG, fertilizer and chemicals, 45–75 days |
+
+**Price crises: unstable prices** (`CRISES` in `sim/events.js`, owner's pick 2026-12-31). The six events above move no price: for their
+goods the world price moves `SHAKEN.k` = 3 times more each day (`volOf`, [04](04-economy-market.md)), up or down with the same odds,
+until a drawn date (`state.market.shaken[good] = { until, why }`, `why` = the crisis id; a later crisis never shortens an earlier date).
+Each crisis is built from its `CRISES` line (`crisisEvent`): title, icon, goods, days, months, weight, news and end text; « Pour vous »
+gives the date and says a contract pays a fixed price. The end is announced (`followUps`). They exist for the goods no other event
+touched (cars, trucks, timber, fertilizer, chemicals, LPG, LNG; machinery and manufactured goods only in a recession). Each trade war
+comes about once every three years, the winter about one winter in two and a half (weight 4 over four months). No film of its own yet:
+the game pauses and shows the news. In the top bar a drum per crisis shows its icon, title, days left and your ships carrying its
+goods (`ui/worldnow.js`). Before buying such a good the trade card and a window warn ([06](06-trade-tenders-finance.md)); a regular
+line asks first, the captain never buys one ([08](08-voyages-routing-ice.md)).
 
 **Outside tanker's oil spill** (`maree_noire`, owner's pick 2026-11-30): a foreign tanker runs aground near a random
 fragile-coast port (not frozen). No company of the game is at fault, so the port stays open (owner's call 2026-12-01:
@@ -608,3 +626,8 @@ above say how the code does it). Keep them up to date with the code like the res
   already prepared this help, and it's ready to be shipped. Make it a real contract that doesnt pay with a company that is literally a humanitarian
   association. However, humanitarian aid, if it comes from embargoed cities, shouldnt count as embargo contract. » Corals for a reef follow the
   same rule (unpaid), so that all associations work alike.
+- Unstable prices (owner, 2026-12-31 13:31 UTC: « some events should increase the volatility of some products, instead of moving it up or down »;
+  13:57 UTC: « I'm talking especially about the goods that right now are most of the time unaffected by anything »; 14:08 UTC: « i can see
+  volatility coming from trade wars, from unpredictable winter (rather than freezing, that would only make demand explode) but forest fires...
+  it would only pump it up, no? »; 14:10 UTC: « more than that one scene for each traded good war »): one trade war per good family, each with
+  its own film to come, and an uncertain winter; no forest fires and no freezing winter, which would only push prices up. Not balance-tested.

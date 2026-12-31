@@ -6,7 +6,8 @@ import { PORTS } from '../data/ports.js';
 import * as eco from '../sim/economy.js';
 import * as dep from '../sim/depot.js';
 import { portName } from '../sim/core.js';
-import { h, money, tonnes, pctOf, chance, num, bar, confirmBox, payText } from './dom.js';
+import { crisisTitle } from '../sim/events.js';
+import { h, money, tonnes, pctOf, chance, num, bar, confirmBox, payText, date } from './dom.js';
 import { gradeEl } from './grade.js';
 import { RESPECT_TIP } from './lowrespect.js';
 
@@ -99,7 +100,9 @@ export function depotSection(app) {
         const quote = dep.quoteDepotBuy(state, c, g, q);
         return h('button.btn.pay.small', { disabled: quote.total > c.cash, title: `Acheter ${tonnes(q)} · ${money(quote.total)}, manutention comprise`, onclick: () => app.act(() => dep.buyIntoDepot(state, c.id, g, q)) }, payText(`${tonnes(q)} · ${money(quote.total)}`));
       });
-      return h('div.row', [h('span.goods-icon', G.icon), h('span.grow', [h('b', G.name), h('span.muted.small', ` ${money(eco.buyPrice(state, d.port, g))}/t`)]), ...chips]);
+      const wild = eco.shakenOf(state, g); // un prix instable (une crise du monde) : dit avant d'acheter, comme sur un navire
+      return h('div.row', [h('span.goods-icon', G.icon), h('span.grow', [h('b', G.name), h('span.muted.small', ` ${money(eco.buyPrice(state, d.port, g))}/t`)]),
+        wild ? h('span.tag.warn', { title: `${crisisTitle(wild.why)} jusqu'au ${date(wild.until, true)} : ce prix bouge ${eco.SHAKEN.k} fois plus que d'habitude.` }, 'prix instable') : null, ...chips]);
     })));
   }
   // Agrandir, revendre.
