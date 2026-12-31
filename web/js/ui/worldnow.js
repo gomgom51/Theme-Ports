@@ -146,7 +146,7 @@ export function worldNow(state, ctx, cid) {
   for (const [why, c] of crises) {
     const list = mine.filter((s) => c.goods.includes(s.cargo?.good)), n = storyOf(state, why);
     out.push({ key: `shaken:${why}`, t: n?.t ?? state.t, parts: [[CRISES[why]?.icon ?? GOODS[c.goods[0]].icon, crisisTitle(why), 0, null]], until: c.until, ships: list.length,
-      tip: tipOf(n ? storyLines(n) : `${crisisTitle(why)} : prix instables.`, `Jusqu'au ${date(c.until)}.`, shipsLines(list)) });
+      tip: tipOf(n ? storyLines(n) : [`${crisisTitle(why)} : prix instables.`, `Jusqu'au ${date(c.until)}.`], shipsLines(list)) }); // son « Pour vous » dit déjà la date
   }
   // Rumeurs de grosses affaires : la région et la date, jusqu'au jour dit (règle n° 1 pour tout le monde)
   for (const j of state.bigJobs || []) {
