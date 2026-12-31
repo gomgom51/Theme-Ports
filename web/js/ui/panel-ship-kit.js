@@ -8,11 +8,13 @@ import { contractById, hasCargo, portName, slowShare, slowVirtue, VIRTUE_SOURCES
 import { portStormOf } from '../sim/hurricanes.js';
 import { escortText, forecastText, isSeasonal } from '../sim/ice.js';
 import { crisisTitle } from '../sim/events.js';
+import { wreckAhead } from '../sim/deadship.js';
 import { orderK } from '../sim/order.js';
 import { onOrders } from '../sim/orders.js';
 import { piracyNow, piracyRisk } from '../sim/piracy.js';
 import { isEmbargoed, markDays, papersActive, SANCTION, SANCTION_VIRTUE, sanctionK, sanctionPreview, taintActive } from '../sim/shady.js';
 import { priceSwing } from '../sim/trade.js';
+import { slowHours } from '../sim/waypoints.js';
 import { isElectric, isSail, realKnots, tankOf, techKnots } from '../sim/tech.js';
 import { stopTimes } from '../sim/trident/stop.js';
 import { GOODS, isSealed } from '../data/goods.js';
@@ -133,6 +135,8 @@ export function shipStatusText(state, ctx, ship) {
   }
   const v = ship.voyage;
   if (v.waitCanal) return `Bloqué devant le ${CANAL_NAMES[v.waitCanal]} (cap sur ${portName(v.to)})`;
+  const wreck = wreckAhead(state, ship);
+  if (wreck) return v.dive != null ? `Plongée sur l'épave du ${wreck.name}` : `En mer, vers l'épave du ${wreck.name}`;
   if (v.stalledUntil > state.t) return `Avarie en mer, réparation en cours (cap sur ${portName(v.to)})`;
   return 'En mer'; // la destination et l'arrivée s'affichent à part, bien en vue (shipRoute)
 }
@@ -158,7 +162,8 @@ export function etaOf(state, ctx, ship) {
   if (!route) return state.t;
   const v = ship.voyage, wait = Math.max(0, (v.waitStorm?.until || 0) - state.t); // il laisse passer un ouragan
   const shut = v.anchor ? Math.max(0, (portStormOf(state, v.to)?.until || 0) - state.t) : 0; // au mouillage devant un port fermé
-  return state.t + wait + shut + Math.ceil(Math.max(0, route.nm - v.progress) / realKnots(ship, v.speed)); // vitesse réelle : avaries, mécaniciens, moteurs
+  const kn = realKnots(ship, v.speed), stops = (v.spots || []).reduce((a, s) => a + slowHours(s, kn), 0) + (v.dive != null ? Math.max(0, v.stalledUntil - state.t) : 0); // un point où il ralentit ou plonge
+  return state.t + wait + shut + Math.ceil(stops + Math.max(0, route.nm - v.progress) / kn); // vitesse réelle : avaries, mécaniciens, moteurs
 }
 
 // Glaces : ce qu'il faut savoir avant de partir (port saisonnier à l'arrivée, port pris au

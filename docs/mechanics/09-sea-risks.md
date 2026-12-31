@@ -52,6 +52,9 @@ cargo → shipper claims 25 % of cargo value (P&I pays all but a 50–300 k$ ded
 traded cargo refunded at the plan's cargo rate; trust −10 (contract) −5; wreck on the map; cargo loan
 becomes debt; contract removed.
 
+The wreck (`leaveWreck`: `{id, lon, lat, name, type, t, cid, by, byT}`, also for a ship lost on an iceberg) keeps her number: any company may dive
+for it ([11](11-grey-black-trade.md) « A dead ship's number »).
+
 ## Port-state inspection and detention
 
 - Threshold `inspectionThreshold(age)` = 55 (62 if > 20 y): `WORN` in `sim/incidents.js`, written from it on the port page and in the guide. Above it: never inspected.

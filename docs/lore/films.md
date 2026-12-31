@@ -67,6 +67,7 @@ Going up a level is a lift ride to the new room; falling on the blacklist turns 
 | **Pirates** | Hijacked, repelled, looted | They rob, and leave |
 | **The law** | Customs, patrol, search, detention, sanctions, seizure, scandal | Honest people at work. One of them can be bought |
 | **The shadow** | The offer (five ways), the hand-over (five ways), the job, the pay, the stars, a rite, a brawl | A business run by polite and frightening people |
+| **The wreck** (`ui/bigdive.js`) | Divers bring up a sunken ship's number | Nobody is mourned: the crew was saved long ago, and an octopus moved in. The plate was her door, so she takes the captain's cap to replace it [S] |
 | **The company** | A ship bought or delivered, a warehouse, crew points, the pact, a vote, a trophy, a takeover, a campaign | People you answer to, people you train |
 | **Good deeds** | Emergency aid, port works, the council | A port remembers who came |
 | **The economy** | Oil, steel, grain, containers, recession, strikes, canals, embargoes | The world does not turn around you, but it reaches your quay |

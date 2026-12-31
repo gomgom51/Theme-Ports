@@ -91,7 +91,7 @@ export function callButton(app, ship, c, redraw = null) {
 export function departSpots(app, ship, dest, speed) {
   const { state, ctx } = app, now = live(state);
   if (!now || (now.game !== 'call' && now.game !== 'whales') || !isEntered(now, ship)) return null;
-  const on = ship.via?.to === dest && (ship.via.k !== 'call' || openCall(now.data.calls.find((c) => c.id === ship.via.id) || { over: true })) ? ship.via : null;
+  const on = ship.via?.to === dest && ship.via.k !== 'wreck' && (ship.via.k !== 'call' || openCall(now.data.calls.find((c) => c.id === ship.via.id) || { over: true })) ? ship.via : null;
   const drop = () => app.act(() => sendBy(state, ctx, ship.id, null));
   if (now.game === 'whales') return h('div.tri-tick', on ? [`🔱 Il passera par le point choisi pour les baleines, ${quoteLine(detourQuote(state, ctx, ship, on, dest, speed))}`, ' ', h('button.btn.small.ghost', { onclick: drop }, 'Y renoncer')]
     : ['🔱 ', h('button.btn.small', { onclick: () => pickSpot(app, ship, { to: dest, speed }) }, 'Passer voir les baleines : choisir un point'), h('span.muted', ` · il voit à ${TRIDENT.whales.near} milles`)]);

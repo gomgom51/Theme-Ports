@@ -97,7 +97,7 @@ The average holds for the whole voyage, so the arrival date is known before leav
 
 ## Through a point at sea (`sim/waypoints.js`)
 
-A ship can leave her route, pass through a point at sea and carry on to her port (the Trident's games at sea use it).
+A ship can leave her route, pass through a point at sea and carry on to her port (the Trident's games at sea and the dive on a wreck use it).
 
 - **Chosen in port**: `ship.via = { id, k, lon, lat, to, slow? }`, read by `planVoyage`: distance, days, fuel and arrival count it.
 - **Chosen at sea**: `byQuote` says what it costs (miles, hours, fuel), `passBy` does it. When the fuel on board is not enough
@@ -105,6 +105,9 @@ A ship can leave her route, pass through a point at sea and carry on to her port
   full tank would not be enough (`short`), while a hurricane decision waits, or while another detour is still ahead. Never through a canal that was not on the route.
 - The route comes from `Router.wayFrom` (one search from the point, reused); `voyage.spots` keeps the points still ahead. `slow` =
   `{ nm, kn }`: top speed around the point. `sailHour` calls `tridentPassed` as she passes.
+- **`stay`**: hours she stops at the point, counted in the plan and in the quote (`slowHours`). Only a wreck has one (`k: 'wreck'`,
+  [11](11-grey-black-trade.md) « A dead ship's number »): `wreckReached` sets `voyage.dive` and `stalledUntil`, `diveDone` ends it. A dive burns no fuel (she
+  only carries what her road needs) and nothing befalls her meanwhile. A Trident detour is refused while a dive is ahead, and the other way round.
 
 ## A stop on the way (`sim/trident/stop.js`)
 

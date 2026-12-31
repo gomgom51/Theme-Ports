@@ -167,7 +167,12 @@ function fillDefaults(state) {
   for (const c of state.companies) c.color = OLD_COLORS[c.color] || c.color; // vert et turquoise distincts (0.040)
   for (const n of state.queuedNotes || []) if (n.color) n.color = OLD_COLORS[n.color] || n.color;
   retireColors(state); // Ambre, Framboise et Brun retirés (0.048)
-  state.wrecks ??= [];
+  // Les épaves (sim/deadship.js, 0.116) : un numéro, le modèle au lieu de son nom, à qui était le navire, qui a pris sa plaque.
+  for (const w of (state.wrecks ??= [])) {
+    w.id ??= state.nextId++; w.by ??= null;
+    if (!SHIP_TYPES[w.type]) w.type = Object.keys(SHIP_TYPES).find((k) => SHIP_TYPES[k].name === w.type) || 'cargo_ancien';
+    if (w.cid === undefined) w.cid = state.companies.find((c) => (c.pastShips || []).some((p) => p.name === w.name && (p.why === 'naufrage' || p.why === 'iceberg')))?.id ?? null;
+  }
   // Records d'avant 2026-12-20 (X1) : ne comptent plus que les vrais voyages et les navires gardés. Un record qui avait
   // une part « papier » garde sa part solide comme valeur (la même mesure que sim/honours.js aujourd'hui).
   for (const [id, rec] of Object.entries(state.records || {})) {
@@ -336,6 +341,7 @@ function fillDefaults(state) {
     c.depot ??= null; // entrepôt du port d'attache (sim/depot.js)
     if (!c.darkBoard) { c.darkBoard = {}; delete c.darkOfferAt; } // tableau des gangs (sim/dark.js, réseau de l'ombre) : une partie d'avant l'ouvre au prochain jour, sans le délai de l'ancien tirage
     c.papersT ??= []; // papiers réécrits achetés (dates, sur MAFIA.friend.days) : l'amitié de la Mafia (sim/mafia.js mafiaFriend)
+    c.deadNumbers ??= []; c.deadShipT ??= null; // les numéros de navires morts, et la dernière soudure (sim/deadship.js, 0.116)
     c.vendetta ??= {}; // vendettas de la Mafia après un passager de marque arrêté (sim/dark.js) : { pays: { from, t, until, price } }
     c.partner ??= {}; // partenariats des gangs des villes sous embargo (sim/mafia.js PARTNER, 0.100) : { port: { deals, owed, until, min, unit, last, n } } ; une partie d'avant part de zéro
     c.cover ??= null; // première prise étouffée par la Mafia (sim/cover.js) : { t, until, port, bill, virtue, end, endT } ; une partie d'avant l'a encore devant elle

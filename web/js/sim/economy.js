@@ -233,6 +233,8 @@ export function repairCost(state, ship, p, target, ids = null) {
 // ---------- Navires ----------
 export const ageYears = (state, ship) => (state.t - ship.builtT) / (HOURS_PER_DAY * 365);
 
+// Ce que vaut son acier, à la démolition.
+export const scrapValue = (state, ship) => (ship.lent ? 0 : SHIP_TYPES[ship.type].price * 1e6 * 0.04 * state.market.shipIndex);
 export function shipValue(state, ship) {
   if (ship.lent) return 0; // prêté (sim/trident/lent.js) : il ne vaut rien pour qui l'emploie
   const T = SHIP_TYPES[ship.type];
@@ -243,8 +245,7 @@ export function shipValue(state, ship) {
   // L'acheteur déduit les réparations à prévoir : elles dépendent de la taille du
   // navire, pas de sa valeur, et peuvent dépasser ce que vaut une vieille coque.
   const repairs = Math.max(0, 90 - ship.condition) * pointCost(T, 1 + (100 - ship.condition) / 120);
-  const scrap = T.price * 1e6 * 0.04 * state.market.shipIndex; // valeur à la démolition
-  return Math.max(scrap, sound - repairs * 0.8);
+  return Math.max(scrapValue(state, ship), sound - repairs * 0.8);
 }
 // Prix catalogue d'un navire neuf, avant chantier et aide du pavillon : le même indice que la cote, sinon
 // un navire livré vaut plus qu'il n'a coûté dès que l'indice dépasse 1 (commander puis revendre sans risque).

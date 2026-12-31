@@ -39,6 +39,7 @@ import { realKnots } from '../sim/tech.js';
 import { darkPorts } from '../sim/dark.js';
 import { drawStar } from './mafiastar.js';
 import { summerMarks, summerKey, summerTip, placeMarks, leastCovered, drawMarks, drawDone } from './maptrident.js';
+import { drawWrecks, wreckAt, wreckTip } from './mapwrecks.js';
 import { planSummer, drawSummerUnder, drawSummerOver, seaTip, summerAt } from './mapsummer.js';
 import { drawSanta, santaAt } from './mapsanta.js';
 
@@ -378,6 +379,8 @@ export class MapView {
     else if (name && !(best && bestD < 8 * zs)) best = { kind: 'port', id: name.id };
     // Une marque du défi de l'été en mer (ui/mapsummer.js), sauf un navire juste sous le doigt.
     if (!(best && bestD < 8 * zs) && summerAt(this, x, y)) { this.lastTap = { kind: 'summer' }; this.handlers.onSummer?.(); return; }
+    const wreck = best ? null : wreckAt(this, x, y);
+    if (wreck) { this.lastTap = { kind: 'wreck' }; this.handlers.onWreck?.(wreck.id); return; }
     const reef = best ? null : reefAtScreen(this, x, y);
     if (reef) { this.handlers.onReef?.(reef); return; }
     if (!best) {
@@ -817,12 +820,8 @@ export class MapView {
 
       drawStorms(this, g); // vues de l'espace (ui/mapstorm.js) ; elles tournent doucement, même à l'arrêt
 
-      // Épaves.
-      for (const w of state.wrecks || []) {
-        const [x, y] = this.toScreen(w.lon, w.lat);
-        g.strokeStyle = inkAt(w.lon, w.lat).wreck; g.lineWidth = 1.5;
-        g.beginPath(); g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.moveTo(x + 4, y - 4); g.lineTo(x - 4, y + 4); g.stroke();
-      }
+      // Épaves (ui/mapwrecks.js).
+      drawWrecks(this, g, inkAt);
 
       // Route prévisualisée (onglet « Appareiller ») ; celle d'un contrat pointé dans l'onglet Contrats : ui/mapoffers.js.
       const ahead = this.preview && !offers && [this.preview.points, 0, C.preview, [7, 5], 2.4];
@@ -1232,10 +1231,10 @@ export class MapView {
     if (e.pointerType !== 'mouse' || !this.state) return;
     const r = this.over.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (this.aim) { const [lon, lat] = this.toWorld(x, y); this.aim.at = { lon, lat }; this.over.style.cursor = 'crosshair'; hidePortTip(); return; }
-    const m = this.bare ? null : summerAt(this, x, y), b = this.bare || m ? null : this.nameAt(x, y);
-    this.over.style.cursor = m || b || offerAt(this.offers, x, y) || santaAt(this, x, y) || (!this.bare && reefAtScreen(this, x, y)) ? 'var(--cursor-click)' : '';
+    const m = this.bare ? null : summerAt(this, x, y), b = this.bare || m ? null : this.nameAt(x, y), w = m || b ? null : wreckAt(this, x, y);
+    this.over.style.cursor = m || b || w || offerAt(this.offers, x, y) || santaAt(this, x, y) || (!this.bare && reefAtScreen(this, x, y)) ? 'var(--cursor-click)' : '';
     const me = this.state.companies[this.ui?.activeCompany];
-    showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY, false, b && stoppedAt(this.state, b.id), m ? seaTip(this.state, m) : b && summerTip(this.state, this.ui, b.id));
+    showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY, false, b && stoppedAt(this.state, b.id), m ? seaTip(this.state, m) : w ? wreckTip(w) : b && summerTip(this.state, this.ui, b.id));
   }
 
   // Appui long au doigt : les états du port sous le doigt, montrés au-dessus (le doigt cache le dessous).
@@ -1296,6 +1295,7 @@ export const PORT_STATUS = {
   inspection: { color: '#d9822b', icon: 'wrench', label: 'Inspection au chantier' },
   refonte: { color: '#d9822b', icon: 'wrench', label: 'Grande refonte' },
   'papiers réécrits': { color: '#7b5ea7', icon: 'cycle', label: 'Papiers réécrits' },
+  soudure: { color: '#7b5ea7', icon: 'gear', label: 'Un nouveau numéro se soude' }, // le numéro d'un navire mort (sim/deadship.js)
   installation: { color: '#7b5ea7', icon: 'gear', label: 'Installation d\'équipement' },
   'démarchage': { color: '#7b5ea7', icon: 'cycle', label: 'Démarchage des chargeurs' },
   fouille: { color: '#7b5ea7', icon: 'cycle', label: 'Fouille du port' }, // la caisse de Viktor (sim/trident/acts.js)

@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-568 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+570 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -436,6 +436,14 @@ Les affaires noires et leur contraire
 | `CHARITY` | days : durée de l'appel d'une catastrophe (3 à 5 semaines, comme les lots soldés ; choix du propriétaire 2026-12-04, 6 jours avant : plus court qu'un trajet d'aide) | `rep`, `days`, `cooldown`, `randomRate`, `stormNm`, `stormForce`, `memory` |
 | `AID_GOODS` | la cargaison d'une aide d'urgence, et ses chances d'être tirée |  |
 | `DISASTER_PORTS` (inside this file only) | Ports exposés aux catastrophes hors tempêtes, et celles qui leur arrivent vraiment (relief, failles, deltas) | `chittagong`, `manille`, `karachi`, `jakarta`, `veracruz`, `valparaiso`, `mersin`, `colombo`, `ho_chi_minh`, `luanda` |
+
+### `sim/deadship.js`
+
+Le numéro d'un navire mort (demande du propriétaire, 2026-12-31 : « literally pay to remove embargo from the ship », « once a year », « some actions are required to unlock it ») : un gang soude sur un navire marqué le numéro OMI d'un navire qui n'existe plus
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `KIND` (inside this file only) | — | `Cargo`, `Vraquier`, `trolier`, `Gazier`, `Porte-conteneurs` |
 
 ### `sim/defects.js`
 
@@ -1611,6 +1619,7 @@ Commerce gris et noir : pays sous embargo, pays qui font respecter les sanctions
 | `CONCEALMENT` | Plus le chiffre est bas, mieux le navire cache un colis (cales et ponts encombrés des cargos) | `caboteur`, `cargo_ancien`, `polyvalent`, `colis_lourds`, `frigorifique`, `porte_voitures`, `feeder`, `pc_panamax`, `pc_geant`, `vraquier_handy`, `vraquier_supramax`, `vraquier_panamax`, `vraquier_capesize`, `petrolier_ancien`… (22) |
 | `GANGS` | Ports où des intermédiaires proposent des colis discrets | `colon`, `cartagena`, `puerto_la_cruz`, `lagos`, `tema`, `abidjan`, `luanda`, `djibouti`, `bandar_abbas`, `karachi`, `mombasa`, `manille`, `veracruz`, `alexandrie`… (23) |
 | `SHADY_PORTS` | — |  |
+| `DEADSHIP` | Le numéro d'un navire mort (sim/deadship.js), qui efface pour de bon le tampon Embargo d'un navire | `ports`, `days`, `hours`, `dive`, `off`, `ai` |
 
 ### `data/sequels.js`
 

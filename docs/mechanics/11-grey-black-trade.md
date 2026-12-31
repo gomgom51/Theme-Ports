@@ -95,6 +95,33 @@ réécrits » at the top of the Contracts tab (`papersCard` in `ui/shady.js`). L
   réglo ! » / "Totally Legit!" written in ink on it, owner's wink, `.papers-strip`; the risk sentence on hover, `embargoStamp`), a header line and a departure line when the destination
   enforces sanctions (`shadyLines`), and an important notification while sailing to one (`alerts.js`).
 
+### A dead ship's number (`sim/deadship.js`, `DEADSHIP` in `data/sanctions.js`; owner's ask 2026-12-31)
+
+One step above rewritten papers: a gang welds the IMO number of a ship that no longer exists onto a marked ship. The stamp, or the trail of
+rewritten papers, is **gone for good**: no trace, no new name. A new embargo deal marks her again from zero. Card under Rewritten papers
+(`deadCard` in `ui/deadship.js`), in every gang port, so the way to unlock it is read before it is needed.
+
+- **The number comes first** (`company.deadNumbers`, kept until used). It must come from a ship of the same broker's kind (`sameKind`,
+  `sim/crewmove.js`: general cargo, bulk, tanker, gas, container, special). Two ways:
+  - **Break up a ship of yours** in Karachi or Chittagong (`ports`), key « Démolir » beside « Vendre » on the Navire tab (`scrapButton` in
+    `ui/sellship.js`, `sellShip(…, { scrap })`): the beach pays her steel only (`scrapValue`), her crew and the goodbye film go as in a sale.
+    The window gives the broker's price beside the steel's.
+  - **Dive on a wreck** (`state.wrecks`), yours or a rival's: the cross on the map (`ui/mapwrecks.js`: name under the pointer, a click opens
+    `wreckWindow`; paler once taken). A ship leaves her route ([08](08-voyages-routing-ice.md) « Through a point at sea »), stays `dive` 48 h above
+    and brings the plate up. One number per wreck: the first ship **to arrive** takes it (`w.by`), one that comes too late sails on without
+    stopping. The plate aboard, a note `dive` plays the film of the dive (`ui/bigdive.js`). Days, fuel, a late contract and the pirates of the new road are shown beside each ship at sea before « Y plonger »; a docked
+    ship chooses with her destination (a tick in « Appareiller », `wreckTick`, whose risk lines then count the new road). Refused
+    (`diveWhy`): dark cargo or hidden parcels aboard, another point at sea ahead, a road that cannot be interrupted, a ship held. More than `off` 40
+    miles away because of a hurricane: no dive, the wreck stays free. No depth limit: the game holds no sea depth.
+- **The weld** (`deadQuote`, `buyDeadNumber`): Karachi or Chittagong, once every `days` 365 per company (`company.deadShipT`), not
+  blacklisted, `hours` 48 at the quay (`busyWhat 'soudure'`), `discret` book. **Price = rewritten papers' price** (`papersCost`): the real cost
+  is the ship given up or the days lost. A grey act (`onDirty`), and the compass moves like papers (`papers`).
+- **On screen**: the reason it is closed in one line (wrong port, date it opens again, number missing with the two ways and a button per free
+  wreck). Paid, the welding torch cuts the EMBARGO stamp off for eight seconds, cash drawer included (`ui/torchcut.js`, timed on
+  `sons/chalumeau.mp3`); the virtue harp waits for the end (`audio.holdSeq`), and closing the panel stops the sound.
+- News: a dive starts one rumour (« des plongeurs ont été vus au-dessus de l'épave du … »), which never says who.
+- Computer companies: [16](16-ai.md) 2d.
+
 ## Black: discreet parcels
 
 **The fine at your size** (owner's pick 2026-12-09, "baby companies can die going on this path too soon"; `FINE_SHARE`
@@ -686,6 +713,13 @@ above say how the code does it). Keep them up to date with the code like the res
   boat of stamps », said as a small « * » line before paying. A gang never quotes another gang's price (« what kind of Mafia
   would do that? »). Papers and stamps move the order gauge « flat » for
   companies not blacklisted (« we want this to move »).
+- A dead ship's number (owner's asks 2026-12-31): « I would also need a "super falsification" where you could literally pay to remove embargo from
+  the ship, but only on certain specific conditions, and only once a year. (it has to cost) », then « restrain access to this, or some actions
+  are required to unlock it ». Two stars with a gang alone were too loose. On the price: « if we need to give away a ship, maybe it doesnt need to
+  be so expensive », hence the papers' price. The wreck answers « So some people could still pull it off without sacrificing a ship? »
+  (« Great idea. We need a diving video. »). The effect: « the wielding tool should be used as an effect to remove the embargo stamp », « it's not
+  some small thing to do, we can spend 8 sec ». Turned down: a price based on the fine. Set aside: copying a living rival's number (the same kind in
+  the same gang port in 1 of 38 old saves). Not measured.
 - The partnership (owner's picks 2026-12-21, after a real-play report of a coaster farm Shanghai→Vladivostok): a
   « mathematical answer » (an import premium that fades with volume) was turned down: « I want the city and its shadow
   owners to react to this influx of imports by doing something, enforcing something, but not in a subtle way », then « the

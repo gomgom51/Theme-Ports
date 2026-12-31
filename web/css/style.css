@@ -619,6 +619,10 @@ html.no-motion .sea-order.open { animation: none; }
   white-space: nowrap; color: var(--hand-ink); background: linear-gradient(#f8f2df, #ebe2c6);
   clip-path: polygon(0 8%, 2% 0, 4% 14%, 95% 0, 98% 12%, 100% 4%, 98.5% 52%, 100% 96%, 97% 86%, 94% 100%, 4% 92%, 1.5% 100%, 0 88%, 1.5% 46%);
 }
+/* Le chalumeau découpe le tampon (ui/torchcut.js) : le canevas, puis la plaque qui tombe, son papier et son bord noirci. */
+.torch-cut { position: fixed; z-index: 300; pointer-events: none; }
+.embargo-stamp.cut-plate { position: fixed; z-index: 301; margin: 0; box-sizing: border-box; pointer-events: none; opacity: 1; background: var(--paper);
+  box-shadow: 0 0 0 4px var(--paper), 0 0 0 6px #3a1a10, 0 5px 9px 5px rgba(10, 14, 24, 0.35), inset 0 0 0 1px var(--paper), inset 0 0 0 2px currentColor; }
 .panel-sub { color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .panel-actions { display: flex; gap: 6px; }
 /* Équipements du navire sous les boutons de l'en-tête (demande du propriétaire 2026-12-19) : une seconde ligne, à droite. */
@@ -3850,6 +3854,10 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-call-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .tri-call-head .btn { margin-left: auto; }
 .tri-callrow { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.dead-wrecks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 4px; }
+.wreck-body { display: grid; gap: 8px; }
+.wreck-body p { margin: 0; }
+.wreck-body .tri-go { flex-flow: column; align-items: flex-end; }
 .tri-go { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 10px; }
 .tri-call .tri-go, .tri-callrow .tri-go { justify-content: flex-start; }
 .tri-go.tri-stopgo { flex-direction: column; flex-wrap: nowrap; align-items: flex-end; text-align: right; }

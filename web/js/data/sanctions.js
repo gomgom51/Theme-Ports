@@ -55,6 +55,15 @@ export const GANGS = {
 };
 export const SHADY_PORTS = ['colon', 'cartagena', 'puerto_la_cruz', 'lagos', 'tema', 'abidjan', 'luanda', 'djibouti', 'bandar_abbas', 'karachi', 'mombasa', 'manille', 'veracruz', 'alexandrie', 'nampo', 'es_sider', 'chittagong', 'novorossiysk', 'marseille',
   'ust_luga', 'murmansk', 'sabetta', 'vladivostok']; // tout port d'un pays sous embargo a son gang (réseau de l'ombre, 2026-12-09)
+// Le numéro d'un navire mort (sim/deadship.js), qui efface pour de bon le tampon Embargo d'un navire.
+export const DEADSHIP = {
+  ports: ['karachi', 'chittagong'], // là où l'on démolit un navire, et où l'on soude un numéro
+  days: 365,                        // jours entre deux numéros soudés, pour toute la compagnie
+  hours: 48,                        // heures à quai pour la soudure
+  dive: 48,                         // heures au-dessus d'une épave, le temps de la plongée
+  off: 40,                          // milles : plus loin de l'épave (un ouragan contourné), pas de plongée
+  ai: { left: 180, cash: 3, days: 6, nm: 4500 }, // l'ordinateur : jours de marquage restants, caisse (× le prix), jours perdus au plus pour une épave, milles au plus vers la soudure
+};
 // Le gang du port, toujours le même, au milieu d'une phrase (« aux mains de la Brigade de Tsemes ») ; « la pègre
 // locale » là où aucun gang n'a de nom.
 export const gangName = (port) => GANGS[port] || 'la pègre locale';
