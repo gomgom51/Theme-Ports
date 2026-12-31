@@ -135,7 +135,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   button in the corner; settings switch in place (the menu stays open). A new setting goes in the tab that fits, not a new button. What only
   changes how the game looks goes in the look panel (`ui/looks.js`, owner's pick 2026-12-24), as a picture taken in the game
   (`tools/looks/pictures.mjs`), never as a row of words in the menu;
-  a scene players may not want to see gets its "scène / nouvelle" row in Scènes (owner's pick 2026-11-30), greyed while Illustrations is off.
+  a film players may not want to see gets its chip in ☰ → Scènes (`FILMS`, owner's picks 2026-11-30 and 2026-12-31), greyed with « Aucun film ».
 - **Films do not interrupt** (owner's ask 2026-12-25): a film that asks nothing plays small above the ranking while the game goes on. The center,
   with time stopped, is for big events and for what is part of a decision (`big` in `SCENES`; list and his words in
   `docs/mechanics/01-architecture.md`, « Small films »).
