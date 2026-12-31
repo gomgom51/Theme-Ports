@@ -366,6 +366,19 @@ export function effectText(state, f, move, tg) {
   }
   return `Il perd ≈ ${money(f.loss)} sur ses navires, en deux coups d'ici le ${formatDate(f.until, true)}.`;
 }
+// Le même effet dit à la cible (les notes de launchWar) : « vous » ; ce qu'elle peut faire suit dans la note (todo).
+function hitText(f, move) {
+  if (!f.level) return 'Votre défense l\'arrête.';
+  if (move === 'contester') return `Enquête sur votre record « ${RECORDS[f.record].name} ».`;
+  if (move === 'doute') return f.score === 'vertu' ? `Votre vertu −${f.points}.` : `Votre confiance −${f.points}, rendue par vos ${TRUST.answer} prochaines livraisons à l'heure.`;
+  if (move === 'barrer') return `−${f.points} points de chance au vote de votre prochaine offre de rachat, d'ici le ${formatDate(f.until, true)}.`;
+  if (move === 'contact') {
+    const [a, b] = f.flags.map(countryName), wait = `votre compte à rebours « ${VICTORY_INFO.shadow.name} » attend que vous la regagniez.`;
+    const stars = b ? `Une étoile de moins auprès de ${a} et de ${b}` : `Une étoile de moins auprès de ${a}`;
+    return f.order ? `${stars}, et le cap moral +${f.order} ; ${wait}` : `${stars} ; ${wait}`;
+  }
+  return `Vous perdez ≈ ${money(f.loss)} sur vos navires, en deux coups d'ici le ${formatDate(f.until, true)}.`;
+}
 
 export function launchWar(state, rng, byId, plan) {
   const why = warCheck(state, byId, plan);
@@ -392,9 +405,10 @@ export function launchWar(state, rng, byId, plan) {
     leakAt: f.leak && rng.chance(f.leak) ? state.t + rng.int(3, 30) * D : 0, leaked: false, hits: [], plan: [], end: null,
   };
   tg.warHit = { t: state.t, route: plan.route, move: plan.move }; // pour qu'une compagnie de l'ordinateur pense à se défendre
-  let effect = effectText(state, f, plan.move, tg), todo = '';
+  const effect = hitText(f, plan.move);
+  let todo = '';
   if (f.level) {
-    if (plan.move === 'contester') { const k = newProof(state, rng, tg, record, f.level, byId); (tg.contests ??= {})[record] = k; m.record = record; todo = legendFrozen(state, tg) ? `Pour lever l'enquête : ${proofTodo(state, tg, record, k)}. Le record reste à vous ; seul votre compte à rebours « ${VICTORY_INFO.legend.name} » attend la preuve.` : `Pour lever l'enquête : ${proofTodo(state, tg, record, k)}. Le record reste à vous, et votre compte à rebours « ${VICTORY_INFO.legend.name} » continue : il vous reste ${VICTORY.legendRecords} records sûrs ou plus.`; effect = `Enquête sur votre record « ${RECORDS[record].name} ».`; }
+    if (plan.move === 'contester') { const k = newProof(state, rng, tg, record, f.level, byId); (tg.contests ??= {})[record] = k; m.record = record; todo = legendFrozen(state, tg) ? `Pour lever l'enquête : ${proofTodo(state, tg, record, k)}. Le record reste à vous ; seul votre compte à rebours « ${VICTORY_INFO.legend.name} » attend la preuve.` : `Pour lever l'enquête : ${proofTodo(state, tg, record, k)}. Le record reste à vous, et votre compte à rebours « ${VICTORY_INFO.legend.name} » continue : il vous reste ${VICTORY.legendRecords} records sûrs ou plus.`; }
     if (plan.move === 'doute') {
       if (plan.route === 'official') sowDoubt(tg, f.points); else changeVirtue(tg, -f.points, 'doute semé');
       m.points = f.points;
@@ -416,7 +430,6 @@ export function launchWar(state, rng, byId, plan) {
       m.loss = f.loss; m.dealt = 0; m.ties = f.ties || 0; m.until = f.until;
       const a = state.t + rng.int(2, 14) * D, b = state.t + rng.int(15, WAR.hitDays) * D;
       m.plan = [a, b];
-      todo = `Deux coups d'ici le ${formatDate(f.until, true)}.`;
     }
   }
   (state.war ??= []).push(m);

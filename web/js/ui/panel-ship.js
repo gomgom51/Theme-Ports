@@ -4,7 +4,7 @@
 //   panel-ship-contracts.js  Contrats        panel-ship-sail.js   Appareiller et Voyage
 //   panel-ship-trade.js      Négoce          panel-ship-yard.js   Chantier, Navire, En cours, Désarmé
 //   panel-ship-crew.js       Équipage        orders.js            Ordres (sous un capitaine ou une ligne)
-//   shady.js                 Offres discrètes
+//   shady.js                 Offres discrètes  depot.js           Entrepôt (à quai là où est le vôtre)
 //   panel-ship-kit.js        ce que ces onglets partagent ; panel-ship-tags.js : les étiquettes d'un contrat
 import * as act from '../sim/actions.js';
 import * as crew from '../sim/crew.js';
@@ -14,6 +14,7 @@ import { EQUIPMENT } from '../data/equipment.js';
 import { PORTS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { typePick } from './cargolist.js';
+import { depotTabDef } from './depot.js';
 import { h, promptBox } from './dom.js';
 import { nameRefused, shipNamed } from './eggs.js';
 import { gearMini } from './gear.js';
@@ -26,6 +27,7 @@ import { departTab, voyageTab } from './panel-ship-sail.js';
 import { tradeTab } from './panel-ship-trade.js';
 import { busyTab, laidUpTab, shipDetails, shipPage, yardTab } from './panel-ship-yard.js';
 import { embargoStamp, hasOffersTab, offersTab } from './shady.js';
+import { stampBeingCut } from './torchcut.js';
 
 // Navire suivant de la même flotte (Maj : le précédent), dans l'ordre de la flotte : le bouton après le nom et Tab
 // sur une fiche de navire (demande du propriétaire 2026-12-19). Ailleurs, Tab garde le navire qui attend vos ordres.
@@ -71,7 +73,7 @@ export function shipPanel(app, id, tab) {
   const mine = ship.owner === app.ui.activeCompany;
 
   const header = shipHead(app, ship, tab);
-  const titleStamp = embargoStamp(state, ship); // navire marqué par un embargo : tampon à côté du nom
+  const titleStamp = stampBeingCut(ship) || embargoStamp(state, ship); // navire marqué par un embargo : tampon à côté du nom
   const { titlePrev, titleNext } = shipFlipBtns(app, ship); // ❮ avant le nom, ❯ après le nom (et le tampon)
   if (!mine) {
     return {
@@ -101,6 +103,7 @@ export function shipPanel(app, id, tab) {
     tabs = [
       ['contrats', 'Contrats', () => contractsTab(app, ship)],
       ['negoce', 'Négoce', () => tradeTab(app, ship)],
+      depotTabDef(app, ship),
       yardTabDef,
       ['depart', 'Appareiller', () => departTab(app, ship)],
       hasOffersTab(state, ship) ? ['discret', 'Offres discrètes', () => offersTab(app, ship)] : null,

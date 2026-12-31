@@ -31,7 +31,7 @@ import { portPlaque } from './portplaque.js';
 import { radarEl, shipStats } from './radar.js';
 import { shipRecap } from './recap.js';
 import { crewInfo, justWarn } from './risk.js';
-import { canSell, sellButton, sellNow } from './sellship.js';
+import { canSell, scrapButton, sellButton, sellNow } from './sellship.js';
 import { rolesEl } from './shiproles.js';
 import { SHIP_ART } from './shipshapes.js';
 import { but, pro, reasonsEl } from './tile.js';
@@ -93,6 +93,7 @@ function layUpOrSell(app, ship) {
         if (app.act(() => act.layUp(state, ship.id))?.ok) app.openTab('desarme'); // le réarmer, le vendre
       } }, 'Désarmer'),
       sellButton(app, ship, { close: true }),
+      scrapButton(app, ship),
     ])];
 }
 // Ce navire : tout ce qui le change, d'où que ça vienne ; un équipement se retire ici (à quai).

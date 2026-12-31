@@ -64,7 +64,7 @@ export async function supplyDialog(app, shipId) {
       h('p', `Pendant ${PIRACY.supply.days} jours, les attaques y sont ${num1(PIRACY.supply.k)} fois plus fréquentes, et les pirates épargnent vos navires. Un navire déjà en mer garde le risque de son départ.`),
       h('p', [h('span', `Risque que la marine le trouve au rendez-vous : ${riskWords(p, crew)} ; si un concurrent la paie : ${riskWords(watchedOdds(p), crew)}.`), crewHint(crew)]),
       h('p', `Si elle le trouve : ni paie, ni vague de pirates, le navire est escorté à son port et confisqué (caution de ${money(bailOf(state, ship))}), amende de ${money(darkFine(pay))}, scandale (infamie +${DARK.caughtInfamy}, vertu −${DARK.caughtVirtue}, confiance et vertu plafonnées à ${cap(DARK.caughtInfamy)}/100).`),
-      h('p.warn-text', `📣 Tout le monde le saura dès le départ, et chaque concurrent peut payer ${money(price)} la marine pour attendre votre navire. Vous en seriez prévenu aussitôt, et pourriez jeter la cargaison par-dessus bord.`),
+      h('p.warn-text', `📣 Tout le monde le saura dès le départ, et chaque concurrent peut payer ${money(price)} la marine pour attendre votre navire. On vous préviendrait aussitôt, et vous pourriez jeter la cargaison par-dessus bord.`),
       coverLine(company, { dark: true }),
       concealEl(ship, cargoSteps(state, ship), { navy: true }),
       justWarn(company),
@@ -91,7 +91,7 @@ export async function watchSupplyDialog(app, jobId) {
     body: h('div', [
       h('p', supplyRumour(state, j)),
       h('p', supplyWatchText(j)),
-      h('p', 'Si elle trouve : pas de nouvelle vague de pirates, et vous en serez prévenu. Sinon, l\'argent est perdu. Le transporteur saura que la marine l\'attend (pas qui l\'a payée), et peut jeter sa cargaison.'),
+      h('p', 'Si elle trouve : pas de nouvelle vague de pirates, et on vous prévient. Sinon, l\'argent est perdu. Le transporteur saura que la marine l\'attend (pas qui l\'a payée), et peut jeter sa cargaison.'),
     ]),
     buttons: [{ label: 'Plus tard', value: null, kind: 'ghost' }, { label: `Payer la marine · ${money(price)}`, value: 'pay', kind: 'pay', attrs: state.companies[cid].cash < price ? { disabled: true } : {} }],
   });

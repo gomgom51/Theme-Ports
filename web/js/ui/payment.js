@@ -81,10 +81,10 @@ export function shipperChip(state, company, clientId, ship) {
 }
 
 // Le chargeur d'une aide d'urgence : son association, à la place des chargeurs d'habitude.
+export const associationTip = (name) => (ASSOCIATIONS[associationId(name)]?.reef ? `${name}, association qui soigne les récifs : elle donne les coraux, elle ne paie pas le voyage.` : `${name}, association humanitaire : elle donne l'aide, elle ne paie pas le voyage.`);
 export function associationChip(name) {
   const id = associationId(name);
-  if (!id) return null;
-  return h('span.shipper.aid', { title: ASSOCIATIONS[id].reef ? `${name}, association qui soigne les récifs : elle donne les coraux, elle ne paie pas le voyage.` : `${name}, association humanitaire : elle donne l'aide, elle ne paie pas le voyage.` }, [shipperLogo(id), name]);
+  return id ? h('span.shipper.aid', { title: associationTip(name) }, [shipperLogo(id), name]) : null;
 }
 
 // Le chargeur d'un contrat du Conseil maritime (sim/trident/mandate.js) : il paie toujours.
@@ -118,7 +118,7 @@ async function incidentDialog(app, company, incident) {
   });
   const pick = choice === 'denoncer' ? 'denoncer' : 'discret'; // fermer la fenêtre, c'est se taire
   app.withRng((rng) => reportClient(app.state, rng, company, incident, pick));
-  app.toast(pick === 'denoncer' ? `Vous avez dénoncé ${C.name}.` : `Vous restez discret envers ${C.name}.`, { timeout: 4000 });
+  app.toast(pick === 'denoncer' ? `Vous avez dénoncé ${C.name}.` : `Vous gardez le silence sur ${C.name}.`, { timeout: 4000 });
   app.refresh();
 }
 
@@ -177,7 +177,7 @@ export async function openPayment(app, paymentId) {
     lines, total,
     trustBlock(app, co, p),
     ev?.kind === 'contestation' ? h('p.hint', [
-      h('span', 'Contester lance un arbitrage d\'environ un mois : votre confiance compte, et les frais d\'avocat sont de 3 %.'), ' ',
+      h('span', 'Contester lance un arbitrage d\'environ un mois, et rien n\'est payé d\'ici là : votre confiance compte, et les frais d\'avocat sont de 3 %.'), ' ',
       h('span', 'Chances de gagner :'), ' ', h('b', oddsWords(arbitrationOdds(state, co, p.client), p.crew ?? shipNow?.crew ?? 0)), '.',
       crewHint(p.crew ?? shipNow?.crew ?? 0, ' Un équipage mieux formé saurait les chiffrer.'),
     ]) : null,

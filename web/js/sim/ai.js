@@ -18,6 +18,7 @@ import { ENFORCING } from '../data/sanctions.js';
 import { NAVY, navyStep } from './navy.js';
 import { hasEquip, installEquipment, canEquip } from './equipment.js';
 import { piracyRisk, piracyNow } from './piracy.js';
+import { aiWeld } from './deadship.js';
 import { acceptOffer, firstCatch, seizureFine, FINE_SHARE, detectionChance, cargoSteps, cargoCustomsK, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, taintEnd } from './shady.js';
 import { patrolRisk } from './patrols.js';
 import { isSeasonal } from './ice.js';
@@ -211,8 +212,8 @@ export function aiShipIdle(state, ctx, rng, ship) {
   if (!ship.cargo && surveyOpen(state, ship) && aiSurvey(state, ctx, ship, company)) return;
 
   // 2 ter. L'ombre fait réécrire les papiers d'un navire marqué par l'embargo, dans un port louche, s'il reste
-  //        longtemps à courir et que la caisse le permet (sim/shady.js : PAPERS).
-  if (company.ai?.leaning === 'ombre' && aiPapers(state, rng, ship, company)) return;
+  //        longtemps à courir et que la caisse le permet (sim/shady.js : PAPERS) ; avec le numéro d'un navire mort, il efface l'embargo (sim/deadship.js).
+  if (company.ai?.leaning === 'ombre' && (aiWeld(state, ctx, ship, company) || aiPapers(state, rng, ship, company))) return;
 
   // 2 quater. L'ombre active ses contacts dans la ville d'un gang (✮2 et plus, sim/mafia.js), tant qu'elle n'est pas « de la
   //           famille » dans ce pays : un service ou une affaire, avant de chercher du fret.
@@ -462,7 +463,7 @@ export function jobOptions(state, ctx, ship, o) {
           // navires) : sans lui, l'IA négocie trop, sa flotte grandit moins et elle devient fragile.
           const locked = ((buy.total - loan) * AI_CAPITAL_COST * Math.max(1, trip.days)) / 365;
           // Prudence : on retire une marge de risque proportionnelle à la durée et à la volatilité.
-          const risk = buy.total * GOODS[g].vol * Math.sqrt(trip.days) * 1.2;
+          const risk = buy.total * eco.volOf(state, g) * Math.sqrt(trip.days) * 1.2; // un prix instable pèse trois fois plus
           // Le bruit porte sur le cours de revente (quelques %), pas sur toute la valeur :
           // sinon l'IA choisit systématiquement les erreurs d'estimation les plus optimistes.
           const tainted = (eco.isEmbargoedPort(here) ? buy.total : 0) + (eco.isEmbargoedPort(p) ? sell : 0);

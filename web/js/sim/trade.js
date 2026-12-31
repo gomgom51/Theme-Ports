@@ -156,9 +156,10 @@ export function marketTrend(state, p, g, days = 30) {
 // Ampleur habituelle du hasard sur le cours d'une marchandise en `days` jours (un écart type, en part du
 // prix) : le pas quotidien du cours mondial et celui du cours local, qui revient vers la normale en ~20 jours
 // (dailyMarketUpdate dans economy.js). Environ 9 % en un mois pour le brut ou le café, 2 % pour les machines.
-export function priceSwing(g, days) {
-  const v = GOODS[g].vol;
-  return v * Math.sqrt(Math.max(0, days) + 3.7 * (1 - Math.exp(-Math.max(0, days) / 10)));
+// Un prix instable (economy.js SHAKEN) bouge k fois plus fort les jours du voyage qui tombent avant la fin de sa crise.
+export function priceSwing(state, g, days) {
+  const v = GOODS[g].vol, n = Math.max(0, days), s = eco.shakenOf(state, g), wild = s ? Math.min(n, (s.until - state.t) / D) : 0;
+  return v * Math.sqrt(n + (eco.SHAKEN.k ** 2 - 1) * wild + 3.7 * (1 - Math.exp(-n / 10)));
 }
 
 // ---------- Bilan d'un négoce : le cours visé au départ, le verdict à la vente ----------
@@ -257,7 +258,7 @@ function announceTender(state, t, notes) {
     for (const co of state.companies) {
       if (!co.human || co.bankrupt || told.includes(co.id) || !tenderSeen(state, t, co)) continue;
       told.push(co.id);
-      if (t.first === co.id) { notes.push({ kind: 'tender', company: co.id, tenderId: t.id, text: `Pour vous seul jusqu'au ${formatDate(t.pub, true)}. ${text}` }); continue; }
+      if (t.first === co.id) { notes.push({ kind: 'tender', company: co.id, tenderId: t.id, text: `Rien que pour vous jusqu'au ${formatDate(t.pub, true)}. ${text}` }); continue; }
       notes.push({ kind: 'tender', company: co.id, tenderId: t.id, text: `L'oreille des villes, avant tout le monde (public le ${formatDate(t.pub, true)}) : ${text}` });
     }
     return;
@@ -344,7 +345,7 @@ function announceLot(state, l, notes) {
   const G = GOODS[l.good];
   const text = `Lot soldé à ${portName(l.port)} : ${lotStory(l)}. ${num(l.qty)} t de ${G.name.toLowerCase()} à ${num(l.unit)} $/t, jusqu'au ${formatDate(l.until, true)}.`;
   if (l.first != null && state.t < l.pub) { // réservé : dit à cette compagnie seulement
-    if (state.companies[l.first]?.human) notes.push({ kind: 'lot', company: l.first, lotId: l.id, text: `Pour vous seul jusqu'au ${formatDate(l.pub, true)}. ${text}` });
+    if (state.companies[l.first]?.human) notes.push({ kind: 'lot', company: l.first, lotId: l.id, text: `Rien que pour vous jusqu'au ${formatDate(l.pub, true)}. ${text}` });
     return;
   }
   news(state, text, { kind: 'event', topic: 'opp' });
@@ -452,7 +453,7 @@ export function tradeDaily(state, ctx, rng, notes) {
   for (const t of state.tenders) {
     t.commits = t.commits.filter((c) => {
       const s = state.ships.find((x) => x.id === c.shipId);
-      return s && s.cargo && !s.cargo.contractId && s.cargo.good === t.good && ((s.status === 'sea' && s.voyage.to === t.port) || (s.status === 'port' && s.plan?.to === t.port));
+      return s && s.cargo && !s.cargo.contractId && s.cargo.good === t.good && (s.stop?.to === t.port || (s.status === 'sea' && s.voyage.to === t.port) || (s.status === 'port' && s.plan?.to === t.port));
     });
   }
   // Record « L'ami des villes » : un appel d'offres complet ou échu revient à la compagnie qui y a livré le plus, si
@@ -482,7 +483,7 @@ function lotsDaily(state, rng, notes) {
   for (const l of state.lots) {
     l.commits = l.commits.filter((c) => {
       const s = state.ships.find((x) => x.id === c.shipId);
-      return s && s.lotBuy === l.id && !s.cargo && ((s.status === 'sea' && s.voyage.to === l.port) || (s.status === 'port' && (s.port === l.port || s.plan?.to === l.port)));
+      return s && s.lotBuy === l.id && !s.cargo && (s.stop?.to === l.port || (s.status === 'sea' && s.voyage.to === l.port) || (s.status === 'port' && (s.port === l.port || s.plan?.to === l.port)));
     });
   }
   state.lots = state.lots.filter((l) => state.t - l.until < 3 * D && (l.left > 0 || state.t - (l.closedAt ?? state.t) < 3 * D));
@@ -525,10 +526,12 @@ export function commitOnDeparture(state, ship, to, eta) {
   if (!ship.cargo || ship.cargo.contractId) return;
   const t = tenderAt(state, to, ship.cargo.good, companyOf(state, ship));
   if (!t || eta > t.until) return;
+  const had = t.commits.find((c) => c.shipId === ship.id)?.qty; // départ programmé, puis départ : une seule annonce, sauf si la quantité a changé
   t.commits = t.commits.filter((c) => c.shipId !== ship.id);
   const qty = Math.min(Math.round(ship.cargo.qty * (1 - (ship.cargo.damage || 0))), tenderRoom(t, ship.id));
   if (qty <= 0) return;
   t.commits.push({ company: ship.owner, shipId: ship.id, qty, eta: Math.round(eta) });
+  if (had === qty) return;
   const co = companyOf(state, ship);
   const left = Math.max(0, t.left - t.commits.reduce((s, c) => s + c.qty, 0));
   const text = `${co.name} livrera ${num(qty)} t de ${GOODS[t.good].name.toLowerCase()} à ${portName(t.port)} vers le ${formatDate(eta, true)} : il en resterait ${num(left)} t.`;

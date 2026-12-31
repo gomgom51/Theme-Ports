@@ -4,6 +4,7 @@ import * as act from '../sim/actions.js';
 import * as crew from '../sim/crew.js';
 import { seaLearnK } from '../sim/home.js';
 import { canCaptain, canLine, captainWhy, lineWhy } from '../sim/orders.js';
+import { TRAINER, trainerWord } from '../sim/specialty.js';
 import { CAPTAIN_NAMES, CREW_LEVELS, SHIP_TYPES } from '../data/ships.js';
 import { bar, fold, h, money, num1, payText, promptBox, tips } from './dom.js';
 import { captainNamed, nameRefused } from './eggs.js';
@@ -11,6 +12,7 @@ import { gradeEl } from './grade.js';
 import { hurricaneSetting } from './hurricane.js';
 import { crewPic } from './intel.js';
 import { captainArrives } from './orders.js';
+import { ADVISOR_INFO, advisorPortrait, advisorSay } from './advisors.js';
 
 // ---------- Équipage : expérience et spécialités ----------
 // Nom du capitaine : proposé dès le premier point gagné (jamais imposé), modifiable à tout moment.
@@ -121,8 +123,10 @@ function crewLevelsSection(app, ship) {
   const { state } = app, T = SHIP_TYPES[ship.type], company = state.companies[ship.owner];
   const inPort = ship.status === 'port' || ship.status === 'laidup', goal = crew.crewGoal(ship);
   const daysTo = (lv) => Math.max(1, Math.ceil(crew.trainDays(state, ship, lv)));
+  // La première formation avancée, puis la première d'élite : celui qui la donne le dit (sim/specialty.js).
+  const train = (lv) => { const r = app.act(() => act.setCrew(state, ship.id, lv)), W = r?.ok ? trainerWord(company, lv) : null; if (W) advisorSay(app, { company: company.id, role: CREW_LEVELS[lv].name, ...W }); };
   const button = (L, lv) => {
-    if (lv > goal && !L.unlock) return h('button.btn.small.pay', { title: 'Au port ou en mer, le navire continue son travail. Payé tout de suite ; le nouveau niveau et sa paie commencent à la fin.', onclick: () => app.act(() => act.setCrew(state, ship.id, lv)) }, payText(`Former · ${daysTo(lv)} j · ${money(act.crewChangeFee(state, ship, lv))}`));
+    if (lv > goal && !L.unlock) return h('button.btn.small.pay', { title: 'Au port ou en mer, le navire continue son travail. Payé tout de suite ; le nouveau niveau et sa paie commencent à la fin.', onclick: () => train(lv) }, payText(`Former · ${daysTo(lv)} j · ${money(act.crewChangeFee(state, ship, lv))}`));
     if (ship.training && !L.unlock) return null;
     return h('button.btn.small', { disabled: !inPort, title: inPort ? null : 'Au port seulement.', onclick: () => {
       const was = automationOpen(ship);
@@ -139,7 +143,7 @@ function crewLevelsSection(app, ship) {
         h('div.card-title', [h('span', L.name), cur ? h('span.tag.good', 'à bord') : null, learning ? h('span.tag', `encore ${daysTo(lv)} j`) : null, locked ? h('span.tag', '🔒 spécialité au niveau 3') : null]),
         h('div.card-sub.muted', [h('span', `${money(eco.crewDayCost(T, company.flag, lv))}/jour · incidents ${lv ? `−${Math.round((1 - L.safety) * 100)} %` : 'normaux'}`), L.fight ? ' · ' : null, L.fight ? h('span', `défense +${num1(L.fight)}`) : null]),
       ]),
-      h('div.card-side', cur || locked || learning ? [] : [button(L, lv)]),
+      h('div.card-side', { class: TRAINER[lv] && lv > (ship.crew || 0) && !locked ? 'trained' : null }, [TRAINER[lv] && lv > (ship.crew || 0) && !locked ? h('span.trainer', { title: `Formation donnée par ${ADVISOR_INFO[TRAINER[lv]].name}` }, advisorPortrait(TRAINER[lv], 52)) : null, cur || locked || learning ? null : button(L, lv)]),
     ]);
   }))];
 }

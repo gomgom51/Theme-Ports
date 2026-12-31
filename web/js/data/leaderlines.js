@@ -45,7 +45,7 @@ export const LEADER_LINES = {
       () => 'On me dit que vous m\'avez dépassé. Je l\'ai fait répéter deux fois.',
     ],
     took: [
-      (x) => `${x.what} ? Je vous ai vu regarder. Moi, j'ai regardé avec mon portefeuille.`,
+      (x) => `${x.what} ? Je vous voyais regarder. Moi, j'ai regardé avec mon portefeuille.`,
       (x) => `${x.what} est à moi. Vous hésitiez, et j'ai horreur d'attendre.`,
       (x) => `Vous avez l'œil : cette cargaison de ${x.port} était la bonne. Merci de me l'avoir laissée.`,
     ],

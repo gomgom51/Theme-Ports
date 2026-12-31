@@ -13,7 +13,7 @@
 // L'étoile de la Mafia (argent, contour violet) remplace le couteau, qui reste le symbole de la flotte fantôme.
 import { NAVY } from '../sim/navy.js';
 import { SUPPLY } from '../sim/supplies.js';
-import { orderOf, restOf, restMove, orderRules, orderMonth, orderBand, pullOf, liftOf, shadyWeight, ORDER, COUNCIL } from '../sim/order.js';
+import { orderOf, restOf, restMove, orderRules, orderMonth, orderBand, pullOf, liftOf, shadyWeight, familyOn, familyEnd, ORDER, COUNCIL } from '../sim/order.js';
 import { attackIn } from '../sim/seajobs.js';
 import { VICTORY, victoryOn, shadowReady } from '../sim/victory.js';
 import { EMBARGO_LIFT } from '../sim/events.js';
@@ -63,7 +63,7 @@ const TONE = { bad: (d) => (d > 0 ? 'bad' : 'good'), good: (d) => (d > 0 ? 'good
 // Ce qui l'a fait bouger (clés de ORDER.moves et des mouvements du monde).
 const WHY = {
   dark: 'Affaires de l\'ombre livrées', parcel: 'Colis discrets livrés', evil: 'Méfaits', blacklist: 'Mois sur la liste noire',
-  stamp: 'Navires marqués par l\'embargo', papers: 'Papiers réécrits',
+  stamp: 'Navires marqués par l\'embargo', papers: 'Papiers réécrits', viktor: 'Marins cédés à Viktor Grom',
   aid: 'Aides d\'urgence livrées', denounce: 'Chargeurs malhonnêtes dénoncés', deed: 'Hauts faits', renown: 'Compagnies respectées',
   drift: 'Retour vers l\'équilibre', council: 'Mesure du conseil maritime', bigjob: 'Grosse affaire de l\'ombre',
   caught: 'Affaires de l\'ombre saisies par la douane', fireship: 'Écluse sabotée au salon naval', foiled: 'Sabotage déjoué au salon naval',
@@ -92,7 +92,7 @@ const whyOf = (why) => WHY[why] ?? WORLD[why]?.[0];
 // ---------- Survol des deux étoiles (Mafia, or) : ce qui fait bouger la jauge (demande du propriétaire, 2026-12-09) ----------
 // Poids d'une cause en barres (gradeSVG) : une barre pour un demi-point, une de plus chaque fois que le mouvement double.
 const weight = (d) => Math.max(0.5, Math.min(5, Math.round((1 + Math.log2(Math.abs(d) / 0.5)) * 2) / 2));
-// [texte, points, précision] ; les points viennent des constantes (sim/order.js, dark.js, bigjob.js), l'écran suit les règles.
+// [texte, points, précision, cause que la loi du silence étouffe (ORDER.hush)] ; les points viennent des constantes (sim/order.js, dark.js, bigjob.js), l'écran suit les règles.
 const DOWN = () => [
   ['Grosse affaire de l\'année', BIG.order],
   ['Pirates ravitaillés', SUPPLY.order, `✮${SUPPLY.star} auprès d'un gang, tous les ${SUPPLY.every} jours au plus`],
@@ -109,15 +109,17 @@ const DOWN = () => [
 const UP = () => [
   ['Opération de la marine réussie', NAVY.order, `${NAVY.cargoes} cargaisons à lui porter`],
   ['Mesure du conseil maritime', COUNCIL.order],
-  ['Haut fait gagné', ORDER.moves.deed],
+  ['Haut fait gagné', ORDER.moves.deed, null, 'deed'],
   ['Prise de la douane', ORDER.moves.caught, 'tuyau de l\'indic compris'],
   ['Sabotage déjoué', ORDER.moves.foiled],
   ['Embellie dans le monde', ORDER.world.step, 'récoltes, reprises, relances'],
-  ['Aide d\'urgence livrée', ORDER.moves.aid],
-  ['Chargeur malhonnête dénoncé', ORDER.moves.denounce, 'moitié moins à chaque nouvelle fois dans l\'année'], // sim/clients.js DENOUNCE_WEAR
-  ['Mois d\'une compagnie respectée', ORDER.lift.max, `sous ${ORDER.rest}, selon sa réputation, dès ${ORDER.lift.from}`],
-  [`Mois à réputation ${ORDER.renown} ou plus`, ORDER.moves.renown, `à ${ORDER.rest} et au-dessus`],
+  ['Aide d\'urgence livrée', ORDER.moves.aid, null, 'aid'],
+  ['Chargeur malhonnête dénoncé', ORDER.moves.denounce, 'moitié moins à chaque nouvelle fois dans l\'année', 'denounce'], // sim/clients.js DENOUNCE_WEAR
+  ['Mois d\'une compagnie respectée', ORDER.lift.max, `sous ${ORDER.rest}, selon sa réputation, dès ${ORDER.lift.from}`, 'renown'],
+  [`Mois à réputation ${ORDER.renown} ou plus`, ORDER.moves.renown, `à ${ORDER.rest} et au-dessus`, 'renown'],
 ];
+// La loi du silence (sim/family.js), tant qu'elle court : la même phrase au survol de la carte et dans la fenêtre du mois.
+const hushNote = (state) => (familyOn(state, 'silence') ? `Loi du silence jusqu'au ${date(familyEnd(state, 'silence'), true)} : plus aucune bonne action ne le fait monter.` : null);
 // Le point neutre (ORDER.neutral, choix du propriétaire 2026-12-29), dit partout avec les mêmes mots.
 const restNote = (state, down) => {
   const N = ORDER.neutral;
@@ -132,7 +134,7 @@ export function restText(state, dir) {
   return d ? `Le monde s'en souviendra : son point neutre passe de ${at} à ${at + d}.` : null;
 }
 function popOf(state, side, me) {
-  const down = side === 'knife';
+  const down = side === 'knife', hush = down ? null : hushNote(state), off = (why) => hush && ORDER.hush.includes(why);
   // Les seuils par le nom de leur palier, imprimé sur la bande.
   const notes = down
     ? [`En ${stageOf(ORDER.low[0] - 0.1)} : les pirates se réveillent, les sanctions levées reviennent, le conseil siège d'urgence.`,
@@ -142,15 +144,16 @@ function popOf(state, side, me) {
       `Tenu en ${stageOf(EMBARGO_LIFT.at + 0.1)} pendant ${EMBARGO_LIFT.months} mois : les sanctions sur l'Iran et le Venezuela sont levées.`];
   return h(`span.so-pop.${side}`, [
     h('span.so-pop-head', [h('span', down ? 'Ce qui fait baisser le cap moral' : 'Ce qui fait monter le cap moral'), h('small', 'poids')]),
-    ...(down ? DOWN() : UP()).map(([label, d, more]) => h('span.so-pop-row', [
-      h('span.so-pop-l', [h('span', label), more ? h('em', more) : null]),
+    ...(down ? DOWN() : UP()).map(([label, d, more, why]) => h('span.so-pop-row', { class: off(why) ? 'hushed' : null }, [
+      h('span.so-pop-l', [h('span', label), off(why) ? h('em', 'loi du silence') : more ? h('em', more) : null]),
       h('span.so-pop-w', { html: gradeSVG(weight(d)) }),
     ])),
+    hush ? h('span.so-pop-note.mine', hush) : null,
     // Le poids de vos propres coups de l'ombre (sim/order.js shadyWeight) : pourquoi quelques colis ne la font pas bouger.
     h('span.so-pop-note', restNote(state, down)),
     down && me ? h('span.so-pop-note.mine', `Vos coups pèsent ${pctOf(shadyWeight(state, me.id).k)} : ${numMax1(shadyWeight(state, me.id).n)} affaire(s) sur les ${ORDER.ramp} qu'il faut en ${ORDER.pullMonths} mois pour peser plein.`) : null,
     // Ce que votre réputation y fait chaque mois (sim/order.js liftOf).
-    !down && me ? h('span.so-pop-note.mine', me.blacklisted ? 'Sur la liste noire, votre réputation ne le remonte pas.'
+    !down && !hush && me ? h('span.so-pop-note.mine', me.blacklisted ? 'Sur la liste noire, votre réputation ne le remonte pas.'
       : liftOf(me) ? `Votre réputation le remonte de ${dec(liftOf(me), 1)} par mois tant qu'il est sous ${ORDER.rest}.`
         : `Dès ${ORDER.lift.from} de réputation, vous le remonterez un peu chaque mois tant qu'il est sous ${ORDER.rest}.`) : null,
     ...notes.filter(Boolean).map((n) => h('span.so-pop-note', n)),
@@ -162,7 +165,7 @@ function popOf(state, side, me) {
 // Mot court par cause (clés de WHY ; ceux du monde sont dans WORLD), sans chiffre.
 const SHORT = {
   dark: 'affaire de l\'ombre', parcel: 'colis discret', evil: 'méfait', blacklist: 'liste noire', aid: 'aide d\'urgence',
-  stamp: 'tampon d\'embargo', papers: 'papiers réécrits',
+  stamp: 'tampon d\'embargo', papers: 'papiers réécrits', viktor: 'marin cédé',
   denounce: 'chargeur dénoncé', deed: 'haut fait', renown: 'réputation', drift: 'retour à l\'équilibre',
   council: 'conseil maritime', bigjob: 'grosse affaire', caught: 'prise de la douane', fireship: 'écluse sabotée', foiled: 'sabotage déjoué',
   contact: 'contact tombé', trident: 'nuit du Trident', supply: 'pirates ravitaillés', navy: 'opération de la marine',
@@ -288,6 +291,8 @@ function tipOf(state, v, from, band, company) {
   const lines = [`Le cap moral du monde entier : ${numMax1(v)} sur 100, ${STAGES[band + 2]}`]; // du monde, pas la vertu du joueur
   if (v !== from) lines.push(v < from ? `En baisse ce mois-ci : ${numMax1(from)} le 1er, en pointillés` : `En hausse ce mois-ci : ${numMax1(from)} le 1er, en pointillés`);
   lines.push(`Point neutre : ${restOf(state)}, où il revient seul, d'un point par mois`);
+  const hush = hushNote(state);
+  if (hush) lines.push(hush);
   if (band) lines.push(jobsOf(band).say(jobMonths(band), company));
   const rules = orderRules(state);
   for (const id of HOVER) { const r = rules.find((x) => x.id === id); lines.push(RULES[id].tip(r.k, r.rest)); }
@@ -341,7 +346,7 @@ function stepSmall(now, S, { band, dir, k, fresh, quiet }) {
 }
 // Dépliée.
 function stepOpen(app, state, now, S, { band, dir, height, lang, k, fresh, quiet }) {
-  const me = app.company?.(), mine = me ? shadyWeight(state, me.id).n : 0, key = `${S.v}|${S.from}|${S.rest}|${lang}|${mine}|${me?.id}`;
+  const me = app.company?.(), mine = me ? shadyWeight(state, me.id).n : 0, key = `${S.v}|${S.from}|${S.rest}|${lang}|${mine}|${me?.id}|${familyOn(state, 'silence')}`;
   if (card.key !== key) {
     card.key = key;
     card.names = S.names = STAGES.map((s) => tr(s));
@@ -386,6 +391,7 @@ function orderMonthDialog(app) {
     body: h('div.so-month', [
       h('p', `Depuis le 1er du mois : ${stageOf(m.from)} (${numMax1(m.from)}) → ${stageOf(m.to)} (${numMax1(m.to)}), sur 100. À ${ORDER.rest}, les règles ordinaires.`),
       m.moves.length ? h('ul.so-moves', m.moves.map(line)) : h('p.muted', 'Rien ne l\'a fait bouger ce mois-ci.'),
+      hushNote(state) ? h('p', hushNote(state)) : null,
       m.last ? h('p.muted', `Le mois dernier : de ${numMax1(m.last.from)} à ${numMax1(m.last.to)}.`) : null,
       h('h4.so-h', `Point neutre : ${restOf(state)}`),
       h('p.muted', neutralRule()),

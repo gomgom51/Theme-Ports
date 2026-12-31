@@ -60,11 +60,11 @@ export function coverPaid(state, company, port) {
   const C = coverOwed(company);
   if (!C) return;
   C.end = 'paid'; C.endT = state.t;
-  say(state, company, 'paid', `Mission faite pour ${gangName(port)} : l'affaire étouffée est oubliée pour de bon. À la prochaine prise, vous serez seul.`);
+  say(state, company, 'paid', `Mission faite pour ${gangName(port)} : l'affaire étouffée est oubliée pour de bon. À la prochaine prise, personne ne vous couvre.`);
 }
 // La première étoile d'une compagnie : elle apprend qu'elle est couverte (sim/mafia.js).
 export function coverOpens(state, company, port) {
-  say(state, company, 'ready', `À ${portName(port)}, ${gangName(port)} vous a remarqué : ✮1. La première fois qu'on trouvera chez vous un colis ou une cargaison noire, la Mafia étouffera l'affaire. En échange, vous lui devrez une mission.`, { port });
+  say(state, company, 'ready', `À ${portName(port)}, ${gangName(port)} connaît maintenant votre nom : ✮1. La première fois qu'on trouvera chez vous un colis ou une cargaison noire, la Mafia étouffera l'affaire. En échange, vous lui devrez une mission.`, { port });
 }
 // Chaque jour (sim/mafia.js mafiaDaily) : pas de mission faite à temps, l'addition.
 export function coverDaily(state, company) {

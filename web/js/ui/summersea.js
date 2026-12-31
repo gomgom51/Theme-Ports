@@ -19,6 +19,7 @@ import { ROADS } from './mapsummer.js';
 import { currentLook, setCurrentLook } from './mapcurrents.js';
 import { but, pro, reasonsEl } from './tile.js';
 import { h, confirmBox, date, days, dialog, money, num, num1, pctOf } from './dom.js';
+import { stopRows } from './stoprow.js';
 import { badge, closeWindow, headed, leaveTo, portButton, reach, row, signUp, sumLine, whereIs, line } from './summerkit.js';
 
 const D = 24;
@@ -41,7 +42,7 @@ function roadCard(app, now, cid, leg, i, open, redraw) {
     h('div.small', `${days(roadHours(r, true, false) / D)} par bon vent, ${days(roadHours(r, false, false) / D)} par mauvais vent`),
     h('div.small.muted', flow(r.cur)),
     h('div.small.muted', `tempête : ${pctOf(r.storm)} de risque, ${TRIDENT.race.delay} jours perdus`),
-    S.i === i ? h('div.tri-secret', { class: S.good ? 'pos' : 'neg' }, S.good ? 'Vous seul le savez : le vent y est bon.' : 'Vous seul le savez : le vent y est mauvais.') : null,
+    S.i === i ? h('div.tri-secret', { class: S.good ? 'pos' : 'neg' }, S.good ? 'Personne d\'autre ne le sait : le vent y est bon.' : 'Personne d\'autre ne le sait : le vent y est mauvais.') : null,
     open ? h('button.btn.small', { class: mine ? 'on' : 'primary', disabled: mine, onclick: () => { app.act(() => chooseRoad(state, cid, i)); redraw(); } }, mine ? '✔ Votre choix' : 'Prendre ce chemin') : null,
   ]);
 }
@@ -51,7 +52,7 @@ const race = {
   act(app, now, cid, redraw) {
     const { state } = app, X = now.data, b = X.boats[cid], w = X.home != null ? alive(state).find((c) => X.boats[c.id]?.done === X.home) : null;
     const out = [h('h3', `De ${portName(X.from)} à ${portName(X.to)}, et retour`)];
-    if (w) out.push(h('p.tri-big', w.id === cid ? 'Vous êtes rentré le premier !' : `${w.name} est rentré le premier.`));
+    if (w) out.push(h('p.tri-big', w.id === cid ? 'Votre voilier est rentré le premier !' : `${w.name} est rentré le premier.`));
     if (!b) return out;
     const leg = choiceLeg(state, now, cid), next = b.leg + 1, r = b.leg >= 0 && b.done == null ? X.legs[b.leg][b.road] : null;
     out.push(h('p', b.done != null ? `Votre voilier est rentré le ${date(b.done, true)}.` : r ? r.good ? `Votre voilier est à l'étape ${b.leg + 1} sur ${LEGS}, chemin ${b.road + 1}, par bon vent. Il la finit le ${date(b.eta, true)}.` : `Votre voilier est à l'étape ${b.leg + 1} sur ${LEGS}, chemin ${b.road + 1}, par mauvais vent. Il la finit le ${date(b.eta, true)}.` : `Votre voilier attend au port. Tout le monde part le ${date(X.start, true)}.`));
@@ -182,7 +183,7 @@ const brief = {
       s && s.status === 'sea' && to ? sumLine(`Elle arrive à ${portName(to)}`, `dans ${days(eta)}`) : null, s ? sumLine('Viktor la reprend, si elle n\'arrive nulle part', `dans ${days(briefLeft(state, now))}`) : null,
       wait.length ? h('p.small', { class: s.owner === cid ? 'warn-text' : '' }, `${wait.map((x) => `${x.name} (${state.companies[x.owner].name})`).join(', ')} : déjà à quai à ${portName(to)}. Le premier arrivé la prendra.`) : null,
       s && s.owner !== cid ? h('p.small', to && s.status === 'sea' ? `Pour la prendre : soyez à quai à ${portName(to)}, avec un navire inscrit, avant qu'elle n'arrive.` : 'Pour la prendre : soyez à quai, avec un navire inscrit, là où elle arrivera.') : null,
-      ...signUp(app, now, cid, redraw, { mine: (x, drop) => [row(state, x, `${SHIP_TYPES[x.type].name} · ${whereIs(state, x)}`, h('div.tri-go', [shipButton(app, x), drop]), 'on')], sub: kind }),
+      ...signUp(app, now, cid, redraw, { mine: (x, drop) => { const r = stopRows(app, [x], X.port ? [X.port] : [], redraw, { side: () => drop }); return r.length ? r : [row(state, x, `${SHIP_TYPES[x.type].name} · ${whereIs(state, x)}`, h('div.tri-go', [shipButton(app, x), drop]), 'on')]; }, sub: kind }),
       h('p.muted.small', 'Seuls les jours en mer comptent, pas les jours à quai.')];
   },
   alerts(state, now, cid, add) {

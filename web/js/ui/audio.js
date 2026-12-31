@@ -116,6 +116,11 @@ const TRACKS = {
 // sans musique, elle garde le projecteur des autres.
 const SCENE_SONGS = { pirates: 'pirates', 'gangLevel:KP-4': 'familyKP', 'gangLevel:RU-4': 'familyRU', 'gangLevel:IR-4': 'familyIR', 'gangLevel:VE-4': 'familyVE' };
 
+// Les chansons de fin et celle du générique passent toujours, même musique coupée (choix du propriétaire, 2026-12-31 ; musicOn). La musique
+// coupée, elles suivent son dernier réglage, mais jamais plus bas que ceci : son curseur tiré à zéro laisse derrière lui le dernier cran, 5 %, qui ne s'entend pas.
+const ALWAYS_PLAYED = new Set(['end', 'credits']);
+const END_SONG_LEVEL = 0.5;
+
 // Seconde chanson → la première, avec qui elle alterne (et qui reste seule si le fichier de la seconde manque).
 const FIRST_SONG = { tier1b: 'tier1', tier2b: 'tier2', tier3b: 'tier3', tier4b: 'tier4', blacklistb: 'blacklist' };
 // Une chanson et ses autres versions (`of` dans TRACKS).
@@ -147,6 +152,9 @@ const SAMPLES = {
   // Le papier sans reçu d'un colis brûle (ui/parcelpay.js) : l'allumette et la flamme qui prend (« lighting a fire »,
   // freesound_community, Pixabay, fourni par Clement, 2026-12-10). La caisse suit, quand le papier a fini de brûler.
   burn: 'sons/papier-brule.mp3',
+  // Le tampon Embargo découpé (ui/torchcut.js) : l'arc qui crépite, deux fois (« welding torch multiple », fourni par Clement,
+  // 2026-12-31), puis la plaque qui tombe (ElevenLabs, gardée à sa demande).
+  torch: 'sons/chalumeau.mp3',
   // L'enveloppe d'une cargaison noire (ui/parcelpay.js) : la compteuse de billets (« 100 bank notes counted on loose
   // note counter », arunangshubanerjee, Pixabay, fourni par Clement, 2026-12-10), puis la caisse.
   count: 'sons/billets-comptes.mp3',
@@ -549,6 +557,8 @@ export class AudioManager {
   }
   // Un bruit va suivre dans `ms` (la caisse après la flamme ou le comptage, l'adjudication) : ce n'est pas encore le silence.
   expect(ms) { if (this.ctx) this.due = this.ctx.currentTime + ms / 1000 + ATTACK; }
+  // Un long geste d'abord (le chalumeau, ui/torchcut.js) : la cloche, la confiance et la vertu attendent `s` secondes.
+  holdSeq(s) { if (this.ctx) this.seq.end = Math.max(this.seq.end, this.ctx.currentTime + s); }
   // Un bruit part (pas un simple déclic de bouton) : ce n'est plus le silence, même s'il commence en douceur (la corne), et le
   // grand brassage des plaques lui laisse la place.
   stir(name) {
@@ -671,6 +681,8 @@ export class AudioManager {
     } else if (name === 'nofuel') {
       // Pas de quoi payer le plein : la tasse vide.
       this.playSample('nofuel', { gain: 0.85, fadeOut: 0.3 });
+    } else if (name === 'torch') {
+      this.playSample('torch', { gain: 0.7, fadeOut: 0.1, kept: arg }); // arg : la poignée, pour l'arrêter (cutCues)
     } else if (name === 'burn') {
       this.playSample('burn', { gain: 0.7, fadeOut: 0.1 });
     } else if (name === 'count') {
@@ -768,8 +780,24 @@ export class AudioManager {
     if (kind === 'master' || kind === 'music') this.applyMusicVolume();
     this.save();
   }
-  // Volume d'un morceau : le sien, multiplié par le général et celui de la musique.
-  musicLevel(base) { return base * this.settings.master * this.settings.musicVol; }
+  // La musique joue-t-elle sur cet écran ? Le réglage du joueur, sauf à la fin de partie et au générique : leur chanson passe toujours, à moins que tout
+  // le son soit coupé (la musique, l'ambiance et les bruitages ; le volume général à zéro la rend muette aussi).
+  musicOn(scene) {
+    const { music, ambience, sfx } = this.settings;
+    return music || (ALWAYS_PLAYED.has(scene) && (ambience || sfx));
+  }
+  // Volume d'un morceau : le sien, multiplié par le général et celui de la musique (coupée, seules les chansons de fin et du générique jouent : END_SONG_LEVEL).
+  musicLevel(base) {
+    const { master, music, musicVol } = this.settings;
+    return base * master * (music ? musicVol : Math.max(musicVol, END_SONG_LEVEL)) * (this.lowered ?? 1);
+  }
+  // Quelqu'un parle (ui/guestvisit.js) : la musique et l'ambiance descendent à cette part de leur volume ; 1 : comme avant.
+  lower(part) {
+    if (part === (this.lowered ?? 1)) return;
+    this.lowered = part;
+    this.applyMusicVolume();
+    if (this.ambVol) this.ambVol.gain.value = this.settings.ambVol * part;
+  }
   applyMusicVolume() {
     const el = this.music;
     if (el && el.musicBase != null && !el.fading) el.volume = Math.min(1, this.musicLevel(el.musicBase));
@@ -908,7 +936,7 @@ export class AudioManager {
     this.musicScene = key;
     const name = this.trackFor(scene);
     const track = TRACKS[name];
-    if (!track || !this.settings.music) { this.fadeOutMusic(); return; }
+    if (!track || !this.musicOn(scene)) { this.fadeOutMusic(); return; }
     // Le juke-box suit son mode ; une chanson de la partie ne boucle que si elle est seule à son tour.
     const loop = this.juke && name === this.juke.id ? this.juke.mode === 'one' : track.loop && (scene !== 'game' || this.songs.length < 2);
     if (this.music && this.musicSrc === track.src) { this.music.loop = loop; return; } // même morceau : il continue
@@ -970,7 +998,7 @@ export class AudioManager {
     this.musicKind = scene;
   }
   // La chanson de l'écran de fin qui joue vraiment (celle de la victoire, ou victoire.mp3 si son fichier manque) et sa
-  // position en secondes : les films de fin la suivent. null si rien ne joue (musique coupée, lecture bloquée, autre écran) :
+  // position en secondes : les films de fin la suivent. null si rien ne joue (tout le son coupé, lecture bloquée, autre écran) :
   // le film suit alors sa propre horloge. Une chanson finie rend sa durée.
   endPlaying() {
     const el = this.music;
@@ -978,10 +1006,11 @@ export class AudioManager {
     return { id: this.musicName, t: el.currentTime };
   }
   // « Revoir le film » (endfilms.js) : la chanson de fin repart du début avec le film, même finie ; sinon le film, calé sur
-  // elle, sauterait à sa fin.
-  restartEndSong() {
+  // elle, sauterait à sa fin. song : la sienne, que le générique a pu remplacer entre-temps.
+  restartEndSong(song) {
+    this.setScene('end', song);
     const el = this.music;
-    if (this.sceneName !== 'end' || !el) return;
+    if (!el) return;
     el.currentTime = 0;
     if (!this.paused) el.play().catch(() => {});
   }
@@ -1049,6 +1078,6 @@ export class AudioManager {
     if (this.hushed) return;
     this.paused = false;
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-    if (this.music && this.settings.music) this.music.play().catch(() => {});
+    if (this.music && !this.music.ended) this.music.play().catch(() => {}); // une chanson finie ne repart pas
   }
 }

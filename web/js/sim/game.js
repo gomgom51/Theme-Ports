@@ -6,7 +6,10 @@ import { SHIP_TYPES, CREW_LEVELS, SURVEY, pickLook, yardLook } from '../data/shi
 import { GOODS, USEFUL_GOODS, isCleanGood, FUTURE_GOODS, FUTURE_ROUTES } from '../data/goods.js';
 import { Rng, HOURS_PER_DAY, formatDate, dateOf, yearOf } from './util.js';
 import * as eco from './economy.js';
+import { forgetCalls } from './maxcall.js';
+import { forgetFate } from './fate.js';
 import * as act from './actions.js';
+import { matchesAlert } from './brokeralerts.js';
 import {
   book, news, emptyBook, bookTotal, closeStock, companyOf, shipsOf, ownShips, isIdle, netWorth, loanRate,
   changeTrust, changeVirtue, earnVirtue, TRUST, START_TRUST, startVirtue, slowVirtue, VIRTUE_SOURCES, createShip, shipLog, takeCrew, portName, removeShip, contractById, pickShipName, costStat,
@@ -55,10 +58,12 @@ import { realKnots, autoFuel, selfRepairMax, genNow, stepsOf, sealedTransponder,
 import { boatShowDaily } from './boatshow.js';
 import { newPassage, newTrident, tridentArrived, tridentAtSea, tridentDaily, tridentPassed, tridentUnload } from './trident.js';
 import { spotKnots, spotsPassed } from './waypoints.js';
+import { deadshipDaily, diveDone, wreckReached } from './deadship.js';
 import { harbourOwner } from './trident/kit.js';
 import { farArrival } from './far.js';
 import { spare } from './trident/favour.js';
 import { errandOnArrival, searchDone } from './trident/acts.js';
+import { onward, stopsDaily } from './trident/stop.js';
 import { SEARCH } from './trident/crate.js';
 import { councilDelivered, mandateDaily } from './trident/mandate.js';
 import { deliveredElsewhere, rivalElsewhere } from './trident/elsewhere.js';
@@ -134,6 +139,7 @@ export function newGame(opts, ctx) {
     boatShow: null, boatShowLast: null, // défilé du salon naval annoncé, et le dernier jugé (sim/boatshow.js)
     passage: newPassage(), // les mots de l'hôte de passage (ui/guestwords.js)
     trident: newTrident(), // le Trident des Sept Mers : défi de l'été, victoires, ports gagnés (sim/trident.js)
+    maxCalls: { list: [], errs: {} }, // appels à Max Mako avant un achat (sim/maxcall.js)
     lots: [], dubiousLots: [], auction: null, yardDeal: null, followUps: [], aidCalls: [], reefs: {}, war: [], navy: null, supplies: [], gangsOut: {}, // lots soldés et louches (trade.js), enchères (auction.js), commande annulée (yarddeal.js), fins d'histoires (events.js), appels d'aide (dark.js), récifs blanchis (reefs.js), coups du QG stratégique (warroom.js), opérations de la marine et ports libres de leur gang (navy.js), livraisons aux pirates (supplies.js)
   };
   state.sequels = emptySequels(); // les suites des opportunités (sim/sequels.js)
@@ -183,7 +189,7 @@ export function newGame(opts, ctx) {
       mandate: null, // la parole de Grace : un an de contrats du Conseil maritime (sim/trident/mandate.js)
       sealBroken: false, // sa cargaison confidentielle vendue à un gang (sim/trident/elsewhere.js)
       favour: null, // un ami de Viktor : la prochaine punition effacée (sim/trident/favour.js)
-      rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, helms: 0, family: { until: {}, next: {} }, papersT: [], partner: {}, cover: null, trustQ: { start: START_TRUST, vStart: startVirtue(flag), onTime: 0, late: 0, byClient: {}, vBy: {}, vPay: 0 },
+      rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, helms: 0, family: { until: {}, next: {}, lost: 0 }, papersT: [], partner: {}, cover: null, trustQ: { start: START_TRUST, vStart: startVirtue(flag), onTime: 0, late: 0, byClient: {}, vBy: {}, vPay: 0 },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), stockMark: 0, history: [], marks: null, lastLetter: null,
       ashore: [], // les équipages qui attendent un navire (sim/crewmove.js)
       chron: [], // les grands moments, pour « La une de la partie » à la fin (sim/core.js chron)
@@ -312,12 +318,12 @@ function gearArrives(state, notes) {
   }
 }
 
-// Alertes du courtier (actions.addBrokerAlert) : une notification par compagnie quand de nouvelles
+// Alertes du courtier (sim/brokeralerts.js) : une notification par compagnie quand de nouvelles
 // annonces correspondent ; « Voir » ouvre le courtier sur la première.
 function alertBroker(state, notes, fresh) {
   for (const c of state.companies) {
     if (!c.human || c.bankrupt || !c.brokerAlerts.length) continue;
-    const hits = fresh.filter((l) => act.listingOpen(state, l, c.id) && c.brokerAlerts.some((a) => act.matchesAlert(a, l)));
+    const hits = fresh.filter((l) => act.listingOpen(state, l, c.id) && c.brokerAlerts.some((a) => matchesAlert(a, l)));
     if (!hits.length) continue;
     const l = hits[0], T = SHIP_TYPES[l.type];
     notes.push({ kind: 'broker', company: c.id, listingId: l.id, text: hits.length > 1
@@ -472,26 +478,26 @@ function portHour(state, ctx, rng, ship, notes) {
     // Navire retenu par les inspecteurs : la remise en état commence après le déchargement.
     if (ship.detention) { act.startBusy(state, ship, 'détention', ship.detention.hours); ship.detentionStart = state.t; ship.detention = null; return; }
     if (errandOnArrival(state, ship)) return; // un port à fouiller, une pièce à charger pour le défi : avant le départ programmé
-    // Port fermé par un ouragan (sim/hurricanes.js) : le départ programmé attend la réouverture.
-    if (ship.plan && portClosed(state, ship.port)) { ship.busyWhat = 'abri'; ship.busyUntil = portStormOf(state, ship.port).until; return; }
-    if (ship.plan) {
-      rivalElsewhere(state, ctx, ship); // la cargaison confidentielle du Conseil, à bord d'une compagnie de l'ombre
-      const { to, speed } = ship.plan, r = act.runPlan(state, ctx, ship);
-      if (!r.ok) {
-        const n0 = notes.length;
-        note(state, notes, 'idle', ship, `Le ${ship.name} n'a pas pu appareiller : ${r.msg}`);
-        // Pas de quoi payer le plein : le son de la tasse vide, et l'allure à laquelle il peut partir quand même (bouton du message).
-        if (notes.length > n0 && r.why === 'carburant-fonds') Object.assign(notes[n0], { noFuelCash: true, to, slow: act.topSpeed(state, ctx, ship, to, speed, true) });
-      }
-      else note(state, notes, 'depart', ship, `Le ${ship.name} appareille.`);
-      return;
-    }
-    const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage', inspection: 'a passé son inspection', refonte: 'sort de sa grande refonte', 'papiers réécrits': 'a ses papiers réécrits', 'pièce': 'a chargé sa pièce pour le grand ouvrage', planque: 'a fini sa planque', abri: 'peut repartir, le port rouvre', convalescence: 'a son équipage remis sur pied', mission: 'rentre de sa mission pour le QG stratégique' };
+    if (ship.plan) { sailOn(state, ctx, ship, notes); return; }
+    const labels = { chargement: 'a terminé son chargement', 'déchargement': 'a terminé son déchargement', 'réparation': 'est réparé', 'réarmement': 'est réarmé', 'détention': 'est remis en état et libéré par les inspecteurs', saisie: 'est libéré par la douane', installation: 'a son nouvel équipement', retenue: 'est enfin autorisé à repartir', otages: 'est libéré par ses ravisseurs', 'confisqué': 'est rendu par la justice', recrutement: 'a un nouvel équipage', inspection: 'a passé son inspection', refonte: 'sort de sa grande refonte', 'papiers réécrits': 'a ses papiers réécrits', soudure: 'a son nouveau numéro', 'pièce': 'a chargé sa pièce pour le grand ouvrage', planque: 'a fini sa planque', abri: 'peut repartir, le port rouvre', convalescence: 'a son équipage remis sur pied', mission: 'rentre de sa mission pour le QG stratégique' };
     if (what === 'inspection' && ship.fakeCert?.t >= state.t - SURVEY.fake.hours - 1) labels.inspection = 'a ses nouveaux certificats';
     if (what !== 'chargement' && lotOnArrival(state, ctx, ship, notes)) return; // libéré : le lot soldé l'attendait
     offerReserved(state, ctx, rng, ship); // famille d'abord, Conseil maritime : un contrat l'attend
     note(state, notes, 'idle', ship, `Le ${ship.name} ${labels[what] || 'est prêt'} à ${portName(ship.port)}.`);
   }
+}
+
+// Le départ programmé (ship.plan), une fois le navire libre.
+function sailOn(state, ctx, ship, notes) {
+  // Port fermé par un ouragan (sim/hurricanes.js) : le départ attend la réouverture.
+  if (portClosed(state, ship.port)) { ship.busyWhat = 'abri'; ship.busyUntil = portStormOf(state, ship.port).until; return; }
+  rivalElsewhere(state, ctx, ship); // la cargaison confidentielle du Conseil, à bord d'une compagnie de l'ombre
+  const { to, speed } = ship.plan, r = act.runPlan(state, ctx, ship);
+  if (r.ok) { note(state, notes, 'depart', ship, `Le ${ship.name} appareille.`); return; }
+  const n0 = notes.length;
+  note(state, notes, 'idle', ship, `Le ${ship.name} n'a pas pu appareiller : ${r.msg}`);
+  // Pas de quoi payer le plein : le son de la tasse vide, et l'allure à laquelle il peut partir quand même (bouton du message).
+  if (notes.length > n0 && r.why === 'carburant-fonds') Object.assign(notes[n0], { noFuelCash: true, to, slow: act.topSpeed(state, ctx, ship, to, speed, true) });
 }
 
 function sailHour(state, ctx, rng, ship, notes) {
@@ -514,8 +520,10 @@ function sailHour(state, ctx, rng, ship, notes) {
     note(state, notes, 'info', ship, `Le ${ship.name} peut enfin franchir le ${CANAL_NAMES[v.waitCanal]}.`);
     v.waitCanal = null;
   }
+  if (ship.hijacked) v.stalledUntil = Math.max(v.stalledUntil, state.t + D); // retenu tant que la rançon n'est pas payée (sim/piracy.js), même plus d'un an
   // Immobilisé par une avarie.
-  if (v.stalledUntil > state.t) { ship.fuel = Math.max(0, ship.fuel - T.idleBurn / D); return; }
+  if (v.stalledUntil > state.t) { if (v.dive == null) ship.fuel = Math.max(0, ship.fuel - T.idleBurn / D); return; } // une plongée ne vide pas ses soutes : il n'a que de quoi finir sa route
+  if (v.dive != null) diveDone(state, ship, notes, note); // la plaque de l'épave est à bord (sim/deadship.js)
   // Démarrage raté (compresseur de lancement usé, sim/defects.js) : l'appareillage attend quelques heures.
   if (!v.started && v.progress === 0) {
     v.started = true;
@@ -578,8 +586,9 @@ function sailHour(state, ctx, rng, ship, notes) {
 
   const age = eco.ageYears(state, ship);
   v.progress += step;
-  // Un point choisi vient de passer (sim/waypoints.js) : le rendez-vous des pirates (sim/supplies.js), ou le défi de l'été.
-  if (v.spots?.length) for (const s of spotsPassed(v)) { if (s.k === 'supply') supplyMet(state, rng, ship, notes, note); else tridentPassed(state, ship, s, notes); }
+  // Un point choisi vient de passer (sim/waypoints.js) : le rendez-vous des pirates (sim/supplies.js), une épave (sim/deadship.js), ou le défi de l'été.
+  if (v.spots?.length) for (const s of spotsPassed(v)) { if (s.k === 'supply') supplyMet(state, rng, ship, notes, note); else if (s.k === 'wreck') wreckReached(state, ship, s, notes, note); else tridentPassed(state, ship, s, notes); }
+  if (v.dive != null) return; // les plongeurs descendent
   ship.fuel -= (eco.burnPerDay(T, pace, age) * burnMod(ship) / D) * (1 + Math.max(0, wx.force - 6) * 0.06);
 
   // Usure : plus rapide pour un vieux navire, la coque par gros temps et dans les glaces, les machines à pleine vitesse.
@@ -746,7 +755,7 @@ function seizedForCaptain(state, ctx, ship, company, to, notes) {
 // cargaison reste dû, removeShip) ; le contrat s'arrête sans pénalité ni perte de confiance ; l'équipage est sauf.
 const icebergDue = (state, ship) => ship.icebergT != null && state.t - ship.icebergT >= ICEBERG.years * 365 * D && icebergShip(ship.name);
 function icebergSinks(state, ctx, ship, notes, pos) {
-  const company = companyOf(state, ship), T = SHIP_TYPES[ship.type];
+  const company = companyOf(state, ship);
   const tr = lastTrip(state, ship);
   if (tr && tr.d1 == null) tr.d1 = state.t;
   const st = (state.stats ??= { incidents: {}, detentions: 0, inspections: 0, sinkings: 0, uninsured: 0 });
@@ -758,14 +767,19 @@ function icebergSinks(state, ctx, ship, notes, pos) {
   note(state, notes, 'sunk', ship, `Le ${ship.name} a heurté un iceberg et coulé. L'équipage est sauf, l'assurance ne paie rien. À quoi vous attendiez-vous ?`);
   if (notes.length > n0) notes[n0].titanic = true; // sa scène à lui, « Iceberg droit devant » (ui/notes.js ; le naufrage ordinaire tant qu'elle manque)
   removeShip(state, ctx, ship, 'iceberg');
-  (state.wrecks ??= []).push({ lon: pos.lon, lat: pos.lat, name: ship.name, t: state.t, type: T.name });
+  leaveWreck(state, ship, pos);
 }
+
+// Son épave reste sur la carte ; son numéro est à qui plonge le premier (sim/deadship.js).
+const leaveWreck = (state, ship, pos) => (state.wrecks ??= []).push({ id: state.nextId++, lon: pos.lon, lat: pos.lat, name: ship.name, type: ship.type, t: state.t, cid: ship.owner, by: null });
 
 function arrive(state, ctx, ship, notes, rng) {
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
   const to = ship.voyage.to, speed = ship.voyage.speed;
-  tourArrived(state, ship, ctx.shipRoute(ship)); // l'exploit « Le tour du monde sans canal » (sim/stunts.js)
+  const S = ship.stop?.port === to ? ship.stop : null; // une escale pour le défi : rien ne se décharge, et il repart (sim/trident/stop.js)
+  if (S) S.cond = ship.voyage.startCond ?? ship.condition; // un seul voyage : l'assureur regarde l'état au premier départ
+  tourArrived(state, ship, ctx.shipRoute(ship), !!S); // l'exploit « Le tour du monde sans canal » (sim/stunts.js)
   const ord = voyageOrder(state, ship), departT = ship.voyage.departT; // ordre des mers et mesures du conseil du jour du départ : amende d'embargo et inspection s'y tirent (règle n° 1)
   // Allure économique : moins d'émissions, un peu de vertu (selon le ralentissement et la longueur du voyage).
   const sv = T.sail ? 0 : slowVirtue(company, ship.voyage.speed, T.speed, (ship.voyage.nm || 0) / (24 * ship.voyage.speed));
@@ -797,10 +811,9 @@ function arrive(state, ctx, ship, notes, rng) {
   // prix fixé par le joueur (actions.autoRefuel).
   if (autoFuel(ship)) act.autoRefuel(state, ship);
   const tr = lastTrip(state, ship);
-  if (tr && tr.d1 == null) {
-    tr.d1 = state.t;
-  }
-  tridentArrived(state, ship, tr, notes); // le défi de l'été : un voyage à vide, une pièce livrée, une cargaison vendue (sim/trident.js)
+  if (S) ship.plan = { to: S.to, speed: onward(state, ctx, ship, to, S.to, speed).speed || speed, autoRefuel: true };
+  else if (tr && tr.d1 == null) tr.d1 = state.t;
+  tridentArrived(state, ship, S ? null : tr, notes); // le défi de l'été : un voyage à vide, une pièce livrée, une cargaison vendue (sim/trident.js)
   // (Un port desservi compte dès qu'on y fait affaire, plus à la seule escale : honours.onPortDeal, record « Toutes les escales ».)
   shipLog(state, ship, `Arrivée à ${portName(to)}`);
   // Un mouillage hors des listes (sim/far.js) : ni douane, ni inspection, ni gang ; une caisse y trouve preneur.
@@ -824,7 +837,7 @@ function arrive(state, ctx, ship, notes, rng) {
     if (ship.officer) ship.officer = null; // le douanier d'avant (sim/bribe.js) ne valait que pour cette arrivée
   }
   // Navire retenu par un gang ou confisqué : le déchargement attendra sa libération.
-  if (ship.seized) { if (ship.cargo?.contractId) ship.pendingDelivery = ship.cargo.contractId; return; }
+  if (ship.seized) { if (ship.cargo?.contractId && !S) ship.pendingDelivery = ship.cargo.contractId; return; }
   // Inspection par l'État du port.
   const insp = rng && ship.busyWhat !== 'saisie' ? inspection(state, rng, ship, to, eco.ageYears(state, ship), ord, departT) : null;
   if (insp) {
@@ -896,7 +909,7 @@ function arrive(state, ctx, ship, notes, rng) {
     note(state, notes, 'breakdown', ship, DEFECTS.amarres.text(ship.name));
     shipLog(state, ship, `Amarre cassée à ${portName(to)}`);
   }
-  if (ship.cargo?.contractId) {
+  if (ship.cargo?.contractId && !S) {
     ship.pendingDelivery = ship.cargo.contractId;
     // Navire saisi par la douane : le déchargement attendra sa libération.
     if (ship.busyWhat !== 'saisie') act.startBusy(state, ship, 'déchargement', eco.handlingHours(to, ship.cargo.hold, ship.cargo.qty, ship.type));
@@ -906,6 +919,8 @@ function arrive(state, ctx, ship, notes, rng) {
     act.startBusy(state, ship, 'détention', ship.detention.hours);
     ship.detentionStart = state.t;
     ship.detention = null;
+  } else if (S) {
+    if (!ship.busyWhat && !errandOnArrival(state, ship)) sailOn(state, ctx, ship, notes); // rien à y faire de plus : il repart aussitôt
   } else if (!errandOnArrival(state, ship) && !lotOnArrival(state, ctx, ship, notes)) {
     offerReserved(state, ctx, rng, ship);
     note(state, notes, 'idle', ship, `Le ${ship.name} est arrivé à ${portName(to)}.`);
@@ -925,14 +940,11 @@ function lotOnArrival(state, ctx, ship, notes) {
 function deliverContract(state, ship, rng, notes) {
   const c = contractById(state, ship.pendingDelivery);
   const company = companyOf(state, ship);
-  let damage = ship.cargo?.damage || 0;
+  const was = ship.cargo?.damage || 0;
   ship.pendingDelivery = null;
   ship.cargo = null;
   if (!c) return;
-  const penalty = eco.latePenalty(c, state.t);
-  // Denrées périssables : chaque jour de retard en gâte une partie.
-  if (GOODS[c.good].perishable && state.t > c.deadline) damage = Math.min(0.9, damage + ((state.t - c.deadline) / D) * 0.04);
-  const pay = c.pay * (1 - penalty) * (1 - Math.min(0.85, damage * 1.15));
+  const { pay, penalty, damage } = eco.paidAt(c, state.t, was); // le retard, et la denrée périssable qu'il gâte
   shipBook(state, ship, pay, 'fret'); // fret facturé (l'encaissement passe par le client)
   const st = shipTrack(state, ship), tr = lastTrip(state, ship);
   if (tr && tr.rev == null) {
@@ -1013,7 +1025,6 @@ function deliverContract(state, ship, rng, notes) {
 
 function sink(state, ctx, ship, notes, pos, wx, inc = null, rng = null) {
   const company = companyOf(state, ship);
-  const T = SHIP_TYPES[ship.type];
   const startCond = ship.voyage?.startCond ?? ship.condition;
   // La cargaison et le fuel des soutes se répandent : pollution, plus chère près des côtes (et des côtes fragiles).
   const route = ctx.shipRoute(ship);
@@ -1057,8 +1068,7 @@ function sink(state, ctx, ship, notes, pos, wx, inc = null, rng = null) {
   news(state, `Naufrage ! Le ${ship.name} (${company.name}) ${cause}. L'équipage a été hélitreuillé. ${ins}${cargoLine}`, { company: company.id, kind: 'disaster' });
   note(state, notes, 'sunk', ship, `Le ${ship.name} ${cause}. L'équipage est sauf. ${ins}${cargoLine}`);
   removeShip(state, ctx, ship, 'naufrage');
-  state.wrecks = state.wrecks || [];
-  state.wrecks.push({ lon: pos.lon, lat: pos.lat, name: ship.name, t: state.t, type: T.name });
+  leaveWreck(state, ship, pos);
 }
 
 function deliverOrder(state, rng, order, notes) {
@@ -1115,6 +1125,8 @@ function daily(state, ctx, rng, notes) {
 }
 function dailyWorld(state, ctx, rng, notes) {
   eco.dailyMarketUpdate(state, rng);
+  forgetCalls(state); // appels à Max Mako d'hier (sim/maxcall.js)
+  for (const s of state.ships) forgetFate(state, s); // voyages dont Viktor Grom avait dit le sort (sim/viktorcall.js)
   const ev = dailyEvents(state, rng, (asks) => eventOpps(state, rng, asks)); // une pénurie amène des appels d'offres
   if (ev) notes.push({ kind: 'event', id: ev.id, variant: ev.variant || null, reef: ev.reef || null, title: ev.title, body: ev.text, you: ev.you || null, text: ev.you ? `${ev.title} — ${ev.text} Pour vous : ${ev.you}` : `${ev.title} — ${ev.text}` });
   const emb = embargoDaily(state); // sanctions levées ou revenues (events.js)
@@ -1134,6 +1146,7 @@ function dailyWorld(state, ctx, rng, notes) {
   reefsDaily(state, rng); // récifs : guérison, et compagnies vertueuses qui les replantent
   endHullBans(state); // côtes fragiles : fin des fermetures aux pétroliers sans coque renforcée
   navyDaily(state, ctx, rng, notes); // opérations de la marine : l'appel, cargaisons à refaire, échéance, retour des pirates ou du gang (sim/navy.js)
+  deadshipDaily(state, ctx); // les épaves où l'ordinateur envoie plonger (sim/deadship.js)
   suppliesDaily(state, ctx, rng, notes); // pirates ravitaillés : la marine que paient les IA (sim/supplies.js)
   darkDaily(state, ctx, rng, notes, note); // vendettas de la Mafia : un navire resté cales vides peut sauter
   mafiaDaily(state, rng, notes); // prêts aux gangs échus, enveloppes en retard (sim/mafia.js)
@@ -1151,6 +1164,7 @@ function dailyWorld(state, ctx, rng, notes) {
   boatShowDaily(state, ctx, notes); // le défilé du salon naval : annonce en novembre, jugement le 1er janvier (sim/boatshow.js)
   mandateDaily(state, notes); // la parole de Grace : la fin de son année (sim/trident/mandate.js)
   tridentDaily(state, ctx, notes); // le Trident des Sept Mers : défi du 1er juin au 31 août, remis le 15 septembre (sim/trident.js)
+  stopsDaily(state, ctx, (ship, text) => note(state, notes, 'info', ship, text)); // une escale qui ne sert plus au défi : il reprend sa route
   techShow(state, notes); // chaque 1er janvier : le salon naval
   worksDaily(state, notes); // grands travaux : annonces et ouvertures (sim/works.js)
   goodsArrive(state, notes); // une marchandise d'avenir tous les neuf mois
@@ -1213,7 +1227,7 @@ function dailyClose(state, ctx, rng, notes) {
   orderDaily(state, notes); // ordre des mers : palier franchi, annoncé à tous
   bribeDaily(state, notes); // douaniers qui vous connaissent (sim/bribe.js)
   seaJobsDaily(state, ctx, rng, notes); // missions spéciales qu'il ouvre (convois de danger, cargaisons d'État)
-  familyDaily(state); // coups de la famille : finis, ou perdus avec une étoile (avant le conseil, qui les lit)
+  familyDaily(state); // coups de la famille : finis, ou raccourcis par une étoile perdue (avant le conseil, qui les lit)
   councilDaily(state, notes); // conseil maritime : siège, mesure de l'année, début et fin
   for (const c of state.companies) if (!c.bankrupt) stuntsCheck(state, c, notes); // les exploits de la légende (sim/stunts.js)
   victoryDaily(state, notes);

@@ -5,7 +5,8 @@ Files: `sim/events.js` (`EVENTS`, `OIL_CRISIS`, `OUTSIDE_SPILL`, `dailyEvents`),
 
 ## Random world events (`dailyEvents`)
 
-Chance 1/35 per day (≈ one every 5 weeks), weighted pick among possible events. **World memory**
+Chance 1/29 per day (`WORLD_EVENT.perDay`, ≈ one a month; 1/35 until v0.115, raised when the six price crises below joined the table so
+that the other events stay as frequent as before), weighted pick among possible events. **World memory**
 (`EVENT_MEMORY`): an event does not come back within 180 days, and its opposites (`against`: oil up/down,
 record harvest/drought, China stimulus/slowdown, container rush/overcapacity/recession/recovery) are
 excluded for 120 days after it (`state.lastEvents`), so the news never says one thing and its contrary
@@ -87,6 +88,23 @@ and 63. The random stream is unchanged (no new draw).
 | suez_ferme | 1 | Suez closed 6–28 days, liquid ×1.12, container ×1.1 freight; order ▼3 when the cause is the Red Sea tensions |
 | panama_secheresse | 1 | Panama draft limit 10.5–12 m for 30–90 days; « Pour vous » says so when none of your ships is too deep |
 | greve | 2 | dock strike at a random port 4–14 days: loading/unloading wait for the end (map: thin mustard line under the port's name; date on the port card) |
+| guerre_automobile | 1 | **Auto trade war**: cars and trucks at an unstable price for 60–120 days (below) |
+| guerre_machines | 1 | **Machinery trade war**: machinery, 60–120 days; engine repairs follow its price |
+| guerre_manufactures | 1 | **Manufactured goods trade war**: manufactured goods, 60–120 days |
+| guerre_acier | 1 | **Steel trade war**: steel, 60–120 days; hull repairs follow its price |
+| guerre_bois | 1 | **Timber trade war**: timber, 60–120 days |
+| hiver_incertain | 4 | **Uncertain winter**, starts November to February only: LNG, LPG, fertilizer and chemicals, 45–75 days |
+
+**Price crises: unstable prices** (`CRISES` in `sim/events.js`, owner's pick 2026-12-31). The six events above move no price: for their
+goods the world price moves `SHAKEN.k` = 3 times more each day (`volOf`, [04](04-economy-market.md)), up or down with the same odds,
+until a drawn date (`state.market.shaken[good] = { until, why }`, `why` = the crisis id; a later crisis never shortens an earlier date).
+Each crisis is built from its `CRISES` line (`crisisEvent`): title, icon, goods, days, months, weight, news and end text; « Pour vous »
+gives the date and says a contract pays a fixed price. The end is announced (`followUps`). They exist for the goods no other event
+touched (cars, trucks, timber, fertilizer, chemicals, LPG, LNG; machinery and manufactured goods only in a recession). Each trade war
+comes about once every three years, the winter about one winter in two and a half (weight 4 over four months). Each has
+its film (`ui/bigswing.js`, [01](01-architecture.md)), in the small screen: none of the six is in `BIG_EVENTS`. In the top bar a drum per crisis shows its icon, title, days left and your ships carrying its
+goods (`ui/worldnow.js`). Before buying such a good the trade card and a window warn ([06](06-trade-tenders-finance.md)); a regular
+line asks first, the captain never buys one ([08](08-voyages-routing-ice.md)).
 
 **Outside tanker's oil spill** (`maree_noire`, owner's pick 2026-11-30): a foreign tanker runs aground near a random
 fragile-coast port (not frozen). No company of the game is at fault, so the port stays open (owner's call 2026-12-01:
@@ -193,11 +211,14 @@ event adds what its dark job did not move (`j.darkMoved`); a misdeed signed or t
 grey trade by a company not on the blacklist, full weight from the first time (owner's pick 2026-12-18, « just make it flat
 for the gauge. We want this to move »): a ship taking the embargo stamp −0.5 (`stamp`, `taintShip`; a ship already
 stamped moves nothing more), rewritten papers bought −1 (`papers`, `buyPapers`);
-an emergency aid delivered on time +1, a dishonest shipper denounced +1 (half of the one before for each repeat by the same company within a year, `denounceK` in `sim/clients.js`, owner's pick 2026-12-24; nothing under a shadow company's « Loi du silence », [11](11-grey-black-trade.md)), a deed earned +5, and **respected companies** each month (`orderMonthly`, 1st of the month; owner's pick 2026-12-25): while the
+a sailor given to Viktor Grom −1 (`viktor`, his paid call, [11](11-grey-black-trade.md));
+an emergency aid delivered on time +1, a dishonest shipper denounced +1 (half of the one before for each repeat by the same company within a year, `denounceK` in `sim/clients.js`, owner's pick 2026-12-24), a deed earned +5, and **respected companies** each month (`orderMonthly`, 1st of the month; owner's pick 2026-12-25): while the
 gauge is under 60 (`ORDER.rest`, wherever the neutral point is), every company off the blacklist lifts it by its reputation, nothing at `ORDER.lift.from` 50, up to
 `ORDER.lift.max` 1 point at 100, in a straight line (`liftOf`), and never past 60 by this; at 60 and above, as before, +0.5 per
 company at reputation 90 or more (`ORDER.renown`). Both show as « Compagnies respectées » in the month's causes; the gauge's
-« what lifts it » list says what your own reputation does (`ui/seaorder.js`). A lock sabotage that blocks the Salon naval winners' parade −8 (`fireship`,
+« what lifts it » list says what your own reputation does (`ui/seaorder.js`). **While a shadow company's « Loi du silence » runs
+([11](11-grey-black-trade.md)), these four, `ORDER.hush` (aid, reports, deeds, respected companies), move nothing, for anyone**: `moveOrder` drops them;
+the list greys their lines, and the card's hover and the month's window say until when. A lock sabotage that blocks the Salon naval winners' parade −8 (`fireship`,
 counted in its sender's pull), one foiled before it +3 (`foiled`; [15](15-victories-honours.md)). Grace's prize at the night of the
 Trident: 20 points at once, towards order or chaos (`trident`, `TRIDENT.compass`, [19](19-trident.md)). Pirates supplied −8 (`supply`) and a
 navy operation completed +8 (`navy`): « Pirates against the navy » below. A blacklisted company's big job ([11](11-grey-black-trade.md))
@@ -488,6 +509,9 @@ screens count it from its announcement.
   The delivery clock starts when a ship signs: `charity.leg` = trip × 1.15 + 3 days, set as `deadline` at
   `acceptContract`; while the call is open `darkDaily` keeps `deadline` at today + `leg` (what the ship sheet shows),
   and `intel.contractOffers` counts it from the ship's arrival. Old saves: `leg` null, fixed date as before.
+  **Grace announces it** when one of your ships can serve it (`graceAid`, `aidWay` in `sim/specialty.js`; owner's ask 2026-12-31), in the
+  talking box, whoever your advisor is: the cause, where the aid waits, which ship gets there first and in how many days; « Montrez-moi »
+  opens that call's card. No ship can go, a second call, or the guided first game: the ordinary message instead.
   Announced in news and as opportunity cards; the card lists only ships that can sign before the call closes
   (« Aucun navire à temps » when some could carry it but none gets there in time). No new disaster while the
   open-opportunity cap is reached (`oppsFull`, [06](06-trade-tenders-finance.md)); an open call takes one of its
@@ -608,3 +632,11 @@ above say how the code does it). Keep them up to date with the code like the res
   already prepared this help, and it's ready to be shipped. Make it a real contract that doesnt pay with a company that is literally a humanitarian
   association. However, humanitarian aid, if it comes from embargoed cities, shouldnt count as embargo contract. » Corals for a reef follow the
   same rule (unpaid), so that all associations work alike.
+- Unstable prices (owner, 2026-12-31 13:31 UTC: « some events should increase the volatility of some products, instead of moving it up or down »;
+  13:57 UTC: « I'm talking especially about the goods that right now are most of the time unaffected by anything »; 14:08 UTC: « i can see
+  volatility coming from trade wars, from unpredictable winter (rather than freezing, that would only make demand explode) but forest fires...
+  it would only pump it up, no? »; 14:10 UTC: « more than that one scene for each traded good war »): one trade war per good family, each with
+  its own film, and an uncertain winter; no forest fires and no freezing winter, which would only push prices up. Not balance-tested.
+  The films: his beavers in the timber one (14:21 UTC: « that become angry when we tell them to cut not cut cut again? », then 14:33 UTC: « could the beavers start
+  pursuing the captain? »), his street horns in the car one (14:36 UTC) and his polar bear in the
+  winter one (14:23 UTC: « switching on a button that is making the captain freezeing then sweating then freezing etc »).

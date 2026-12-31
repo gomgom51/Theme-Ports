@@ -68,7 +68,7 @@ export const TRIDENT_GAMES = {
     host: 'petruta', name: 'Dix drapeaux',
     say: 'Dix drapeaux chacun. Plantez-les là où l\'on vous attend, et gardez-les debout.',
     win: 'Livrez dans un port pour y planter un drapeau. Le plus de drapeaux debout fin août l\'emporte.',
-    limit: 'Dix drapeaux pour l\'été. Un concurrent qui plante au même port fait tomber le vôtre, perdu.',
+    limit: 'Dix drapeaux pour l\'été : pour en garder un, décochez la case au départ. Un concurrent qui plante au même port fait tomber le vôtre, perdu. La cargaison doit remplir au moins un quart de la cale.',
     tie: 'À égalité, le premier arrivé à ce nombre l\'emporte.',
   },
   granary: {

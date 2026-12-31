@@ -52,6 +52,9 @@ cargo → shipper claims 25 % of cargo value (P&I pays all but a 50–300 k$ ded
 traded cargo refunded at the plan's cargo rate; trust −10 (contract) −5; wreck on the map; cargo loan
 becomes debt; contract removed.
 
+The wreck (`leaveWreck`: `{id, lon, lat, name, type, t, cid, by, byT}`, also for a ship lost on an iceberg) keeps her number: any company may dive
+for it ([11](11-grey-black-trade.md) « A dead ship's number »).
+
 ## Port-state inspection and detention
 
 - Threshold `inspectionThreshold(age)` = 55 (62 if > 20 y): `WORN` in `sim/incidents.js`, written from it on the port page and in the guide. Above it: never inspected.
@@ -194,7 +197,7 @@ in the departure risk and the hourly roll, [15](15-victories-honours.md)).
 - `piracyNow(state)` = `{ v, k, woke, ports, off }` (order, zone multipliers, zones woken by an event, ports ringed by pirates, `off`: zones without any
   pirate, or spared for that ship; `zonesNow` lists the zones on); a voyage keeps the one of its
   departure day (`voyage.pirates`, rule 1), and a standing order calls rather than sail into a boosted or newly woken
-  zone, or a port ringed by pirates (`routeOk`, `routeFlags` `:boost` in `sim/orders.js`).
+  zone, or a port ringed by pirates (`routeOk` in `sim/orders.js`, `routeFlags` `:boost` in `sim/routeflags.js`).
 - Reputation fights back: from `PIRACY.repFrom` 60, reputation adds up to `repDef` 0.5 defence (at 100) to the boarding
   and the fight on board (`repDefence`, inside `crew` in `phaseValues`), a small bonus that replaces the old cut of the rate.
 
@@ -217,6 +220,7 @@ guards' tick box with the repel chance before → after, and in a yard port the 
 
 Failure: with the anti-piracy protection (`citadel`) → looting (40–140 k × size, 3–12 % of general/box/reefer/vehicle cargo,
 12–36 h); without → **hijack**: ransom `clamp(10 % ship value + 2 % cargo value, 150 k, 9 M)` (`PIRACY.ask`), trust −3.
+She is held until the ransom is paid, however long (`sailHour` pushes `stalledUntil` back each hour; until v0.115 she sailed on after a year).
 Once the ransom is paid, the release is announced in the news when the ship sails again (`voyage.released`).
 Choice (rule 2): pay (free in 3–7 days) or negotiate (55 %, 30–60 days, trust −3 more): `PIRACY.release`, `deal`, `dealDays`;
 the window shows the exact negotiated price (`dealPrice`). AI pays.
@@ -235,7 +239,7 @@ the Caribbean anti-drug zone (0.18/day); × equip `sanction`. Phases: evade
 virtue −5 then −15 (`SEIZURE`), ship stalled 10–25 days.
 
 On screen (`ui/notes-ships.js`, note `patrol` with its `report`): every outcome is a toast with a "Le contrôle" button
-(`showPatrol` in `ui/piracy.js`: the phases and the result). With ☰ → Scènes → Illustrations on, a seizure also plays the
+(`showPatrol` in `ui/piracy.js`: the phases and the result). With films on (☰ → Scènes), a seizure also plays the
 `patrol` scene (seal), and a search that finds nothing plays `searched` (owner's pick, 2026-11-29): the real ship as
 the launch leaves, a shutter cut to a close-up on deck where the crew bursts out laughing (person() figures at 3×, no
 faces, the laugh in the motion), and the parcel winks from the fire locker. An evaded check stays a toast.
@@ -270,8 +274,11 @@ rules below apply.
   under 50 % condition, `worn`/`wornK`), cargo damaged by (F − 8) × [4, 8] % for containers and vehicles, half for
   general cargo, heavy lifts and reefers, (F − 8) × [0, 1.25] % for bulk, liquid and gas (`cargo`). F is the force the
   window showed. Incident odds (`weatherRisk`) and the storm sinking roll under 22 % are unchanged.
-- **The window** (`ui/hurricane.js`, rule 1): both options with time, fuel, the contract (on time / late, penalty on
-  hover), hull before → after, cargo share, serious-accident and sinking odds (`stormOdds` in `sim/incidents.js`), and a
+- **The window** (`ui/hurricane.js`, rule 1) opens at the bottom right of the screen (owner's pick 2026-12-31, after trying
+  the middle; at the top left before), over the page if one is open, so the map stays free. The map frames the whole route
+  and its detour beside the window (`frameBeside`, `ui/beside.js`); when the route is too long to fit, the ship and the
+  storm stay in view and the rest runs off. It gives both options with time, fuel, the contract (on time / late, penalty
+  on hover), hull before → after, cargo share, serious-accident and sinking odds (`stormOdds` in `sim/incidents.js`), and a
   red line when the hull could fall under `STORM_SINK_BELOW` (22 %). The game pauses; the ship holds position until you
   answer. Closed without answering, it keeps waiting (voyage tab button « Contourner ou traverser ? », important
   notification); if the storm reaches it meanwhile, it crosses. While one of your ships faces the storm (to decide,
@@ -315,7 +322,7 @@ docked in the same port can brawl on the quay. A small speed bump (rule 1: no wa
   `brawl` note `{won, by, port, shipId, rivalShipId}` (the text says what decided it: « Vos combattants ont fait la
   différence », « Pas de chance »…), a `fleet` news item, both ship logs. `ui/notes.js` plays the `brawl` film
   (`brawlSceneOpts`: variant `win` / `lose`, `rival` ship and its colour, `port`, `by`) when `SCENES.brawl` exists and
-  ☰ → Scènes → « Bagarres d'équipage : scène / notification » is on (`KEYS.brawlScenes`, `brawlScenesOn`); otherwise a
+  ☰ → Scènes → « Bagarres d'équipage » is on (`KEYS.brawlScenes`, `brawlScenesOn`); otherwise a
   toast (orange when lost). The film itself is drawn by the scenes thread.
 - **Easter eggs** (owner's ask 2026-12-14, `fighter` / `eggBrawl`): a player's ship whose captain is « Goku » or
   « Vegeta » (`fight` in `data/eggs.js`) always picks a fight. In a port where it can brawl next to a ship of another

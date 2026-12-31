@@ -30,6 +30,7 @@ import { MAP_IDS, PORTS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { ELECTRIC } from '../data/tech.js';
 import { departSpots } from './aim.js';
+import { wreckTick } from './deadship.js';
 import { darkLines, vendettaAsk } from './dark.js';
 import { bar, date, days, dialog, duration, h, money, num, num1, pct, pctOf, searchBox, tips, tonnes } from './dom.js';
 import { sailAsk } from './eggs.js';
@@ -40,7 +41,7 @@ import { destPayInfo, fuelTipLine } from './intel.js';
 import { partnerTag } from './mafia.js';
 import { lineTick, lineWanted, startLine } from './orders.js';
 import { stat } from './panel-kit.js';
-import { defectLossLine, EMBARGO_TAG, etaOf, iceLines, moveCostLine, pressRoute, sailTags, slowButton, speedControl, tripEstimate } from './panel-ship-kit.js';
+import { defectLossLine, dueAt, EMBARGO_TAG, etaOf, iceLines, moveCostLine, pressRoute, sailTags, slowButton, speedControl, tripEstimate } from './panel-ship-kit.js';
 import { tradeAtSea } from './panel-ship-trade.js';
 import { patrolLine, piracyLine } from './piracy.js';
 import { searchText } from './portsearch.js';
@@ -48,8 +49,10 @@ import { reefDetour } from './reefs.js';
 import { isStrict, riskLines } from './risk.js';
 import { routeChip } from './route.js';
 import { shadyLines } from './shady.js';
-import { errandTick, grainCity, grainCityLine } from './summerkit.js';
+import { stopFromMap } from './stoprow.js';
+import { errandTick, grainCity, grainCityLine, voteCity } from './summerkit.js';
 import { briefWarning } from './summersea.js';
+import { viktorBlock } from './viktorcall.js';
 import { watersLabel } from './waters.js';
 
 // ---------- Appareiller ----------
@@ -140,7 +143,7 @@ export function departTab(app, ship) {
     const charge = (t) => pctOf(t / tankOf(ship)); // batterie d'un navire électrique
     sailCard = h('div.card.highlight.sail-card', { 'data-search': inList ? searchText(dest) : null }, [
       h('div.card-main', [
-        h('div.card-title', [h('span', `Cap sur ${portName(dest)}`), grainCity(state, ship, dest)]),
+        h('div.card-title', [h('span', `Cap sur ${portName(dest)}`), grainCity(state, ship, dest), voteCity(state, ship, dest)]),
         est.error ? null : routeChip(dest, { eta: est.eta, deadline: contract?.deadline ?? null, late: !!contract && est.eta > contract.deadline }),
         inList ? speedRow : null,
         est.error ? h('div.card-why', est.error) : h('div.card-sub', [
@@ -159,14 +162,16 @@ export function departTab(app, ship) {
         broke ? h('div.card-why', slow != null ? `Votre caisse (${money(cash)}) ne paie pas ce carburant : ralentissez à ${num1(slow)} nœuds, il en brûlera moins.`
           : ship.cargo && !contract ? `Votre caisse (${money(cash)}) ne paie pas ce carburant, même au plus lent : revendez la cargaison ici (Négoce), ou empruntez au Bureau.` : `Votre caisse (${money(cash)}) ne paie pas ce carburant, même au plus lent : empruntez au Bureau.`) : null,
         est.error ? null : h('div.risk-box.compact', [reefDetour(state, ctx, ship, dest), ...darkLines(state, ship, dest), ...iceLines(state, ship, dest, est), ...riskLines(state, ship, { seaDays: est.seaDays, to: dest, route: est.route }).slice(ship.condition >= 40 ? 1 : 0), piracyLine(ship, est.route, speed, state.companies[ship.owner], orderK(state, 'pirates'), piracyNow(state, ship), app), patrolLine(ship, est.route, speed), ...shadyLines(state, ship, dest, { general: false }), portStormText(state, dest) ? h('div.risk-line.warn', portStormText(state, dest)) : null]),
+        est.error || onOrders(ship) ? null : viktorBlock(app, ship, dest, { route: est.route, speed, seaDays: est.seaDays }), // ce que Viktor Grom sait de ce voyage (ui/viktorcall.js)
         T.sail ? null : h('label.check', [
           h('input', { type: 'checkbox', checked: autoRefuel, onchange: (e) => { app.form.autoRefuel[ship.id] = e.target.checked; app.refresh(); } }), // redessiné : la case décide si « Appareiller » attend la caisse
           ' Faire le plein automatiquement si nécessaire',
         ]),
         est.error ? null : lotTick(app, ship, dest, est.eta),
-        est.error || ship.plan ? null : errandTick(app, ship, dest), // un drapeau, une fouille à l'arrivée (ui/challenge.js)
+        est.error || ship.plan ? null : errandTick(app, ship, dest), // un drapeau, une voix, une fouille à l'arrivée (ui/summerkit.js)
         est.error ? null : grainCityLine(app, ship, dest, est.eta), // du grain acheté, vers un port du grenier vide
         ship.plan ? null : departSpots(app, ship, dest, speed), // un appel au secours, des baleines : un point en mer sur le chemin (ui/aim.js)
+        ship.plan ? null : wreckTick(app, ship, dest, speed), // plonger sur une épave choisie sur la carte (ui/deadship.js)
         est.error ? null : briefWarning(state, ship, dest, est.seaDays), // la mallette à bord : ce qui la ferait perdre à l'arrivée
         est.error || PORTS[dest].far ? null : lineTick(app, ship, dest), // ↻ ligne régulière (équipage à l'expérience maximale)
         contract ? abandonRow(app, ship, contract) : null, // abandon d'urgence, même quand le port d'arrivée est fermé
@@ -262,7 +267,7 @@ export function departTab(app, ship) {
     // Colonnes alignées (choix de Clement, 2026-12-04) : drapeau, port (et son embargo), distance, coût du trajet ;
     // les autres étiquettes sur une seconde ligne, sous les chiffres.
     flagEl(PORTS[r.p].flag),
-    h('span.sail-name', [h('span', portName(r.p)), grainCity(state, ship, r.p), isEmbargoed(r.p) ? EMBARGO_TAG() : null]),
+    h('span.sail-name', [h('span', portName(r.p)), grainCity(state, ship, r.p), voteCity(state, ship, r.p), isEmbargoed(r.p) ? EMBARGO_TAG() : null]),
     r.why ? h('span.muted.small.sail-why', r.why) : h('span.muted.small.dest-dist', `${num(r.nm)} milles · ${days(r.seaDays)}`),
     r.why || !r.move ? null : h('span.small.move-cost', { title: hasCargo(ship) ? 'Coût du trajet : carburant, péages, frais de port et usure. L\'équipage et les frais fixes se paient même à quai.' : 'Coût du trajet à vide : carburant, péages, frais de port et usure. L\'équipage et les frais fixes se paient même à quai.' }, `≈ ${money(r.move)}`),
     sailTags([
@@ -321,6 +326,7 @@ export function sailFromMap(app, port) {
   const { state, ctx } = app;
   const ship = app.ui.selectedShip != null ? shipById(state, app.ui.selectedShip) : null;
   if (!ship || ship.owner !== app.ui.activeCompany) return false; // aucun de vos navires choisi : le zoom, comme avant
+  if (stopFromMap(app, ship, port)) return true; // une escale en chemin pour le défi de l'été (ui/stoprow.js)
   const contract = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
   const T = SHIP_TYPES[ship.type];
   const speed = app.form.speed[ship.id] ?? ship.plan?.speed ?? ship.pace ?? T.speed;
@@ -417,7 +423,7 @@ export function voyageTab(app, ship) {
   const loss = defectLossLine(state, ship, act.fuelToFinish(state, ctx, ship, v.speed), left / (24 * realKnots(ship, v.speed)));
   if (loss) box.append(h('p.small', loss));
   if (contract) {
-    const late = eta > contract.deadline;
+    const late = dueAt(state, ctx, ship) > contract.deadline;
     // Deux phrases entières : un morceau recollé en fin de phrase échapperait à la traduction anglaise.
     const qty = tonnes(contract.qty), good = GOODS[contract.good].name.toLowerCase(), by = date(contract.deadline, true);
     box.append(h('p', { class: late ? 'neg' : 'pos' }, isSealed(contract.good) ? (late ? `Cargaison confidentielle à livrer avant le ${by} : retard probable (pénalité de 3 % par jour).` : `Cargaison confidentielle à livrer avant le ${by}.`) : late

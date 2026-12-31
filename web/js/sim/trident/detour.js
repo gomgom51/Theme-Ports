@@ -26,7 +26,7 @@ export function seaAt(ctx, ship) {
   return { lon: ((p.lon + 540) % 360 + 360) % 360 - 180, lat: p.lat, heading: p.heading };
 }
 // Le point que ce navire doit encore passer pour le défi, ou null.
-export const nextSpot = (ship) => (ship.status === 'sea' ? ship.voyage?.spots?.find((s) => s.k === 'whales' || s.k === 'call') : ship.via) || null;
+export const nextSpot = (ship) => (ship.status === 'sea' ? ship.voyage?.spots?.find((s) => s.k === 'whales' || s.k === 'call') : ship.via?.k === 'wreck' ? null : ship.via) || null;
 
 // Dans combien d'heures ce navire en mer passe son point.
 export const spotHours = (ship, spot) => { const kn = realKnots(ship, ship.voyage.speed); return Math.max(0, (spot.nm - ship.voyage.progress) / kn) + slowHours(spot, kn) / 2; };
@@ -53,6 +53,7 @@ export function detourWhy(state, ship, spot) {
   const now = live(state, spot.k);
   if (!now) return 'Le défi est fini.';
   if (!isEntered(now, ship)) return 'Ce navire n\'est pas inscrit au défi.';
+  if (ship.via?.k === 'wreck' || ship.voyage?.dive != null || ship.voyage?.spots?.some((s) => s.k === 'wreck')) return 'Ce navire va plonger sur une épave.';
   if (spot.k === 'call' && !openCall(now.data.calls.find((c) => c.id === spot.id) || { over: true })) return 'Cet appel est fini.';
   return null;
 }

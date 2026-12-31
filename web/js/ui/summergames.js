@@ -21,6 +21,7 @@ import { flagSVG } from './flags.js';
 import { lockEl } from './tile.js';
 import { GUEST } from './guestgames.js';
 import { h, bar, confirmBox, date, days, money, num, num1, tonnes } from './dom.js';
+import { stopRows } from './stoprow.js';
 import { badge, errandTick, goingTo, headed, leaveTo, portButton, reach, row, signed, signUp, sumLine, whereIs, line } from './summerkit.js';
 import { SEA } from './summersea.js';
 
@@ -118,12 +119,12 @@ export const SUMMER = {
         const n = votesFor(now, p), mine = now.data.votes[p][cid]?.n || 0, P = PORTS[p];
         return h('div.tri-city', { class: p === lead ? 'lead' : '' }, [h('div.tri-city-head', [flag(p), h('b', portName(p)), portButton(app, p, 'Le port')]),
           h('div.tri-big', cityVotes(n)), h('div.tri-fill', [bar(all ? n / all : 0, { good: 0, warn: 0 })]), h('div.small', mine ? `dont ${mine} de vous` : 'aucune de vous'),
-          h('div.small.muted', [h('span', 'Elle achète :'), ' ', h('span', Object.keys(P.imp).filter((g) => GOODS[g]).map(goodName).join(', '))])]);
+          h('div.small.muted', [h('span', 'Elle achète :'), ' ', ...Object.keys(P.imp).filter((g) => GOODS[g]).flatMap((g, i) => [i ? ', ' : null, h('span', goodName(g))])])]);
       };
       const going = goingTo(app, shipsOf(state, cid), (to) => now.data.ports.includes(to));
       return [h('h3', 'Quelle ville aura son port ?'), h('div.tri-two', [city(a), city(b)]),
         h('p.small', `La ville élue y gagne pour de bon : un port plus grand d'une taille, et ${C.draft} mètres d'eau en plus.`),
-        h('h3', 'Vos navires en route'), ...(going.length ? going : [h('p.muted.small', 'Aucun de vos navires n\'y va. En partant y livrer, cochez la case : la voix se donne au déchargement.')])];
+        h('h3', 'Vos navires en route'), ...(going.length ? going : [h('p.muted.small', 'Aucun de vos navires n\'y va. Chaque livraison donne une voix, au déchargement.')])];
     },
   },
   light: {
@@ -141,15 +142,18 @@ export const SUMMER = {
     act(app, now, cid, redraw) {
       const { state } = app, X = now.data, home = X.pieces.filter((p) => p.home != null).length, ships = shipsOf(state, cid), sea = atSea(now, cid);
       const state1 = (p) => (p.home != null ? h('span.pos', `au chantier, ${state.companies[p.by].name}`) : p.ship != null ? h('span.muted', p.by === cid ? `à bord du ${shipById(state, p.ship).name}` : `en mer, ${state.companies[p.by].name}`) : h('span', 'à prendre'));
-      const here = ships.filter((s) => isIdle(s) && !pieceWhy(state, cid, s.port, s)), carry = ships.filter((s) => pieceOf(now, s));
+      const here = ships.filter((s) => isIdle(s) && !pieceWhy(state, cid, s.port, s)), carry = ships.filter((s) => pieceOf(now, s)), pts = (s) => h('b', points(pieceOf(now, s).pts));
+      const free = ships.filter((s) => !pieceOf(now, s)), take = X.pieces.filter((p) => p.home == null && p.ship == null && !free.some((s) => s.errand?.k === 'piece' && s.errand.port === p.port)).map((p) => p.port), bound = free.filter((s) => s.errand?.k === 'piece').length;
+      const going = sea < TRIDENT.light.sea ? goingTo(app, free.filter((s) => !s.stop), (to) => X.pieces.some((p) => p.port === to && p.home == null)) : [];
+      const stops = stopRows(app, free.filter((s) => s.stop || !take.includes(headed(state, s))), take, redraw, { offer: sea + bound < TRIDENT.light.sea, what: (port) => `Pièce à prendre : ${points(X.pieces.find((p) => p.port === port).pts)}` });
       return [h('h3', `Le chantier de ${portName(X.port)}`), h('div.tri-fill', [bar(home / X.pieces.length, { good: 0, warn: 0 }), h('b', home > 1 ? `${home} pièces sur ${X.pieces.length}` : `${home} pièce sur ${X.pieces.length}`)]),
         h('p.small', 'Si les neuf arrivent, le vainqueur choisit ce que ce port devient. Sinon rien n\'est bâti, mais celui qui a le plus aidé gagne quand même le port.'),
         h('div.tri-works', lightWorks(X.port).map((w) => { const [title, sub] = workWords(w); return h('div.tri-work', [h('b', title), h('span.small', sub)]); })), portButton(app, X.port, 'Voir le port'),
         h('h3', 'Les neuf pièces'), h('div.tri-pieces', X.pieces.map((p) => h('div.tri-piece', { class: p.home != null ? 'home' : p.ship != null ? 'sea' : '' }, [h('b.tri-pts', `+${p.pts}`), portButton(app, p.port), h('span.small.muted', `${num(p.nm)} milles`), h('span.small', state1(p))]))),
-        carry.length ? h('h3', 'À bord de vos navires') : null, ...carry.map((s) => row(state, s, whereIs(state, s), h('b', points(pieceOf(now, s).pts)), 'on')),
+        carry.length ? h('h3', 'À bord de vos navires') : null, ...carry.flatMap((s) => { const r = stopRows(app, [s], [X.port], redraw, { side: pts }); return r.length ? r : [row(state, s, whereIs(state, s), pts(s), 'on')]; }),
         here.length ? h('h3', 'À charger tout de suite') : null, ...here.map((s) => row(state, s, `à quai à ${portName(s.port)}`, h('button.btn.small.primary', { onclick: () => { app.act(() => loadPiece(state, s.id), { sound: 'crates' }); redraw(); } }, 'La charger (une demi-journée)'))),
-        ...(sea < TRIDENT.light.sea ? goingTo(app, ships.filter((s) => !pieceOf(now, s)), (to) => X.pieces.some((p) => p.port === to && p.home == null)) : []),
-        here.length || carry.length ? null : h('p.muted.small', 'Un navire qui passe par l\'un de ces ports peut prendre sa pièce, même avec une cargaison à bord.')];
+        ...going, ...stops,
+        here.length || carry.length || stops.length ? null : h('p.muted.small', 'Un navire qui passe par l\'un de ces ports peut prendre sa pièce, même avec une cargaison à bord.')];
     },
     alerts(state, now, cid, add) {
       for (const s of shipsOf(state, cid)) if (pieceOf(now, s) && now.end - state.t < 21 * D && headed(state, s) !== now.data.port) add('watch', '🔱', `Le ${s.name} porte une pièce du grand ouvrage : elle ne compte que si elle arrive à ${portName(now.data.port)} avant le 31 août.`, { ship: s.id }, [s.name, `pièce attendue à ${portName(now.data.port)}`]);
@@ -170,7 +174,10 @@ export const SUMMER = {
       if (S) out.push(h('p.tri-big', `Vendue à ${portName(S.port)} : ${money(S.price)}`));
       else if (s) {
         const sell = l.from != null && isIdle(s) && !sellOddWhy(state, cid, s.port);
-        out.push(row(state, s, l.from == null ? `${whereIs(state, s)} · elle montera à bord à la prochaine escale` : `${whereIs(state, s)} · chargée à ${portName(l.from)}`, sell ? h('button.btn.small.primary', { onclick: () => { app.act(() => sellOddHere(state, s.id), { sound: 'cash' }); redraw(); } }, `La vendre ici · ${money(oddPrice(state, now, s.port))}`) : headed(state, s) ? errandTick(app, s, headed(state, s)) : h('button.btn.small', { onclick: () => leaveTo(app, 'ship', s.id) }, 'Le navire'), 'on'));
+        // Déjà en voyage : les ports où il peut s'arrêter en chemin pour la vendre, celui qui laisse le plus d'abord (ui/stoprow.js).
+        const stops = sell || s.errand && !s.stop ? [] : stopRows(app, [s], Object.keys(X.k).filter((p) => p !== l.from), redraw, { many: true, worth: (p) => oddPrice(state, now, p), what: (p) => `${money(oddPrice(state, now, p))} au cours d'aujourd'hui` });
+        if (!s.stop || !stops.length) out.push(row(state, s, l.from == null ? `${whereIs(state, s)} · elle montera à bord à la prochaine escale` : `${whereIs(state, s)} · chargée à ${portName(l.from)}`, sell ? h('button.btn.small.primary', { onclick: () => { app.act(() => sellOddHere(state, s.id), { sound: 'cash' }); redraw(); } }, `La vendre ici · ${money(oddPrice(state, now, s.port))}`) : headed(state, s) ? errandTick(app, s, headed(state, s)) : h('button.btn.small', { onclick: () => leaveTo(app, 'ship', s.id) }, 'Le navire'), 'on'));
+        out.push(...stops);
       } else {
         const ships = freeShips(state, cid).filter((x) => !loadOddWhy(state, cid, x)), late = ships.length ? null : loadOddWhy(state, cid, freeShips(state, cid)[0]);
         out.push(h('p.small', `Une drôle de cargaison, sur le pont, à côté de la vôtre. Son prix normal : ${money(X.base)}.`));
@@ -196,7 +203,7 @@ export const SUMMER = {
       return [h('h3', team.length > 2 ? 'Votre équipe de trois' : 'Votre équipe'), ...team.filter((id) => !state.companies[id].bankrupt).map(part),
         h('p.muted.small', 'La barre de chacun : ce que sa compagnie a gagné l\'été dernier, ou une part de ce qu\'elle vaut. À 100 %, elle a fait aussi bien. L\'équipe a la moyenne.'),
         ...(mates.length ? [h('h3', 'Ce que vous partagez'), ...mates.map((id) => wonBonusBox(state.companies[id].homePort, c, false) || h('p.small', `${portName(state.companies[id].homePort)} n'a pas d'avantage de port d'attache.`)),
-          h('p.small', held && held.takenBy === null && held.reservedUntil > state.t ? `Le contrat que vous avez passé, de ${portName(held.from)} à ${portName(held.to)}, est gardé jusqu'au ${date(held.reservedUntil, true)}.` : `Un contrat que vos navires ne peuvent pas prendre ? Sur la page d'un navire à quai, « Passer à… » le garde ${TRIDENT.pairs.pass} jours pour votre associée. Un seul à la fois.`)] : [h('p.muted', 'Votre associée a disparu : vous jouez seul.')])];
+          h('p.small', held && held.takenBy === null && held.reservedUntil > state.t ? `Le contrat que vous avez passé, de ${portName(held.from)} à ${portName(held.to)}, est gardé jusqu'au ${date(held.reservedUntil, true)}.` : `Un contrat que vos navires ne peuvent pas prendre ? Sur la page d'un navire à quai, « Passer à… » le garde ${TRIDENT.pairs.pass} jours pour votre associée. Un seul à la fois.`)] : [h('p.muted', 'Votre associée a disparu : vous jouez sans elle.')])];
     },
   },
 };

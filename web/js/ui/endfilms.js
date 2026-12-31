@@ -1,6 +1,7 @@
 // Les films de fin de partie (demande du propriétaire 2026-12-15 : « une vidéo pour chaque chanson, jouée au gagnant,
 // sur le thème de la chanson »). Un film par chanson de fin, de la longueur de la chanson, calé sur elle
-// (app.audio.endPlaying() : { id, t }), sur sa propre horloge si la musique est coupée.
+// (app.audio.endPlaying() : { id, t }), sur sa propre horloge si tout le son est coupé.
+// La chanson passe même musique coupée (choix du propriétaire, 2026-12-31 ; musicOn dans audio.js).
 // id : 'endDomination' « Hissez le pavillon », 'endReputation' « Les ports vous saluent », 'endLegend' « On chantera
 // votre nom », 'endShadow' « Ni foi ni loi », 'end' « Au soleil couchant » (date limite), 'endLost' « Le quai désert ».
 // Les images (bigendings.js, un fichier par film) ne se chargent qu'à la fin de la partie.
@@ -41,11 +42,11 @@ function filmData(app, id) {
 
 // Le film joue une fois, calé sur la chanson qui joue (app.audio.endPlaying, s'il existe et que c'est bien sa chanson),
 // sinon sur sa propre horloge ; « Passer ⏭ » ou Échap le coupent. Puis onDone (l'écran des résultats).
-// Illustrations coupées (☰ → Scènes) : pas de film, sauf demandé (« Revoir le film »).
+// « Aucun film » (☰ → Scènes) : pas de film, sauf demandé (« Revoir le film »).
 export function playEndFilm(app, onDone, { force = false } = {}) {
   const id = endFilmOf(app.state);
   if (!force && !scenesOn()) return onDone();
-  if (force) app.audio?.restartEndSong?.(); // revu : la chanson repart avec lui
+  if (force) app.audio?.restartEndSong?.(id); // revu : la chanson repart avec lui
   const o = filmData(app, id);
   logoMask(o.logo || 'ancre', 8); // l'emblème se charge avant la première image
   const root = document.getElementById('screen');

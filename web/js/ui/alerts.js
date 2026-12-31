@@ -22,7 +22,7 @@ import { FLAGS } from '../data/ports.js';
 import { isPolluting, hullBanShip, hullBanUntil } from '../sim/pollution.js';
 import { sanctionRisk, detectionChance, papersRisk } from '../sim/shady.js';
 import { canBribe } from '../sim/bribe.js';
-import { etaOf } from './panel-ship-kit.js';
+import { dueAt, etaOf } from './panel-ship-kit.js';
 import { openCase } from './shady.js';
 import { openRansom } from './piracy.js';
 import { plotAlerts, jettisonDialog } from './plots.js';
@@ -301,7 +301,7 @@ export function computeAlerts(state, ctx, companyId) {
         if (p >= 0.15) add('watch', '📦', `Le ${ship.name} transporte un colis caché vers ${PORTS[v.to].name}, où la douane est sévère.`, go, [ship.name, `colis caché · fouille ${Math.round(p * 100)} % à ${PORTS[v.to].name}`]);
       }
       const c = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
-      if (c && etaOf(state, ctx, ship) > c.deadline) {
+      if (c && dueAt(state, ctx, ship) > c.deadline) {
         const perish = GOODS[c.good].perishable;
         add(perish ? 'urgent' : 'watch', '⏰', `Le ${ship.name} arrivera en retard à ${PORTS[c.to].name} (délai le ${date(c.deadline, true)}) : 3 % de pénalité par jour${perish ? ', et la marchandise se gâte' : ''}. Accélérez si possible.`, go, [ship.name, perish ? `en retard à ${PORTS[c.to].name} · −3 %/jour · périssable` : `en retard à ${PORTS[c.to].name} · −3 %/jour`]);
       }

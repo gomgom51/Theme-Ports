@@ -17,6 +17,7 @@ import { councilNextAt, seatOf } from '../sim/council.js';
 import { ORDER } from '../sim/order.js';
 import { portName, contractById, shipById, shipsOf } from '../sim/core.js';
 import { monthsOf30 } from '../sim/format.js';
+import { formatDay } from '../sim/util.js';
 import { GOODS } from '../data/goods.js';
 import { tr } from '../i18n.js';
 import { h, money, date, num, tonnes, confirmBox, toast } from './dom.js';
@@ -27,7 +28,7 @@ export const OWN_TOOLS = {
   vente: { name: MOVES.vente.name, icon: MOVES.vente.icon, vic: 'domination' },
   libere: { name: 'Appeler la marine', icon: '🚷', vic: 'reputation' },
   rouvrir: { name: MOVES.rouvrir.name, icon: MOVES.rouvrir.icon, vic: 'legend' },
-  famille: { name: 'Coups de la famille', icon: '💍', vic: 'shadow' },
+  famille: { name: 'Appeler la famille', icon: '💍', vic: 'shadow' },
 };
 // Un de ses boutons-poussoirs.
 const key = (id, on) => h('button.war-card', { type: 'button', 'data-vic': OWN_TOOLS[id].vic, ...on }, h('span.war-card-head', [h('span.war-card-ic', OWN_TOOLS[id].icon), h('b', OWN_TOOLS[id].name)]));
@@ -66,7 +67,7 @@ function planOf(app, x) {
 }
 const GONE = () => monthsOf30(NAVY.gone);
 const won = (x) => (x.kind === 'sea' ? `Les ${NAVY.cargoes} cargaisons arrivées, plus de pirates pendant ${GONE()} mois (${navyName(x)}).` : `Les ${NAVY.cargoes} cargaisons arrivées, le gang quitte ${navyName(x)} pour ${GONE()} mois.`);
-const TO_YOU = 'Les cargaisons sont à vous seul. Les quatre pays de la flotte fantôme restent hors d\'atteinte.';
+const TO_YOU = 'Les cargaisons ne sont qu\'à vous. Les quatre pays de la flotte fantôme restent hors d\'atteinte.';
 /** fire(texte, prêt, action) : le bouton « Lancer » du QG stratégique. */
 export function navyOrder(app, fire) {
   const { state } = app, me = state.companies[app.ui.activeCompany], op = navyOp(state, me.id);
@@ -100,7 +101,7 @@ function navyRunning(app, op, fire) {
       return line({ name: GOODS[x.good].name, sub: c ? `${tonnes(c.qty)}, de ${portName(c.from)} à ${portName(c.to)}` : '', on: x.done, off: !c,
         note: x.done ? 'arrivée' : !c ? 'bientôt proposée' : s ? `à bord du ${s.name}` : 'personne ne l\'a prise', pick: () => (s ? app.open('ship', s.id) : app.open('port', c.from)) });
     }))]),
-    pays('Vous avez payé', op.price ? money(op.price) : 'Rien : la marine vous a appelé.'),
+    pays('Vous avez payé', op.price ? money(op.price) : 'Rien : c\'est la marine qui a appelé.'),
     pays('Ce que vous gagnez', [h('span', `${NAVY.order} points de cap moral à la dernière, et le fret de chacune.`), ' ', h('span', restText(state, 1))]),
   ], [
     h('div', [h('b', `${navyName(op)} : ${n} sur ${op.cargoes.length} arrivées, jusqu'au ${date(op.until, true)}.`)]),
@@ -200,27 +201,33 @@ async function askReopen(app, c, k, x, price) {
 // les quatre pays). Le conseil dit quand il se réunit : un coup acheté à contretemps ne servirait à rien.
 export function familyLock(c) {
   const stars = DARK_FLAGS.filter((f) => starIn(c, f) >= 4).length;
-  return c.blacklisted ? `Vous : sur la liste noire, ✮4 dans ${stars} pays.` : `Vous : pas encore sur la liste noire, ✮4 dans ${stars} pays.`;
+  return c.blacklisted ? `Vous : sur la liste noire, ✮4 dans ${stars} pays sur ${DARK_FLAGS.length}.` : `Vous : pas encore sur la liste noire, ✮4 dans ${stars} pays sur ${DARK_FLAGS.length}.`;
 }
-const familyOpens = () => `Trois coups contre le cap moral s'ouvrent sur la liste noire, avec ✮4 dans les ${DARK_FLAGS.length} pays.`;
+const PRICES = FAMILY_IDS.map((f) => FAMILY_MOVES[f].price);
+const familyDoes = 'Trois coups qui freinent la remontée du cap moral.';
+const familyOpens = () => `Il faut être sur la liste noire et avoir ✮4 dans les ${DARK_FLAGS.length} pays sous embargo.`;
 const councilLine = (state) => (councilAhead(state)
   ? 'Le conseil maritime peut se réunir dans les six mois : ce coup servirait.'
   : !seatOf(state) && !seatOf(state, true) ? 'Personne ne peut siéger au conseil maritime pour l\'instant : ce coup ne servirait à rien.'
     : `Prochaine séance du conseil maritime : le ${date(Math.max(state.t, councilNextAt(state)), true)}, ou plus tôt en urgence si le cap moral passe sous ${ORDER.low[0]}.`);
 export function familyOrder(app, fire) {
-  const { state } = app, me = state.companies[app.ui.activeCompany], ready = shadowReady(me), months = monthsOf30(FAMILY.lasts);
+  const { state } = app, me = state.companies[app.ui.activeCompany], ready = shadowReady(me), months = monthsOf30(FAMILY.lasts), less = monthsOf30(FAMILY.starLoss);
   const until = (id) => { const u = me.family?.until?.[id] ?? 0; return u > state.t ? u : null; };
+  // Ce qui empêche ce coup, assez court pour tenir au bout de sa ligne ; rien tant qu'ils sont tous fermés : la feuille dit alors pourquoi, à droite.
+  const next = (f) => me.family?.next?.[f] ?? 0;
+  const whyNot = (f) => (until(f) ? `Jusqu'au ${formatDay(until(f))}` : !ready ? null : next(f) > state.t ? `Pas avant le ${formatDay(next(f))}`
+    : me.cash < FAMILY_MOVES[f].price ? `Il faut ${money(FAMILY_MOVES[f].price)}.` : null);
   const id = FAMILY_IDS.includes(app.ui.familyMove) && !familyCheck(state, me, app.ui.familyMove) ? app.ui.familyMove : null, M = id && FAMILY_MOVES[id];
   return sheet([
-    h('div.war-row', [h('span.war-lbl', 'Quel coup'), list('famille', FAMILY_IDS.map((f) => line({ name: FAMILY_MOVES[f].name, sub: FAMILY_MOVES[f].text, on: f === id, price: FAMILY_MOVES[f].price, wide: true,
-      why: until(f) ? `En cours jusqu'au ${date(until(f), true)}.` : ready ? familyCheck(state, me, f) : null, off: !ready, pick: () => { app.ui.familyMove = f; app.refresh(); } })))]),
-    pays('Ce que vous payez', M ? [h('b', money(M.price)), ' ', h('span', 'annoncé à tous le jour même')] : 'Annoncé à tous le jour même.'),
-    pays('Combien de temps', `${months} mois. Tous cessent si vous n'êtes plus de la famille dans un des quatre pays.`),
+    h('div.war-row', [h('span.war-lbl', 'Quel coup'), list('famille', FAMILY_IDS.map((f) => line({ name: FAMILY_MOVES[f].name, sub: FAMILY_MOVES[f].line, on: f === id, price: FAMILY_MOVES[f].price, wide: true,
+      why: whyNot(f), off: !ready, pick: () => { app.ui.familyMove = f; app.refresh(); } })))]),
+    pays('Ce que vous payez', [h('b', M ? money(M.price) : `De ${money(Math.min(...PRICES))} à ${money(Math.max(...PRICES))}`), h('span', ', et tout le monde l\'apprend le jour même.')]),
+    pays('Combien de temps', `${months} mois, et ${less} de moins chaque fois que vous perdez ✮4 dans un pays.`),
   ], [
-    M ? h('div', [h('b', M.text)]) : h('div', [h('div.war-line', familyOpens()), ready ? h('b', 'Choisissez un coup.') : h('div.small.warn-text', familyLock(me))]),
+    M ? h('div', [h('b', M.text)]) : h('div', [h('div.war-line', familyDoes), ready ? h('b', 'Choisissez un coup.') : h('div', [h('div.war-line', familyOpens()), h('div.small.warn-text', familyLock(me))])]),
     id === 'conseil' ? h('div.small', councilLine(state)) : null,
     fire(M ? `Lancer · ${money(M.price)}` : 'Lancer', !!M, async () => {
-      if (!(await confirmBox(`${M.name} ?`, `${M.text} Pendant ${months} mois, annoncé à tous aujourd'hui ; il cesse si vous n'êtes plus de la famille dans un des quatre pays. Prix : ${money(M.price)}. Une fois par an.`, `${M.name} · ${money(M.price)}`, { pay: true }))) return;
+      if (!(await confirmBox(`Lancer « ${M.name} » ?`, `${M.text} Pendant ${months} mois, et ${less} de moins chaque fois que vous perdez ✮4 dans un pays. Tout le monde l'apprend aujourd'hui.`, `Payer · ${money(M.price)}`, { pay: true }))) return;
       app.act(() => buyFamily(state, me.id, id), { sound: 'pay' });
     }),
   ], 'Chaque coup une fois par an.');
@@ -229,9 +236,9 @@ export function familyOrder(app, fire) {
 export function familyNote(state, c) {
   const on = FAMILY_IDS.filter((id) => (c.family?.until?.[id] ?? 0) > state.t);
   return h('div.family-moves', [
-    h('h3', 'Les coups de la famille'),
-    shadowReady(c) ? h('p.small.muted', 'Trois coups contre ce qui fait remonter le cap moral, à acheter au QG stratégique.')
-      : h('p.small.muted.lock-line', { title: FAMILY_IDS.map((id) => `${tr(FAMILY_MOVES[id].name)} · ${tr(money(FAMILY_MOVES[id].price))} : ${tr(FAMILY_MOVES[id].text)}`).join('\n') }, [h('span', '🔒'), ' ', h('span', familyOpens()), ' ', h('span', familyLock(c))]),
+    h('h3', 'Appeler la famille'),
+    shadowReady(c) ? h('p.small.muted', 'Trois coups qui freinent la remontée du cap moral, à lancer au QG stratégique.')
+      : h('p.small.muted.lock-line', { title: FAMILY_IDS.map((id) => `${tr(FAMILY_MOVES[id].name)} · ${tr(money(FAMILY_MOVES[id].price))} : ${tr(FAMILY_MOVES[id].text)}`).join('\n') }, [h('span', '🔒'), ' ', h('span', familyDoes), ' ', h('span', familyOpens()), ' ', h('span', familyLock(c))]),
     ...on.map((id) => h('div.small.good', `${FAMILY_MOVES[id].name} : en cours jusqu'au ${date(c.family.until[id], true)}.`)),
   ]);
 }

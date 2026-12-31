@@ -25,7 +25,7 @@ import { promiseNeed, sealPromise, sealWhy } from './promise.js';
 import { crateOf, searchWhy, searchesLeft } from './crate.js';
 import { enterMakeover, makeoverOpen } from './makeover.js';
 import { buyWreck, searchPort, sells, setErrand } from './acts.js';
-import { daysTo, enterBest } from './plankit.js';
+import { daysTo, enterBest, stopOver } from './plankit.js';
 import { boxOf, farOf } from '../far.js';
 import { stuntStays } from '../stunts.js';
 import { planShip, PLANS } from './plans.js';
@@ -88,7 +88,11 @@ export function tridentDay(state, ctx, rng, c) {
     const mine = shipById(state, now.data.pick[c.id]?.ship);
     if (mine?.owner === c.id && mine.condition < TRIDENT.makeover.need) c.ai.nextFleet = Math.max(c.ai.nextFleet || 0, state.t + 2 * D);
   }
-  if (now.game === 'ten' || now.game === 'crate') for (const s of shipsOf(state, c.id)) if (s.status === 'sea' && !s.errand && wants(state, now, c, s, s.voyage.to)) setErrand(state, s.id, s.voyage.to);
+  if (now.game === 'ten') for (const s of shipsOf(state, c.id)) if (s.status === 'sea') setErrand(state, s.id, s.voyage.to, wants(state, now, c, s, s.voyage.to)); // planter, ou garder le drapeau
+  if (now.game === 'crate') for (const s of shipsOf(state, c.id)) if (s.status === 'sea' && !s.errand && wants(state, now, c, s, s.voyage.to)) setErrand(state, s.id, s.voyage.to);
+  // Un port à fouiller tout près de la route d'un navire : il s'y arrête en chemin (0,5 : un autre peut arriver le premier).
+  const H = now.game === 'crate' ? crateHunt(state, c) : null;
+  if (H) stopOver(state, ctx, c, shipsOf(state, c.id).flatMap((ship) => H.ports.map((port) => ({ ship, port, gain: H.worth * 0.5 }))), SHARED);
 }
 // La promesse : ce que le dernier mois annonce pour trois mois, face à la barre, avec un peu d'audace ou de prudence. Un dirigeant
 // que le prix sert promet au plus près de ce qu'il croit pouvoir tenir.

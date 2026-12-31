@@ -104,7 +104,7 @@ export const WARN = {
   compass: {
     max: [(x) => `Le cap moral est à ${x.v}, capitaine ! Sous ${x.wake}, les pirates se réveillent dans deux mers de plus !`, (x) => `Le cap moral retombe à ${x.v}, capitaine ! Des gardes à bord, on protège la recette !`],
     petruta: [(x) => `Le cap moral est à ${x.v}. … Les pirates et les primes montent à partir d'ici.`, (x) => `Le cap moral, encore : ${x.v}. … Vérifiez la prime avant de partir.`],
-    grace: [(x) => `Le cap moral est descendu à ${x.v}. Sous ${x.order}, nos ${x.hold} mois ne comptent plus !`, (x) => `Le cap moral est revenu à ${x.v}. Un appel à l'aide, une dénonciation, et il remonte avec nous !`],
+    grace: [(x) => `Le cap moral est descendu à ${x.v}. Sous ${x.order}, nos ${x.hold} mois ne comptent plus !`, (x) => (x.hush ? `Le cap moral est revenu à ${x.v}. On fait taire nos bonnes actions, mais jamais la marine !` : `Le cap moral est revenu à ${x.v}. Un appel à l'aide, une dénonciation, et il remonte avec nous !`)],
     leo: [(x) => `Le cap moral est à ${x.v}. Sous ${x.wake}, deux mers de pirates de plus sur vos routes.`, (x) => `Cap moral ${x.v}, encore. Un champion choisit ses eaux. Passez au large des sombres.`],
     viktor: [(x) => `Le cap moral est monté de ${x.up} points, à ${x.v}. Quelqu'un fait le bien.`, (x) => `Le cap moral remonte encore, à ${x.v}. Trouvez le bon samaritain. Occupez-le.`],
   },
@@ -136,7 +136,7 @@ export const WARN = {
 
 export const PRAISE = {
   first: {
-    max: 'Votre premier honneur, capitaine ! Les actionnaires sentent un gagnant, et il nous rend plus lourds, gratuitement ! Encore un, allez !',
+    max: 'Votre premier honneur, capitaine ! Les actionnaires sentent la victoire proche ! Et il nous rend plus lourds, gratuitement ! Encore un, allez !',
     petruta: 'Votre premier honneur. … Bine. Je ne le dis pas souvent. Deux valent quatre fois un. Allez.',
     grace: (x) => `Votre premier haut fait ! Je me suis levée pour applaudir, seule, dans mon bureau ! Encore ${x.n}, et votre réputation peut toucher 100 !`,
     leo: (x) => `Votre premier record ! Vous sentez ça ? Je l'ai senti quarante fois. Encore ${x.n}, et personne ne vous oublie.`,

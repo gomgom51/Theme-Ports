@@ -56,6 +56,7 @@ import { companiesNamed, eggsDaily, farewell } from './ui/eggs.js';
 import { onBreath } from './ui/mapeggs.js';
 import { scenesOn, shipKind } from './ui/scenes.js';
 import { reefWindow } from './ui/reefs.js';
+import { wreckWindow } from './ui/deadship.js';
 import { paintHudPact } from './ui/pact.js';
 import { sceneShipOf } from './ui/sceneship.js';
 import { filmTick, keepSpeed } from './ui/smallfilm.js';
@@ -144,6 +145,7 @@ app.map = new MapView($('#map'), {
   },
   // Le pavillon d'un récif : son état, et de quoi le replanter (ui/reefs.js).
   onReef: (id) => { if (app.mode === 'game') reefWindow(app, id); },
+  onWreck: (id) => { if (app.mode === 'game') wreckWindow(app, id); }, // la croix d'une épave (ui/mapwrecks.js)
   onSummer: () => { if (app.mode === 'game') challengeDialog(app); }, // une marque du défi de l'été en mer (ui/mapsummer.js)
   onSanta: () => app.audio.play('santa'), // le père Noël des 23, 24 et 25 décembre (ui/mapsanta.js)
   // l'étiquette grue d'un chantier : le navire en construction
@@ -291,7 +293,7 @@ app.act = (fn, opts = {}) => {
   if (opts.close && r?.ok) app.close(); else if (opts.refresh !== false) app.refresh();
   return r;
 };
-app.showOpp = (kind) => showOpp(app, kind); // ui/advisors.js « Montrez-moi »
+app.showOpp = (kind, pick) => showOpp(app, kind, pick); // ui/advisors.js « Montrez-moi »
 app.focusShip = (id, { quiet = false } = {}) => {
   const ship = shipById(app.state, id);
   if (!ship) return;
@@ -761,7 +763,7 @@ function loop(now) {
   guard('opportunities', () => oppsTick(app)); // les opportunités se replient pendant « Là où vous en étiez »
   if (app.mode === 'game') guard('guide', () => guideTick(app));
   guard('look card', () => lookTick(app)); // une fois : l'apparence du jeu se choisit (ui/lookcard.js)
-  guard('guest', () => passingTick(app)); // l'hôte de passage, dans un coin de la carte (ui/guestwords.js)
+  guard('guest', () => passingTick(app)); // l'hôte de passage (ui/guestwords.js)
   guard('advisor', () => advisorTick(app)); // paroles du conseiller, fenêtre « Quelle victoire visez-vous ? » après le premier contrat encaissé
 }
 // Le temps qui passe : la démonstration derrière le choix du port, ou la partie heure par heure, arrêtée par ce qui demande le joueur.

@@ -167,7 +167,12 @@ function fillDefaults(state) {
   for (const c of state.companies) c.color = OLD_COLORS[c.color] || c.color; // vert et turquoise distincts (0.040)
   for (const n of state.queuedNotes || []) if (n.color) n.color = OLD_COLORS[n.color] || n.color;
   retireColors(state); // Ambre, Framboise et Brun retirés (0.048)
-  state.wrecks ??= [];
+  // Les épaves (sim/deadship.js, 0.116) : un numéro, le modèle au lieu de son nom, à qui était le navire, qui a pris sa plaque.
+  for (const w of (state.wrecks ??= [])) {
+    w.id ??= state.nextId++; w.by ??= null;
+    if (!SHIP_TYPES[w.type]) w.type = Object.keys(SHIP_TYPES).find((k) => SHIP_TYPES[k].name === w.type) || 'cargo_ancien';
+    if (w.cid === undefined) w.cid = state.companies.find((c) => (c.pastShips || []).some((p) => p.name === w.name && (p.why === 'naufrage' || p.why === 'iceberg')))?.id ?? null;
+  }
   // Records d'avant 2026-12-20 (X1) : ne comptent plus que les vrais voyages et les navires gardés. Un record qui avait
   // une part « papier » garde sa part solide comme valeur (la même mesure que sim/honours.js aujourd'hui).
   for (const [id, rec] of Object.entries(state.records || {})) {
@@ -217,11 +222,12 @@ function fillDefaults(state) {
   if (state.boatShow) state.boatShow.told ??= false; // rappel d'un mois avant déjà donné (sim/boatshow.js remindShow, 0.053)
   state.bigJobs ??= []; state.oilGlut ??= null; // grosses affaires de l'année (sim/bigjob.js), brut volé sur le marché (sim/events.js)
   for (const c of state.companies) { c.bigNext ??= 0; c.bigAskAt ??= null; c.tipT ??= {}; c.helms ??= 0; } // prochaine grosse affaire possible, dernière proposée ; tipT : prochaine dénonciation possible, par rivale ; helms : capitaines nommés (sim/crew.js train)
-  for (const c of state.companies) c.family ??= { until: {}, next: {} }; // coups de la famille (sim/family.js) : fin et prochain achat, par coup
+  for (const c of state.companies) (c.family ??= { until: {}, next: {} }).lost ??= 0; // coups de la famille (sim/family.js) : fin et prochain achat, par coup ; lost : pays où ✮4 vient d'être perdue
   for (const b of state.bids || []) { b.sell ??= []; b.offer ??= 0.2; b.fee ??= 0; b.odds ??= 1; } // offre de rachat : navires de la cible que le racheteur ne garde pas, offre (+20 % à +100 %), frais payés, chance du vote ; une offre d'avant le vote des actionnaires (0.048) passe comme avant (sim/takeover.js)
   state.settings.hardcore ??= false; // issues définitives (ui/save.js)
   state.saveSeq ??= 0;
   state.reefs ??= {}; // récifs blanchis (sim/reefs.js)
+  for (const s of state.ships) if (s.orders?.kind === 'captain') s.orders.empties ??= 0; // trajets à vide de suite, sans rien trouver (sim/worklead.js, 0.116)
   state.aidCalls ??= []; // appels d'aide : livraisons par compagnie et marchandise, bonus dégressif (sim/dark.js)
   for (const a of state.aidCalls) a.n ??= 0; // contrats de l'appel (servi en entier : « Main tendue » compte double) ; 0 : appel d'avant la 0.051, sans ce compte
   for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; t.by ??= {}; t.credited ??= false; t.pub ??= t.t0; t.announced ??= !(t.pub > state.t); t.told ??= null; t.served ??= {}; } // raison et remerciement ; livraisons par compagnie (record « L'ami des villes ») ; date publique (l'oreille des villes) ; livraisons par compagnie (bonus dégressif)
@@ -258,6 +264,9 @@ function fillDefaults(state) {
   // Une aide ne paie plus rien (0.115) : celles que personne n'a signées suivent la règle, celles en mer gardent leur prix (45 % du coût).
   for (const c of state.contracts) if (c.charity && !c.charity.granary && c.takenBy === null && c.pay > 0) { c.charity.cost = Math.round(c.pay / (c.charity.share ?? 0.45) / 1000) * 1000; c.pay = 0; delete c.charity.share; }
   state.market.cycle ??= 0;
+  state.market.shaken ??= {};
+  state.market.ahead ??= {}; // tirages d'avance du cours mondial, lus par Max Mako (sim/maxcall.js)
+  state.maxCalls ??= { list: [], errs: {} }; // appels à Max Mako du jour et son erreur par compagnie et marchandise // prix instables (sim/economy.js SHAKEN) : aucun avant 0.116
   state.trustReport ??= null;
   const logos = ['ancre', 'phare', 'barre', 'rose']; // les emblèmes de l'époque (avant le choix du logo)
   state.companies.forEach((c, i) => {
@@ -272,7 +281,7 @@ function fillDefaults(state) {
     c.bans ??= {};
     c.hullBans ??= {}; // côtes fragiles fermées à ses pétroliers sans coque renforcée (sim/pollution.js)
     c.insurance ??= 'complete';
-    c.brokerAlerts ??= []; // alertes du courtier (actions.addBrokerAlert)
+    c.brokerAlerts ??= []; // alertes du courtier (sim/brokeralerts.js addBrokerAlert)
     if (typeof c.standingPings?.confidence === 'number') delete c.standingPings; // chiffres pas encore montrés dans la barre du haut : par cause depuis v0.105 (core.logStanding)
     c.perShip ??= null; // résultat mensuel moyen d'un navire (frais de grande flotte : game.js, ai.js)
     c.siegeTold ??= false; // la règle des frais de grande flotte déjà dite (game.js) : une partie d'avant la règle la reçoit au premier prélèvement
@@ -332,6 +341,7 @@ function fillDefaults(state) {
     c.depot ??= null; // entrepôt du port d'attache (sim/depot.js)
     if (!c.darkBoard) { c.darkBoard = {}; delete c.darkOfferAt; } // tableau des gangs (sim/dark.js, réseau de l'ombre) : une partie d'avant l'ouvre au prochain jour, sans le délai de l'ancien tirage
     c.papersT ??= []; // papiers réécrits achetés (dates, sur MAFIA.friend.days) : l'amitié de la Mafia (sim/mafia.js mafiaFriend)
+    c.deadNumbers ??= []; c.deadShipT ??= null; // les numéros de navires morts, et la dernière soudure (sim/deadship.js, 0.116)
     c.vendetta ??= {}; // vendettas de la Mafia après un passager de marque arrêté (sim/dark.js) : { pays: { from, t, until, price } }
     c.partner ??= {}; // partenariats des gangs des villes sous embargo (sim/mafia.js PARTNER, 0.100) : { port: { deals, owed, until, min, unit, last, n } } ; une partie d'avant part de zéro
     c.cover ??= null; // première prise étouffée par la Mafia (sim/cover.js) : { t, until, port, bill, virtue, end, endT } ; une partie d'avant l'a encore devant elle
@@ -355,7 +365,8 @@ function fillDefaults(state) {
     c.ashore ??= []; // les équipages qui attendent un navire (sim/crewmove.js, 0.115)
     c.chron ??= []; // chronique de la compagnie (« La une de la partie », 0.059) : une partie d'avant la commence au chargement
   });
-  for (const s of state.ships) { s.pace ??= null; s.orders ??= null; s.captainLimits ??= null; s.lotBuy ??= null; s.errand ??= null; s.gift ??= null; s.via ??= null; s.lent ??= null; if (s.cargo) s.cargo.dubious ??= null; if (s.cargo?.dubious) s.cargo.rawT ??= 0; if (s.cargo && !s.cargo.contractId) { s.cargo.passed ??= []; s.cargo.aim ??= null; s.cargo.depot ??= null; } s.yardK ??= 1; s.aid ??= 0; s.gen ??= 0; s.opts ??= []; s.elecAhead ??= 0; s.freeOpt ??= null; s.wearK ??= 1; s.warrantyUntil ??= 0; s.surveyDue ??= firstSurveyDue(state.t, s.builtT, SURVEY.graceSave); s.fakeCert ??= null; s.aiRetire ??= null; s.aiLate ??= null; s.papers ??= null; s.fogg ??= null; s.eggHome ??= 0; s.icebergT ??= icebergShip(s.name) ? state.t : null; s.fuelDeal ??= false; s.brawlT ??= null; s.defects ??= []; s.wear ??= { coque: 0, machines: 0, pont: 0 }; s.repairJobs ??= null; s.envelope ??= null; s.hideout ??= null; s.contacted ??= null; if (s.taint) s.taint.days ??= 365; if (s.papers?.taint) s.papers.taint.days ??= 365; if (s.contraband) { s.contraband.steps ??= 0; s.contraband.customsK ??= 1; } if (s.dark) { s.dark.steps ??= 0; s.dark.customsK ??= 1; } if (s.voyage) s.voyage.seaOrder ??= null; if (s.orders) { s.orders.seaOrder ??= null; s.orders.seen ??= null; s.orders.asks ??= null; } for (const L of [s.orders?.kind === 'captain' && s.orders.limits, s.captainLimits]) if (L) { L.search ??= ORDERS.limits.search; L.favour ??= ORDERS.limits.favour; } if (s.busyWhat === 'visite') s.busyWhat = 'inspection'; } // ordres permanents (sim/orders.js), lot soldé à acheter, marchandise louche ; cote du chantier et aide due ; visite du chantier (sim/survey.js) ; papiers réécrits (sim/shady.js) ; pari du capitaine « Fogg » et retours au port d'attache du capitaine « Ulysse » (ui/eggs.js), horloge du « Titanic » (un ancien, depuis le chargement) ; cours visé d'un négoce (sim/trade.js aimCargo), sortie de l'entrepôt (sim/depot.js) ; plein automatique des mécaniciens (sim/crew.js) ; dernière bagarre sur les quais (sim/brawl.js) ; recherche autour et marchandise préférée du capitaine (sim/orders.js, v0.061)
+  for (const s of state.ships) if (s.hijacked && !s.voyage) s.hijacked = null; // arrivé au bout d'un an, rançon jamais payée (jusqu'à la v0.115)
+  for (const s of state.ships) { s.pace ??= null; s.orders ??= null; s.captainLimits ??= null; s.lotBuy ??= null; s.errand ??= null; s.stop ??= null; s.gift ??= null; s.via ??= null; s.lent ??= null; s.viktor ??= null; if (s.cargo) s.cargo.dubious ??= null; if (s.cargo?.dubious) s.cargo.rawT ??= 0; if (s.cargo && !s.cargo.contractId) { s.cargo.passed ??= []; s.cargo.aim ??= null; s.cargo.depot ??= null; } s.yardK ??= 1; s.aid ??= 0; s.gen ??= 0; s.opts ??= []; s.elecAhead ??= 0; s.freeOpt ??= null; s.wearK ??= 1; s.warrantyUntil ??= 0; s.surveyDue ??= firstSurveyDue(state.t, s.builtT, SURVEY.graceSave); s.fakeCert ??= null; s.aiRetire ??= null; s.aiLate ??= null; s.papers ??= null; s.fogg ??= null; s.eggHome ??= 0; s.icebergT ??= icebergShip(s.name) ? state.t : null; s.fuelDeal ??= false; s.brawlT ??= null; s.defects ??= []; s.wear ??= { coque: 0, machines: 0, pont: 0 }; s.repairJobs ??= null; s.envelope ??= null; s.hideout ??= null; s.contacted ??= null; if (s.taint) s.taint.days ??= 365; if (s.papers?.taint) s.papers.taint.days ??= 365; if (s.contraband) { s.contraband.steps ??= 0; s.contraband.customsK ??= 1; } if (s.dark) { s.dark.steps ??= 0; s.dark.customsK ??= 1; } if (s.voyage) s.voyage.seaOrder ??= null; if (s.orders) { s.orders.seaOrder ??= null; s.orders.seen ??= null; s.orders.asks ??= null; } if (s.orders?.kind === 'line') s.orders.steady ??= 0; for (const L of [s.orders?.kind === 'captain' && s.orders.limits, s.captainLimits]) if (L) { L.search ??= ORDERS.limits.search; L.favour ??= ORDERS.limits.favour; } if (s.busyWhat === 'visite') s.busyWhat = 'inspection'; } // ordres permanents (sim/orders.js), lot soldé à acheter, marchandise louche ; cote du chantier et aide due ; visite du chantier (sim/survey.js) ; papiers réécrits (sim/shady.js) ; pari du capitaine « Fogg » et retours au port d'attache du capitaine « Ulysse » (ui/eggs.js), horloge du « Titanic » (un ancien, depuis le chargement) ; cours visé d'un négoce (sim/trade.js aimCargo), sortie de l'entrepôt (sim/depot.js) ; plein automatique des mécaniciens (sim/crew.js) ; dernière bagarre sur les quais (sim/brawl.js) ; recherche autour et marchandise préférée du capitaine (sim/orders.js, v0.061)
   // « Seul maître à bord » sans les mers (choix du propriétaire 2026-12-19, 0.055 : « stop building sole master with holding
   // the seas ») : les tonnes, les maîtres, les caisses et le compte à rebours des mers s'effacent ; une affaire en or
   // gardée au maître d'une mer s'ouvre à tous. Les créances déposées (sim/takeover.js, la ruine) : aucune.

@@ -23,6 +23,7 @@ eta      = now + seaDays
 Ice extras: `iceRisk` at the destination on arrival (+ escort fee and forecast text), `escortOut` fee
 if leaving a port that is frozen. These, plus piracy, patrol, sanctions, inspection, pollution
 worst case and voyage incident/sink risk, are shown before departure (rule 1, `ui/risk.js` etc.).
+Under them, on a trip that risks a lot, Viktor Grom's paid call: will this one be stopped ([11](11-grey-black-trade.md)).
 
 **Voyage cost** (`actions.moveCost(state, ship, plan)`, shown in Appareiller): what the trip costs on top of what is
 paid anyway at the quay = fuel burned (`fuelCost`) + canal tolls + arrival port dues + icebreaker escort (`escortOut`,
@@ -96,7 +97,7 @@ The average holds for the whole voyage, so the arrival date is known before leav
 
 ## Through a point at sea (`sim/waypoints.js`)
 
-A ship can leave her route, pass through a point at sea and carry on to her port (the Trident's games at sea use it).
+A ship can leave her route, pass through a point at sea and carry on to her port (the Trident's games at sea and the dive on a wreck use it).
 
 - **Chosen in port**: `ship.via = { id, k, lon, lat, to, slow? }`, read by `planVoyage`: distance, days, fuel and arrival count it.
 - **Chosen at sea**: `byQuote` says what it costs (miles, hours, fuel), `passBy` does it. When the fuel on board is not enough
@@ -104,6 +105,22 @@ A ship can leave her route, pass through a point at sea and carry on to her port
   full tank would not be enough (`short`), while a hurricane decision waits, or while another detour is still ahead. Never through a canal that was not on the route.
 - The route comes from `Router.wayFrom` (one search from the point, reused); `voyage.spots` keeps the points still ahead. `slow` =
   `{ nm, kn }`: top speed around the point. `sailHour` calls `tridentPassed` as she passes.
+- **`stay`**: hours she stops at the point, counted in the plan and in the quote (`slowHours`). Only a wreck has one (`k: 'wreck'`,
+  [11](11-grey-black-trade.md) « A dead ship's number »): `wreckReached` sets `voyage.dive` and `stalledUntil`, `diveDone` ends it. A dive burns no fuel (she
+  only carries what her road needs) and nothing befalls her meanwhile. A Trident detour is refused while a dive is ahead, and the other way round.
+
+## A stop on the way (`sim/trident/stop.js`)
+
+For the Trident only ([19](19-trident.md)): a ship with somewhere to go calls at another port first, cargo aboard, then sails on.
+
+- **State**: `ship.stop = { port, to, paid, errand, cond }`: the stop, where she sails on to, the canal tolls already paid for the rest, the errand she had for
+  `to`, her condition at the first departure (one trip, so the insurer keeps looking at that one).
+- **At sea** (`turnQuote`, `turn`): the way from here to the port (`Router.wayFrom`), tied to the part already sailed (`joined`), missing fuel delivered at
+  sea (`seaFuel`): the same sums as a detour (`sim/waypoints.js`). `voyage.to` becomes the stop. A toll already paid is never paid twice.
+- **In port**: `depart` to the stop (after loading if she is loading); `planVoyage` lets the cargo of a contract through for that port alone.
+- **On arrival** (`arrive` in `sim/game.js`): port fees, customs, inspection and gangs as at any call, but nothing is unloaded and the trip stays open. She
+  gets a planned departure to `to` (`ship.plan`), does her errand, then leaves (`sailOn`), at her speed or the fastest her tanks allow (`onward`).
+- The trip in the books and in the ship's record is one trip, longer and dearer. A tender or a bargain lot is promised at `to`, never at the stop.
 
 ## One hour at sea (`sailHour`)
 
@@ -182,7 +199,7 @@ NSR (`ICE_PASSAGES.nsr`: open day 200, close 315, ±10).
   for that port; ships caught by ice get a choice (wait laid up, or pay an escort) — rule 2.
 - AI never gambles on ice (`tripCost` rejects `iceRisk > 0`); no used ships listed in ice ports.
 
-## Standing orders (`sim/orders.js`, `ORDERS`; UI `ui/orders.js`)
+## Standing orders (`sim/orders.js`, `ORDERS`; UI `ui/orders.js`, the captain's window `ui/captainwindow.js`)
 
 Owner's design: automation is earned and paid for, receipts stay manual ("cashing in gives dopamine"). Two modes,
 picked in the ship sheet's "Ordres" row under the header (Joueur à la barre · ↻ Ligne régulière · 🧭 Capitaine à la
@@ -190,7 +207,7 @@ barre; owner's names, 2026-11-30, EN "Player at the helm" / "Captain at the helm
 review 2026-11-30): with none unlocked there is no "Ordres" row. What unlocks a mode is said on the Crew tab, and
 the unlock itself is announced by a toast naming where the chip appears. Above it, one row holds the ship's status pill
 (« ⚓ À quai à … », owner's call 2026-11-30: on the line of what the ship carries, not beside its name) and ends with what is in the holds (`holdTag`: "À bord :" then the goods icon and tonnage, or "vide";
-the goods name and fill share on hover, owner's pick), so the cargo shows on every tab of the sheet. `ship.orders` = `{kind: 'line' or 'captain', …, calling, asks, since, seaOrder, seen}` (`seaOrder`: the order of the seas the day it was given, rule 1, [10](10-world-events.md); `seen`: the lowest and highest levels the player has said yes to since; `asks`: the new risk a call asks about, `compass` or `papers`); `null`
+the goods name and fill share on hover, owner's pick), so the cargo shows on every tab of the sheet. `ship.orders` = `{kind: 'line' or 'captain', …, calling, asks, since, seaOrder, seen}` (`seaOrder`: the order of the seas the day it was given, rule 1, [10](10-world-events.md); `seen`: the lowest and highest levels the player has said yes to since; `asks`: the new risk a call asks about, `compass`, `papers` or, for a line, `shaken`; `steady`: the end of the crisis a line was allowed to trade through); `null`
 = by hand.
 
 | Mode | Gate | Cost | Taking control back |
@@ -205,19 +222,24 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
   below `repairBelow` 60 % (to `repairTo` 92: the most urgent defects that yard fixes, `idsToReach`), then pick the best of: contracts to the other end (`pay − trip cost`)
   and the line trade at its buying end (sale − purchase − trip − empty return, cash only). Sails empty when a load
   waits at the other end; otherwise waits and calls after `lineWaitDays` 3. A negative line trade calls ("la marge
-  passe sous zéro").
+  passe sous zéro"). When the line's good has an unstable price ([04](04-economy-market.md) `SHAKEN`) and buying it is
+  the best option, the line calls instead (« … à prix instable jusqu'au …, ±N % d'ici … ; la ligne ne l'achète pas sans votre
+  accord », `asks: 'shaken'`); ▶ Accepter ce risque lets it buy until that crisis ends (`steady` = its end date).
 - **Yard surveys under orders** (`surveyHere`, see [07](07-ships-crew-equipment.md)): both orders do the survey as soon as
   its window is open at a yard here (the price is announced two months ahead); no cash → call. The end-of-life refit
   is the player's decision: the ship calls `SURVEY.sail` 30 days before it. Within those 30 days or overdue with no yard
   here, the line goes to the other end (empty if overdue) or calls when neither end has a yard; the captain sails to the
   nearest yard within his limits, or calls.
-- **Captain** (`setCaptain`, dialog with limits, remembered in `ship.captainLimits`): never pirates / embargo /
-  polluting cargo / oil (each can be allowed), longest voyage (`MAX_DAYS_CHOICES`), cash trade budget without loans
-  (`TRADE_CHOICES`), repair threshold, « Chercher du travail autour » (`search`, `SEARCH_CHOICES` 0 / 3 / 7 / 15 days at
-  sea empty, default 7) and « Marchandise préférée » (`favour`, a good the ship can carry today, `favourChoices`; none by
+- **Captain** (`setCaptain`, window with limits, remembered in `ship.captainLimits`): pirates / embargo /
+  polluting cargo / oil, each « jamais » or « permis », longest voyage (`MAX_DAYS_CHOICES`), cash trade budget without loans
+  (`TRADE_CHOICES`, up to « sans limite », `NO_LIMIT`: owner's pick 2026-12-31, at 10 M$ ten of the 22 models could never fill the 40 % of the hold
+  `jobOptions` asks for; whatever the limit he spends at most `tradeShare` 80 % of the cash left once a full tank, `keepDays` 30 days of
+  the ship's costs and `keepCash` 300 k$ are set aside, and never borrows), repair threshold (`REPAIR_CHOICES`), « Chercher du travail autour » (`search`, `SEARCH_CHOICES` 0 / 3 / 7 / 15 / 30 days at
+  sea empty, default 15, 7 before v0.116) and « Marchandise préférée » (`favour`, a good the ship can carry today, `favourChoices`; none by
   default). `captainStep` scores options with the AI's own `jobOptions` and `bestOutlet`
   (see [16](16-ai.md)) with no estimation noise and no cargo loan, filtered by the limits, hostile ports, paid pirates
-  and worn-ship-to-strict-port (detention). Neither he nor a regular line takes a special job of the order of the seas
+  and worn-ship-to-strict-port (detention). He never buys a good whose price is unstable (the `skip` of `look`; contracts of
+  that good are fine): his call names it (« son prix est instable jusqu'au … », `WHY.shaken`). Neither he nor a regular line takes a special job of the order of the seas
   (`noJobs`, [10](10-world-events.md)): its risk is the player's to accept. Sells traded cargo at the best outlet (never back to a port the cargo already left, see [16](16-ai.md)), repairs, goes to the nearest yard
   under 52 % with no yard here. Then, in this order (owner's picks 2026-12-21): the favoured good here when it makes a
   profit; the favoured good within the search range; the best job here when one pays; when nothing pays here, the best
@@ -226,13 +248,35 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
   the empty trip counted in cost and days; a contract counts only if still listed on arrival (`expires`) and deliverable
   in time from there. Around him he looks at contracts only, plus buying the favoured good cash where it is sold (the
   `goods` filter of `jobOptions` keeps that search light). He sails there at service speed and logs « Le capitaine part
-  à vide chercher du travail à … »; a contract taken by a rival meanwhile just means he picks again there. Nothing: he
-  rechecks every `recheckH` and calls after `callDays` 5 (search 0 = he never sails empty to look), **with his reason**
+  à vide chercher du travail à … »; a contract taken by a rival meanwhile just means he picks again there. Nothing to catch: he sails empty
+  to where work usually is (next point), else he rechecks every `recheckH` and calls after `callDays` 5 (search 0 = he never sails empty to look), **with his reason**
   (2026-12-29): `refused` looks again without his limits and names the best job he left, what it would earn and what
   stopped him (« laissé à quai : acier pour Alexandrie (283 k$ à gagner), mais il faut passer par les pirates »; `refuse`
-  gives the reason, `WHY` the words), or says that nothing pays « même hors de vos limites ». Limits that leave the ship nothing to carry (a tanker with oil refused:
-  `nothingAllowed`) make him call at once, and the dialog says so under the boxes.
-- **Rule 1**: a line accepts the route flags shown when it is set (`routeFlags` both ways: pirate zone, paid pirates,
+  gives the reason, `WHY` the words), or says that nothing pays « même hors de vos limites ». Limits that leave the ship nothing to carry
+  (`nothingAllowed`) make him call at once, and the window says so. When nothing pays even outside them, the call names the port that has work for him, its days empty
+  and what keeps him from it (a limit, the cash he keeps).
+- **Where work usually is** (`workLead` in `sim/worklead.js`, knobs `LEADS`; owner's yes 2026-12-31, « Yes, and keep looking after a call »). A contract stays 4 to 12 days
+  on the board, so one more than five days away is nearly always gone on arrival (in the journalist's v0.115 game: still there 67 % of the time up to 3 days away, 34 % from 3 to 5, 11 % from 5 to 7,
+  2 % from 7 to 10, never beyond), and 7 of his captains' 13 calls came from ports that never load what the ship carries. So with nothing to catch he sails empty to the port with the most work
+  for her kind inside the limits and the « Chercher du travail » days: at once from a port that never loads her cargo (`noCargoEver`), after `scoutDays` 2 elsewhere. Of the
+  `near` 12 nearest ports with contracts for this ship, each is worth the chance of finding a paying one (`odds`, `more`, `some`, `few`) times what a ship like her earns on a run these days
+  (the middle port's best contract), less the empty trip, per day; his own empty ships already heading there count as contracts gone. He goes only if that is positive, or
+  from a port that never loads her cargo. After `trips` 2 empty trips in a row without a cargo (`o.empties`, back to 0 with a cargo or « Relancer ») he waits and calls, and he never leaves with less
+  than `keepCash` left. He does not approach shippers: that stays the player's tool. Tracing a port's routes searches the whole ocean, so ports are ranked without the pirates first, then checked in order.
+  Single decisions on three boards, eight ship models at every port: nothing to do in 298 of 678 cases before, 184 after with « 7 j »; 286 to 87 with « 15 j »; 286 to 75 with « 30 j »; the port he picks has paying work
+  a month later about 8 times in 10. Not balance-tested.
+- **The captain's window** (`captainDialog` in `ui/captainwindow.js`, 2026-12-31, on the owner's « can we review how the captain auto pilot menu
+  looks like? »; before, four « never » boxes, five drop-down lists and five sentences). Left: the old hand at his wheel (scene `helmsman`, `ui/bighelm.js`, still
+  when animations are off), then « Aujourd'hui, à … »: what he would take with these limits, and the job that pays more per day but
+  that one of them makes him leave, with the limit's name; redone at each click by `captainPreview`, which reads the same `captainEyes` as
+  `captainStep` (what he sees, refuses and chooses), so the window never promises what he would not do. For a ship at sea, the port she is going to, holds
+  empty. With nothing to take: the port he would sail to empty, its cost and days, or, under 🔒, the one a limit keeps him from. Then his fee, when he calls, what taking the helm back costs. Right: every answer visible, the chosen one navy. « Sans limite » shows what he could spend today.
+  Only the questions that mean something for this ship are asked (`captainAsks`): oil on ships that carry it and something else, the polluting good by its name
+  (fertiliser, chemicals). `captainLimits` gives the limits to start from: hers, else the game's, and a ship they would leave with nothing gets her everyday
+  cargo allowed (oil on a tanker, which costs virtue: a line says so; chemicals on a chemical tanker). A favoured good that the limits refuse is greyed.
+  The two cargo limits are apart: `oil` alone decides for oil, `polluting` for the rest (before, oil needed both).
+  On the ship's page the box under the chips says only the fee, the favoured good and what he refuses (`ordersText`), « Modifier les limites » at its end.
+- **Rule 1**: a line accepts the route flags shown when it is set (`routeFlags` in `sim/routeflags.js`, both ways: pirate zone, paid pirates,
   embargo, gang grudge, bought authorities, single-hull check, fake survey certificate, rewritten papers); a new flag, ice on arrival or a worn ship bound for a
   strict port makes it call (`newRisk`). The captain never takes a risk outside the limits. A risk that grew since the
   order (papers rewritten after it; the moral compass one **stage** more dangerous than what the player agreed to, lower
@@ -242,7 +286,9 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
   made him refuse most routes the day after the order (bug found in the 2026-12-28 playtest: 6 to 9 of 27 ports shut by a
   move of 0.01). Pirate waves, and pirates around an unaided port, stay refused. Seizures, hijacks, dark
   cargo: `ordersHour` does nothing, the usual decision windows apply.
-- **Calling** (`o.calling` = the reason): the ship stops, logs "Appel du capitaine", and emits an `idle` note
+- **Calling** (`o.calling` = the reason; since 2026-12-31 a captain keeps looking while he calls: he tries again every `recheckH`, leaves by himself as soon as something pays or a port has
+  work, and the call goes; the first call alone stops the time, after that only its reason follows, once a day. Not with cargo aboard, which waits for the player; a contract the player accepts by hand
+  ends the call. Before, he slept until « Relancer »: 46 days at Luanda in the journalist's game, with a contract worth 2,44 M$ on the board. A **regular line** still waits for « Relancer »): the ship stops, logs "Appel du capitaine", and emits an `idle` note
   "Le X vous appelle : …" so time stops and its sheet opens. The orders box shows the reason with ▶ Relancer or ▶ Accepter ce risque
   (`resumeOrders`), Reprendre la barre (free) and, for the captain, the limits. A manual departure of a calling ship
   drops its orders (free). Laying up a ship under orders asks to take control back first.
@@ -269,7 +315,10 @@ above say how the code does it). Keep them up to date with the code like the res
   crew means every order by hand. Receipts stay manual (cashing in is the fun part). The day a ship gets her captain is
   « a small peak moment » (owner, 2026-12-29): a film in the center, the cap then the wheel in turn, with the button that
   hands her over ([01](01-architecture.md), `helm`). Rule 1: a ship under orders never
-  takes a risk the player did not see when giving the order; a new one makes it call and wait.
+  takes a risk the player did not see when giving the order; a new one makes it call and wait. A captain with nothing to catch sails to where
+  work usually is, and keeps looking after a call (owner, 2026-12-31: « a human player also pointed out captains calling while having available contracts », then his pick « Yes, and keep
+  looking after a call »), and may sail 15 days empty by default (« Yes 15 as default », 2026-12-31; a captain already at the helm keeps his own number); not balance-tested. Trade « sans limite »: « add no limit indeed »
+  (owner, 2026-12-31); not balance-tested.
 - Ice (rule 1): freeze/thaw dates are random each year but the window is always shown,
   the exact date is announced `ICE.announce` days ahead, and every ice cost (escort in or
   out, risk at arrival) appears before the decision. Notifications (owner's call): one global freeze and one global thaw

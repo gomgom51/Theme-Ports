@@ -59,7 +59,7 @@ export function initMarket(rng) {
       ports[p][g] = { ou: rng.normal() * GOODS[g].vol * 3, imp: 0, stock: stockCap(p, g) * rng.range(0.4, 0.9) };
     }
   }
-  return { market: { world, freight, cycle, fuelPremium: 1, shipIndex: Math.exp(cycle * 0.9), repairLoad: 1 }, ports };
+  return { market: { world, freight, cycle, fuelPremium: 1, shipIndex: Math.exp(cycle * 0.9), repairLoad: 1, shaken: {}, ahead: {} }, ports }; // ahead : tirages d'avance (sim/maxcall.js)
 }
 
 export const role = (p, g) => (PORTS[p].imp[g] || 0) - (PORTS[p].exp[g] || 0);
@@ -141,17 +141,31 @@ export function availableStock(state, p, g) {
   return exportsGood(p, g) ? Math.floor(state.ports[p][g].stock / 100) * 100 : 0;
 }
 
+// Prix instable (une crise du monde, sim/events.js) : le cours mondial d'une marchandise bouge `k` fois plus fort jusqu'à `until`,
+// sans pencher vers le haut ou vers le bas (en moyenne il vaut ce qu'il aurait valu). Le cours propre à chaque port ne change pas.
+// market.shaken[g] = { until, why } : why, l'événement qui l'a rendu instable (son nom à l'écran, ui/panel-ship-kit.js).
+export const SHAKEN = { k: 3 };
+export const shakenOf = (state, g) => { const s = state.market.shaken?.[g]; return s && s.until > state.t ? s : null; };
+export function shake(state, goods, until, why) {
+  for (const g of goods) if (!(shakenOf(state, g)?.until > until)) state.market.shaken[g] = { until, why };
+}
+// Le pas quotidien du cours mondial aujourd'hui (GOODS.vol, ou k fois plus quand il est instable).
+export const volOf = (state, g) => GOODS[g].vol * (shakenOf(state, g) ? SHAKEN.k : 1);
+
 // Coûts de manutention payés par le négociant ($/t), à l'achat et à la vente.
 export const HANDLING_COST = { vrac: 3, liquide: 1.5, divers: 12, conteneurs: 10, chimique: 4, gpl: 3, gnl: 2.5, vehicules: 35, frigo: 18, lourd: 60 };
 
 export function dailyMarketUpdate(state, rng) {
   const m = state.market;
-  const oilShock = rng.normal();
+  // Les tirages faits d'avance pour l'appel à Max Mako (sim/maxcall.js) passent d'abord : ce qu'il a lu arrive vraiment.
+  const draw = (k) => { const a = m.ahead?.[k]; if (!a?.length) return rng.normal(); const z = a.shift(); if (!a.length) delete m.ahead[k]; return z; };
+  const oilShock = draw('oil');
   for (const g of GOOD_IDS) {
     const G = GOODS[g];
-    const z = g === 'brut' || g === 'raffines' ? 0.8 * oilShock + 0.6 * rng.normal() : rng.normal();
+    const z = g === 'brut' || g === 'raffines' ? 0.8 * oilShock + 0.6 * draw(g) : draw(g);
     let x = Math.log(m.world[g]);
-    x += -x / 180 + G.vol * z;
+    const v = volOf(state, g);
+    x += -x / 180 + v * z - (v * v - G.vol * G.vol) / 2; // le dernier terme : instable ne veut pas dire plus cher en moyenne
     m.world[g] = clamp(Math.exp(x), 0.45, 2.6);
   }
   // Cycle mondial : demi-vie d'environ neuf mois, écart type d'environ 11 %.
@@ -219,6 +233,8 @@ export function repairCost(state, ship, p, target, ids = null) {
 // ---------- Navires ----------
 export const ageYears = (state, ship) => (state.t - ship.builtT) / (HOURS_PER_DAY * 365);
 
+// Ce que vaut son acier, à la démolition.
+export const scrapValue = (state, ship) => (ship.lent ? 0 : SHIP_TYPES[ship.type].price * 1e6 * 0.04 * state.market.shipIndex);
 export function shipValue(state, ship) {
   if (ship.lent) return 0; // prêté (sim/trident/lent.js) : il ne vaut rien pour qui l'emploie
   const T = SHIP_TYPES[ship.type];
@@ -229,8 +245,7 @@ export function shipValue(state, ship) {
   // L'acheteur déduit les réparations à prévoir : elles dépendent de la taille du
   // navire, pas de sa valeur, et peuvent dépasser ce que vaut une vieille coque.
   const repairs = Math.max(0, 90 - ship.condition) * pointCost(T, 1 + (100 - ship.condition) / 120);
-  const scrap = T.price * 1e6 * 0.04 * state.market.shipIndex; // valeur à la démolition
-  return Math.max(scrap, sound - repairs * 0.8);
+  return Math.max(scrapValue(state, ship), sound - repairs * 0.8);
 }
 // Prix catalogue d'un navire neuf, avant chantier et aide du pavillon : le même indice que la cote, sinon
 // un navire livré vaut plus qu'il n'a coûté dès que l'indice dépasse 1 (commander puis revendre sans risque).
@@ -627,11 +642,18 @@ export function refreshContracts(state, ctx, rng, fill = false) {
   for (const c of state.contracts) if (c.golden && c.takenBy === null) keepGoldenAhead(state, ctx, c);
 }
 
-// Retard : pénalité par jour (part de la paie), plafonnée.
-export const LATE = { day: 0.03, max: 0.6 };
+// Retard : pénalité par jour (part de la paie), plafonnée ; spoil : la part d'une denrée périssable gâtée par jour.
+export const LATE = { day: 0.03, max: 0.6, spoil: 0.04 };
 export function latePenalty(contract, t) {
   const daysLate = Math.max(0, (t - contract.deadline) / HOURS_PER_DAY);
   return Math.min(LATE.max, daysLate * LATE.day);
 }
 // Les points de confiance que coûte ce retard (sim/game.js deliverContract), dits sur la carte du contrat avant de signer.
 export const lateTrust = (penalty) => 2 + penalty * 10;
+// Ce que paie un contrat livré à cette heure, avec cette part de la cargaison déjà abîmée : { pay, penalty, damage }. Une denrée
+// périssable se gâte un peu plus chaque jour de retard.
+export function paidAt(contract, t, damage = 0) {
+  const penalty = latePenalty(contract, t);
+  if (GOODS[contract.good].perishable && t > contract.deadline) damage = Math.min(0.9, damage + ((t - contract.deadline) / HOURS_PER_DAY) * LATE.spoil);
+  return { pay: contract.pay * (1 - penalty) * (1 - Math.min(0.85, damage * 1.15)), penalty, damage };
+}

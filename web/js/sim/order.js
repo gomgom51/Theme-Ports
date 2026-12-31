@@ -43,6 +43,7 @@ export const ORDER = {
     // order gauge (except when you are black listed)… just make it flat ») : plein poids dès la première fois, sim/shady.js.
     stamp: -0.5,     // un navire prend le tampon de l'embargo (déjà marqué : rien)
     papers: -1,      // des papiers réécrits
+    viktor: -1,      // un marin cédé à l'équipage de Viktor Grom (sim/viktorcall.js ; choix du propriétaire 2026-12-31 : « you basically give away someone to the shadow staffing »)
     aid: 1,          // une aide d'urgence livrée à temps
     denounce: 1,     // un chargeur malhonnête dénoncé (moitié moins à chaque nouvelle fois dans l'année : sim/clients.js DENOUNCE_WEAR)
     deed: 5,         // un haut fait gagné
@@ -51,6 +52,10 @@ export const ORDER = {
     foiled: 3,       // un brûlot intercepté avant le défilé
     renown: 0.5,     // un mois à réputation 90 ou plus, par compagnie (à 60 et au-dessus ; dessous : lift)
   },
+  // Ce que la « Loi du silence » étouffe (sim/family.js, choix du propriétaire 2026-12-31 : personne n'apprend plus le bien que font les
+  // compagnies) : ces causes ne remontent plus la jauge, pour personne, tant qu'elle court. La marine, le conseil, les prises de
+  // la douane, un contact tombé, les nouvelles du monde et le retour au point neutre passent toujours.
+  hush: ['deed', 'aid', 'denounce', 'renown'],
   // Les nouvelles du monde (choix du propriétaire 2026-12-15 : « if there's no Shadow player or no respect player, it's
   // just sitting there… influenced by the random events that seem to impact the world order, shortages, pirates ») : un
   // événement mondial (sim/events.js) pousse la jauge de step points, -1 vers l'ombre (un coup dur), 1 vers l'ordre (une
@@ -144,7 +149,7 @@ export function restMove(state, dir) {
   return clamp(r + dir * N.step, N.min, N.max) - r;
 }
 // Un coup de la famille (sim/family.js) en cours : celui de la compagnie cid, ou de n'importe laquelle (cid absent). Lu là
-// où chaque règle se calcule : la dénonciation (sim/clients.js), le conseil (sim/council.js), le tuyau à la douane
+// où chaque règle se calcule : les bonnes actions (moveOrder, ORDER.hush), le conseil (sim/council.js), le tuyau à la douane
 // (sim/plots.js). familyEnd : le jour où il finit (0 s'il n'y en a pas).
 const familyUntil = (c, id) => (c.bankrupt ? 0 : c.family?.until?.[id] ?? 0);
 export const familyEnd = (state, id, cid = null) => Math.max(0, ...state.companies.filter((c) => cid == null || c.id === cid).map((c) => familyUntil(c, id)));
@@ -166,6 +171,7 @@ function orderState(state) {
 // Fait bouger l'ordre des mers. why : la cause (une clé de ORDER.moves), cid : la compagnie qui l'a fait (null : le
 // monde). Retenu par cause et par compagnie pour le bilan du mois (ce que la jauge montre au clic).
 export function moveOrder(state, why, cid = null, delta = ORDER.moves[why]) {
+  if (ORDER.hush.includes(why) && familyOn(state, 'silence')) return; // la loi du silence : la bonne action compte pour tout le reste
   if (cid != null && delta < 0) delta *= disorderK(state, cid); // méfait « Le fossoyeur » : 30 % de plus vers le désordre
   if (!delta) return;
   const o = orderState(state);

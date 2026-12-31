@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-554 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+570 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -18,7 +18,6 @@ Actions des joueurs (et de l'IA)
 | `YARDS` | Chantiers navals : coefficient de prix et délai de livraison (jours), et la spécialité de chacun (choix du propriétaire, 2026-12-12 : « de petits avantages, à peu près équilibrés, pour choisir un chantier ») :… | `shanghai`, `busan`, `yokohama`, `singapour`, `dubai`, `rotterdam` |
 | `AUTO_FUEL_CHOICES` | Ravitaillement automatique à l'arrivée (navires de 2030 et après, sim/tech.js autoFuel) : le plein, sauf au-dessus du prix fixé par le joueur pour toute sa flotte (choix du propriétaire 2026-12-22 : « just add… |  |
 | `LATE_SURVEY` | fake : certificat de complaisance, acheté dans un port d'un pays sous embargo (un jour, sans chantier) |  |
-| `BROKER_ALERTS_MAX` | Alertes du courtier : un modèle ({ type }) ou toute une catégorie ({ cat }, « Tous les pétroliers », choix du propriétaire 2026-12-21), un prix maximum facultatif |  |
 
 ### `sim/advice.js`
 
@@ -289,6 +288,14 @@ L'arrangement avec la douane, quand elle trouve un colis discret (shady.js)
 |---|---|---|
 | `BRIBE` | the subject of the file, just above | `from`, `order`, `hunt`, `star`, `odds`, `offers`, `days`, `search`, `dearer`, `lostAt`, `refused`, `hours`, `virtue` |
 
+### `sim/brokeralerts.js`
+
+Les alertes du courtier (company.brokerAlerts) : posées et retirées ici, relues chaque semaine quand arrivent de nouvelles annonces (sim/game.js alertBroker), affichées par ui/panel-broker.js
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `BROKER_ALERTS_MAX` | Alertes du courtier : un modèle ({ type }) ou toute une catégorie ({ cat }, « Tous les pétroliers », choix du propriétaire 2026-12-21), un prix maximum facultatif |  |
+
 ### `sim/chest.js`
 
 Le trésor de guerre de « Seul maître à bord » (choix du propriétaire 2026-12-28, « Build everything as written » ; sa question : « how do we make this mechanic reserved for Sole Master? this could be used by other players to protect themselves »)
@@ -437,6 +444,14 @@ Les affaires noires et leur contraire
 | `AID_GOODS` | la cargaison d'une aide d'urgence, et ses chances d'être tirée |  |
 | `DISASTER_PORTS` (inside this file only) | Ports exposés aux catastrophes hors tempêtes, et celles qui leur arrivent vraiment (relief, failles, deltas) | `chittagong`, `manille`, `karachi`, `jakarta`, `veracruz`, `valparaiso`, `mersin`, `colombo`, `ho_chi_minh`, `luanda` |
 
+### `sim/deadship.js`
+
+Le numéro d'un navire mort (demande du propriétaire, 2026-12-31 : « literally pay to remove embargo from the ship », « once a year », « some actions are required to unlock it ») : un gang soude sur un navire marqué le numéro OMI d'un navire qui n'existe plus
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `KIND` (inside this file only) | — | `Cargo`, `Vraquier`, `trolier`, `Gazier`, `Porte-conteneurs` |
+
 ### `sim/defects.js`
 
 Carnet d'avaries (data/defects.js ; choix du propriétaire, 2026-12-19) : les règles
@@ -467,6 +482,7 @@ Moteur économique : cours mondiaux, marchés locaux (offre et demande), carbura
 | `BALLAST_HOLD` | Trafics à sens unique (pétrole, gaz, fruits...) : le retour se fait presque toujours à vide | `divers`, `vrac`, `conteneurs`, `lourd`, `chimique`, `liquide`, `vehicules`, `gpl`, `gnl`, `frigo` |
 | `EMBARGO_PREMIUM` | un contrat sous embargo paie un quart de plus |  |
 | `TRADE_MARK` | La marque qu'un achat ou une vente laisse sur le prix d'un port (choix du propriétaire 2026-12-24 : « prices should be influenced more by past trades, and longer ») : `mark` fois l'effet de cette transaction… | `mark`, `days` |
+| `SHAKEN` | Prix instable (une crise du monde, sim/events.js) : le cours mondial d'une marchandise bouge `k` fois plus fort jusqu'à `until`, sans pencher vers le haut ou vers le bas (en moyenne il vaut ce qu'il aurait… | `k` |
 | `HANDLING_COST` | Coûts de manutention payés par le négociant ($/t), à l'achat et à la vente | `vrac`, `liquide`, `divers`, `conteneurs`, `chimique`, `gpl`, `gnl`, `vehicules`, `frigo`, `lourd` |
 | `FUEL_STEPS` | Conseil des mécaniciens experts (sim/advice.js, plein automatique de actions.launch) : écart entre le prix attendu ailleurs et celui d'ici (> 0 : moins cher ici) |  |
 | `NEWBUILD_AID` | Aide du pavillon aux navires neufs (FLAGS.subsidy) : elle baisse le prix payé, mais le navire revendu avant `years` ans en rend une part (au prorata du temps restant) | `years` |
@@ -480,7 +496,7 @@ Moteur économique : cours mondiaux, marchés locaux (offre et demande), carbura
 | `GOLDEN_CHANCE` | part des contrats qui sont une affaire en or |  |
 | `GOLDEN_EXPRESS` | Affaire en or express (un tiers environ) : le chargeur exige un navire plus rapide que celui de référence et un délai sans marge (le voyage du navire de référence, plus 3 jours : qui la prend tard doit forcer… | `share`, `speed`, `deadline`, `pay` |
 | `GOLDEN_LEAD` | Une affaire en or est la meilleure offre (choix du propriétaire 2026-12-12 : « the golden deals need to be golden ») | `priced`, `shown` |
-| `LATE` | Retard : pénalité par jour (part de la paie), plafonnée | `day`, `max` |
+| `LATE` | Retard : pénalité par jour (part de la paie), plafonnée ; spoil : la part d'une denrée périssable gâtée par jour | `day`, `max`, `spoil` |
 
 ### `sim/events.js`
 
@@ -490,6 +506,8 @@ Moteur économique : cours mondiaux, marchés locaux (offre et demande), carbura
 |---|---|---|
 | `OIL_CRISIS` | Crise mondiale du raffinage : durée (jours) ; sa fréquence est son poids dans EVENTS | `days` |
 | `DROUGHT` | Sécheresse : le cours mondial de chaque marchandise × un tirage (choix du propriétaire 2026-12-29 : le café et la viande aussi) | `cereales`, `cafe_cacao`, `fruits` |
+| `WORLD_EVENT` | Un événement du monde tiré par jour, environ (sans la marée noire ni le récif, tirés à part) | `perDay` |
+| `CRISES` | Crises qui rendent des prix instables (choix du propriétaire 2026-12-31 : « some events should increase the volatility of some products, instead of moving it up or down », pour les marchandises qu'aucun… | `guerre_automobile`, `guerre_machines`, `guerre_manufactures`, `guerre_acier`, `guerre_bois`, `hiver_incertain` |
 | `EVENT_MEMORY` | Mémoire du monde : un événement ne revient pas avant `repeat` jours, et son contraire n'arrive pas moins de `opposite` jours après lui (« le pétrole flambe » trois fois de suite, ou « trop de navires, les taux… | `repeat`, `opposite`, `against` |
 | `THIRST` (inside this file only) | Les appels d'offres d'une sécheresse | `cereales`, `cafe_cacao`, `fruits` |
 | `EVENTS` | Chaque événement modifie l'économie ; certains durent (canal fermé, grève) |  |
@@ -508,8 +526,8 @@ Les coups de la famille (choix du propriétaire 2026-12-19 : « We need to give 
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `FAMILY` | the subject of the file, just above | `lasts`, `every` |
-| `FAMILY_MOVES` | price : son prix ; text : ce qu'il fait, dit à son acheteur ; told : la nouvelle annoncée à tous (date : sa fin) | `silence`, `conseil`, `douane` |
+| `FAMILY` | the subject of the file, just above | `lasts`, `every`, `starLoss` |
+| `FAMILY_MOVES` | price : son prix ; line : ce qu'il fait, en une ligne de la feuille d'ordre (une cinquantaine de signes) ; text : la phrase entière, dite à son acheteur ; told : la nouvelle annoncée à tous (date : sa fin) | `silence`, `conseil`, `douane` |
 
 ### `sim/far.js`
 
@@ -680,6 +698,14 @@ La confiance de la Mafia : quatre étoiles par ville (choix du propriétaire, 20
 | `FAVOURS` | — | `pret`, `enveloppe`, `planque` |
 | `PARTNER` | Une ville sous embargo paie cher ce qui lui manque (sim/economy.js embargoFactor), et rien n'y arrêtait une compagnie qui revenait vendre la même cargaison tous les dix jours | `free`, `warn`, `window`, `loads`, `more`, `again`, `days`, `keep`, `loadMin`, `homeKeep`, `starCap`, `grudgeDays`, `ai` |
 
+### `sim/maxcall.js`
+
+L'appel à Max Mako avant d'acheter une cargaison (choix du propriétaire 2026-12-31 : « buy a goods trader advice that would be able to estimate the trend at arrival », « having an option to get a clearer picture could be good », et le trader du jeu, c'est Max)
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `MAX_CALL` | clear : sa fourchette, en part de celle d'un joueur sans lui ; fee : sa part de ce qui est en jeu ; min : son prix le plus bas ; keep : les jours où son erreur reste la même pour une compagnie et une… | `clear`, `fee`, `min`, `keep` |
+
 ### `sim/migrations.js`
 
 Mise à niveau des sauvegardes : le seul endroit où une partie enregistrée par une version précédente du jeu est remise au format actuel (ui/save.js : chargement et import de fichier)
@@ -707,7 +733,7 @@ L'ordre des mers (choix du propriétaire, 2026-12-08 : « shadow companies shoul
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `ORDER` | the subject of the file, just above | `rest`, `drift`, `neutral`, `pullMonths`, `ramp`, `rampParcel`, `renown`, `lift`, `moves`, `world`, `low`, `high`, `slides`, `jobs` |
+| `ORDER` | the subject of the file, just above | `rest`, `drift`, `neutral`, `pullMonths`, `ramp`, `rampParcel`, `renown`, `lift`, `moves`, `hush`, `world`, `low`, `high`, `slides`… (15) |
 | `COUNCIL` | Le conseil maritime (sim/council.js) : une compagnie à réputation 90 avec trois hauts faits y siège et, une fois par an, choisit une mesure de six mois, annoncée à tous trente jours avant | `rep`, `deeds`, `urgent`, `every`, `notice`, `lasts`, `order`, `inspect`, `charter`, `hunt`, `ask`, `backDays`, `backBoost` |
 | `PREMIUM_REP` | Un contrat premium : confiance exigée de 40 ou plus (de 40 à 75, sim/economy.js) |  |
 | `PREMIUM_SHARE` | Part des offres ouvertes qui sont premium au repos (mesurée sur un an de partie, 2026-12-08) : sert à viser le bon nombre de contrats premium en plus quand l'ordre monte |  |
@@ -719,12 +745,12 @@ Ordres permanents des joueurs : la ligne régulière (↻) et le capitaine à la
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `ORDERS` | the subject of the file, just above | `repairBelow`, `repairTo`, `callWorn`, `lineWaitDays`, `captainFee`, `captainLevel`, `callDays`, `recheckH`, `limits` |
+| `ORDERS` | the subject of the file, just above | `repairBelow`, `repairTo`, `callWorn`, `lineWaitDays`, `captainFee`, `captainLevel`, `callDays`, `recheckH`, `tradeShare`, `keepDays`, `keepCash`, `limits` |
 | `MAX_DAYS_CHOICES` | voyage le plus long, en jours |  |
 | `TRADE_CHOICES` | négoce au comptant, jusqu'à cette somme |  |
+| `REPAIR_CHOICES` | passer au chantier sous cet état, % |  |
 | `SEARCH_CHOICES` | jours de mer à vide pour chercher du travail |  |
-| `FLAG_TEXT` (inside this file only) | — | `pirates`, `embargo`, `gang`, `vendetta`, `single-hull`, `fake-cert`, `papers`, `ice`, `worn` |
-| `WHY` (inside this file only) | Ce qui lui fait laisser un chargement, dit au joueur quand il l'appelle ; ASKS : les risques apparus depuis l'ordre, que « Accepter ce risque » règle (resumeOrders) | `embargo`, `pirates`, `wave`, `vendetta`, `worn`, `oil`, `polluting` |
+| `WHY` (inside this file only) | Ce qui lui fait laisser un chargement, dit au joueur quand il l'appelle ; ASKS : les risques apparus depuis l'ordre, que « Accepter ce risque » règle (resumeOrders) | `embargo`, `pirates`, `wave`, `vendetta`, `worn`, `oil`, `polluting`, `shaken` |
 | `ASKS` (inside this file only) | — | `papers`, `compassPirates`, `compassFine` |
 
 ### `sim/owntools.js`
@@ -860,6 +886,14 @@ Rouvrir un record (QG stratégique, « Pour votre propre victoire », sim/owntoo
 | `REOPEN` | the subject of the file, just above | `name`, `days`, `half`, `by`, `holder`, `aiMonths`, `aiLead` |
 | `EXTRA` (inside this file only) | Ce qu'une preuve faite ajoute à la barre du record pris (honours.js moveRecord) : pour les records qui se comptent | `villes`, `glace`, `ponctuel` |
 
+### `sim/routeflags.js`
+
+Les risques d'un trajet, vus par un ordre permanent (sim/orders.js, règle 1) : une liste de marqueurs
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `FLAG_TEXT` (inside this file only) | — | `pirates`, `embargo`, `gang`, `vendetta`, `single-hull`, `fake-cert`, `papers`, `ice`, `worn` |
+
 ### `sim/routing.js`
 
 Calcul des routes maritimes sur la grille mer/terre (0,5°)
@@ -911,6 +945,16 @@ Commerce gris (embargos) et noir (colis discrets)
 | `CONCEAL_STEPS` | Échelle de discrétion affichée au joueur (1 voyant … 5 insoupçonnable), pour un facteur ci-dessus ou la seule coque d'un modèle (courtier) |  |
 | `STEP_UP` (inside this file only) | Le passeur (méfait, sim/perks.js) : un cran de mieux sur cette échelle |  |
 | `FINE_SHARE` | L'amende d'une prise rapportée aux actifs de la compagnie : dite sur l'offre dès `show`, en alerte dès `sink` (et par Viktor) ; l'ordinateur de l'ombre refuse au-delà de `sink`, ou si risque × amende dépasse… | `show`, `sink`, `expect` |
+
+### `sim/specialty.js`
+
+La spécialité de chaque conseiller, quel que soit celui que le joueur a choisi (demande du propriétaire, 2026-12-31 : « it would be cool if every advisor is appearing for their specialty ») : Petruța forme les équipages avancés et mène la première partie…
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `AID_ENDS` (inside this file only) | — |  |
+| `TRAINER` | Qui forme à chaque niveau d'équipage, et ce qu'il dit la première fois qu'on lui confie des marins | `1`, `2` |
+| `TRAINER_SAYS` (inside this file only) | — | `petruta`, `viktor` |
 
 ### `sim/stunts.js`
 
@@ -965,7 +1009,7 @@ Ce qu'une compagnie fait pour le défi de l'été (joueur ou ordinateur) : fouil
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `ERRANDS` (inside this file only) | ship.errand : { k, port } ; null : rien | `ten`, `crate`, `cities`, `light`, `cargo` |
+| `ERRANDS` (inside this file only) | ship.errand : { k, port } ; null : rien | `ten`, `crate`, `light`, `cargo` |
 
 ### `sim/trident/aims.js`
 
@@ -1164,6 +1208,14 @@ Drôles d'associés (Max) : la plus riche avec la plus pauvre, la deuxième avec
 |---|---|---|
 | `PAIRS` | the subject of the file, just above | `id`, `fits` |
 
+### `sim/trident/plankit.js`
+
+Ce que partagent les plans de l'ordinateur pour les défis de l'été (minds.js, plans.js, seaplans.js) : ses navires libres, le chargement, les jours de mer, le navire (ou les navires) qu'il inscrit, et l'escale en chemin
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `ASIDE` (inside this file only) | milles de détour, à vol d'oiseau, au-delà desquels il n'essaie pas |  |
+
 ### `sim/trident/plans.js`
 
 La suite de minds.js : ce que l'ordinateur fait des jeux de la deuxième vague (le sans-faute, la vieille dame, les deux villes, le grand ouvrage, la cargaison de Max, les associés, la bouteille d'Augustin ; ceux qui se jouent en mer : seaplans.js)
@@ -1213,6 +1265,15 @@ La suite de plans.js : ce que l'ordinateur fait des jeux qui se jouent en mer (l
 | `GOOD` (inside this file only) | milles : une bonne bouteille, jetée le 1er juin |  |
 | `SEA_PLANS` | — |  |
 
+### `sim/trident/stop.js`
+
+S'arrêter en chemin pour le défi de l'été (choix du propriétaire, 2026-12-31 : « Yes, she stops and the client waits ») : un navire qui a déjà où aller fait escale, cargaison à bord, dans un port du Trident, puis repart tout seul vers le port où on l'attend
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `JUST` (inside this file only) | milles : un canal franchi à l'instant ne se repaie pas |  |
+| `STAY` (inside this file only) | heures à quai ; ailleurs, il repart aussitôt | `search`, `piece` |
+
 ### `sim/trident/streak.js`
 
 Le sans-faute (Leo) : chaque compagnie choisit un navire avant le 1er juillet
@@ -1223,7 +1284,7 @@ Le sans-faute (Leo) : chaque compagnie choisit un navire avant le 1er juillet
 
 ### `sim/trident/ten.js`
 
-Dix drapeaux (Petruța) : dix drapeaux par compagnie pour l'été ; on en plante un en livrant dans un port (case cochée en choisissant la destination, ship.errand)
+Dix drapeaux (Petruța) : dix drapeaux par compagnie pour l'été ; chaque livraison dans un port en plante un
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
@@ -1268,6 +1329,15 @@ Conditions de victoire (en plus du classement à la fin du temps imparti)
 | `VICTORY_KINDS` | les quatre chemins |  |
 | `VICTORY_INFO` | Le nom, l'icône et le texte de chaque victoire (ses nombres : VICTORY, plus haut) | `domination`, `reputation`, `legend`, `shadow` |
 
+### `sim/viktorcall.js`
+
+L'appel à Viktor Grom avant d'appareiller (choix du propriétaire 2026-12-31 : « if he could actually tell you if you gonna get caught [...] for a significant price (not only money), that would be great », « a crew point and money is a great idea », « let's…
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `VIKTOR_CALL` | from, to : il ne se montre que si le voyage a de `from` à `to` de chances de finir arrêté (en dessous, rien à dire ; au-dessus, l'écran le dit déjà) ; right : la part de ses réponses qui sont justes, au moins… | `from`, `to`, `right`, `fee`, `min`, `keep` |
+| `IDS` (inside this file only) | — |  |
+
 ### `sim/warroom.js`
 
 QG stratégique (« War room » en anglais) : six coups contre un concurrent, à la place des campagnes (choix du propriétaire 2026-12-20, option A : « real leverage » au lieu de « multiple thorns on the side »)
@@ -1300,6 +1370,14 @@ Les petites roues (demande du propriétaire, 2026-12-30 : « ideally, we should 
 | `LESSONS` | Les sujets des conseils simples, dans l'ordre où ils servent |  |
 | `STEPS` (inside this file only) | Les étapes de débutant (sim/advisors.js basicsOf) |  |
 | `ASK_FROM` | Le 1er janvier a déjà le salon naval et la lettre de l'année : la question vient à partir de ce jour de janvier |  |
+
+### `sim/worklead.js`
+
+Où un navire trouve d'ordinaire du travail : le capitaine à la barre (sim/orders.js) y va à vide quand rien ne paie, ni ici ni à portée (choix du propriétaire, 2026-12-31)
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `LEADS` | the subject of the file, just above | `scoutDays`, `trips`, `odds`, `more`, `some`, `few`, `near` |
 
 ### `sim/yarddeal.js`
 
@@ -1548,6 +1626,7 @@ Commerce gris et noir : pays sous embargo, pays qui font respecter les sanctions
 | `CONCEALMENT` | Plus le chiffre est bas, mieux le navire cache un colis (cales et ponts encombrés des cargos) | `caboteur`, `cargo_ancien`, `polyvalent`, `colis_lourds`, `frigorifique`, `porte_voitures`, `feeder`, `pc_panamax`, `pc_geant`, `vraquier_handy`, `vraquier_supramax`, `vraquier_panamax`, `vraquier_capesize`, `petrolier_ancien`… (22) |
 | `GANGS` | Ports où des intermédiaires proposent des colis discrets | `colon`, `cartagena`, `puerto_la_cruz`, `lagos`, `tema`, `abidjan`, `luanda`, `djibouti`, `bandar_abbas`, `karachi`, `mombasa`, `manille`, `veracruz`, `alexandrie`… (23) |
 | `SHADY_PORTS` | — |  |
+| `DEADSHIP` | Le numéro d'un navire mort (sim/deadship.js), qui efface pour de bon le tampon Embargo d'un navire | `ports`, `days`, `hours`, `dive`, `off`, `ai` |
 
 ### `data/sequels.js`
 
@@ -1566,7 +1645,7 @@ Les suites d'une opportunité (choix du propriétaire 2026-12-22, « B » : le p
 | `SHIP_TYPES` | Types de navires | `caboteur`, `cargo_ancien`, `polyvalent`, `colis_lourds`, `vraquier_handy`, `vraquier_supramax`, `vraquier_panamax`, `vraquier_capesize`, `petrolier_ancien`, `petrolier_mr`, `chimiquier`, `petrolier_aframax`, `petrolier_suezmax`, `petrolier_vlcc`… (22) |
 | `BY_AGE` (inside this file only) | Allures : chaque modèle a plusieurs dessins (choix du propriétaire, 2026-12-23 et 24), sans effet sur le jeu : même prix, mêmes chiffres |  |
 | `SHIP_LOOKS` | Les années où chaque allure d'un modèle se construit, dans l'ordre de ses dessins (LOOKS, ui/shipshapes.js) | `caboteur`, `polyvalent`, `cargo_ancien`, `petrolier_ancien` |
-| `SHIP_CATEGORIES` | Les catégories de SHIP_TYPES (champ category), dans l'ordre de la liste (menu de l'alerte du courtier, ui/alertmenu.js), avec le nom de l'alerte posée sur toute la catégorie (actions.addBrokerAlert) | `Cargo`, `Vraquier`, `trolier`, `Gazier`, `Porte-conteneurs` |
+| `SHIP_CATEGORIES` | Les catégories de SHIP_TYPES (champ category), dans l'ordre de la liste (menu de l'alerte du courtier, ui/alertmenu.js), avec le nom de l'alerte posée sur toute la catégorie (sim/brokeralerts.js addBrokerAlert) | `Cargo`, `Vraquier`, `trolier`, `Gazier`, `Porte-conteneurs` |
 | `CREW_DAY_COST` | Salaire moyen d'un marin par jour (avant le coefficient du pavillon) |  |
 | `SURVEY` | Visites du chantier (sim/survey.js, choix du propriétaire, 2026-11-28) : tous les `every` ans depuis la construction, dans un port à chantier, jusqu'à `early` jours en avance sans décaler le calendrier | `every`, `early`, `remind`, `sail`, `life`, `share`, `refitAge`, `refit`, `refitStep`, `refitTo`, `refitDays`, `days`, `daysPerYear`, `graceStarter`… (17) |
 | `CREW_LEVELS` | Niveau de l'équipage (« let's call it training », le propriétaire, 2026-12-29 ; durées : sim/crew.js TRAINING) : mieux formé, il coûte plus cher, provoque moins d'incidents et sait mieux évaluer les dangers… |  |

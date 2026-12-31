@@ -19,6 +19,7 @@ import { SKILLS } from '../sim/crew.js';
 import { concealEl } from './shiproles.js';
 import { parcelLook, parcelScene, parcelMini, STREETS } from './parcelart.js';
 import { animationsOn } from './motion.js';
+import { deadCard } from './deadship.js';
 import { pro, but, reasonsEl, lockEl } from './tile.js';
 import { crewHint, justWarn, darkAboardLine } from './risk.js';
 import { sealedTransponder } from '../sim/tech.js';
@@ -220,8 +221,9 @@ function offerCard(app, ship, o, { street, steps }) {
 // would do that? »), et la piste qui reste est écrite en petit au bas de la fenêtre, juste avant de payer. En tête de l'onglet Contrats (au bas, sous la liste des contrats, on ne la voyait pas).
 export function papersCard(app, ship) {
   const { state } = app;
-  const q = papersQuote(state, ship);
-  if (!q || state.companies[ship.owner]?.blacklisted) return null;
+  if (state.companies[ship.owner]?.blacklisted) return null;
+  const q = papersQuote(state, ship), dead = deadCard(app, ship); // le numéro d'un navire mort (ui/deadship.js) : aussi pour effacer la piste de papiers déjà réécrits
+  if (!q) return dead;
   const odds = `${dec(PAPERS.trace * 100)} %`, fine = money(Math.round((q.fine * PAPERS.fineK) / 10000) * 10000);
   const until = date(q.until, true);
   const risk = q.home
@@ -239,7 +241,7 @@ export function papersCard(app, ship) {
       title: 'Faire réécrire les papiers ?',
       body: h('div', [
         h('p', `À ${portName(ship.port)}, ${q.gang} rebaptise le ${ship.name} et le passe sous un pavillon de complaisance : ${money(q.cost)}, ${Math.round(q.hours / 24)} jours à quai. Le tampon Embargo est recouvert (amende en jeu aujourd'hui : ${money(q.fine)}).`),
-        h('p.mafia-say', '« Crois-moi, mon ami : c\'est le meilleur prix que tu trouveras. »'),
+        h('p.mafia-say', '« Crois-moi : c\'est le meilleur prix que tu trouveras. »'),
         h('label.field-label', 'Nouveau nom'), input,
         h('p.papers-note', ['* ', ...riskEls, ' ', h('span', `Un nouveau commerce sous embargo fait tomber les papiers ; après le ${until}, tout est oublié.`)]),
         justWarn(state.companies[ship.owner]),
@@ -258,6 +260,7 @@ export function papersCard(app, ship) {
       ]),
       h('div.card-side', [q.friend ? h('span.tag.mafia-tag', { title: 'Ce que la Mafia pense de vous : elle soigne ses amis.' }, ['🕴 ', h('span', FRIEND_WORDS[q.friend])]) : null, h('div.price', money(q.cost)), h('button.btn.small', { title: risk, disabled: !!ship.busyWhat, onclick: open }, 'Réécrire')]),
     ]),
+    dead,
   ]);
 }
 // Le cours des papiers d'un gang en un mot (sim/shady.js papersRate : 1 = le prix habituel).

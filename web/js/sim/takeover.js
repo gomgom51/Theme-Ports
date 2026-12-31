@@ -190,7 +190,7 @@ export const bidWaitOf = (state, buyer, targetId) => { const u = buyer.bidWait?.
 // offerMax. feePaid : les frais de la tentative sont déjà payés (le jour du vote, vente acceptée).
 export function canTakeover(state, buyerId, targetId, { ignoreBid = null, offer = TAKEOVER.offerMin, feePaid = false } = {}) {
   const buyer = state.companies[buyerId], target = state.companies[targetId];
-  if (!buyer || !target || buyer === target || buyer.bankrupt) return { ok: false, why: 'Rachat impossible.' };
+  if (!buyer || !target || buyer === target || buyer.bankrupt) return { ok: false, ratio: 0, why: 'Rachat impossible.' };
   if (target.bankrupt) return { ok: false, why: target.absorbed ? 'Cette compagnie a déjà été rachetée.' : 'Cette compagnie a fait faillite.' };
   const k = offerOf(offer);
   const price = takeoverPrice(state, target, buyer, k), fee = feePaid ? 0 : takeoverFee(state, target), cash = raidCash(state, buyer, price + fee), ratio = sizeRatio(state, buyer, target);

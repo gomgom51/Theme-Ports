@@ -70,6 +70,12 @@ function supplyLine(state, ship, short = false) {
     : h(cls, [h('span', `${icon} Armes et carburant pour les pirates (${zone}) : ${money(dk.pay)} au rendez-vous. Risque que la marine le trouve : ${riskWords(p, ship.crew || 0)}.`), crewHint(ship.crew), ' ', h('span', caught)]);
 }
 
+// Un gang de ce port en veut à la compagnie : à dire avant toute escale, chargé ou non.
+export function grudgeLine(state, company, to) {
+  const g = to ? grudgeAt(state, company, to) : 0;
+  return g ? h('div.risk-line.neg', `⚠ À ${portName(to)}, ${gangName(to)} en veut à votre compagnie jusqu'au ${date(g, true)} : à chaque escale, ${pctOf(DARK.grudgeSeize)} de risque de voir le navire ou l'équipage saisi (rançon à payer).`) : null;
+}
+
 // Lignes de risque pour un navire (cargaison noire à bord) et une escale `to`.
 export function darkLines(state, ship, to, { short = false } = {}) {
   const out = [];
@@ -125,8 +131,8 @@ export function darkLines(state, ship, to, { short = false } = {}) {
     ]));
     out.push(coverLine(company, { dark: true }));
   }
-  const g = to ? grudgeAt(state, company, to) : 0;
-  if (g) out.push(h('div.risk-line.neg', `⚠ À ${portName(to)}, ${gangName(to)} en veut à votre compagnie jusqu'au ${date(g, true)} : à chaque escale, ${pctOf(DARK.grudgeSeize)} de risque de voir le navire ou l'équipage saisi (rançon à payer).`));
+  const g = grudgeLine(state, company, to);
+  if (g) out.push(g);
   const vl = vendettaLine(state, company, to, false);
   if (vl) out.push(vl);
   return out;
@@ -262,7 +268,7 @@ export function boardCard(app, ship, { onTake = null } = {}) {
     const p = jobOdds(state, ctx, ship, j);
     box.append(h('div.card', [
       h('div.card-main', [
-        h('div.card-title', [starEl(jobLv(j), { size: 24, title: `Affaire de ✮${jobLv(j)}` }), ` ${K.icon} `, h('span', K.name), ' → ', flagEl(PORTS[to].flag), ` ${portName(to)}`, j.mine ? h('span.tag.mafia-tag', { title: 'Trouvée par vos contacts : aucune autre compagnie ne la voit.' }, 'Pour vous seul') : null]), // nœuds séparés : chacun se traduit
+        h('div.card-title', [starEl(jobLv(j), { size: 24, title: `Affaire de ✮${jobLv(j)}` }), ` ${K.icon} `, h('span', K.name), ' → ', flagEl(PORTS[to].flag), ` ${portName(to)}`, j.mine ? h('span.tag.mafia-tag', { title: 'Trouvée par vos contacts : aucune autre compagnie ne la voit.' }, 'Rien que pour vous') : null]), // nœuds séparés : chacun se traduit
         route.back ? h('div.card-sub', `Porte de derrière : ${portName(j.to)} vous est fermé (liste noire), le gang fait livrer ici.`) : null,
         route.drop ? h('div.card-sub', `Largage au large : le port vous est fermé (liste noire), le navire n'y entre pas et repart seul vers ${portName(route.land)}.`) : null,
         h('div.card-sub', q.ok ? `À livrer avant le ${date(q.deadline, true)}, d'une traite. Au tableau jusqu'au ${date(j.until, true)}.` : q.why),

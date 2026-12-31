@@ -13,7 +13,8 @@ Read the bullet for what you are changing before you start; a change to one of t
 - An advisor's line (owner's rule 2026-12-24): the next right move first, then why, about 15 words, 18 at most in both languages;
   flavour after it, five words at most, never a story about their life ([15](mechanics/15-victories-honours.md), « What they say »;
   `node tools/advisor-lines.mjs`). Big moments (how you win, a cheer, what he thinks of a library subject) get 25 words, and the advisors speak as the stars and coaches
-  they are (owner, 2026-12-28). Never a gender for the captain in French.
+  they are (owner, 2026-12-28). Never a gender for the captain in French. The masculine hides in
+  participles and adjectives after « vous »: turn the sentence round (« on vous prévient », not « vous serez prévenu »; « rien que pour vous », not « pour vous seul »).
 - One name for each thing (owner's picks 2026-12-27, on the list of inconsistencies). Keep to these in new texts:
   - English: Machinery, Grain (not cereals), Timber (not wood), Coffee and cocoa, General cargo, Refrigerated holds, Approach shippers
     (not prospect), Northern Sea Route, Yard survey (the five-yearly visit; « inspection » is what the authorities do), denounce a
@@ -135,7 +136,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   button in the corner; settings switch in place (the menu stays open). A new setting goes in the tab that fits, not a new button. What only
   changes how the game looks goes in the look panel (`ui/looks.js`, owner's pick 2026-12-24), as a picture taken in the game
   (`tools/looks/pictures.mjs`), never as a row of words in the menu;
-  a scene players may not want to see gets its "scène / nouvelle" row in Scènes (owner's pick 2026-11-30), greyed while Illustrations is off.
+  a film players may not want to see gets its chip in ☰ → Scènes (`FILMS`, owner's picks 2026-11-30 and 2026-12-31), greyed with « Aucun film ».
 - **Films do not interrupt** (owner's ask 2026-12-25): a film that asks nothing plays small above the ranking while the game goes on. The center,
   with time stopped, is for big events and for what is part of a decision (`big` in `SCENES`; list and his words in
   `docs/mechanics/01-architecture.md`, « Small films »).
@@ -314,7 +315,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   included; its headlines take the game's title type like the end-of-game paper (owner, 2026-12-27: « Apply the end game font as the main titles »); black ink on cream, thin rules, double rules under the title and at the foot, no boxes, no pun headlines. Colour comes only from the pictures, the leaders' usual portraits, the companies' names (darkened to stay readable), « Pour vous » in
   teal and red for what costs the player. The parrot is an ink printer's mark, never a coloured mascot there. Short lines: a heading and one sentence, the rest on hover.
 - End credits (`web/js/ui/credits.js`): film-style roll on `musique/generique.mp3`, every game animation fading in
-  and out around it (captions use the player's own figures), after the victory screen and from the title screen (link shown only once a game has been finished, owner's pick). No scene names under the extracts; they fade in, drift slowly and fade out.
+  and out around it (captions use the player's own figures), its song played even with the music off (owner, 2026-12-31), after the victory screen and from the title screen (link shown only once a game has been finished, owner's pick). No scene names under the extracts; they fade in, drift slowly and fade out.
   `AUTHOR` holds the name shown for the author; add a scene to `NOT_ALONE` if it cannot draw without game data.
 - Icons (owner's pick, "smooth" style: ink outline, flat fill, one shade, one highlight): the code keeps its emoji and
   the colour font `web/fonts/pda-icons.woff2` (COLR, `unicode-range` limited to the game's emoji) draws each one in the

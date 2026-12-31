@@ -64,7 +64,7 @@ réécrits » at the top of the Contracts tab (`papersCard` in `ui/shady.js`). L
   stay closed).
 - **Price** (owner's pick 2026-12-18): `share` 3 % of the ship's value today (`shipValue`: model, age, condition, ship
   market), at least `min` 100 k$, × the gang's going rate (`papersRate`), × the Mafia's friendship (`mafiaFriend` in
-  `sim/mafia.js`), × the Mafia home perk. Never explained on screen: the gang only says « Crois-moi, mon ami : c'est le
+  `sim/mafia.js`), × the Mafia home perk. Never explained on screen: the gang only says « Crois-moi : c'est le
   meilleur prix que tu trouveras. » The fine at stake stays shown next to it.
 - **Going rate** (`PAPERS.rate`, `papersRate`): each gang its own, from `low` 0.7 to `high` 1.3 on three swells
   (`waves`, periods 23 / 11 / 5 days), and in each `block` of 20 days a `spike` chance (35 %) of a 3–8-day surge
@@ -95,6 +95,33 @@ réécrits » at the top of the Contracts tab (`papersCard` in `ui/shady.js`). L
   réglo ! » / "Totally Legit!" written in ink on it, owner's wink, `.papers-strip`; the risk sentence on hover, `embargoStamp`), a header line and a departure line when the destination
   enforces sanctions (`shadyLines`), and an important notification while sailing to one (`alerts.js`).
 
+### A dead ship's number (`sim/deadship.js`, `DEADSHIP` in `data/sanctions.js`; owner's ask 2026-12-31)
+
+One step above rewritten papers: a gang welds the IMO number of a ship that no longer exists onto a marked ship. The stamp, or the trail of
+rewritten papers, is **gone for good**: no trace, no new name. A new embargo deal marks her again from zero. Card under Rewritten papers
+(`deadCard` in `ui/deadship.js`), in every gang port, so the way to unlock it is read before it is needed.
+
+- **The number comes first** (`company.deadNumbers`, kept until used). It must come from a ship of the same broker's kind (`sameKind`,
+  `sim/crewmove.js`: general cargo, bulk, tanker, gas, container, special). Two ways:
+  - **Break up a ship of yours** in Karachi or Chittagong (`ports`), key « Démolir » beside « Vendre » on the Navire tab (`scrapButton` in
+    `ui/sellship.js`, `sellShip(…, { scrap })`): the beach pays her steel only (`scrapValue`), her crew and the goodbye film go as in a sale.
+    The window gives the broker's price beside the steel's.
+  - **Dive on a wreck** (`state.wrecks`), yours or a rival's: the cross on the map (`ui/mapwrecks.js`: name under the pointer, a click opens
+    `wreckWindow`; paler once taken). A ship leaves her route ([08](08-voyages-routing-ice.md) « Through a point at sea »), stays `dive` 48 h above
+    and brings the plate up. One number per wreck: the first ship **to arrive** takes it (`w.by`), one that comes too late sails on without
+    stopping. The plate aboard, a note `dive` plays the film of the dive (`ui/bigdive.js`). Days, fuel, a late contract and the pirates of the new road are shown beside each ship at sea before « Y plonger »; a docked
+    ship chooses with her destination (a tick in « Appareiller », `wreckTick`, whose risk lines then count the new road). Refused
+    (`diveWhy`): dark cargo or hidden parcels aboard, another point at sea ahead, a stop for the Trident under way ([19](19-trident.md)), a road that cannot be interrupted, a ship held. More than `off` 40
+    miles away because of a hurricane: no dive, the wreck stays free. No depth limit: the game holds no sea depth.
+- **The weld** (`deadQuote`, `buyDeadNumber`): Karachi or Chittagong, once every `days` 365 per company (`company.deadShipT`), not
+  blacklisted, `hours` 48 at the quay (`busyWhat 'soudure'`), `discret` book. **Price = rewritten papers' price** (`papersCost`): the real cost
+  is the ship given up or the days lost. A grey act (`onDirty`), and the compass moves like papers (`papers`).
+- **On screen**: the reason it is closed in one line (wrong port, date it opens again, number missing with the two ways and a button per free
+  wreck). Paid, the welding torch cuts the EMBARGO stamp off for eight seconds, cash drawer included (`ui/torchcut.js`, timed on
+  `sons/chalumeau.mp3`); the virtue harp waits for the end (`audio.holdSeq`), and closing the panel stops the sound.
+- News: a dive starts one rumour (« des plongeurs ont été vus au-dessus de l'épave du … »), which never says who.
+- Computer companies: [16](16-ai.md) 2d.
+
 ## Black: discreet parcels
 
 **The fine at your size** (owner's pick 2026-12-09, "baby companies can die going on this path too soon"; `FINE_SHARE`
@@ -110,9 +137,9 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
 - Spontaneous proposal when accepting a contract: 35 % in shady ports, 15 % in corrupt ports, 4 %
   elsewhere; same destination; 30 % "insist". The window ("Une proposition discrète", `maybeProposeParcel` in
   `ui/shady.js`) shows the crew's smuggler picture (🥷, the Contrebandiers skill) large left of the text, scenes on
-  or off (owner's pick 2026-11-30); with Illustrations on, the dusk quay scene `offer` (man in a long coat) plays first
+  or off (owner's pick 2026-11-30); with films on (☰ → Scènes), the dusk quay scene `offer` (man in a long coat) plays first
   (not before "Il insiste"). The dark-job window ("Une « vraie » affaire", `darkOfferDialog` in `ui/dark.js`)
-  shows the same picture. With Illustrations on, it is preceded by scene `deal` (`ui/scenes.js`, owner's design
+  shows the same picture. With films on, it is preceded by scene `deal` (`ui/scenes.js`, owner's design
   2026-11-30, a big moment): wide night shot of the real ship, a black car brings the boss (black hat, amber band like
   the map's gang marker) and 3 goons to the gangway, cut to a close-up, the captain pictures a small parcel (bubble,
   1 s), then a big truck rolls in from the right (the job is a whole truckload) while the two right-hand henchmen step aside to let it park (owner's pick 2026-12-08; it used to stop behind them). Both `offer` and `deal` close on their own after one play of their animation and the decision window opens (`next` in `showScene`, owner's pick 2026-12-07). The heading of the « Offres discrètes » tab (below) carries the same smuggler seal at full size (owner's pick 2026-12-02, was 🤫).
@@ -274,7 +301,7 @@ wait on a board you can see and plan around, and saying no costs nothing.
   `MAFIA.contacts.days` 1–6 days, half at home (`busyWhat 'contacts'`, cancellable for free, `stopWait`). Then 3 in 4
   (`found`) a mission for that company alone (`resolveContacts`): at ★2 a favour; at ★3 a ★3 job (a favour 1 in 3 while one
   is still missing); at ★4 a ★4 job 1 in 3, else ★3. A job goes on the company's own board (`company.darkBoard[port]`,
-  `mine: true`, « Pour vous seul »); everything found is kept `keep` 7 days. Note `contacts` {found, what, jobId |
+  `mine: true`, « Rien que pour vous »); everything found is kept `keep` 7 days. Note `contacts` {found, what, jobId |
   favourId}: toast or the `contacts` film (`ui/bigmeet.js`: your man meets the hooded go-between, pipe and white eye, in a dark corner of a bar, then the
   boss in a hangar; the country from the ship's port), then the terms (`takeDialog`) or the favour window
   (`favourDialog`). The ship then waits for orders (pause kind, like prospecting). The AI's shadow leaning activates
@@ -588,22 +615,54 @@ customs catches):
 
 | Move | Price | Effect, for `FAMILY.lasts` (182) days | Read in |
 |---|---|---|---|
-| Loi du silence 🗯 | 30 M$ | reporting a dishonest shipper no longer raises the order (`ORDER.moves.denounce`); the report dialog says so before the choice | `reportClient` in `sim/clients.js`, `ui/payment.js` |
+| Loi du silence 🗯 | 30 M$ | nobody hears of the good companies do: deeds, emergency aid, reported shippers and the monthly lift of respected companies no longer raise the order, whoever does them (`ORDER.hush`; reports only before 2026-12-31). They still count for all the rest (virtue, victories). The navy, the council, a customs catch, a contact brought down, the world's news and the drift still raise it. Said on the compass (hover, month's window), in the report dialog, on the reputation page, in the two countdown warnings; Grace stops asking for aid and reports | `moveOrder` in `sim/order.js`, `ui/seaorder.js`, `ui/payment.js` |
 | Conseil acheté 🎩 | 40 M$ | the maritime council rejects every measure: an announced measure that has not begun falls; a session (yearly turn or emergency) is held and voted down (it counts as the turn, or as the fall's session); a running measure goes on | `councilSession` / `councilDaily` / `pickMeasure` in `sim/council.js` |
-| Douane à la solde 💰 | 20 M$ | tipping off customs about a cargo on its ships is refused (`tipDarkCheck`), tips already given are dropped | `sim/plots.js` |
+| Douane achetée 💰 (« Douane à la solde » before 2026-12-31) | 20 M$ | tipping off customs about a parcel (`tipOffCheck`) or a dark cargo (`tipDarkCheck`) on its ships is refused, with the reason on the greyed button; tips already given are dropped, on parcels too (since 2026-12-31). A rival can still pay customs to watch the yearly big job (`watchBig`) | `customsBought` in `sim/plots.js`, `buyFamily` |
 
-- Each move can be bought once every `FAMILY.every` (365) days, with cash (`familyCheck`, `buyFamily`), from « Les coups
-  de la famille » in the second row of the war room since 2026-12-26 (`familyOrder` in `ui/owntools.js`, [14](14-rivalry-takeovers.md):
-  price, effect, what is missing; for the council, when it meets next, since a move bought when no session can come would do
+- Each move can be bought once every `FAMILY.every` (365) days, with cash (`familyCheck`, `buyFamily`), from « Appeler
+  la famille » in the second row of the war room since 2026-12-26 (`familyOrder` in `ui/owntools.js`, [14](14-rivalry-takeovers.md):
+  one line per move (`line`: what it does, kept to about 50 characters so that it holds beside the price), the whole sentence (`text`)
+  once picked, what is missing; for the council, when it meets next, since a move bought when no session can come would do
   nothing: `councilAhead`). The shadow victory page keeps one line on them and those running (`familyNote`), and a button there in its header (`toolKey`).
 - Rule 1: announced to everyone the day it is bought (news, a `threat` toast to every other player), a line in the
   important notifications while it runs (yours and theirs, `ui/alerts.js`), and the end in the news.
-- Counter-play: every move stops the day the company is no longer ✮4 in all four countries (`familyDaily`): a dark
-  cargo caught by customs costs the star of the gang that gave it.
+- Counter-play: each country where the company loses ✮4 takes `FAMILY.starLoss` (60) days off every move it has running, and
+  does not stop them (owner's rule 2026-12-31; before, they all stopped the same day). A dark cargo caught by customs costs the
+  star of the gang that gave it, « Faire tomber un contact » one or two countries' stars. `loseStar` (`sim/mafia.js`) counts the
+  countries in `family.lost`, `familyDaily` cuts the days that same day, with a line in the news and a notice to the player; a move
+  with fewer days left than that ends. In Russia, ✮4 in another city keeps the country. Buying one still needs all four countries.
 - One reader for the rules, `familyOn(state, id, cid)` / `familyEnd` in `sim/order.js`. Saved: `company.family = {
-  until: {}, next: {} }` (new company in `sim/game.js`, default in `sim/migrations.js`).
+  until: {}, next: {}, lost: 0 }` (new company in `sim/game.js`, default in `sim/migrations.js`).
 - AI: the shadow brain buys each move as soon as it opens and cash covers twice the price, the council only when
   `councilAhead` ([16](16-ai.md)); brains countering a shadow leader stop reporting shippers under the silence.
+
+## Viktor's paid call (`sim/viktorcall.js`, `ui/viktorcall.js`, `VIKTOR_CALL`; owner's picks 2026-12-31)
+
+On the Set sail card, under the risks, whoever the player's advisor is: Viktor Grom knows if this trip will be stopped, and by whom. He
+says nothing before he is paid. Not a finer percentage: a yes or a no, for this trip.
+
+- **When he shows** (`viktorQuote`): the trip has between `from` 10 % and `to` 95 % of chances to be stopped, all dangers together
+  (`dangersOf`): pirates coming aboard, a patrol finding the parcel, the embargo stamp or rewritten papers read, customs finding the parcel or
+  the dark cargo, a gang's grudge, a detention, an old hull or a fake certificate fined. Each chance is the one the simulation rolls. Never on
+  contract cards, nor for a delivery to the pirates (it is played at the meeting point), nor on a ship under standing orders. A punishment that « un ami de Viktor » (Trident prize) would erase is not counted.
+- **His price**, all of it written in the window before paying (rule 1):
+  - one crew point of that ship (`spareSailor`, `dropStep` in `sim/crew.js`): a point not placed yet, else one level of the least advanced
+    skill. **Never the point that keeps the captain at the helm**: with only the old hands left at level 3, the key is off. A crew that drops
+    under six points loses the regular line until the point is earned back; the window says so;
+  - `fee` 10 % of what the worst of these dangers would cost, at least `min` $10k (`discret` book);
+  - the moral compass −1 (`ORDER.moves.viktor`, [10](10-world-events.md)): the sailor goes to the shadow crews. The window tells the story: he has made room in his own crew.
+- **His answer** takes the place of the row: « On vous attend » (the danger, where, what to do) or « Voie libre ». When the parcel is what
+  gets caught, « Jeter le colis… » is right there (`jettisonDialog`).
+- **How he knows** (`sim/fate.js`): at the call the trip's luck is drawn and kept on the ship (`ship.viktor[port]`); the real checks read it
+  (`drawn` on arrival, `hourDrawn` for each hour at sea, `nextDraws` for the chase and the boarding) instead of rolling. So he tells what will
+  happen, and the odds stay those of a ship that never called him. Without a call nothing changes, draw for draw.
+- **Right 95 % of the time** (`right`; « Let's say he's right 95% of the time », « Not 80 »): at least 95 % of his « stopped » and at least 95 % of
+  his « clear » are true, whatever the risk. The rarer outcome is told wrong 5 % of the time, the commoner one less often in proportion.
+  Checked on copies of a save: with a parcel (440 trips) 145 of 150 and 281 of 290; with pirates, in a sea made lawless for the test (1 100 trips),
+  108 of 114 and 973 of 986.
+- The answer holds for this ship and this port for `keep` 30 days, or until she leaves that port again. Throwing the parcel away, repairing or
+  hiring guards changes the trip: the answer goes. Calling again within the 30 days reads the same luck: he cannot be asked until he says yes.
+- Computer players never call him: they weigh the risk themselves. Not balance-tested.
 
 ## Shady-deal hub
 
@@ -654,6 +713,13 @@ above say how the code does it). Keep them up to date with the code like the res
   boat of stamps », said as a small « * » line before paying. A gang never quotes another gang's price (« what kind of Mafia
   would do that? »). Papers and stamps move the order gauge « flat » for
   companies not blacklisted (« we want this to move »).
+- A dead ship's number (owner's asks 2026-12-31): « I would also need a "super falsification" where you could literally pay to remove embargo from
+  the ship, but only on certain specific conditions, and only once a year. (it has to cost) », then « restrain access to this, or some actions
+  are required to unlock it ». Two stars with a gang alone were too loose. On the price: « if we need to give away a ship, maybe it doesnt need to
+  be so expensive », hence the papers' price. The wreck answers « So some people could still pull it off without sacrificing a ship? »
+  (« Great idea. We need a diving video. »). The effect: « the wielding tool should be used as an effect to remove the embargo stamp », « it's not
+  some small thing to do, we can spend 8 sec ». Turned down: a price based on the fine. Set aside: copying a living rival's number (the same kind in
+  the same gang port in 1 of 38 old saves). Not measured.
 - The partnership (owner's picks 2026-12-21, after a real-play report of a coaster farm Shanghai→Vladivostok): a
   « mathematical answer » (an import premium that fades with volume) was turned down: « I want the city and its shadow
   owners to react to this influx of imports by doing something, enforcing something, but not in a subtle way », then « the
@@ -670,6 +736,17 @@ above say how the code does it). Keep them up to date with the code like the res
   shadow victory's requirement), three expensive moves against what lifts the order of the seas, six months each, once
   a year, announced to all: Loi du silence 30 M$ (reports lift nothing), Conseil acheté 40 M$ (measures voted down),
   Douane à la solde 20 M$ (tips wasted); losing a ✮4 stops them. Not measured.
+- The same sheet (owner 2026-12-31): « please review the french version of coup de la famille. in the war room. it looks awfull »: new
+  French, picked with its picture: the button is « Appeler la famille » beside « Appeler la marine », customs « Douane achetée ». Then, on
+  the star rule: « the rule for losing a star should be removed for your actions », « It should shorten the shield however », « like 2
+  months less ». Not measured.
+- Bought customs cover parcels too (owner 2026-12-31): « douane a la solde should do both, cargo and parcels ». Until then a parcel's
+  tip went through. A « Loi du silence » that would hide the ships from informants was dropped the same day, since customs already
+  ignore the tips: « what's the point of silencing informants if you already make the customs ignore it? » Not measured.
+- « Loi du silence » smothers every good deed (owner's pick 2026-12-31, « No good news gets out », after « having a capacity reworked for loi du
+  silence is needed indeed »): before, it stopped reports only, under 2 points a year per rival. In the 20 games on v0.109 respected companies
+  and deeds gave the compass back about 1.8 of the 3 points a month that the shadow fights, so about 10 points in six months, as
+  much as one council measure. The three moves share nothing: public opinion, the council, customs. An estimate, not measured in play.
 - Discreet offers and the embargo fine (owner 2026-12-24, on the full-game playtest): « at the same level as the informant, just do a
   second line saying: discreet offers available here (there's no need for informant to take a full line) when there are discreet
   offers available. this would open a newly designed tab. (still the same style, but it would be cool to have custom buttons,
@@ -701,3 +778,10 @@ above say how the code does it). Keep them up to date with the code like the res
   `oddParcel` in `sim/brains/roads/parcel.js`).
 - Supplying the pirates (owner, 2026-12-27: « Could the job be... helping pirates? »; rules approved 2026-12-28 02:13 UTC): the Shadow's way to pull the
   compass down in big steps, on its own initiative, because all else was ready by year 4 in 18 of the 20 games on v0.109 and the compass was the wall.
+- Viktor's paid call (owner, 2026-12-31): a first version, free, was refused: « I'm not in favor of any new option providing more info than what
+  is already provided for free. It doesn't have to be money though. There's multiple resources in the game. But he's not the free advisor of
+  everyone. And advisors shouldn't speak on every screen without having a good reason to. I he could actually tell you if you gonna get caught
+  80% of the time for a significant price (not only money), that would be great. » Then: « A crew point and money is a great idea, but its shouldn't
+  remove the auto-captain. There should be a good explanation given, explaining that he will make some room for the sailor in his own crew. This
+  should also lower the moral compass : you basically give away someone to the shadow staffing. » The 10 % he takes was on the card he picked;
+  the 10 % threshold, the −1 on the compass and the 30 days are ours.

@@ -23,10 +23,11 @@ import { confirmBox, date, days, dialog, h, money, num, numMax1, payText, pct, t
 import { cashQuip } from './eggs.js';
 import { flagEl } from './flags.js';
 import { feelsTrend, trendReason, trendTag } from './intel.js';
+import { maxBlock, maxCall } from './maxcall.js';
 import { respectLine, respectReason } from './lowrespect.js';
 import { gangCutLine, partnerLine, partnerReason, partnerTag } from './mafia.js';
 import { stat } from './panel-kit.js';
-import { EMBARGO_TAG, embargoFilter, embargoOk, embargoRisk, pirateReason, pressRoute, shortCash, tripCash, tripEstimate } from './panel-ship-kit.js';
+import { EMBARGO_TAG, embargoFilter, embargoOk, embargoRisk, pirateReason, pressRoute, shakenOk, shakenRisk, shortCash, tripCash, tripEstimate } from './panel-ship-kit.js';
 import { gradeTag, virtueSign } from './panel-ship-tags.js';
 import { piracyLine } from './piracy.js';
 import { routeChip } from './route.js';
@@ -39,10 +40,10 @@ import { but, lockEl, pro, reasonsEl, risk } from './tile.js';
 // Les ventes estimées sont au cours d'aujourd'hui (sim/trade.js quoteSellNow) : le hasard le fera bouger d'ici
 // l'arrivée, d'environ ±priceSwing (dit avant d'acheter, règle n° 1). La tendance n'est sentie que par les vieux
 // briscards au niveau 3 (ui/intel.js trendTag).
-const swingPct = (g, nDays) => Math.max(1, Math.round(priceSwing(g, nDays) * 100));
+const swingPct = (state, g, nDays) => Math.max(1, Math.round(priceSwing(state, g, nDays) * 100));
 function swingHint(state, ship, g) {
   const flair = briscardsUnlocked(ship), record = !flair && feelsTrend(state, ship);
-  return h('p.hint.small', [`Cours d'aujourd'hui : il peut bouger d'environ ±${swingPct(g, 30)} % en un mois de mer.`, flair || record ? ' ' : null,
+  return h('p.hint.small', [`Cours d'aujourd'hui : il peut bouger d'environ ±${swingPct(state, g, 30)} % en un mois de mer.`, flair || record ? ' ' : null,
     flair ? h('span', 'Vos vieux briscards en sentent la tendance (▲ ▼).') : record ? h('span', 'Votre record « Tout ce qui flotte » en montre la tendance (▲ ▼).') : null]);
 }
 // Flair à la suite d'une ligne : [' ', tag] ou rien.
@@ -314,7 +315,7 @@ function tradeSlider(app, ship, g, full, dests) {
     const totalDays = d.est.seaDays + portH / 24, voyage = d.est.fuelCost + d.est.fees + fixedDay * totalDays;
     const fq = quoteSellNow(state, d.p, g, q, totalDays, ship.id, undefined, act.grainDeal(state, ctx, ship, d.p, { good: g, qty: q, hold, cost: cost(q) }));
     const sell = fq.total - q * eco.HANDLING_COST[hold], gang = partnerCut(state, company, d.p, sell - cost(q)); // la part du gang (sim/mafia.js PARTNER)
-    return { ...d, qty: q, unit: fq.avg, tender: fq.tender, fixed: fq.fixed, net: Math.round(sell - cost(q) - voyage - gang), est: { ...d.est, totalDays, cost: voyage } };
+    return { ...d, qty: q, unit: fq.avg, tender: fq.tender, covered: fq.tenderQty, fixed: fq.fixed, net: Math.round(sell - cost(q) - voyage - gang), est: { ...d.est, totalDays, cost: voyage } };
   };
   const best = (q) => dests.slice(0, 5).map((d) => { const x = atQty(d, q); return { ...x, after: x.net - loanPay(q, x.est.totalDays) }; }).sort((a, b) => b.after - a.after)[0];
   // Comptant, voyage compris : la meilleure destination peut changer avec la quantité, on compte la plus chère des deux.
@@ -339,13 +340,15 @@ function tradeSlider(app, ship, g, full, dests) {
   const show = () => {
     const c0 = cost(q), d = best(q), up = Math.round((d.unit / (c0 / q) - 1) * 100), sea = Math.round(d.est.totalDays);
     const short = shortCash(leftAfter(q), tripCash(state, ship, d.est));
+    const unsteady = d.fixed == null && !(d.covered >= q) && eco.shakenOf(state, g); // tout au prix fixe d'un appel d'offres : rien ne bouge
     qtyOut.textContent = tonnes(q); costOut.textContent = money(c0);
     route.replaceChildren(routeChip(d.p, { from: ship.port, eta: state.t + d.est.totalDays * 24, estimate: true }));
     whys.replaceChildren(reasonsEl([
       d.fixed != null ? pro('Prix fixe du grenier : l\'achat et le voyage couverts', `${money(d.unit)}/t, il ne bougera pas.`)
         : up >= 0 ? pro(`Se vend ${up} % plus cher là-bas`, `${money(d.unit)}/t au cours d'aujourd'hui.`) : but('Se vend moins cher là-bas', `${money(d.unit)}/t au cours d'aujourd'hui.`),
       d.tender ? pro('Une partie au prix promis de l\'appel d\'offres') : null,
-      trendReason(state, ship, d.p, g, q, d.est.totalDays) || (d.tender || d.fixed != null ? null : but(sea > 1 ? `Le prix peut bouger pendant ces ${sea} jours` : 'Le prix peut bouger d\'ici là')),
+      trendReason(state, ship, d.p, g, q, d.est.totalDays) || (d.tender || d.fixed != null || unsteady ? null : but(sea > 1 ? `Le prix peut bouger pendant ces ${sea} jours` : 'Le prix peut bouger d\'ici là')),
+      unsteady ? shakenRisk(state, g, d.est.totalDays) : null, // un prix instable (une crise du monde) : dit à la place, et jamais écarté
       isEmbargoed(d.p) ? embargoRisk(state, ship) : null,
       pirateReason(app, ship, d.est),
       short ? risk('⛽', short) : null,
@@ -431,7 +434,7 @@ async function buyDialog(app, ship, g, q, dests, to = dests[0].p) {
     const fq = quoteSellNow(state, p, g, q, d.est.totalDays, ship.id, undefined, d.fixed), sell = fq.total - q * eco.HANDLING_COST[quote.hold];
     return { d, sell, lost: fq.total / (1 - fq.cut) * fq.cut, tender: fq.tenderQty, gang: partnerCut(state, company, p, sell - quote.total) }; // la part du gang (sim/mafia.js PARTNER)
   };
-  let dest = to, mode = null, buyBtn = null, reveal = false, short = null;
+  let dest = to, mode = null, buyBtn = null, reveal = false, short = null, result = 0; // result : ce qu'il reste au cours d'aujourd'hui, prêt payé
   const body = h('div.buy-dialog');
   const render = () => {
     const e = est(dest), days0 = e.d.est.totalDays;
@@ -500,6 +503,8 @@ async function buyDialog(app, ship, g, q, dests, to = dests[0].p) {
     // Le même résultat une fois payé le prêt choisi : ses intérêts et ses frais de prêt court.
     const L = mode === 'origin' ? finCost(origin) : mode === 'dest' ? finCost(buyer) : null, fin = L ? L.interest + L.short : 0;
     const after = e.sell - quote.total - e.d.est.cost - fin - partnerCut(state, company, dest, e.sell - quote.total - fin);
+    result = after;
+    const max = () => maxBlock(app, ship, g, dest, days0, e.sell * (1 - Math.min(q, e.tender || 0) / q), e.sell - quote.total - e.d.est.cost - e.gang, render), called = maxCall(app, ship, g, dest);
     body.replaceChildren(...[
       h('p', `Prix moyen ${money(quote.avg)}/t, manutention comprise : ${money(quote.total)}.`),
       board,
@@ -517,7 +522,8 @@ async function buyDialog(app, ship, g, q, dests, to = dests[0].p) {
       partnerLine(state, company, dest),
       e.d.fixed != null ? h('p.small', `🔱 Prix fixe du grenier : ${money(e.d.fixed)}/t. Il couvre l'achat et le voyage, et ne bougera pas d'ici l'arrivée.`)
         : e.tender >= q ? h('p.small', '📣 Prix fixe de l\'appel d\'offres : il ne bougera pas d\'ici l\'arrivée.')
-        : h('p.small', [`Au cours d'aujourd'hui : il peut bouger d'environ ±${swingPct(g, days0)} % d'ici l'arrivée.`, ...trendAfter(state, ship, dest, g, q, days0, true)]),
+        : called ? max() : h('p.small', [`Au cours d'aujourd'hui : il peut bouger d'environ ±${swingPct(state, g, days0)} % d'ici l'arrivée.`, ...trendAfter(state, ship, dest, g, q, days0, true)]),
+      e.d.fixed != null || e.tender >= q || called ? null : max(), // l'appel à Max Mako (ui/maxcall.js)
       piracyLine(ship, e.d.est.route, e.d.est.speed, company, orderK(state, 'pirates'), piracyNow(state, ship)),
       h('h4', 'Paiement'),
       h('div.fin-options', opts),
@@ -544,6 +550,7 @@ async function buyDialog(app, ship, g, q, dests, to = dests[0].p) {
   // vente là-bas ne le redemandera pas.
   const aim = est(dest), ask = isEmbargoed(dest) && !isEmbargoed(ship.port);
   if (ask && !(await embargoOk(app, ship, dest, aim.sell, aim.d.net))) return;
+  if (eco.shakenOf(state, g) && aim.d.fixed == null && aim.tender < q && !(await shakenOk(app, ship, g, dest, aim, result, q))) return;
   if (mode === 'bank') {
     const need = Math.max(0, Math.ceil((quote.total * 1.01 - company.cash) / 10000) * 10000);
     if (!app.act(() => act.borrow(state, company.id, need))?.ok) return;

@@ -1,6 +1,6 @@
-// Les petites images du panneau « L'apparence du jeu » (web/js/ui/looks.js), prises dans le jeu lui-même : web/img/looks/*.webp.
+// Les petites images du panneau « L'apparence du jeu » (web/js/ui/looks.js) et du menu ☰ → Scènes (film), prises dans le jeu : web/img/looks/*.webp.
 // À refaire quand un style de carte, une mer, les courants, les navires de la carte ou les portraits changent de dessin.
-// Usage : node tools/looks/pictures.mjs [map] [sea] [current] [view] [draw] [face] [look]   (rien : tout ; une dizaine de minutes sans carte
+// Usage : node tools/looks/pictures.mjs [map] [sea] [current] [view] [draw] [face] [look] [film]   (rien : tout ; une dizaine de minutes sans carte
 // graphique ; Playwright : déjà là dans les sessions Claude Code). Une famille seule, ou une image : « look-owner ».
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -44,12 +44,12 @@ await page.evaluate(async ([save, ship]) => {
   await window.__app.loadSlot('1');
   await new Promise((r) => setTimeout(r, 1200));
   const app = window.__app, css = document.createElement('style');
-  css.textContent = 'body > :not(#map):not(canvas) { visibility: hidden !important; } #shot, #shot * { visibility: visible !important; }';
+  css.id = 'only-map'; css.textContent = 'body > :not(#map):not(canvas) { visibility: hidden !important; } #shot, #shot * { visibility: visible !important; }';
   document.head.append(css);
   app.sceneQueue.length = 0; app.speed = 0;
   const s = app.state.ships.find((x) => x.name === ship), v = s.voyage; // avancé jusqu'au large d'Alger
   for (let p = v.progress; p < v.progress + 9000; p += 20) { v.progress = p; const q = app.map.ctx.shipPosition(s); if (q.lon > 4.4 && q.lat > 30) break; }
-  app.map.minScale = 5;
+  window.__least = app.map.minScale; app.map.minScale = 5;
 }, [gunzipSync(await readFile(join(ROOT, SAVE))).toString(), SHIP]);
 await mkdir(OUT, { recursive: true });
 
@@ -143,5 +143,26 @@ for (const { id, set } of LOOKS) { // un navire au large d'Alger, et quelqu'un
   await face(`who-${id}`, set.face, who, at);
   await scene(set, 6.5, 41, 22);
   await keep(`look-${id}`, { w: 500, h: 300, dx: -5, dy: 72, to: 305 });
+}
+// Où jouent les films (☰ → Scènes, FILM_PLACES) : tout l'écran, le même film sur le côté, au milieu, ou pas de film. L'interface en
+// « Très grande » et sans opportunités : à la taille d'une vignette, on voit le film.
+if (['side', 'center', 'off'].some((id) => wanted('film', id))) {
+  await look({ ...DEFAULTS, sea: 'small' }); // en vignette, l'eau vivante ne se voit pas et ralentirait le film
+  await page.evaluate(async () => {
+    document.querySelector('#only-map').textContent = '#opps, .adv-box, .calm-card, #toasts { display: none !important; }';
+    (await import('/js/ui/scale.js')).setUiSize('xl'); const app = window.__app; app.map.minScale = window.__least; app.close(); app.refresh();
+  });
+  await wait(1000); await page.evaluate(() => window.__app.map.fitWorld()); await wait(PAINT);
+  for (const id of ['side', 'center', 'off']) {
+    if (!wanted('film', id)) continue;
+    await page.evaluate(async ([id, ship]) => {
+      const m = await import('/js/ui/scenes.js'), app = window.__app, s = app.state.ships.find((x) => x.name === ship);
+      document.querySelector('.sf-keys .shut')?.click(); document.querySelector('.scene-wrap .dialog-close')?.click();
+      m.setScenesOn(id !== 'off'); m.setCenterFilmsOn(id === 'center'); await new Promise((r) => setTimeout(r, 1500));
+      s.crew = 0; // le film des matelots, en plein jour : il se lit le mieux en petit
+      app.handleNotes([{ kind: 'crew', company: s.owner, shipId: s.id, text: `L'équipage du ${s.name} a gagné en expérience : une spécialité à choisir (fiche du navire → Équipage).` }]);
+    }, [id, SHIP]);
+    await wait(10000); await keep(`film-${id}`, { w: W, h: H, to: 480 });
+  }
 }
 await browser.close(); server.close();

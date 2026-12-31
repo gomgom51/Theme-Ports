@@ -134,7 +134,7 @@ the other figures are a coaster's (5,000 t). Her drawing (owner's direction 2026
   (AI included) neither see nor buy them (playtest: AIs bought every cheap starter ship within hours).
 - Buying: pay listing price, ship appears in that port; winter-port perk adds ice class; rivals
   notified (≤ once a month for used ships).
-- **Broker alerts** (`company.brokerAlerts`, `addBrokerAlert` / `removeBrokerAlert` / `matchesAlert`, at most
+- **Broker alerts** (`sim/brokeralerts.js`; `company.brokerAlerts`, `addBrokerAlert` / `removeBrokerAlert` / `matchesAlert`, at most
   `BROKER_ALERTS_MAX` 6): a model (`{type}`) or a whole category (`{cat}`, a key of `SHIP_CATEGORIES`, « Tous les
   pétroliers », owner's ask 2026-12-21) plus an optional maximum price. When the weekly refresh adds matching listings, a
   `broker` note (one per company) plays the `brokerfound` scene (the listed ship at the quay, doc
@@ -370,6 +370,10 @@ charge in % "sur N j", the Port call pump becomes "Recharge" (full-charge price,
 dans les petits ports". The virtuous AI orders electric ships (with the economy engine) once the battery lasts 12 days
 (2034).
 
+**Leo Kwan presents the year's step** (owner, 2026-12-31: « Could leo actually introduce new years innovation? »): his face and one line
+(`leo` in `STEP_TEXT`, `leoWord(year)` in `ui/tech.js`; three lines take turns from 2034), whoever the player's advisor is, in the show's
+window and in both opening acts of the ceremony ([15](15-victories-honours.md)). The line carries no information: gains and catches stay beside it.
+
 **Screens**: the January note `techshow` opens the ship show (`techShowDialog`: timeline of steps done, this year's
 step and next year's (the code shows several if a year has more), gains and catches in words, a line on the « dernier cri » trust bonus, figures on hover; "Voir les navires neufs" opens the Neuf tab; the 1 January ceremony of a parade year has no such button, [15](15-victories-honours.md)). The Neuf
 tab starts with a strip (generation, step icons, price rise, a 🏗 button to reopen the show, the sealed-transponder
@@ -441,7 +445,7 @@ virtue) July 2032, grid batteries 🔋 April 2033 (`goodOpensAt`, `goodOpen`, `g
 arrives, `goodsArrive` (`sim/game.js`) puts a news line and a `newgood` note (`good`, `text`) for each human company
 (`ui/notes-world.js`: the scene `newGood`, once even with several players, a short film per good drawn in `ui/bigwares.js`:
 where it is made, the good up close, the first lot on a ship of the good's year, `goodGen`; « Marchés » opens the good;
-scenes off, or ☰ → Scènes « Événements du monde » on « nouvelle »: a toast, no pause);
+scenes off, or ☰ → Scènes « Événements du monde » off: a toast, no pause);
 each good once (`state.goodsOpen`; a loaded save starts with the goods already there, so nothing replays). They never
 reach the markets (`MARKET_GOODS`: no price, no trade); once arrived, Markets shows them on their own shelf,
 « Marchandises d'avenir », with their routes and the ships they need instead of prices (`goodsTab` in `ui/panel-markets.js`,
@@ -643,6 +647,9 @@ working. The price, 30 days of the wage difference (`crewChangeFee`), is paid at
 (`trainingHour`, each hour in `shipHour`), with a short message (`trained` note) and a line in the ship's log. `ship.training = { to, until }`
 (null when none); Elite can be added while Advanced is under way. Going down a level: in port, at once, not during a training. Computer players
 follow the same rule (they start theirs in port). Not balance-tested. The Crew tab shows days and price on the button, then « encore N j ».
+Petruța gives the Advanced training and Viktor the Elite one, whoever the player's advisor is (`TRAINER` in `sim/specialty.js`; owner,
+2026-12-31: « We could also make Petruța appear for the first crew training, and Viktor for the second one »): their face beside the button, and
+one line in the talking box the first time each is paid (`trainerWord`, once a game, kept in `advisor.heard`).
 
 Level 3 is never trained for: it comes free (base wage) when the Vieux briscards skill reaches rank 3 (`unlock: 'briscard'`, gated in
 `setCrew`), and is shown locked in Port call → Crew until then. If the rank drops (poaching, `loseBriscardPoint`),
@@ -884,7 +891,7 @@ scenes are code: `tools/yard-pictures/scenes.js`, drawn with the painter of the 
 
 ### The ship sheet's tabs (owner's pick 2026-12-22, « Do all 17 lines »)
 
-In port, waiting for orders: Contrats, Négoce, Chantier, Appareiller, Équipage, **Navire**; busy: En cours, Programmer le
+In port, waiting for orders: Contrats, Négoce, Entrepôt (docked at your own warehouse, [06](06-trade-tenders-finance.md)), Chantier, Appareiller, Équipage, **Navire**; busy: En cours, Programmer le
 départ, Chantier, Équipage, Navire; on orders: Ordres, Chantier, Équipage, Navire; at sea: Voyage, Équipage, Navire; laid up:
 Désarmé, Équipage, Navire. The Escale tab is gone: fuel is behind the fuel tile, repairs on Chantier and behind the condition
 tile, laying up and selling on Navire.

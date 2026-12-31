@@ -315,7 +315,8 @@ En secours, si un de ces fichiers manque, le jeu joue `jeu.mp3` s'il existe
 Choix de l'auteur (2026-12-15) : moins de fanfare, plutôt des chœurs de marins, et une chanson pour chaque victoire.
 L'écran de fin joue la chanson de la victoire remportée (`END_SONGS` dans `web/js/ui/jukebox.js`), quel que soit le
 gagnant ; la partie perdue (toutes les compagnies des joueurs en faillite ou rachetées) joue `defaite.mp3`, et la fin
-à la date limite `victoire.mp3`, comme toute fin dont le fichier manquerait. Les six chansons sont en jeu depuis le
+à la date limite `victoire.mp3`, comme toute fin dont le fichier manquerait. Elle passe même musique coupée (choix de
+l'auteur, 2026-12-31), sauf si tout le son est coupé. Les six chansons sont en jeu depuis le
 2026-12-15 (la fanfare d'avant est retirée). Mode **Custom**, voix gardées. Suno fait souvent deux minutes ou plus : garder la
 prise au meilleur final, elle sera coupée sur sa dernière note et mise au niveau des autres (−15 à −16 LUFS, gain 0,5).
 

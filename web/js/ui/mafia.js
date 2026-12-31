@@ -106,7 +106,7 @@ export function contactsCard(app, ship) {
     const [a, b] = contactsDays(company, port);
     box.append(h('div.mafia-go', [
       h('button.btn.mafia-btn', { disabled: !!why, title: why, onclick: () => app.act(() => app.withRng((rng) => startContacts(state, rng, ship))) }, [starEl(lv, { size: 18 }), h('span', 'Activer vos contacts')]),
-      h('div.small', { title: `${num(a)} à ${num(b)} jours à quai${a < MAFIA.contacts.days[0] ? ' (deux fois moins chez vous)' : ''}. Trois fois sur quatre, vos hommes reviennent avec ${FINDS[Math.min(4, lv)]}, pour vous seul, gardé ${MAFIA.contacts.keep} jours. Sinon, rien : une autre escale.` },
+      h('div.small', { title: `${num(a)} à ${num(b)} jours à quai${a < MAFIA.contacts.days[0] ? ' (deux fois moins chez vous)' : ''}. Trois fois sur quatre, vos hommes reviennent avec ${FINDS[Math.min(4, lv)]}, rien que pour vous, gardé ${MAFIA.contacts.keep} jours. Sinon, rien : une autre escale.` },
         [`${num(a)} à ${num(b)} jours à quai · 3 fois sur 4 : `, ...FIND_NODES[Math.min(4, lv)](), '.']),
       why && !v ? h('div.small.mafia-dim', why) : null,
     ]));

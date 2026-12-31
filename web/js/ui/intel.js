@@ -111,7 +111,7 @@ export function briscardCard(app, ship) {
         h('span.muted', `(${tonnes(L.room)} encore libres)`), embargoTag(t.port) ? ' ' : null, embargoTag(t.port)]));
       if (!L.sources.length) parts.push(h('div.card-sub.muted.intel-row', 'Aucun port d\'achat à portée avant la date limite.'));
       L.sources.forEach((s, i) => parts.push(h('div.intel-row', [
-        h('span.grow', [`${i + 1}. `, h('b', portName(s.port)), embargoTag(s.port) ? ' ' : null, embargoTag(s.port), ` · ${money(s.unit)}/t · ${s.toSource < 0.05 ? days(s.days) : `${days(s.toSource)} + ${days(s.days - s.toSource)}`} · `, h('span', 'marge'), ' ', h('b.pos', `${money(s.marginPerT)}/t`)]),
+        h('span.grow', [`${i + 1}. `, h('b', portName(s.port)), embargoTag(s.port) ? ' ' : null, embargoTag(s.port), ` · ${money(s.unit)}/t · `, ...(s.toSource < 0.05 ? [days(s.days)] : [days(s.toSource), ' + ', days(s.days - s.toSource)]), ' · ', h('span', 'marge'), ' ', h('b.pos', `${money(s.marginPerT)}/t`)]),
         h('button.btn.small.ghost', { onclick: () => { prepFocus(app, ship, t, s); goTo(app, ship, s.port, 'negoce'); } }, s.port === ship.port ? 'Acheter' : 'Y aller'),
       ])));
     }

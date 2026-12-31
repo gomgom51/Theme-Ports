@@ -1,6 +1,6 @@
 # Catalogue of changes
 
-Every change made to the game, from the first playable build (22 November 2026) to v0.115 (31 December 2026), sorted by
+Every change made to the game, from the first playable build (22 November 2026) to v0.116 (31 December 2026), sorted by
 part of the game, with what still stands today.
 
 Three documents, three questions:
@@ -127,6 +127,7 @@ that the release replaces.
 | v0.113 | 29 Dec | A lighter game for small computers, a small Moral compass whose neutral point can move for good, storms that really turn, worn tiles for young companies |
 | v0.114 | 30 Dec | Screens with fewer words, each ship on her route in the fleet page, a loan in one bar that you sign, crew training that takes time, a logo per shipper, tidier code |
 | v0.115 | 31 Dec | Films with finer people and the captain you picked, a woman captain, crews that outlive their ship, a year of council contracts for Grace's Trident, a granary that counts the grain you sell, unpaid aid, advisors who add something |
+| v0.116 | 31 Dec | Goods with unstable prices, paid calls to Max Mako and Viktor Grom, an embargo erased with a dead ship's number, captains who find their own work, a stop on the way for the Trident, a new Scenes page |
 
 v0.100 was first published the same day as v0.062: same game, renamed.
 
@@ -384,6 +385,9 @@ How it works today: [14-rivalry-takeovers.md](mechanics/14-rivalry-takeovers.md)
 | v0.110 | « Libérer un port » becomes « Appeler la marine »: three cargoes in 60 days at the usual freight, against a pirate sea or a gang port, for 5 % of your value | |
 | v0.112 | *Fix:* « Appeler la marine » gives the cargoes it showed, even after a sale the same day | |
 | v0.112 | *Fix:* a ship lent by the broker could pay for a War room move | |
+| v0.116 | Family moves: « Code of silence » stops every good deed from raising the compass for six months, « Customs on the payroll » covers parcels too, and a lost ✮4 takes two months off the running moves instead of ending them. One short line each; « Appeler la famille » in French | |
+| v0.116 | *Fix:* a War room move played against you said what « it » lost, not what you lose, with the date twice | |
+| v0.116 | *Fix:* a bankrupt player who keeps watching read « Your size: ×NaN theirs » on the Sole Master page | |
 
 ## 8. Money: bank, shareholders, taxes, costs
 
@@ -489,6 +493,7 @@ How it works today: [05-contracts-clients-payments.md](mechanics/05-contracts-cl
 | v0.114 | A logo for each of the 30 shippers, with a dot that says if they pay well | |
 | v0.115 | The maritime council's contracts, for a year after Grace's Trident: clean goods, 50 % more pay, about 1 more trust and 1 more virtue on time, whatever your trust, one at a time. After three on time, one confidential cargo: name and weight blacked out, two thirds of Max's bag, about 3 trust | |
 | v0.115 | Emergency aid is a contract from one of four humanitarian associations, each with its logo: unpaid, loaded where the goods are exported, allowed under embargo without a mark or a fine. Corals for a reef follow the same rule. *Fix:* aid grain often waited in a port that buys grain | |
+| v0.116 | *Fix:* « 0 day late: penalty of 0% » now says a few hours late; a dispute says that nothing is paid during its month; unpaid aid no longer shows as « $0 » in the port's other cargoes | |
 
 ## 10. Trade, opportunities, warehouse
 
@@ -536,6 +541,9 @@ How it works today: [06-trade-tenders-finance.md](mechanics/06-trade-tenders-fin
 | v0.105 | *Fix:* a click on a port's name in the purchase window did nothing | |
 | v0.112 | *Fix:* cards offered a ship already sold or laid up; a tender heard in secret lost its public announcement after a reload; topping up a damaged cargo made it sound again | |
 | v0.114 | Opportunity cards in icons and short values, warnings written; one you can't afford comes without sound or flash | |
+| v0.116 | Before you buy, Max Mako sells a price call: a range half as wide, for 10 % of what is at stake ($10k at least) | |
+| v0.116 | A Warehouse tab on the ship docked at your warehouse; Load keys in navy with the tonnes and the cost, one per empty ship on the warehouse page | |
+| v0.116 | *Fix:* the same delivery to a city was announced two days running | |
 
 ## 11. Ships: broker, yards, technology
 
@@ -653,6 +661,9 @@ How it works today: [07-ships-crew-equipment.md](mechanics/07-ships-crew-equipme
 | v0.114 | The levels become Basic, Advanced and Elite training. Going up takes 5 days, then 10 more, in port or at sea, at the same price; computer players too | |
 | v0.114 | The Crew tab puts the captain first, then one line per specialty with what level 3 brings; crew points to place are a small gold chip | |
 | v0.115 | A crew that has learned something outlives its ship (sold, taken by the bank, sold by the shareholders, sunk, blown up): it boards by itself a ship of the same kind with a new crew, otherwise the next one you get. Another kind of ship: half the experience, one level of training less. « Fire them », « Keep them on the bench » | |
+| v0.116 | A captain with nothing to load sails empty to the port with the most work for his ship, and keeps looking after a call. « Look for work » starts at 15 days and goes up to 30; a sixth trade limit, « no limit ». *Fix:* he waited and called while there was work for him | |
+| v0.116 | The captain's window shows every answer, what he would take today, and the better job a limit makes him leave | |
+| v0.116 | Petruța gives the Advanced training, Viktor the Elite one | |
 
 ## 14. Voyages, ice, storms, sea risks
 
@@ -703,6 +714,9 @@ How it works today: [08-voyages-routing-ice.md](mechanics/08-voyages-routing-ice
 | v0.110 | *Fix:* the fuel gauge was red for a ship that fills up at departure | |
 | v0.112 | A calmer speed strip: about five virtue hearts at a time, greener water where slow steaming earns virtue | |
 | v0.112 | *Fix:* letting go of the speed strip sent the long list of ports back to its top; the speed set at the quay was lost by the save | |
+| v0.116 | Before you set sail, from a 10 % chance of being stopped, Viktor Grom says if you will be, and by whom: right 95 % of the time, for one crew point, 10 % of the worst danger's cost and 1 point off the compass | |
+| v0.116 | Wrecks on the map can be clicked, and a ship sent to dive on one for two days (section 15) | |
+| v0.116 | *Fix:* a ship whose ransom was left unanswered sailed on after a year, and paying then took the money for nothing | |
 
 ## 15. Embargo, parcels, dark jobs, the Mafia
 
@@ -741,7 +755,7 @@ How it works today: [11-grey-black-trade.md](mechanics/11-grey-black-trade.md).
 | v0.037 | *Fix:* most of the board was out of reach once blacklisted | |
 | v0.048 | *Fix:* an ice-class ship was turned away by the gang of an ice port | |
 | v0.050 | Papers cost 3 % of the ship's value times the gang's rate; Mafia friends pay less; if traced, the ship is held 30 days then comes back clean | |
-| v0.051 | Family moves for ✮4 in the four countries: « Loi du silence », « Conseil acheté », « Douane à la solde » | |
+| v0.051 | Family moves for ✮4 in the four countries: « Loi du silence », « Conseil acheté », « Douane à la solde » | Two of them changed in v0.116 |
 | v0.100 | Gang partnership: keep selling at a profit in a gang city under embargo and it wants its share, with a warning first | |
 | v0.100 | *Fix:* a customs window left unanswered held the ship 60 days | |
 | v0.101 | The customs bribe: three envelopes (20, 35 or 65 % of the fine), a chance between 5 and 90 % with its reasons. Accepted, that port searches you half as often for a year and the next price rises by 25 %; refused, nobody there takes your money for a year | |
@@ -755,6 +769,7 @@ How it works today: [11-grey-black-trade.md](mechanics/11-grey-black-trade.md).
 | v0.108 | A port freed from its gang: no parcels, stolen goods or rewritten papers there for a year, for anyone | |
 | v0.108 | *Fix:* « services 1/2 » stayed in French on the gang's card in the English game | |
 | v0.110 | Supplying the pirates, from ✮4 with a gang, once every 90 days: 2 % of your value (4 to 16 M$) and 20 % of the ransoms paid in that sea; the navy finds the ship 7 to 25 % of the time, more if a rival pays | |
+| v0.116 | A ship's embargo mark erased for good, once a year, with a dead ship's number of the same kind: one of your ships broken up, or a dive on a wreck; welded on in Karachi or Chittagong for the price of rewritten papers | |
 
 ## 16. Ports, home ports, goods, world events
 
@@ -796,6 +811,9 @@ How it works today: [02-ports-and-flags.md](mechanics/02-ports-and-flags.md), [0
 | v0.112 | *Fix:* « Who has the painting? » stopped the game when the hidden ship's company went bankrupt | |
 | v0.114 | The Trident's cards name the ports to deliver to, as buttons that open the port. *Fix:* a port clicked in the granary's window only flashed on the map hidden behind it | |
 | v0.115 | « The empty granary » counts the tonnes of grain you bought and sell in the three ports, at a fixed price that covers the grain and the trip; the most tonnes wins. A trident beside the three cities in Set sail. *Fix:* only grain loaded in Grace's window counted, in trips of the three best ships, and no screen said so | |
+| v0.116 | Unstable prices: five trade wars and an uncertain winter, on goods no event touched before. The price moves three times more each day, up or down; a window warns before you buy; regular lines ask, captains never buy | |
+| v0.116 | A ship on her way can stop for four of the Trident's games with her cargo aboard, then sail on; only the usual late fee applies | |
+| v0.116 | « Ten flags »: every delivery plants a flag, a ticked box saves it for later when unticked. « Two cities, one harbour »: every delivery is a vote. *Fix:* a delivery whose box was not ticked counted for nothing | |
 
 ## 17. Computer players
 
@@ -839,6 +857,7 @@ How it works today: [16-ai.md](mechanics/16-ai.md).
 | v0.114 | They train their crews over the same days as you, and pay the same 3 points for a heavy debt | |
 | v0.115 | Their crews outlive their ships too. *Fix:* aid to a country under embargo counted as embargo trade for them | |
 | v0.115 | The leader who wins the Trident brags on the evening's card, eighty lines; 87 older lines lose their pet words, and speak to the woman captain as a woman | |
+| v0.116 | They count unstable prices in their risk margin, stop on the way for the Trident when it is worth the days, and those on the shadow side dive on wrecks and erase embargo marks. They never ring Max or Viktor | |
 
 ## 18. Advisors, first game, letters
 
@@ -892,6 +911,8 @@ How it works today: [15-victories-honours.md](mechanics/15-victories-honours.md)
 | v0.114 | *Fix:* « The whole screen is open », at the end of the first game, came before three medals and the compass; Petruța's gold frame could point at a poor cargo; Max cheered a rival gone without you; a granary filled in part was said to have stayed empty | |
 | v0.115 | 74 of 922 sentences written again: they name the thing and give the sum or the gap of the day; a line per lagging part of the victory; no ship to sell is named, and any ship replaced by a bigger one finishes « Trade up to a bigger one ». *Fix:* « deliver on time » said to a company that already does | |
 | v0.115 | Each January from the second year, the advisor asks if you still need your training wheels: a simple tip a month, or none; a switch at the foot of the page | |
+| v0.116 | Each advisor appears for their specialty, whichever you picked: Viktor before a risky trip, Grace for an aid one of your ships can reach, Leo at the ship show, Petruța and Viktor for crew training | |
+| v0.116 | About forty French sentences fit both captains | |
 
 ## 19. Screens, menus, time
 
@@ -987,6 +1008,8 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.114 | The Broker and Office buttons redrawn: a ship in a bottle, and the company's building, which grows with the office level | |
 | v0.115 | The window that sells a ship shows her, since when she was in the fleet, her voyages, what she brought in and where her crew goes | |
 | v0.115 | A red-haired woman captain beside the old one, four moods, three portrait styles, on the new game screen and in the look panel | |
+| v0.116 | ☰ → Scenes made again: where films play in three pictures, one chip per film, « Always play films here » under a film opened big | |
+| v0.116 | The whale road's window opens in the middle of the screen, the hurricane's at the bottom right; the map moves to keep the route visible | |
 
 ## 20. Map
 
@@ -1115,6 +1138,7 @@ How it works today: [conventions.md](conventions.md) and [01-architecture.md](me
 | v0.112 | *Fix:* the Trident's June presentation lagged: the hidden map was still being drawn | |
 | v0.115 | 133 of the 147 event films drawn again, with finer people and items; they show the captain you picked. *Fix:* a thin line of background across necks and caps at some window sizes | |
 | v0.115 | A goodbye film when a ship is sold and her crew stays, small, with her horn | |
+| v0.116 | Seven films: five trade wars, the uncertain winter, the dive on a wreck | |
 
 ## 22. Music, sounds, hidden voices
 
@@ -1170,6 +1194,7 @@ The songs and their prompts: [musique-suno.md](musique-suno.md). The full credit
 | v0.114 | Thirteen real seagull cries instead of a made-up one, and fewer of them | |
 | v0.114 | The date tile is heard at every speed (speed 1 only before); a pen signs the bank loan | |
 | v0.114 | More hidden names, with their voices. *Fix:* a few hidden names recognised you, then stayed silent | |
+| v0.116 | The songs of the endings and of the credits play even with the music off; silent only when all the sound is cut. *Fix:* « Watch the film again » played over the credits' song; a finished song started again on coming back to the window | |
 
 ## 23. Saves, English version, code and test tools
 
@@ -1242,6 +1267,7 @@ Real saves kept from v0.008 on are loaded again at every test run. The save form
 | v0.114 | The names basic, experienced and veteran crew | Basic, Advanced and Elite training |
 | v0.115 | The grain Grace handed out in the granary's window, and its pay | Grain you buy, sold at a fixed price |
 | v0.115 | The 45 % of the trip paid for emergency aid | Unpaid; « Helping Hand » still gets the whole trip |
+| v0.116 | The box to tick for a flag or a vote in Petruța's two games | Every delivery counts; a box to untick saves a flag |
 
 ## 25. Rules still waiting for a balance test
 
@@ -1284,3 +1310,4 @@ was measured, and when, is in [balance/history.md](balance/history.md).
 | The neutral point of the moral compass, which the computer players do not count yet | v0.113 |
 | Crew training of 5 then 10 days; the 3 points of a heavy debt, the free credit that pays below zero, the loan that repays itself | v0.114 |
 | Grain bought and sold for the granary at a fixed price, unpaid emergency aid, the maritime council's contracts and confidential cargo, crews that outlive their ship | v0.115 |
+| Unstable prices, the calls to Max Mako and Viktor Grom, the dead ship's number, captains who look for work and trade without a limit, the stop on the way for the Trident, the new flags and votes, the family moves | v0.116 |

@@ -191,7 +191,7 @@ function noShip(state, cid, { good, qty = 0, ports, minSpeed = 0, until: end, la
 }
 // Les quantités déjà promises : les vôtres (rassurent), celles des autres (à savoir ; tout promis, c'est dit à coup sûr).
 const promised = (list, cid, mine) => list.filter((c) => (c.company === cid) === mine).reduce((s, c) => s + c.qty, 0);
-const forYou = (x) => sign('⭐', 'pour vous seul', `Pour vous seul jusqu'au ${date(x.pub, true)}`, 'La suite de votre affaire : aucun concurrent ne la voit avant cette date.');
+const forYou = (x) => sign('⭐', 'rien que pour vous', `Rien que pour vous jusqu'au ${date(x.pub, true)}`, 'La suite de votre affaire : aucun concurrent ne la voit avant cette date.');
 const FIRST = 'Premier arrivé, premier servi. Le détail se lit plus bas.';
 // La part déjà promise aux concurrents.
 const othersBut = (others, left) => (others >= left ? but('Tout est promis à d\'autres, arrivez avant eux', FIRST) : others > 0 ? but(`${tonnes(others)} déjà promises à d'autres`, FIRST) : null);
@@ -287,7 +287,7 @@ function navyCard(app, o) {
     actions: [],
     more: [h('b', 'Opération de la marine'),
       ...o.list.map((c) => h('div', `${GOODS[c.good].name} · ${tonnes(c.qty)} de ${portName(c.from)} à ${portName(c.to)} · ${money(c.pay)}`)),
-      h('div.muted', 'Pour vous seul : aucun concurrent ne peut les prendre.'), ...shipsMore(able)],
+      h('div.muted', 'Rien que pour vous : aucun concurrent ne peut les prendre.'), ...shipsMore(able)],
   };
 }
 
@@ -410,7 +410,7 @@ function tenderCard(app, o) {
     shut: first && !late ? null : mine ? null : noShip(state, cid, { good: t.good, ports: [t.port], until: t.until, late: !!late }).text,
     reasons: [
       // L'oreille des villes (port d'attache) : vu avant les concurrents, jusqu'à sa date publique.
-      t.first === cid && t.pub > state.t ? forYou(t) : t.pub > state.t ? sign('⭐', 'pour vous seul', 'Vos concurrents ne le voient pas encore', `L'oreille des villes : public le ${date(t.pub, true)}.`) : null,
+      t.first === cid && t.pub > state.t ? forYou(t) : t.pub > state.t ? sign('⭐', 'rien que pour vous', 'Vos concurrents ne le voient pas encore', `L'oreille des villes : public le ${date(t.pub, true)}.`) : null,
       mine ? sign('🚢', `vous livrez ${tonnes(mine)}`, `Vos navires en livreront ${tonnes(mine)}`) : shipSign(first, first?.ship.cargo?.good === t.good ? null : 'Sans compter le détour pour acheter la marchandise.'),
       trustUp(share), both ? virtueUp(share) : null, othersBut(others, t.left),
     ],
@@ -693,11 +693,11 @@ export function renderOpps(app) {
 // { o, card, left }, la carte et le temps qu'il reste, en mots.
 export const openCards = (app, kinds) => opportunities(app.state, app.ctx, app.ui.activeCompany).filter((o) => kinds.includes(o.kind))
   .map((o) => ({ o, card: CARDS[o.kind](app, o), left: until(app.state, deadlineOf(o)) })).filter(({ card }) => !card.gone && !card.shut);
-// « Montrez-moi » d'un conseiller (ui/advisors.js) : la première carte de cette sorte à votre portée (ou celle de cette clé),
+// « Montrez-moi » d'un conseiller (ui/advisors.js) : la première carte de cette sorte à votre portée (ou celle que choisit pick),
 // colonne dépliée, avec son flash. Rien à montrer : false.
-export function showOpp(app, kind, key = null) {
+export function showOpp(app, kind, pick = null) {
   const cid = app.ui.activeCompany;
-  const o = openCards(app, [kind]).find((x) => !key || x.o.key === key)?.o;
+  const o = openCards(app, [kind]).find((x) => !pick || pick(x.o))?.o;
   if (!o) return false;
   if (aside) closeBack();
   writeFlag(KEYS.oppsCollapsed, false);

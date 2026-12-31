@@ -11,7 +11,7 @@ import { HOURS_PER_DAY } from '../util.js';
 import { haversineNm } from '../routing.js';
 import { draw, oneOf } from './kit.js';
 import { enteredShips, isEntered } from './enter.js';
-import { daysTo, enterBest } from './plankit.js';
+import { daysTo, enterBest, stopOver } from './plankit.js';
 import { chooseRoad, choiceLeg, roadHope, secretOf, thinkHours } from './race.js';
 import { openCalls, rescueChoice } from './call.js';
 import { podGuess, spotted } from './whales.js';
@@ -107,7 +107,10 @@ const STRETCH = 6; // jours : un pas du classement
 const carries = (now, ship) => now.data.holder === ship.id;
 const rivalAt = (state, now, c, port) => waitingAt(state, now, port).some((s) => s.owner !== c.id);
 const brief = {
-  day: (state, ctx, now, c) => enterBest(state, now, c),
+  day(state, ctx, now, c, W) {
+    enterBest(state, now, c);
+    if (now.data.port) stopOver(state, ctx, c, enteredShips(state, now, c.id).map((ship) => ({ ship, port: now.data.port, gain: W.stepWorth(state, now, c, 0, STRETCH) * 1.5 })), W); // elle attend près de sa route
+  },
   lure(state, now, c, ship, o, W) {
     if (!isEntered(now, ship)) return 0;
     const X = now.data, step = W.stepWorth(state, now, c, 0, STRETCH), stay = X.cid === c.id;

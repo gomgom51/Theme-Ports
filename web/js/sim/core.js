@@ -94,7 +94,7 @@ export function lastTrip(state, ship) {
 // autre (choix du propriétaire, 2026-12-22) : ni vente ni désarmement du navire avec elle à bord, il navigue chargé.
 export const hasCargo = (ship) => !!(ship.cargo || ship.dark);
 // Emploi du temps, heure par heure.
-const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement', 'inspection', 'refonte', 'papiers réécrits', 'convalescence', 'mission']);
+const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement', 'inspection', 'refonte', 'papiers réécrits', 'soudure', 'convalescence', 'mission']);
 export function activityOf(ship) {
   if (ship.status === 'laidup') return 'desarme';
   if (ship.hijacked || ship.seized) return 'immobile';
@@ -500,6 +500,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     gen: 0, opts: [], elecAhead: 0, freeOpt: null, wearK: 1, warrantyUntil: 0, // course technologique (sim/tech.js) : génération, options, avance de la batterie (ville verte), option offerte par le chantier, usure (Rotterdam), garantie
     orders: null, captainLimits: null, // ordres permanents (sim/orders.js) : ligne régulière ou capitaine à la barre
     lotBuy: null, // lot soldé à acheter à l'arrivée (sim/trade.js)
+    stop: null, // escale pour le défi, avant de reprendre sa route (sim/trident/stop.js)
     errand: null, gift: null, lent: null, via: null, // course pour le défi de l'été ({ k, port }, sim/trident/acts.js) ; l'hôte du Trident qui l'a offert
     surveyDue: firstSurveyDue(state.t, builtT, grace), fakeCert: null, // visite du chantier (sim/survey.js), certificat de complaisance
     aiRetire: null, // IA : commande du navire neuf qui le remplace (vendu à sa livraison, sim/ai.js)
@@ -507,6 +508,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     guardsNext: false, // gardes armés cochés pour le prochain départ (sim/piracy.js GUARDS)
     hurricane: null, // choix gardé devant un ouragan, 'avoid' ou 'cross' (fiche → Équipage, sim/hurricanes.js) ; null : il demande
     papers: null, // papiers réécrits (sim/shady.js) : ancien marquage caché, que les inspecteurs peuvent remonter
+    viktor: null, // ce que Viktor Grom a dit de ses prochains voyages, par port d'arrivée (sim/viktorcall.js, sim/fate.js)
     fogg: null, // œuf de Pâques du capitaine « Fogg » : le pari du tour du monde en cours (ui/eggs.js)
     eggHome: 0, // œuf de Pâques du capitaine « Ulysse » : retours au port d'attache depuis son baptême (ui/eggs.js)
     icebergT: null, // œuf de Pâques « Titanic » : date du baptême, l'iceberg vient cinq ans plus tard (data/eggs.js ICEBERG)
@@ -573,7 +575,7 @@ function crewLeaves(state, company, ship, why) {
     boards(crew, to);
     shipLog(state, to, `L'équipage du ${ship.name} monte à bord`);
   } else (company.ashore ??= []).push(crew);
-  if (why === 'vendu') return;
+  if (why === 'vendu' || why === 'démoli') return;
   queueNote(state, company, 'info', to ? crew.captain ? `Le capitaine ${crew.captain} et son équipage passent sur le ${to.name}.` : `L'équipage du ${ship.name} passe sur le ${to.name}.`
     : crew.captain ? `Le capitaine ${crew.captain} et son équipage attendent votre prochain navire.` : `L'équipage du ${ship.name} attend votre prochain navire.`);
 }

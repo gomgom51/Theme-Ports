@@ -53,7 +53,7 @@ The only story in which the advisors appear **together**, and the place where th
 ## His first captain
 
 One of your own old sailors gets command of a ship (`ui/bighelm.js`). Two films take turns: the new cap, at night, or the wheel handed over at sunset. The old sea dog looks like the captain **on purpose**: you
-are looking at yourself, years ago. « a small peak moment » [O].
+are looking at yourself, years ago. « a small peak moment » [O]. He is then the one at the wheel in the window where you set his limits (`helmsman`).
 
 ## The office
 
@@ -67,12 +67,16 @@ Going up a level is a lift ride to the new room; falling on the blacklist turns 
 | **Pirates** | Hijacked, repelled, looted | They rob, and leave |
 | **The law** | Customs, patrol, search, detention, sanctions, seizure, scandal | Honest people at work. One of them can be bought |
 | **The shadow** | The offer (five ways), the hand-over (five ways), the job, the pay, the stars, a rite, a brawl | A business run by polite and frightening people |
+| **The wreck** (`ui/bigdive.js`) | Divers bring up a sunken ship's number | Nobody is mourned: the crew was saved long ago, and an octopus moved in. The plate was her door, so she takes the captain's cap to replace it [S] |
 | **The company** | A ship bought or delivered, a warehouse, crew points, the pact, a vote, a trophy, a takeover, a campaign | People you answer to, people you train |
 | **Good deeds** | Emergency aid, port works, the council | A port remembers who came |
 | **The economy** | Oil, steel, grain, containers, recession, strikes, canals, embargoes | The world does not turn around you, but it reaches your quay |
+| **Unstable prices** (`ui/bigswing.js`) | Five trade wars, an uncertain winter | Nobody knows, not even the one who changes the number: the customs officer takes his orders by phone, and the beavers lose patience before you do, and run after you [O]. The weather is a polar bear with a button [O] |
 
 The offers and hand-overs of the shadow never come twice the same in a row: the go-between under his street lamp, a newspaper with two holes, a diver at the end of your fishing line, a granny's pram, a hand
 through the porthole; then a bench at night, a café terrace, a scooter, a taxi, the go-between of the bar.
+
+The polar bear is the one from the ice film, who sits down to fish beside you: red scarf, never dangerous. In the uncertain winter he plays with the weather, with sunglasses when it is hot [O].
 
 ## Before a new film
 

@@ -13,6 +13,7 @@ import * as eco from './economy.js';
 import { onRepelled } from './honours.js';
 import { skillDefence, crewFight, lookout, repelBounty, FIGHTERS } from './crew.js';
 import { money } from './format.js';
+import { hourDrawn, nextDraws } from './fate.js';
 import { coverage } from './insurance.js';
 import { piratesK } from './perks.js';
 import { orderK, orderOf, voyageOrder, ORDER } from './order.js';
@@ -259,6 +260,17 @@ export function piracyRisk(ship, route, speed, company = null, ok = 1, p = null,
   return { zones, attack: 1 - noAttack, repel: repelChance(ship, speed, mid, rep, guards), repelWorst: repelChance(ship, speed, worst.strength[1], rep, guards), worst };
 }
 
+// L'abordage lui-même : la force des pirates, puis les trois phases jusqu'à la première réussie. phases : ce que l'écran en montre.
+export function boarding(R, ship, speed, zone, rep = 0, guards = false) {
+  const s = Math.round(R.range(zone.strength[0], zone.strength[1]) * 10) / 10, phases = [];
+  let repelled = false;
+  for (const p of phaseValues(ship, speed, s, rep, guards)) {
+    const ok = R.chance(phaseOdds(p));
+    phases.push({ label: p.label, def: Math.round(p.def * 10) / 10, att: Math.round(p.att * 10) / 10, ok, text: ok ? p.win : p.lose });
+    if (ok) { repelled = true; break; }
+  }
+  return { s, phases, repelled };
+}
 // Une heure de mer : une attaque survient-elle ? Renvoie le rapport de combat. step : les milles de cette heure (un convoi de
 // danger répartit son risque sur les milles de sa zone, voyage.convoyNm, posés au départ).
 export function piracyHour(state, rng, ship, pos, step = 0) {
@@ -269,19 +281,11 @@ export function piracyHour(state, rng, ship, pos, step = 0) {
   if (suppliedAt(state, z.id)?.by === ship.owner) return null; // ses propres pirates, même pour un navire déjà en mer
   // « Corsaire » : deux fois moins souvent ; l'ordre des mers et les vagues du jour du départ multiplient (sim/order.js).
   const convoy = convoyOf(ship)?.zone === z.id && ship.voyage?.convoyNm > 0;
-  if (!rng.chance(convoy ? 1 - Math.exp(-convoyHazard(company) * step / ship.voyage.convoyNm)
+  if (!hourDrawn(rng, ship, 'pirates', convoy ? 1 - Math.exp(-convoyHazard(company) * step / ship.voyage.convoyNm)
     : (z.rate * zoneK(z, P) * piratesK(company) * orderK(state, 'pirates', voyageOrder(state, ship))) / D)) return null;
   if (convoy) ship.cargo.special.hit = true;
-  const s = Math.round(rng.range(z.strength[0], z.strength[1]) * 10) / 10;
-  const speed = ship.voyage?.speed || SHIP_TYPES[ship.type].speed;
-  const phases = [];
-  let repelled = false;
   const guards = !!ship.voyage?.guards;
-  for (const p of phaseValues(ship, speed, s, company?.reputation, guards)) {
-    const ok = rng.chance(phaseOdds(p));
-    phases.push({ label: p.label, def: Math.round(p.def * 10) / 10, att: Math.round(p.att * 10) / 10, ok, text: ok ? p.win : p.lose });
-    if (ok) { repelled = true; break; }
-  }
+  const { s, phases, repelled } = boarding(nextDraws(rng, ship, 'pirates'), ship, ship.voyage?.speed || SHIP_TYPES[ship.type].speed, z, company?.reputation, guards);
   const equipment = (ship.equipment || []).filter((id) => EQUIPMENT[id].defence || EQUIPMENT[id].citadel).map((id) => EQUIPMENT[id].icon + ' ' + EQUIPMENT[id].name);
   if (lookout(ship)) equipment.push('🔭 Vigies de vos combattants');
   if (guards) equipment.push('🪖 Gardes armés pour ce voyage');
@@ -327,7 +331,7 @@ export function piracyHour(state, rng, ship, pos, step = 0) {
   // Navire détourné : rançon à payer (ou à négocier, pour un joueur).
   st.piracy.hijacked++;
   const ransom = ransomFor(state, ship);
-  ship.voyage.stalledUntil = state.t + 365 * D; // retenu jusqu'au paiement
+  ship.voyage.stalledUntil = state.t + D; // retenu jusqu'au paiement : sim/game.js sailHour repousse chaque heure
   ship.hijacked = { ransom, t: state.t, zone: z.name, by: suppliedAt(state, z.id)?.by ?? null }; // by : la compagnie qui ravitaille ces pirates touche sa part de la rançon
   changeTrust(company, -3, 'navires détournés');
   report.outcome = 'hijacked';

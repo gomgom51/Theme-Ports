@@ -10,7 +10,8 @@ ranked with its leader's portrait; on each rival one line, « à l'abri », « r
 id `concurrents`, the Office's last tab: its own room, a big tactical-screen table seen at an angle, with your defences,
 what targets you, the rivals' files, the five moves and the second row; important notifications; the pawn and inquiry lines on the honour cards),
 `ui/owntools.js` (the second row and the order sheets of its three other tools), `ui/forcedsale.js` (the forced sale's order sheet, the target's window), `ui/wartable.js` (the table's live screen: world map, ships, radar), `ui/wartridents.js` (your tridents on the console), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
-day with what it does, what to do about it and until when (rule 1).
+day with what it does, what to do about it and until when (rule 1). The attacker's screens say « il perd » (`effectText`), the target's note
+« vous perdez » (`hitText`): two wordings, never one reused for the other.
 
 ## The war room (`sim/warroom.js`, « QG stratégique », English « War room »)
 
@@ -104,7 +105,7 @@ Pick one to three kinds from the move's list for that way; each kind costs the s
 ### For your own victory: the second row (`sim/owntools.js`, `ui/owntools.js`)
 
 Owner's ask 2026-12-25 (« i think everyone should have a tool that costs resources to help »): under the five moves, one tool per
-path to victory, open to every player whatever they aim at. Forcer une vente (« Seul maître à bord ») and Coups de la famille
+path to victory, open to every player whatever they aim at. Forcer une vente (« Seul maître à bord ») and Appeler la famille
 (« La flotte fantôme », [11](11-grey-black-trade.md)) keep their own prices and rules; the two new ones share theirs, approved by
 the owner on 2026-12-26 (« yes it works »), not balance-measured:
 
@@ -242,7 +243,7 @@ the fuel filler, the ship coughs black smoke and drifts with a distress light. `
 envelope to a pirate chief, then two speedboats grapple the ship and a red flare goes up. `officials`: an envelope slid
 across a port clerk's steel desk, then a barrier drops in front of the ship. `price`: its booth, your salesman
 whispers to the queue and the coins drop off its price board. `press` (a caricature poster) is still drawn but no move
-plays it today. Payers only. ☰ → Scènes « Vos coups contre une rivale : scène / notification » (`KEYS.campaignScenes`).
+plays it today. Payers only. ☰ → Scènes « Vos coups contre une rivale » (`KEYS.campaignScenes`).
 
 **The room** (owner's asks 2026-12-21: « it should animate the office image towards a specific room, where we can see
 the options on a big table. The POV should change »; then « not perpendicular from above », « a strategic table that
@@ -340,7 +341,8 @@ Saves before version 10 lose their running campaigns and invitations quietly (`m
   a snitch; replaced the 👂 ear), on the docked ship's « Un informateur dans ce port » link and the port page
   heading (`ui/plots.js`).
 - **Tip-off** (`tipOff`, with a confirm): rival parcel ship searched at ≥ 80 % for 60 days; informant reward 15 % of
-  the fine. The victim hears a rumour and may jettison.
+  the fine. The victim hears a rumour and may jettison. Refused, like the dark cargo's below, while the ship's company has
+  bought customs (« Douane achetée », [11](11-grey-black-trade.md)).
 - **Dark cargo tip-off** (`tipDark`, owner's pick 2026-12-09, « reasonable »; `TIP_DARK`): the informant also lists rival
   ships carrying dark cargo (big jobs included). Reporting one costs 3 M$, gives +2 virtue, and for 60 days multiplies that
   ship's customs odds by 1.5, capped at 60 % (never lower than without it; `tipK`, read by the roll, the offers, the ship's
@@ -433,7 +435,7 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   target's head office, seen from the quay: accepted, it changes colour from the roof down and its flag is replaced; refused, the
   offer flies out of the window. The count follows the odds and the
   majority the verdict (`voteBallots`); colours and emblems are the two companies' own (`voteSceneOpts` in `ui/notes-rivals.js`).
-  ☰ → Scènes → « Vote des actionnaires » (scène / notification, `pda-vote-scenes`). The credits play the balls film.
+  ☰ → Scènes → « Vote des actionnaires » (`pda-vote-scenes`). The credits play the balls film.
 - Humans are warned twice (`takeoverDaily`, rule 1): once per rival when a rival at the takeover level that may buy reaches 80 % of
   the required size (`warnAt`, ×2.0; `sizeWarned`), then when it has the size and the cash (at most once a year per
   rival, `rewarnDays`, `riskWarned`: its cash crosses the line back and forth; never for a rival whose offer is already

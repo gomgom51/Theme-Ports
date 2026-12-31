@@ -24,7 +24,7 @@ import { cheersDaily, passCheers, cheered, praiseLine, CHEER, monthsLeft, heldMo
 import { netWorth, assetWorth, shipsOf, ownShips, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit, loanRate, dry, repCap, TRUST, activeCompanies } from './core.js';
 import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, shadowLead, shadowReady, legendFrozen, dominationRivals } from './victory.js';
 import { OFFICE_TIERS } from '../data/offices.js';
-import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
+import { ORDER, COUNCIL, orderOf, pullOf, familyOn } from './order.js';
 import { councilWaits } from './council.js';
 import { hon, deedCount, recordsHeld, legendCount, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, HONOURS, IMAGE, BADGES, badgePlaces, badgesNote } from './honours.js';
 import { TAKEOVER, BREAK, OFFERS, sizeRatio, raidCash, chestOf, takeoverOdds, takeoverPrice, takeoverFee, canTakeover, overLimit, breakerOf, ownBreak } from './takeover.js';
@@ -39,10 +39,9 @@ import { OIL_GOODS, USEFUL_GOODS } from '../data/goods.js';
 import { PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { TECH_STEPS } from '../data/tech.js';
-import { holdFor, fitsPort, portHandles } from './economy.js';
-import { closedCanals, distanceInfo } from './context.js';
 import { inspectionThreshold } from './incidents.js';
-import { sealedTransponder, shipDwt } from './tech.js';
+import { sealedTransponder } from './tech.js';
+import { aidWay } from './specialty.js';
 import { bigReady } from './bigjob.js';
 import { firstCatch, seizureFine, FINE_SHARE } from './shady.js';
 import { money, pctOf, dec, numMax1, oddsText, monthsOf } from './format.js';
@@ -257,19 +256,6 @@ function buying(state, c, id, key, x) {
 }
 
 // ---------- Relevés de la flotte ----------
-// Un appel à l'aide ouvert dans le monde (sim/dark.js openAid) qu'un navire de la compagnie peut servir : la bonne cale, assez
-// grand, il entre dans les deux ports, il est au chargement avant la fin de l'offre et livre à temps. Le même tri que la carte
-// des opportunités (ui/opps.js) ; sinon Grace parle du prochain appel, jamais d'une aide impossible.
-function aidCall(state, c) {
-  const free = shipsOf(state, c.id).filter((s) => s.status !== 'laidup' && !s.seized && !s.hijacked && !(s.status === 'port' && (s.cargo || s.dark)));
-  return state.contracts.find((k) => k.charity && !k.charity.relief && !k.charity.reef && k.takenBy == null && k.expires > state.t && free.some((s) => {
-    const T = SHIP_TYPES[s.type], hold = holdFor(s.type, k.good);
-    if (!hold || shipDwt(s) < k.qty || ![k.from, k.to].every((p) => fitsPort(p, s) && portHandles(p, hold))) return false;
-    const at = s.status === 'sea' ? s.voyage.to : s.port, since = s.status === 'sea' ? s.voyage.eta : Math.max(state.t, s.busyUntil || 0), closed = closedCanals(state, s);
-    const there = at === k.from ? { nm: 0 } : distanceInfo(at, k.from, closed), leg = distanceInfo(k.from, k.to, closed);
-    return !!there && !!leg && since + there.nm / T.speed <= k.expires && leg.nm / T.maxSpeed < (k.charity.leg ?? Infinity);
-  }));
-}
 // L'étape « Échanger pour plus gros » : la flotte (jauge de chaque navire) relevée à son ouverture. Le joueur choisit lequel part (Clement,
 // 2026-12-30 : le plus petit a peut-être son travail, ou un équipage formé), et n'importe lequel compte dès qu'un plus gros que lui est acheté.
 const gtOf = (s) => SHIP_TYPES[s.type].gt;
@@ -449,7 +435,7 @@ function routeOf(state, c, id) {
     const months = monthsOf(VICTORY.repHoldDays), grace = VICTORY.repHoldGrace, deeds = deedCount(c), had = H.deeds || {};
     const cheated = Object.values(c.clients || {}).reduce((k, r) => k + (r.incidents || 0), 0), show = showOf(state), up = VICTORY.repLevel;
     const near = () => nearDeed(state, c);
-    const call = aidCall(state, c);
+    const call = aidWay(state, c)?.contract;
     const cleanMonths = Math.round(HONOURS.cleanDays / 30);
     return [
       // Les hauts faits que tiennent les gagnantes (vingt parties du 2026-12-27, quatorze victoires du respect) : « Lanceur d'alerte »,
@@ -629,8 +615,8 @@ function routeOf(state, c, id) {
       say('four'),
       () => `De la famille : ${fam} / ${all} pays`, () => fam >= all && !!c.blacklisted, { count: () => [fam, all] }),
     // Dix-neuf flottes fantômes sur vingt les achetaient dès qu'elles étaient prêtes (vingt parties du 2026-12-27).
-    stage('family', 'Les coups de la famille', 'Acheter un coup de la famille', 'war',
-      () => `${FAMILY_MOVES.silence.name} (${money(FAMILY_MOVES.silence.price)}) : dénoncer un chargeur ne fait plus remonter le cap. ${FAMILY_MOVES.conseil.name} (${money(FAMILY_MOVES.conseil.price)}) : ses mesures sont rejetées. ${FAMILY_MOVES.douane.name} (${money(FAMILY_MOVES.douane.price)}) : la prévenir ne sert plus. ${Math.round(FAMILY.lasts / 30)} mois chacun, une fois par an.`,
+    stage('family', 'Appeler la famille', 'Lancer un de ses trois coups', 'war',
+      () => `${FAMILY_MOVES.silence.name} (${money(FAMILY_MOVES.silence.price)}) : plus aucune bonne action ne relève le cap. ${FAMILY_MOVES.conseil.name} (${money(FAMILY_MOVES.conseil.price)}) : il rejette toute nouvelle mesure. ${FAMILY_MOVES.douane.name} (${money(FAMILY_MOVES.douane.price)}) : elle ignore qui dénonce vos colis et vos affaires noires. ${Math.round(FAMILY.lasts / 30)} mois chacun, une fois par an.`,
       // Une étoile perdue entre-temps ferme ces coups : il redit d'abord comment la reprendre.
       () => (!shadowSet(c) ? sayOf(id, 'four') : FAMILY_IDS.some((k) => !familyCheck(state, c, k)) ? sayOf(id, 'family') : sayOf(id, 'familySave', { sum: money(Math.min(...FAMILY_IDS.map((k) => FAMILY_MOVES[k].price))) })),
       () => `Coups de la famille en cours : ${FAMILY_IDS.filter((k) => (c.family?.until?.[k] ?? 0) > state.t).length} / ${FAMILY_IDS.length}`,
@@ -898,8 +884,9 @@ function pathTips(state, c) {
       if (stuck) add('war', sayOf(id, 'force', { r: stuck.name }));
     }
   } else if (id === 'grace') {
-    // L'ordre des mers en Eaux troubles : ce que la compagnie peut faire pour le remonter (sim/order.js ORDER.moves).
-    if (orderOf(state) < ORDER.low[0]) add('shadow', sayOf(id, 'order'));
+    // L'ordre des mers en Eaux troubles : ce que la compagnie peut faire pour le remonter (sim/order.js ORDER.moves). Rien de tout
+    // cela sous la loi du silence : il lui reste la marine, plus bas.
+    if (orderOf(state) < ORDER.low[0] && !familyOn(state, 'silence')) add('shadow', sayOf(id, 'order'));
     const oil = shipsOf(state, c.id).some((s) => (s.st?.trips || []).some((tr) => tr.d0 >= state.t - MONTH && OIL_GOODS.includes(tr.good)));
     if (oil) add('contracts', sayOf(id, 'oil'));
     // La marine (sim/navy.js) : les cargaisons promises, puis l'outil du QG stratégique tant que le cap moral reste sous ce que demande
