@@ -292,6 +292,12 @@ const CHECKS = {
     tick(st, ctx, 20 * D);
     if (ship.status === 'sea' && ship.voyage?.progress === before) throw new Error('payé, il ne repart pas');
   },
+  // En faillite, on peut continuer à regarder la partie : la page « Maître des mers » affichait « Votre taille : ×NaN la sienne » (jusqu'à la v0.115).
+  async 'après une faillite, la taille face à un concurrent reste un nombre'() {
+    const { canTakeover } = await js('sim/takeover.js'), st = load(), me = st.companies.find((c) => c.human), r = st.companies.find((c) => !c.human && !c.bankrupt);
+    me.bankrupt = true;
+    same(canTakeover(st, me.id, r.id).ratio, 0, 'taille d\'une compagnie en faillite');
+  },
 };
 
 let failed = 0;

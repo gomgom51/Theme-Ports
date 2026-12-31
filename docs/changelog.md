@@ -64,6 +64,8 @@ them, only the release's robots. **Not seen in Firefox yet**.
 - **The same delivery to a city was announced two days running,** when it was decided and when the ship sailed. Once is enough, unless the tonnage changed.
 - **A dispute held the whole payment for a month without saying so.** The window now says it. Words before and after, in French: 18 → 24.
 - **Two French letters in the English tender advice** (« 27 j »).
+- **« Your size: ×NaN theirs » on the Sole Master page,** for a player who keeps watching after going bankrupt. Cause: no size was given for a bankrupt buyer. Guard: a check in
+  `tests/qa-bugs.test.mjs`.
 - **In Petruța's two games, a delivery whose box was not ticked counted for nothing,** and a dark cargo was described as an empty hold.
 - **« Watch the film again » after the credits played it over the credits' song,** and an ending's song that was over started again when you came back to the window.
 

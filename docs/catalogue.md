@@ -387,6 +387,7 @@ How it works today: [14-rivalry-takeovers.md](mechanics/14-rivalry-takeovers.md)
 | v0.112 | *Fix:* a ship lent by the broker could pay for a War room move | |
 | v0.116 | Family moves: « Code of silence » stops every good deed from raising the compass for six months, « Customs on the payroll » covers parcels too, and a lost ✮4 takes two months off the running moves instead of ending them. One short line each; « Appeler la famille » in French | |
 | v0.116 | *Fix:* a War room move played against you said what « it » lost, not what you lose, with the date twice | |
+| v0.116 | *Fix:* a bankrupt player who keeps watching read « Your size: ×NaN theirs » on the Sole Master page | |
 
 ## 8. Money: bank, shareholders, taxes, costs
 
