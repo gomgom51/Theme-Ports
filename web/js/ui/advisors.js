@@ -184,7 +184,7 @@ export function showMe(app, go) {
   if (word === 'advice') { app.open('advisor', null, 'route'); return; } // sa page : la route, et ce qui manque pour gagner
   if (word === 'show') { if (!boatShowDialog(app)) app.open(...SCREENS.deeds); return; }
   if (word === 'tenders') { if (!app.showOpp('tender')) app.open(...SCREENS.records); return; } // aucun appel d'offres à votre portée : le record
-  if (word === 'aid') { if (!app.showOpp('aid')) toast('Aucun appel à l\'aide à la portée de vos navires aujourd\'hui.'); return; }
+  if (word === 'aid') { if (!app.showOpp('aid', id && ((o) => o.to === id))) toast('Aucun appel à l\'aide à la portée de vos navires aujourd\'hui.'); return; }
   if (word === 'opps') { if (!OPPS.some((kind) => app.showOpp(kind))) toast('Aucune opportunité à votre portée aujourd\'hui.'); return; }
   if (word === 'medals') { app.open('victory', ADVISOR_PATH[app.company().advisor?.id] === 'riche' ? 'legend' : ADVISOR_PATH[app.company().advisor?.id]); return; }
   if (word === 'informant') { // il ne parle que là où un de vos navires est à quai
@@ -286,7 +286,8 @@ function start(app, line) {
   box.querySelector('.adv-name').textContent = I.name;
   box.querySelector('.adv-nick').textContent = `« ${I.nick} »`;
   const path = ADVISOR_PATH[id];
-  box.querySelector('.adv-goal-pill').replaceChildren(h('span', pathIcon(path)), h('span', 'Objectif :'), h('b', pathName(path)));
+  // role : il parle pour sa spécialité (sim/specialty.js), pas pour la victoire qu'il vise.
+  box.querySelector('.adv-goal-pill').replaceChildren(...(line.role ? [h('b', line.role)] : [h('span', pathIcon(path)), h('span', 'Objectif :'), h('b', pathName(path))]));
   // le titre et l'avancement en deux nœuds de texte (chacun se traduit seul)
   box.querySelector('.adv-line-title').replaceChildren(...(line.title ? [h('span', line.title)] : []), ...(line.prog ? [' · ', h('span', line.prog)] : []));
   box.hidden = false;

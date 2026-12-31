@@ -27,6 +27,7 @@ import { moveOrder, ORDER } from './order.js';
 import { tourUnload } from './stunts.js';
 import { closeSuez, oilGlut } from './events.js';
 import { tipK } from './plots.js';
+import { drawn } from './fate.js';
 import { sealedTransponder, tankOf, realKnots } from './tech.js';
 import { burnMod } from './equipment.js';
 import { iceOpenTill } from './ice.js';
@@ -244,7 +245,7 @@ export function bigCargo(state, rng, ship, port, notes, note) {
       : `La grosse affaire du ${ship.name} arrive trop tard : plus d'acheteur, plus d'événement, et vos contacts de ${portName(dk.from)} vous en veulent.`);
     return false;
   }
-  if (rng.chance(bigDetect(state, ship, port))) {
+  if (drawn(rng, ship, port, 'dark', bigDetect(state, ship, port))) {
     endJob(state, j, 'caught');
     if (j?.watch) tellWatcher(state, j, ship);
     darkCaught(state, rng, ship, port, K.name.toLowerCase(), notes, note);

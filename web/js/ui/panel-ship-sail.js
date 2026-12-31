@@ -50,6 +50,7 @@ import { routeChip } from './route.js';
 import { shadyLines } from './shady.js';
 import { errandTick, grainCity, grainCityLine } from './summerkit.js';
 import { briefWarning } from './summersea.js';
+import { viktorBlock } from './viktorcall.js';
 import { watersLabel } from './waters.js';
 
 // ---------- Appareiller ----------
@@ -159,6 +160,7 @@ export function departTab(app, ship) {
         broke ? h('div.card-why', slow != null ? `Votre caisse (${money(cash)}) ne paie pas ce carburant : ralentissez à ${num1(slow)} nœuds, il en brûlera moins.`
           : ship.cargo && !contract ? `Votre caisse (${money(cash)}) ne paie pas ce carburant, même au plus lent : revendez la cargaison ici (Négoce), ou empruntez au Bureau.` : `Votre caisse (${money(cash)}) ne paie pas ce carburant, même au plus lent : empruntez au Bureau.`) : null,
         est.error ? null : h('div.risk-box.compact', [reefDetour(state, ctx, ship, dest), ...darkLines(state, ship, dest), ...iceLines(state, ship, dest, est), ...riskLines(state, ship, { seaDays: est.seaDays, to: dest, route: est.route }).slice(ship.condition >= 40 ? 1 : 0), piracyLine(ship, est.route, speed, state.companies[ship.owner], orderK(state, 'pirates'), piracyNow(state, ship), app), patrolLine(ship, est.route, speed), ...shadyLines(state, ship, dest, { general: false }), portStormText(state, dest) ? h('div.risk-line.warn', portStormText(state, dest)) : null]),
+        est.error || onOrders(ship) ? null : viktorBlock(app, ship, dest, { route: est.route, speed, seaDays: est.seaDays }), // ce que Viktor Grom sait de ce voyage (ui/viktorcall.js)
         T.sail ? null : h('label.check', [
           h('input', { type: 'checkbox', checked: autoRefuel, onchange: (e) => { app.form.autoRefuel[ship.id] = e.target.checked; app.refresh(); } }), // redessiné : la case décide si « Appareiller » attend la caisse
           ' Faire le plein automatiquement si nécessaire',

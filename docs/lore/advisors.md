@@ -17,6 +17,9 @@ Texts: `web/js/data/advisorlines.js` (what they say), `advisorbook.js` (what eac
 - Each January they ask if you still need your training wheels, each with their own image (Petruța's tugboat, Max's ring, Grace's wings, Leo's first jacket, Viktor's gloved hand) [G]. The idea is the owner's [O],
   the images are ours.
 - They help you play. They never tell their life: one short boast is the most they allow themselves.
+- **Each comes to every captain once in their own specialty**, whoever the captain picked [O] (« It would be cool if every advisor is appearing for their
+  specialty », 2026-12-31), and only there: « advisors shouldn't speak on every screen without having a good reason to » [O]. The table is in
+  [mechanics 15](../mechanics/15-victories-honours.md) « Each for their specialty ». What two of them know is paid for: Max's prices, Viktor's answer.
 
 ## Petruța Marinescu « DG »
 
@@ -32,6 +35,7 @@ Texts: `web/js/data/advisorlines.js` (what they say), `advisorbook.js` (what eac
 - **Never:** borrow while freight falls. A joke. A free compliment. A smile.
 - **Seen [S]:** a poker face, a level gaze, clear blue eyes, red coat, black scarf and gloves, a radio in her hand, a cold quay with a moored hull.
 - **Her answer at the Trident:** « The one every harbour knows. »
+- **She gives the Advanced crew training [O]**, five days on board. Her one line, the first time: « … Moins de casse. Et ils sauront lire un danger. » [G]
 
 | French | English |
 |---|---|
@@ -76,6 +80,8 @@ Texts: `web/js/data/advisorlines.js` (what they say), `advisorbook.js` (what eac
   from someone or taxes the others [O].
 - **Seen [S]:** pearls, a bright dress, a pen in her hand, in the council chamber with the great sea chart behind her. In the prize film she leads the council with that pen.
 - **Her answer at the Trident:** « The one the world can count on. »
+- **She announces an emergency aid [O]** when one of your ships can go: what happened, where the aid waits, which ship is closest, then « nous ». Never a
+  reproach if you stay [G].
 - **Her prize is her word.** She vouches for you, and for a year the maritime council trusts you with its contracts: the idea is the owner's [O]. If you sell the council's confidential cargo to a gang, she takes the
   blame, in a letter of two sentences: « J'ai dit au Conseil que l'erreur venait de moi. Ils m'ont crue. » / “I told the Council the mistake was mine. They believed me.” [G] No reproach, and her word can be won
   again. The council, on the other hand, never trusts you with that cargo twice.
@@ -99,6 +105,8 @@ Her lines in the granary game were written by the owner: keep his wording ([19-t
 - **Never:** a story. A lesson on virtue.
 - **Seen [S]:** silver hair, black leather jacket, a wide smile, spotlights, a rising chart, a gold cup.
 - **His answer at the Trident:** « The one history remembers. »
+- **He presents the year's innovation at the ship show [O]**, one line a year that turns it into his own career [G]: « Plus un seul arrêt au stand. Avec ça,
+  j'avais deux titres de plus. » He never explains the machine: the plate beside him does.
 
 | French | English |
 |---|---|
@@ -118,6 +126,11 @@ Her lines in the granary game were written by the owner: keep his wording ([19-t
 - **Seen [S]:** a cold heavyweight, blond flat-top, black vest with no insignia, an earpiece, a snowy harbour at night and a searchlight. His brows never move [O], except one, once, in his happy
   portrait.
 - **His answer at the Trident:** « The one who dares everything. »
+- **He gives the Elite crew training [O]**: « Ne demandez pas comment. » [G]
+- **He sells one answer: will this trip be stopped, and by whom [O].** « He's not the free advisor of everyone » [O]: he says nothing before he is paid, with money
+  and one of the ship's sailors. He has made room for that sailor in his own crew, and the sea's mood goes down, because « you basically give away someone
+  to the shadow staffing » [O]. He never takes the old hand at the helm [O], is right 95 % of the time [O], and the window says so. When the way is clear: « Et vous
+  ne m'avez jamais appelé. » [G] Rules: [mechanics 11](../mechanics/11-grey-black-trade.md).
 
 | French | English |
 |---|---|

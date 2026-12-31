@@ -507,6 +507,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     guardsNext: false, // gardes armés cochés pour le prochain départ (sim/piracy.js GUARDS)
     hurricane: null, // choix gardé devant un ouragan, 'avoid' ou 'cross' (fiche → Équipage, sim/hurricanes.js) ; null : il demande
     papers: null, // papiers réécrits (sim/shady.js) : ancien marquage caché, que les inspecteurs peuvent remonter
+    viktor: null, // ce que Viktor Grom a dit de ses prochains voyages, par port d'arrivée (sim/viktorcall.js, sim/fate.js)
     fogg: null, // œuf de Pâques du capitaine « Fogg » : le pari du tour du monde en cours (ui/eggs.js)
     eggHome: 0, // œuf de Pâques du capitaine « Ulysse » : retours au port d'attache depuis son baptême (ui/eggs.js)
     icebergT: null, // œuf de Pâques « Titanic » : date du baptême, l'iceberg vient cinq ans plus tard (data/eggs.js ICEBERG)

@@ -46,6 +46,7 @@ import { farOpen } from './far.js';
 import { say } from '../data/guest.js';
 import { syncCondition, handlingK } from './defects.js';
 import { leaderTook, leaderBought } from './leadersay.js';
+import { forgetFate } from './fate.js';
 
 // why : la raison, quand l'interface doit y réagir (« carburant-fonds » : pas de quoi payer le plein).
 const fail = (msg, why = null) => ({ ok: false, msg, why });
@@ -429,6 +430,7 @@ function launch(state, ctx, ship, plan) {
     changeVirtue(company, -oilVirtueLoss(company), 'pétrole');
   }
   ship.via = null;
+  forgetFate(state, ship, ship.port); // ce que Viktor Grom avait dit de l'arrivée ici ne vaut plus (sim/viktorcall.js)
   if (ship.errand && ship.errand.port !== plan.to) ship.errand = null; // la course du défi (drapeau, fouille) était pour un autre port
   shipLog(state, ship, `Départ de ${portName(ship.port)} pour ${portName(plan.to)} (${Math.round(p.nm)} milles, ${p.speed} nœuds)`);
   ship.status = 'sea';

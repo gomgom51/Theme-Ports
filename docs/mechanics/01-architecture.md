@@ -148,6 +148,10 @@ state = { version, seed, t (hours since 1 Jan 2027), rng (Rng state), nextId,
   maxCalls ({list[] (today's calls `{cid, g, from, to, day, est, band, n}`), errs{`cid:good`: {z, until}}, made}: Max Mako's price calls, `sim/maxcall.js`, [06](06-trade-tenders-finance.md)) }
 ```
 
+`ship.viktor` (null, or by port of arrival `{until, say: {who, lost}, sig, lie, u{danger}, then{danger[]}, left{}, met{}}`): the luck of a trip
+drawn ahead by a call to Viktor Grom, read by `sim/fate.js`, forgotten when the ship leaves that port or after `until`
+([11](11-grey-black-trade.md)).
+
 Company: `id, name, human, homePort, harbours[] (ports won at the Trident, [19](19-trident.md)), ashore[] (crews waiting for the next ship, `sim/crewmove.js`, [07](07-ships-crew-equipment.md)), flag, cash, debt, reputation, confidence, virtue, infamy, secretInfamy (hidden dark-job file),
 stockMark (unsold trade goods already in the books, at cost, [12](12-finance-bank.md)), standingPings (score moves by cause not shown yet, humans only), customs{port:{until,n}|{until,no}} (customs officers who know the company or refused it, `sim/bribe.js`; the ship's `officer` = port where the officer it counted on was replaced while it sailed), mafia{port:{lv,p,taken}} (gangs' stars, sim/mafia.js), favours[], mafiaLoans[], trust{port} (old gang trust, read once by the save
 conversion), grudge{port}, vendetta{flag:{from,t,until,price}}, clients{id:{loyalty,deliveries,grudgeUntil,incidents,last}},
@@ -183,8 +187,9 @@ per-ship route cache, and:
 Any added random draw reshuffles all later events for a seed (`docs/balance/lessons.md`: compare balance
 variants on the same seeds). A call to Max Mako ([06](06-trade-tenders-finance.md)) draws a good's coming world steps early
 with the action's rng (`app.withRng`) into `market.ahead`; `dailyMarketUpdate` takes them first, in the same order as its own draws,
-so a game where nobody rings him keeps its stream. Ice dates and the gangs' rates for rewritten papers use a separate hash (`rand01(seed, …keys)` in
-`sim/util.js`: seed, place, year or day) so they don't consume RNG.
+so a game where nobody rings him keeps its stream. A call to Viktor Grom ([11](11-grey-black-trade.md)) draws the luck of one trip the same
+way into `ship.viktor`; the checks read it through `sim/fate.js` (`drawn`, `hourDrawn`, `nextDraws`), and roll as before when there is none. Ice dates and
+the gangs' rates for rewritten papers use a separate hash (`rand01(seed, …keys)` in `sim/util.js`: seed, place, year or day) so they don't consume RNG.
 
 ## The loop: what runs at each picture (`loop` in `main.js`)
 

@@ -7,20 +7,23 @@ import { h, pct, money, dialog } from './dom.js';
 import { animationsOn } from './motion.js';
 import { COLORS } from './logos.js';
 import { boatShowResults } from './boatshow.js';
+import { advisorPortrait } from './advisors.js';
 
 // Ce que chaque étape apporte et ce qu'elle coûte, en mots (pas de mur de chiffres : le détail au survol). none : dit à la
-// place des inconvénients quand il n'y en a pas ; short : [gains, inconvénients] en plus court, pour la cérémonie.
+// place des inconvénients quand il n'y en a pas ; short : [gains, inconvénients] en plus court, pour la cérémonie ; leo : ce qu'en dit
+// Leo Kwan, qui présente le progrès de l'année quel que soit votre conseiller (sim/specialty.js) ; plusieurs : un par an, à tour de rôle.
 const STEP_TEXT = {
-  coques: { desc: 'Coques lissées, étraves redessinées : les navires neufs consomment moins.', gains: ['Consomme moins'], catches: [], none: 'Aucun : un avant-goût' },
-  moteurs: { desc: 'Des moteurs plus nerveux : un nœud de plus pour le même carburant.', gains: ['Plus rapide, même consommation'], catches: ['Un peu plus cher'] },
-  avitaillement: { desc: 'Reliés en permanence aux terminaux, les navires neufs font le plein seuls à chaque escale.', gains: ['Plus jamais d\'arrêt carburant'], catches: ['Transpondeur scellé : ni colis discrets ni affaires noires'], short: [['Plus jamais d\'arrêt carburant'], ['Ni colis discrets ni affaires noires']] },
-  voiles: { desc: 'Des voiles rigides sur le pont : le vent fait une partie du travail.', gains: ['Consomme nettement moins'], catches: ['Un peu plus cher'] },
-  electrique: { desc: 'Batteries et panneaux solaires : les petits et moyens navires neufs se passent de fioul.', gains: ['Plus de fioul : l\'électricité suit son prix, en bien plus calme', 'De la vertu chaque mois en mer'], catches: ['Autonomie limitée, qui grandit chaque année', 'Recharge chère dans les petits ports', 'Bien plus cher'], short: [['Plus de fioul', 'De la vertu chaque mois en mer'], ['Autonomie limitée', 'Recharge chère dans les petits ports', 'Bien plus cher']] },
-  nanomachines: { desc: 'Des nanomachines entretiennent la coque : les navires neufs se réparent seuls.', gains: ['Se répare seul, sans chantier'], catches: ['Plus cher'] },
-  annuel: { desc: 'Chaque année, un peu de progrès : les navires neufs consomment encore un peu moins.', gains: ['Consomme un peu moins'], catches: [] },
+  coques: { desc: 'Coques lissées, étraves redessinées : les navires neufs consomment moins.', gains: ['Consomme moins'], catches: [], none: 'Aucun : un avant-goût', leo: ['Une taille fine, ça va loin. J\'en avais une aussi.'] },
+  moteurs: { desc: 'Des moteurs plus nerveux : un nœud de plus pour le même carburant.', gains: ['Plus rapide, même consommation'], catches: ['Un peu plus cher'], leo: ['Un nœud de plus. J\'ai gagné des finales pour moins que ça.'] },
+  avitaillement: { desc: 'Reliés en permanence aux terminaux, les navires neufs font le plein seuls à chaque escale.', gains: ['Plus jamais d\'arrêt carburant'], catches: ['Transpondeur scellé : ni colis discrets ni affaires noires'], short: [['Plus jamais d\'arrêt carburant'], ['Ni colis discrets ni affaires noires']], leo: ['Plus un seul arrêt au stand. Avec ça, j\'avais deux titres de plus.'] },
+  voiles: { desc: 'Des voiles rigides sur le pont : le vent fait une partie du travail.', gains: ['Consomme nettement moins'], catches: ['Un peu plus cher'], leo: ['Du vent gratuit. Mon blouson l\'a toujours bien pris.'] },
+  electrique: { desc: 'Batteries et panneaux solaires : les petits et moyens navires neufs se passent de fioul.', gains: ['Plus de fioul : l\'électricité suit son prix, en bien plus calme', 'De la vertu chaque mois en mer'], catches: ['Autonomie limitée, qui grandit chaque année', 'Recharge chère dans les petits ports', 'Bien plus cher'], short: [['Plus de fioul', 'De la vertu chaque mois en mer'], ['Autonomie limitée', 'Recharge chère dans les petits ports', 'Bien plus cher']], leo: ['Plus un bruit de moteur. On entend enfin mon public.'] },
+  nanomachines: { desc: 'Des nanomachines entretiennent la coque : les navires neufs se réparent seuls.', gains: ['Se répare seul, sans chantier'], catches: ['Plus cher'], leo: ['Il se répare tout seul. Mes genoux en rêvent encore.'] },
+  annuel: { desc: 'Chaque année, un peu de progrès : les navires neufs consomment encore un peu moins.', gains: ['Consomme un peu moins'], catches: [], leo: ['Un peu mieux chaque année. C\'est comme ça que j\'ai duré.', 'Ce progrès-là, personne ne le filme. J\'en ai fait des coupes.', 'Encore un peu moins de carburant. Une finale se gagne comme ça, demandez-moi.'] },
 };
 // Les mots courts d'une étape, pour l'ouverture de la cérémonie (ui/salonopening.js).
 export const stepWords = (id) => { const { gains, catches, short: [g, c] = [gains, catches] } = STEP_TEXT[id]; return { gains: g, catches: c }; };
+export const leoWord = (year) => { const s = stepsOf(year)[0], says = s && STEP_TEXT[s.id].leo; return says ? says[year % says.length] : null; };
 // Le chiffre exact, au survol d'une ligne.
 function stepFigures(s) {
   const out = [];
@@ -49,9 +52,10 @@ export function techShowDialog(app, year = genNow(app.state)) {
 }
 // Le contenu du salon d'une année : frise, progrès de l'année, l'an prochain.
 function techShowBody(year) {
-  const steps = stepsOf(year), next = stepsOf(year + 1);
+  const steps = stepsOf(year), next = stepsOf(year + 1), word = leoWord(year);
   return h('div.tech-show', [
     timeline(year),
+    word ? h('div.max-call', [advisorPortrait('leo', 66), h('p.max-say', word)]) : null,
     ...(steps.length ? steps.flatMap((step) => [
       h('div.tech-head', [h('span.tech-big', step.icon), h('div', [h('h3', step.name), h('p.muted', STEP_TEXT[step.id].desc)])]),
       h('div.tech-cols', { title: stepFigures(step) }, [

@@ -145,7 +145,7 @@ const OPP = {
 };
 const cards = (...kinds) => (app) => openCards(app, kinds).map((x) => {
   const K = OPP[x.o.kind], why = x.card.reasons.find(Boolean)?.text;
-  return { key: x.o.key, icon: K.icon, title: K.title(x), sub: [why ? h('span', why) : null, why ? ' · ' : null, x.left], gain: K.gain ? K.gain(x) : x.card.sum, go: () => (K.go ? K.go(app) : showOpp(app, x.o.kind, x.o.key)), label: K.label };
+  return { key: x.o.key, icon: K.icon, title: K.title(x), sub: [why ? h('span', why) : null, why ? ' · ' : null, x.left], gain: K.gain ? K.gain(x) : x.card.sum, go: () => (K.go ? K.go(app) : showOpp(app, x.o.kind, (o) => o.key === x.o.key)), label: K.label };
 });
 
 // ---------- Acheter ----------

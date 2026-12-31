@@ -605,6 +605,34 @@ customs catches):
 - AI: the shadow brain buys each move as soon as it opens and cash covers twice the price, the council only when
   `councilAhead` ([16](16-ai.md)); brains countering a shadow leader stop reporting shippers under the silence.
 
+## Viktor's paid call (`sim/viktorcall.js`, `ui/viktorcall.js`, `VIKTOR_CALL`; owner's picks 2026-12-31)
+
+On the Set sail card, under the risks, whoever the player's advisor is: Viktor Grom knows if this trip will be stopped, and by whom. He
+says nothing before he is paid. Not a finer percentage: a yes or a no, for this trip.
+
+- **When he shows** (`viktorQuote`): the trip has between `from` 10 % and `to` 95 % of chances to be stopped, all dangers together
+  (`dangersOf`): pirates coming aboard, a patrol finding the parcel, the embargo stamp or rewritten papers read, customs finding the parcel or
+  the dark cargo, a gang's grudge, a detention, an old hull or a fake certificate fined. Each chance is the one the simulation rolls. Never on
+  contract cards, nor for a delivery to the pirates (it is played at the meeting point), nor on a ship under standing orders. A punishment that « un ami de Viktor » (Trident prize) would erase is not counted.
+- **His price**, all of it written in the window before paying (rule 1):
+  - one crew point of that ship (`spareSailor`, `dropStep` in `sim/crew.js`): a point not placed yet, else one level of the least advanced
+    skill. **Never the point that keeps the captain at the helm**: with only the old hands left at level 3, the key is off. A crew that drops
+    under six points loses the regular line until the point is earned back; the window says so;
+  - `fee` 10 % of what the worst of these dangers would cost, at least `min` $10k (`discret` book);
+  - the moral compass −1 (`ORDER.moves.viktor`, [10](10-world-events.md)): the sailor goes to the shadow crews. The window tells the story: he has made room in his own crew.
+- **His answer** takes the place of the row: « On vous attend » (the danger, where, what to do) or « Voie libre ». When the parcel is what
+  gets caught, « Jeter le colis… » is right there (`jettisonDialog`).
+- **How he knows** (`sim/fate.js`): at the call the trip's luck is drawn and kept on the ship (`ship.viktor[port]`); the real checks read it
+  (`drawn` on arrival, `hourDrawn` for each hour at sea, `nextDraws` for the chase and the boarding) instead of rolling. So he tells what will
+  happen, and the odds stay those of a ship that never called him. Without a call nothing changes, draw for draw.
+- **Right 95 % of the time** (`right`; « Let's say he's right 95% of the time », « Not 80 »): at least 95 % of his « stopped » and at least 95 % of
+  his « clear » are true, whatever the risk. The rarer outcome is told wrong 5 % of the time, the commoner one less often in proportion.
+  Checked on copies of a save: with a parcel (440 trips) 145 of 150 and 281 of 290; with pirates, in a sea made lawless for the test (1 100 trips),
+  108 of 114 and 973 of 986.
+- The answer holds for this ship and this port for `keep` 30 days, or until she leaves that port again. Throwing the parcel away, repairing or
+  hiring guards changes the trip: the answer goes. Calling again within the 30 days reads the same luck: he cannot be asked until he says yes.
+- Computer players never call him: they weigh the risk themselves. Not balance-tested.
+
 ## Shady-deal hub
 
 Hired pirates, bought officials and sabotage are no longer sold port by port: they are the flavours of « Frapper ses affaires »
@@ -701,3 +729,10 @@ above say how the code does it). Keep them up to date with the code like the res
   `oddParcel` in `sim/brains/roads/parcel.js`).
 - Supplying the pirates (owner, 2026-12-27: « Could the job be... helping pirates? »; rules approved 2026-12-28 02:13 UTC): the Shadow's way to pull the
   compass down in big steps, on its own initiative, because all else was ready by year 4 in 18 of the 20 games on v0.109 and the compass was the wall.
+- Viktor's paid call (owner, 2026-12-31): a first version, free, was refused: « I'm not in favor of any new option providing more info than what
+  is already provided for free. It doesn't have to be money though. There's multiple resources in the game. But he's not the free advisor of
+  everyone. And advisors shouldn't speak on every screen without having a good reason to. I he could actually tell you if you gonna get caught
+  80% of the time for a significant price (not only money), that would be great. » Then: « A crew point and money is a great idea, but its shouldn't
+  remove the auto-captain. There should be a good explanation given, explaining that he will make some room for the sailor in his own crew. This
+  should also lower the moral compass : you basically give away someone to the shadow staffing. » The 10 % he takes was on the card he picked;
+  the 10 % threshold, the −1 on the compass and the 30 days are ours.

@@ -23,6 +23,7 @@ eta      = now + seaDays
 Ice extras: `iceRisk` at the destination on arrival (+ escort fee and forecast text), `escortOut` fee
 if leaving a port that is frozen. These, plus piracy, patrol, sanctions, inspection, pollution
 worst case and voyage incident/sink risk, are shown before departure (rule 1, `ui/risk.js` etc.).
+Under them, on a trip that risks a lot, Viktor Grom's paid call: will this one be stopped ([11](11-grey-black-trade.md)).
 
 **Voyage cost** (`actions.moveCost(state, ship, plan)`, shown in Appareiller): what the trip costs on top of what is
 paid anyway at the quay = fuel burned (`fuelCost`) + canal tolls + arrival port dues + icebreaker escort (`escortOut`,
