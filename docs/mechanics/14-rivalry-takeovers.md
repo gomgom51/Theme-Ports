@@ -243,7 +243,7 @@ the fuel filler, the ship coughs black smoke and drifts with a distress light. `
 envelope to a pirate chief, then two speedboats grapple the ship and a red flare goes up. `officials`: an envelope slid
 across a port clerk's steel desk, then a barrier drops in front of the ship. `price`: its booth, your salesman
 whispers to the queue and the coins drop off its price board. `press` (a caricature poster) is still drawn but no move
-plays it today. Payers only. ☰ → Scènes « Vos coups contre une rivale : scène / notification » (`KEYS.campaignScenes`).
+plays it today. Payers only. ☰ → Scènes « Vos coups contre une rivale » (`KEYS.campaignScenes`).
 
 **The room** (owner's asks 2026-12-21: « it should animate the office image towards a specific room, where we can see
 the options on a big table. The POV should change »; then « not perpendicular from above », « a strategic table that
@@ -435,7 +435,7 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   target's head office, seen from the quay: accepted, it changes colour from the roof down and its flag is replaced; refused, the
   offer flies out of the window. The count follows the odds and the
   majority the verdict (`voteBallots`); colours and emblems are the two companies' own (`voteSceneOpts` in `ui/notes-rivals.js`).
-  ☰ → Scènes → « Vote des actionnaires » (scène / notification, `pda-vote-scenes`). The credits play the balls film.
+  ☰ → Scènes → « Vote des actionnaires » (`pda-vote-scenes`). The credits play the balls film.
 - Humans are warned twice (`takeoverDaily`, rule 1): once per rival when a rival at the takeover level that may buy reaches 80 % of
   the required size (`warnAt`, ×2.0; `sizeWarned`), then when it has the size and the cash (at most once a year per
   rival, `rewarnDays`, `riskWarned`: its cash crosses the line back and forth; never for a rival whose offer is already

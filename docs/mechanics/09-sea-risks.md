@@ -235,7 +235,7 @@ the Caribbean anti-drug zone (0.18/day); × equip `sanction`. Phases: evade
 virtue −5 then −15 (`SEIZURE`), ship stalled 10–25 days.
 
 On screen (`ui/notes-ships.js`, note `patrol` with its `report`): every outcome is a toast with a "Le contrôle" button
-(`showPatrol` in `ui/piracy.js`: the phases and the result). With ☰ → Scènes → Illustrations on, a seizure also plays the
+(`showPatrol` in `ui/piracy.js`: the phases and the result). With films on (☰ → Scènes), a seizure also plays the
 `patrol` scene (seal), and a search that finds nothing plays `searched` (owner's pick, 2026-11-29): the real ship as
 the launch leaves, a shutter cut to a close-up on deck where the crew bursts out laughing (person() figures at 3×, no
 faces, the laugh in the motion), and the parcel winks from the fire locker. An evaded check stays a toast.
@@ -318,7 +318,7 @@ docked in the same port can brawl on the quay. A small speed bump (rule 1: no wa
   `brawl` note `{won, by, port, shipId, rivalShipId}` (the text says what decided it: « Vos combattants ont fait la
   différence », « Pas de chance »…), a `fleet` news item, both ship logs. `ui/notes.js` plays the `brawl` film
   (`brawlSceneOpts`: variant `win` / `lose`, `rival` ship and its colour, `port`, `by`) when `SCENES.brawl` exists and
-  ☰ → Scènes → « Bagarres d'équipage : scène / notification » is on (`KEYS.brawlScenes`, `brawlScenesOn`); otherwise a
+  ☰ → Scènes → « Bagarres d'équipage » is on (`KEYS.brawlScenes`, `brawlScenesOn`); otherwise a
   toast (orange when lost). The film itself is drawn by the scenes thread.
 - **Easter eggs** (owner's ask 2026-12-14, `fighter` / `eggBrawl`): a player's ship whose captain is « Goku » or
   « Vegeta » (`fight` in `data/eggs.js`) always picks a fight. In a port where it can brawl next to a ship of another

@@ -402,7 +402,7 @@ the same good, origin, grade and hold merge). The computer never builds one (its
   brings the first pallet, the company flag goes up), `theft` (night, a rusty work van with its lights off, hooded thieves,
   the guard asleep in his booth), `water` / `fire` / `pests` for damaged goods (roof leak and spreading puddle; a pallet on
   fire put out with an extinguisher; rats and a gnawed sack), `storm` / `blaze` for the building (roof panels torn off;
-  the roof on fire, firemen on the quay). ☰ → Scènes line "Votre entrepôt" (`KEYS.depotScenes`, `depotScenesOn`). The
+  the roof on fire, firemen on the quay). ☰ → Scènes « Votre entrepôt » (`KEYS.depotScenes`, `depotScenesOn`). The
   bank's stock sale (`depotBank`) has no film.
 - **Use**: buy straight into it at the home market (`buyIntoDepot`: exported goods, market stock only, family discount
   and grade-A kept, cash only); unload a ship's trade cargo into it (`storeCargo`: not financed, not dubious, not dark,

@@ -110,9 +110,9 @@ crew (customs, concealment, crew, patrol) × fine pass `expect` 3 % (`takeParcel
 - Spontaneous proposal when accepting a contract: 35 % in shady ports, 15 % in corrupt ports, 4 %
   elsewhere; same destination; 30 % "insist". The window ("Une proposition discrète", `maybeProposeParcel` in
   `ui/shady.js`) shows the crew's smuggler picture (🥷, the Contrebandiers skill) large left of the text, scenes on
-  or off (owner's pick 2026-11-30); with Illustrations on, the dusk quay scene `offer` (man in a long coat) plays first
+  or off (owner's pick 2026-11-30); with films on (☰ → Scènes), the dusk quay scene `offer` (man in a long coat) plays first
   (not before "Il insiste"). The dark-job window ("Une « vraie » affaire", `darkOfferDialog` in `ui/dark.js`)
-  shows the same picture. With Illustrations on, it is preceded by scene `deal` (`ui/scenes.js`, owner's design
+  shows the same picture. With films on, it is preceded by scene `deal` (`ui/scenes.js`, owner's design
   2026-11-30, a big moment): wide night shot of the real ship, a black car brings the boss (black hat, amber band like
   the map's gang marker) and 3 goons to the gangway, cut to a close-up, the captain pictures a small parcel (bubble,
   1 s), then a big truck rolls in from the right (the job is a whole truckload) while the two right-hand henchmen step aside to let it park (owner's pick 2026-12-08; it used to stop behind them). Both `offer` and `deal` close on their own after one play of their animation and the decision window opens (`next` in `showScene`, owner's pick 2026-12-07). The heading of the « Offres discrètes » tab (below) carries the same smuggler seal at full size (owner's pick 2026-12-02, was 🤫).

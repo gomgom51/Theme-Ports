@@ -58,10 +58,10 @@ const wears = (look) => Object.entries(look.set).every(([k, v]) => SETTINGS[k].g
 export function pose(set) { for (const [k, v] of Object.entries(set)) if (SETTINGS[k].get() !== v) SETTINGS[k].set(v); }
 
 // ---------- Les images à cliquer ----------
-const pic = (cls, name) => h(`span.lk-pic.p-${cls}`, { style: { backgroundImage: `url(img/looks/${name}.webp)` } });
+export const pic = (cls, name) => h(`span.lk-pic.p-${cls}`, { style: { backgroundImage: `url(img/looks/${name}.webp)` } });
 // La carte se redessine tout de suite ; le panneau, s'il est ouvert, montre ce qui est choisi.
 function changed(app) { app.map.dirty = true; app.refresh(); }
-function tiles(label, cls, list, on, pick) {
+export function tiles(label, cls, list, on, pick) {
   const grid = h(`div.lk-grid.g-${cls}`, { role: 'radiogroup', 'aria-label': label }, list.map((x) => h('button.lk-tile', {
     type: 'button', role: 'radio', onclick: () => { pick(x); grid.paint(); },
   }, [x.pic, h('span.lk-name', x.name)])));

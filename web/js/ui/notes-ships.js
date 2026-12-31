@@ -143,7 +143,7 @@ export const SHIP_NOTES = {
 const onMore = (show) => async (v) => { if (v === 'more') await show(); return false; };
 
 // Point d'équipage : la scène de l'équipage décoré (une par compagnie), comme celle des navires des concurrents (choix
-// du propriétaire, 2026-11-29). Une case pour ne plus la montrer ; coupée (case, menu ☰ ou Illustrations), le point
+// du propriétaire, 2026-11-29). Une case pour ne plus la montrer ; coupée (case, menu ☰ ou « Aucun film »), le point
 // n'est plus qu'une ligne du journal (sim/game.js) et reste dans les notifications importantes.
 export function crewScenes(app, crewUps, scenes) {
   for (const cid of scenes && crewUpsOn() ? new Set(crewUps.map((n) => n.company)) : []) {

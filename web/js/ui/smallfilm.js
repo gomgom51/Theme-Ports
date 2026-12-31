@@ -5,11 +5,12 @@
 //   Une vitesse choisie pendant le film l'emporte (keepSpeed).
 // - Un clic sur le film arrête le temps et garde le film à l'écran ; un second clic repart comme avant.
 // - Plusieurs à la fois : l'un après l'autre ; au-delà de `QUEUE` en attente, un simple message.
-// - La souris posée dessus le garde (sans ralentir le temps) ; ⤢ l'ouvre en grand, au milieu, le temps arrêté.
+// - La souris posée dessus le garde (sans ralentir le temps) ; ⤢ l'ouvre en grand, au milieu, le temps arrêté ; une case
+//   propose alors d'y jouer tous les films (choix du propriétaire, 2026-12-31).
 // - Une fenêtre s'ouvre par-dessus : le film l'attend. Une longue lettre ou un conseiller qui descend jusqu'à sa place : le film
 //   suivant attend qu'elle soit rangée (et le temps garde sa vitesse).
 import { h, keyText, toast, windowOpen } from './dom.js';
-import { SCENES, drawFilm, filmCanvas, filmLength, filmSound, hushFilm } from './scenes.js';
+import { SCENES, drawFilm, filmCanvas, filmLength, filmSound, hushFilm, setCenterFilmsOn } from './scenes.js';
 import { rehearse, skipperOf } from './bigfilm.js';
 import { animationsOn } from './motion.js';
 import { localRect, viewport } from './scale.js';
@@ -49,6 +50,9 @@ const covered = () => [...document.querySelectorAll('.calm-card:not([hidden]), .
 // Son décor se peint par morceaux avant qu'il n'arrive : le jeu ne se fige pas.
 const ready = ({ kind, o }) => rehearse(() => drawFilm(filmCanvas().g, kind, 0, o));
 
+// Agrandi, le film propose de rester là : la case règle ☰ → Scènes sur « Au milieu ».
+const alwaysHere = () => h('label.check', { title: 'Pour revenir en arrière : menu ☰ → Scènes.' }, [h('input', { type: 'checkbox', onchange: (e) => setCenterFilmsOn(e.target.checked) }), h('span', 'Toujours jouer les films ici')]);
+
 function open(app, film) {
   const { kind, o } = film, S = SCENES[kind], { canvas, g } = filmCanvas();
   const over = (on) => (e) => { if (e.pointerType === 'mouse' && cur) cur.over = on; }; // un doigt ne « survole » pas
@@ -56,7 +60,7 @@ function open(app, film) {
     h('div.sf-screen', { title: 'Cliquer : arrêter ou relancer le temps', onclick: () => stopOrGo(app) }, [
       canvas, o.content ? [o.content].flat().find(isPin) : null, h('span.sf-stopped', { 'aria-hidden': 'true' }, '❚❚'),
       h('div.sf-keys', [
-        h('button', { type: 'button', title: 'Voir en grand (arrête le temps)', 'aria-label': 'Voir en grand', onclick: (e) => { e.stopPropagation(); shut(); app.bigFilm(kind, o, film.after); } }, '⤢'),
+        h('button', { type: 'button', title: 'Voir en grand (arrête le temps)', 'aria-label': 'Voir en grand', onclick: (e) => { e.stopPropagation(); shut(); app.bigFilm(kind, { ...o, content: [...(o.content ? [o.content].flat() : [h('p', o.text)]), alwaysHere()] }, film.after); } }, '⤢'),
         h('button.shut', { type: 'button', title: 'Fermer', 'aria-label': 'Fermer', onclick: (e) => { e.stopPropagation(); if (cur) cur.gone = true; } }, '✕'),
       ]),
     ]),

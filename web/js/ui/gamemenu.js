@@ -1,6 +1,6 @@
 // Menu ☰ du jeu (bouton en haut à droite). Choix du propriétaire (2026-11-29) : des onglets en haut, comme les
 // panneaux. Partie, Affichage, Scènes, Son, Aide ; la langue en bouton dans le coin, comme sur l'écran d'accueil.
-// Scènes à part (choix du propriétaire, 2026-11-30) : chaque nouvelle scène qu'un joueur peut couper y ajoute sa ligne.
+// Scènes à part (choix du propriétaire, 2026-11-30) : chaque nouvelle scène qu'un joueur peut couper y ajoute sa touche (FILMS).
 // Les réglages basculent sur place et le menu reste ouvert ; Sauvegarder, Charger, Exporter, Comment jouer et
 // Menu principal ferment le menu, puis agissent. Un nouveau réglage : une ligne dans l'onglet qui lui va.
 import { h, dialog, confirmBox, toast, money, pctOf } from './dom.js';
@@ -11,7 +11,7 @@ import { saveGame, exportFile } from './save.js';
 import { savePicker, loadList } from './savelist.js';
 import { scenesOn, setScenesOn, centerFilmsOn, setCenterFilmsOn, rivalScenesOn, setRivalScenesOn, crewUpsOn, setCrewUpsOn, helmScenesOn, setHelmScenesOn, brokerScenesOn, setBrokerScenesOn, worldScenesOn, setWorldScenesOn, hostileScenesOn, setHostileScenesOn, campaignScenesOn, setCampaignScenesOn, darkNewsOn, setDarkNewsOn, councilScenesOn, setCouncilScenesOn, depotScenesOn, setDepotScenesOn, hurricaneScenesOn, setHurricaneScenesOn, brawlScenesOn, setBrawlScenesOn, voteScenesOn, setVoteScenesOn } from './scenes.js';
 import { choice, YES_NO } from './choice.js';
-import { looksButton } from './looks.js';
+import { looksButton, pic, tiles } from './looks.js';
 import { RATES, frameRate, setFrameRate } from './pace.js';
 import { UI_SIZES, uiSize, setUiSize } from './scale.js';
 import { toggleGuide } from './guide.js';
@@ -36,52 +36,49 @@ function volume(audio, kind, label) {
   return h('div.menu-row', [h('span.menu-label', label), slider, out]);
 }
 
-// Onglet Scènes : Illustrations coupe toutes les scènes ; les lignes en dessous choisissent, scène par scène, entre
-// la scène et une ligne discrète. Illustrations coupées, elles n'ont plus d'effet : grisées et inactives.
+// Onglet Scènes. En haut, où jouent les films, en images (tools/looks/pictures.mjs) : sur le côté, la partie continue, au milieu,
+// elle s'arrête, ou aucun. En dessous, lesquels : une touche par sujet, bleu marine quand son film joue ; éteinte, la nouvelle arrive en
+// une ligne ou en notification (au survol). Sans film, ces touches n'ont plus d'effet : grisées.
+const FILM_PLACES = [
+  { v: 'side', name: 'Sur le côté', sub: 'La partie continue, sauf grands moments' },
+  { v: 'center', name: 'Au milieu', sub: 'La partie s\'arrête' },
+  { v: 'off', name: 'Aucun film', sub: 'Des nouvelles et des messages' },
+];
+const filmPlace = () => (!scenesOn() ? 'off' : centerFilmsOn() ? 'center' : 'side');
+function setFilmPlace(v) { setScenesOn(v !== 'off'); if (v !== 'off') setCenterFilmsOn(v === 'center'); }
+const NEWS = 'Éteint : une ligne de nouvelles', NOTE = 'Éteint : une notification';
+const FILMS = [
+  ['Votre flotte', [
+    ['Points d\'équipage', NEWS, crewUpsOn, setCrewUpsOn], ['Capitaine à la barre', NOTE, helmScenesOn, setHelmScenesOn],
+    ['Bagarres d\'équipage', NOTE, brawlScenesOn, setBrawlScenesOn], ['Alertes du courtier', NOTE, brokerScenesOn, setBrokerScenesOn],
+  ]],
+  ['Votre compagnie', [
+    ['Offre de rachat', NOTE, hostileScenesOn, setHostileScenesOn], ['Vote des actionnaires', NOTE, voteScenesOn, setVoteScenesOn],
+    ['Votre entrepôt', NOTE, depotScenesOn, setDepotScenesOn], ['Vos coups contre une rivale', NOTE, campaignScenesOn, setCampaignScenesOn],
+    ['Suites de vos affaires noires', NOTE, darkNewsOn, setDarkNewsOn],
+  ]],
+  ['Le monde', [
+    ['Événements du monde', NEWS, worldScenesOn, setWorldScenesOn], ['Navires des concurrents', NEWS, rivalScenesOn, setRivalScenesOn],
+    ['Conseil maritime', NOTE, councilScenesOn, setCouncilScenesOn], ['Ouragans sur les ports', NOTE, hurricaneScenesOn, setHurricaneScenesOn],
+  ]],
+];
+function filmKey([name, off, get, set]) {
+  const key = h('button.chip', { type: 'button', title: off, onclick: () => { set(!get()); paint(); } }, name);
+  const paint = () => { key.classList.toggle('active', get()); key.setAttribute('aria-pressed', get() ? 'true' : 'false'); };
+  paint();
+  return key;
+}
 function sceneRows() {
-  const rows = [
-    // Les films qui ne demandent rien : sur le côté sans arrêter la partie (ui/smallfilm.js), ou au milieu, le temps arrêté.
-    choice('Les petits films jouent', [[false, 'sur le côté'], [true, 'au milieu, temps arrêté']], centerFilmsOn, setCenterFilmsOn),
-    // Événements du monde, grand gel et dégel : la scène, ou une ligne de nouvelles sans pause (seules vos scènes restent).
-    choice('Événements du monde', [[true, 'scène'], [false, 'nouvelle']], worldScenesOn, setWorldScenesOn),
-    // Un concurrent lance ou achète un navire : petite scène, ou une ligne de nouvelles (case de la scène).
-    choice('Navires des concurrents', [[true, 'scène'], [false, 'nouvelle']], rivalScenesOn, setRivalScenesOn),
-    // Un équipage gagne un point d'expérience : message animé, ou une ligne de nouvelles (case du message).
-    choice('Points d\'équipage', [[true, 'scène'], [false, 'nouvelle']], crewUpsOn, setCrewUpsOn),
-    // Un navire gagne son capitaine (vieux briscards) : le film au milieu, ou la notification (case de la scène).
-    choice('Capitaine à la barre', [[true, 'scène'], [false, 'notification']], helmScenesOn, setHelmScenesOn),
-    // Le courtier trouve un navire de vos alertes : la scène du quai, ou la notification avec « Voir » (case de la scène).
-    choice('Alertes du courtier', [[true, 'scène'], [false, 'notification']], brokerScenesOn, setBrokerScenesOn),
-    // La première offre de rachat d'une rivale sur votre compagnie (une fois par partie) : la scène du bureau, ou la notification.
-    choice('Offre de rachat', [[true, 'scène'], [false, 'notification']], hostileScenesOn, setHostileScenesOn),
-    // Le vote des actionnaires sur une offre de rachat, la vôtre ou celle qui vise votre compagnie : le film, ou la notification.
-    choice('Vote des actionnaires', [[true, 'scène'], [false, 'notification']], voteScenesOn, setVoteScenesOn),
-    // Les suites d'une de vos affaires noires dans les nouvelles (combats, overdoses, drame en mer) : le film, ou la notification.
-    choice('Suites de vos affaires noires', [[true, 'scène'], [false, 'notification']], darkNewsOn, setDarkNewsOn),
-    // Un coup de « Frapper ses affaires » contre une rivale (sabotage, pirates, fonctionnaires, guerre des prix) : la scène, ou la notification.
-    choice('Vos coups contre une rivale', [[true, 'scène'], [false, 'notification']], campaignScenesOn, setCampaignScenesOn),
-    // Le conseil maritime : l'assemblée en scène (choisir la mesure, une mesure annoncée), ou la fenêtre simple et la notification.
-    choice('Conseil maritime', [[true, 'scène'], [false, 'notification']], councilScenesOn, setCouncilScenesOn),
-    // Votre entrepôt : ouverture, vol de nuit, marchandises abîmées (eau, feu, nuisibles), tempête ou incendie : le film, ou la notification.
-    choice('Votre entrepôt', [[true, 'scène'], [false, 'notification']], depotScenesOn, setDepotScenesOn),
-    // Ouragan sur un de vos ports (sim/hurricanes.js) : le film de la tempête sur le port, ou la notification.
-    choice('Ouragans sur les ports', [[true, 'scène'], [false, 'notification']], hurricaneScenesOn, setHurricaneScenesOn),
-    // Une bagarre d'équipage sur les quais contre un navire rival (sim/brawl.js) : le film, gagnée ou perdue, ou la notification.
-    choice('Bagarres d\'équipage', [[true, 'scène'], [false, 'notification']], brawlScenesOn, setBrawlScenesOn),
-  ];
-  const sync = () => {
-    for (const row of rows) {
-      row.classList.toggle('off', !scenesOn());
-      for (const b of row.querySelectorAll('button')) b.disabled = !scenesOn();
-    }
-  };
+  const which = h('div.film-which', [h('h3', 'Films montrés'), ...FILMS.map(([group, films]) => h('div.film-group', { role: 'group', 'aria-label': group }, [h('span', group), h('div.chips', films.map(filmKey))]))]);
+  const sync = () => { const off = !scenesOn(); which.classList.toggle('off', off); for (const b of which.querySelectorAll('button')) b.disabled = off; };
   sync();
+  const places = tiles('Où jouent les films', 'film', FILM_PLACES.map((p) => ({ ...p, pic: pic('film', `film-${p.v}`), name: [h('b', p.name), h('small', p.sub)] })), (x) => x.v === filmPlace(), (x) => { setFilmPlace(x.v); sync(); });
   // Bilan du négoce à la vente (ui/salereceipt.js) : une fenêtre comme l'encaissement d'un contrat, ou la vente en un
-  // clic d'avant. Pas une illustration : la ligne reste active quand les illustrations sont coupées.
+  // clic d'avant. Pas un film : la ligne reste active sans films.
   const receipt = choice('Vente au négoce', [[true, 'bilan'], [false, 'en un clic']], saleReceiptOn, setSaleReceiptOn);
   // Colis caché ou cargaison noire livrés (ui/parcelpay.js) : le papier sans reçu ou l'enveloppe, ou le message d'avant.
   const discreet = choice('Paie discrète', [[true, 'en main propre'], [false, 'message']], parcelPayOn, setParcelPayOn);
-  return [choice('Illustrations', YES_NO, scenesOn, (v) => { setScenesOn(v); sync(); }), ...rows, receipt, discreet];
+  return [places, which, h('div.film-rest', [receipt, discreet])];
 }
 
 // Le contenu de chaque onglet. act(v) ferme le menu avec l'action v.

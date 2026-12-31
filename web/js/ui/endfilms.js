@@ -42,7 +42,7 @@ function filmData(app, id) {
 
 // Le film joue une fois, calé sur la chanson qui joue (app.audio.endPlaying, s'il existe et que c'est bien sa chanson),
 // sinon sur sa propre horloge ; « Passer ⏭ » ou Échap le coupent. Puis onDone (l'écran des résultats).
-// Illustrations coupées (☰ → Scènes) : pas de film, sauf demandé (« Revoir le film »).
+// « Aucun film » (☰ → Scènes) : pas de film, sauf demandé (« Revoir le film »).
 export function playEndFilm(app, onDone, { force = false } = {}) {
   const id = endFilmOf(app.state);
   if (!force && !scenesOn()) return onDone();

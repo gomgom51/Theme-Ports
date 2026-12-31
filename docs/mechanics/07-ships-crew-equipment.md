@@ -445,7 +445,7 @@ virtue) July 2032, grid batteries 🔋 April 2033 (`goodOpensAt`, `goodOpen`, `g
 arrives, `goodsArrive` (`sim/game.js`) puts a news line and a `newgood` note (`good`, `text`) for each human company
 (`ui/notes-world.js`: the scene `newGood`, once even with several players, a short film per good drawn in `ui/bigwares.js`:
 where it is made, the good up close, the first lot on a ship of the good's year, `goodGen`; « Marchés » opens the good;
-scenes off, or ☰ → Scènes « Événements du monde » on « nouvelle »: a toast, no pause);
+scenes off, or ☰ → Scènes « Événements du monde » off: a toast, no pause);
 each good once (`state.goodsOpen`; a loaded save starts with the goods already there, so nothing replays). They never
 reach the markets (`MARKET_GOODS`: no price, no trade); once arrived, Markets shows them on their own shelf,
 « Marchandises d'avenir », with their routes and the ships they need instead of prices (`goodsTab` in `ui/panel-markets.js`,
