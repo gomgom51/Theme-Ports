@@ -9,11 +9,11 @@ import { openCall, openCalls } from '../sim/trident/call.js';
 import { podName } from '../sim/trident/whales.js';
 import { haversineNm } from '../sim/routing.js';
 import { portName } from '../sim/core.js';
+import { showBeside } from './beside.js';
 import { h, date, days, dialog, money, num, tonnes } from './dom.js';
-import { uiScale } from './scale.js';
 import { closeWindow, sumLine } from './summerkit.js';
 
-const D = 24, BESIDE = 40; // BESIDE : la place gardée entre la fenêtre du prix et le cercle du point choisi, en px de l'interface
+const D = 24;
 // La carte attend un clic en mer : { lon, lat }, ou null (Annuler, Échap). Le temps s'arrête (main.js regarde map.aim).
 function aimAt(app, text, ring) {
   return new Promise((resolve) => {
@@ -45,18 +45,6 @@ function podHint(now, spot, q) {
   const W = TRIDENT.whales, p = now.data.pods.map((o) => ({ o, nm: haversineNm(o.seen.lon, o.seen.lat, spot.lon, spot.lat) })).sort((a, b) => a.nm - b.nm)[0], d = (q.reach - p.o.seen.t) / D;
   return h('p.small', `Le groupe le plus proche : ${podName(p.o.id).replace(/^Les/, 'les')}, à ${num(p.nm)} milles de ce point le ${date(p.o.seen.t, true)}. Quand votre navire y sera, elles auront fait entre ${num(W.slow * d)} et ${num(W.fast * d)} milles. Il voit à ${W.near} milles.`);
 }
-// La fenêtre du prix est au milieu de l'écran, comme les autres (choix du propriétaire, 2026-12-31). Quand elle cache le point
-// choisi, la carte glisse de côté, juste assez pour le montrer à côté d'elle : du côté le plus proche qui n'est pas pris.
-function showBeside(map, { at, ring }) {
-  const box = document.querySelector('.dialog.aimed');
-  if (!box) return;
-  // Les tailles de mise en page, pas getBoundingClientRect : la fenêtre arrive en grandissant (ui/motion.js).
-  const z = uiScale(), gap = BESIDE * z + (ring / 60) * map.view.scale / Math.max(0.3, Math.cos((at.lat * Math.PI) / 180)), [x, y] = map.toScreen(at.lon, at.lat);
-  const left = box.offsetLeft * z - gap, right = (box.offsetLeft + box.offsetWidth) * z + gap, top = box.offsetTop * z - gap, bottom = (box.offsetTop + box.offsetHeight) * z + gap;
-  if (x <= left || x >= right || y <= top || y >= bottom) return;
-  const sides = [left, right].sort((a, b) => Math.abs(a - x) - Math.abs(b - x)), to = sides.find((v) => v > 0 && v < map.visibleRight() && !map.covered(v, y)) ?? sides[0], V = map.view;
-  map.glideTo(V.cx - (to - x) / V.scale, V.cy, V.scale);
-}
 // Viser un point pour ce navire (en mer, ou à quai vers `to`), jusqu'au oui ou à l'abandon. done : ensuite.
 export async function pickSpot(app, ship, { to = null, speed = null, done = null } = {}) {
   const { state, ctx } = app, now = live(state, 'whales');
@@ -70,7 +58,7 @@ export async function pickSpot(app, ship, { to = null, speed = null, done = null
     app.setPreview({ points: q.points }); app.map.aimed = { at, ring: TRIDENT.whales.near };
     const asked = dialog({ title: `Faire passer le ${ship.name} par ici ?`, cls: 'aimed', shake: false, body: h('div', [...quoteLines(ship, q, to || ship.voyage.to), podHint(now, spot, q), h('p.muted.small', `Il ralentit à ${TRIDENT.whales.kn} nœuds dans ces eaux, puis reprend sa route.`)]),
       buttons: [{ label: 'Renoncer', value: null, kind: 'ghost' }, { label: 'Un autre point', value: 'again' }, { label: 'Passer par ici', value: 'yes', kind: 'primary' }] });
-    showBeside(app.map, app.map.aimed);
+    showBeside(app.map, '.dialog.aimed', at, TRIDENT.whales.near);
     const v = await asked;
     app.setPreview(before || null); app.map.aimed = null;
     if (v === 'again') continue;

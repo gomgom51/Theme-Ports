@@ -270,8 +270,10 @@ rules below apply.
   under 50 % condition, `worn`/`wornK`), cargo damaged by (F − 8) × [4, 8] % for containers and vehicles, half for
   general cargo, heavy lifts and reefers, (F − 8) × [0, 1.25] % for bulk, liquid and gas (`cargo`). F is the force the
   window showed. Incident odds (`weatherRisk`) and the storm sinking roll under 22 % are unchanged.
-- **The window** (`ui/hurricane.js`, rule 1): both options with time, fuel, the contract (on time / late, penalty on
-  hover), hull before → after, cargo share, serious-accident and sinking odds (`stormOdds` in `sim/incidents.js`), and a
+- **The window** (`ui/hurricane.js`, rule 1) opens in the middle of the screen (owner's pick 2026-12-31; at the top left
+  before), and the map frames the ship, the storm and the part of the detour that goes around it on the side of the window
+  where they show best (`frameBeside`, `ui/beside.js`), not the whole route. It gives both options with time, fuel, the
+  contract (on time / late, penalty on hover), hull before → after, cargo share, serious-accident and sinking odds (`stormOdds` in `sim/incidents.js`), and a
   red line when the hull could fall under `STORM_SINK_BELOW` (22 %). The game pauses; the ship holds position until you
   answer. Closed without answering, it keeps waiting (voyage tab button « Contourner ou traverser ? », important
   notification); if the storm reaches it meanwhile, it crosses. While one of your ships faces the storm (to decide,
