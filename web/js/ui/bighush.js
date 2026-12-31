@@ -18,7 +18,7 @@ const BLUE = '#2f4a6a', CROWN = ['#34587c', '#14243a', '#e8c050'], SK = '#e8b98f
 const agent = (g, x, y, s, p = {}) => { // l'agent des douanes : sa casquette bleue, sa grosse moustache
   human(g, x, y, { s, k: 0, coat: BLUE, legs: '#1a2438', hat: 'officer', crown: CROWN, ...p }); if (p.back) return; const P = (a, b, w, h, c) => R(g, Math.round(x) + a * s, Math.round(y) + b * s, w * s, h * s, c); P(-3.4, -19.8, 3.6, 1.4, '#5a3a22'); P(0.8, -19.8, 3.6, 1.4, '#5a3a22'); P(-1, -20.2, 3, 1, '#6e4a2c'); P(-3, -16.6, 1.6, 1, '#e8c050'); P(2.6, -16.6, 1.6, 1, '#e8c050');
 };
-const sweat = (g, t, x, y, s, n = 5) => { for (let i = 0; i < n; i++) { const u = (t * 0.9 + i / n) % 1, d = i % 2 ? 1 : -1, X = x + 0.5 * s + d * (3.4 + u * 2.2 + (i % 3) * 0.5) * s, Y = y - (24.5 - u * u * 7 + (i % 3) * 0.6) * s, q = Math.max(2, Math.round(s * 0.42)); g.save(); g.globalAlpha = 1 - u * u; R(g, X, Y, q, q * 1.5, '#a8dcf4'); R(g, X, Y, Math.max(1, q / 2), q * 0.7, '#ffffff'); g.restore(); } }; // la sueur, autour de la tête
+export const sweat = (g, t, x, y, s, n = 5) => { for (let i = 0; i < n; i++) { const u = (t * 0.9 + i / n) % 1, d = i % 2 ? 1 : -1, X = x + 0.5 * s + d * (3.4 + u * 2.2 + (i % 3) * 0.5) * s, Y = y - (24.5 - u * u * 7 + (i % 3) * 0.6) * s, q = Math.max(2, Math.round(s * 0.42)); g.save(); g.globalAlpha = 1 - u * u; R(g, X, Y, q, q * 1.5, '#a8dcf4'); R(g, X, Y, Math.max(1, q / 2), q * 0.7, '#ffffff'); g.restore(); } }; // la sueur, autour de la tête
 const wideEyes = (g, x, y, s) => { for (const e of [-2, 0.8]) { R(g, x + e * s, y - 22.6 * s, 2.2 * s, 2.8 * s, '#ffffff'); R(g, x + (e + 0.8) * s, y - 21.4 * s, 0.6 * s, 0.6 * s, '#14161c'); } };
 
 // ---------- Le bureau des douanes, la nuit ----------
