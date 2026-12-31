@@ -93,6 +93,7 @@ Key cross-links (each is explained in the target file):
 | Home-port perks (lists, discounts, fines) | `HOME` in `web/js/sim/home.js` |
 | Which countries are embargoed / enforce / are shady, each shady port's gang | `web/js/data/sanctions.js` |
 | Which songs take turns during a game, another version of a song | `FIRST_SONG` and `of` in `TRACKS`, `web/js/ui/audio.js` (steps: [musique-suno.md](../musique-suno.md), « Autres versions ») |
+| How loud an ending's song plays, at least, when the music is off | `END_SONG_LEVEL` in `web/js/ui/audio.js` |
 | Which songs play on the blacklist, by office level; years on the list before « Pavillon noir (II) » | `SHADOW_OFFICE_SONGS`, `BLACKLIST_SONG_YEARS` in `web/js/ui/jukebox.js` |
 | How often the dark jobs' song may play again with the same gang | `SONG_EVERY` in `web/js/ui/dark.js` |
 | What a low reputation costs honest trade, what a gang star makes up for | `LOW_RESPECT` in `web/js/sim/lowrespect.js` |
