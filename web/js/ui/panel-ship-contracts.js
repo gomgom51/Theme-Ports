@@ -27,7 +27,7 @@ import { contactsCard } from './mafia.js';
 import { embargoOk, embargoSign, goodsTitle, iceLines, pressRoute, slowButton, speedControl, tripEstimate } from './panel-ship-kit.js';
 import { aidEmbargoSign, aidLine, councilSigns, councilTag, dirtyTag, giantTag, greenTag, honourPayTag, imageTag, navyTip, reservedTip, trustedTag, virtueSign, winterTag } from './panel-ship-tags.js';
 import { elsewhereDialog } from './elsewhere.js';
-import { associationChip, councilChip, foulLine, shipperChip, unpaidSign } from './payment.js';
+import { associationChip, associationTip, councilChip, foulLine, shipperChip, unpaidSign } from './payment.js';
 import { guardFixes } from './piracy.js';
 import { reefLine } from './reefs.js';
 import { certLine, fragileLine, fragileSign, hullLine } from './risk.js';
@@ -284,12 +284,12 @@ function doorCard(app, ship, { c, block }, speed) {
 }
 // Une cargaison qui n'est pas pour ce navire : une ligne, sous sa raison (outGroups).
 function outRow(app, ship, { c }, speed) {
-  const { state, ctx } = app, F = FLAGS[PORTS[c.to].flag];
+  const { state, ctx } = app, F = FLAGS[PORTS[c.to].flag], pay = contractPay(state, state.companies[ship.owner], c);
   const routeOf = () => act.planVoyage(state, ctx, ship, c.to, speed).route || null;
   return pressRoute(app, h('div.out-row', { onmouseenter: () => app.hoverRoute(routeOf()), onmouseleave: () => app.hoverRoute(null) }, [
     h('span.out-what', goodsTitle(c)),
     h('span.out-to', [flagEl(PORTS[c.to].flag, F.name), ' ', h('span', portName(c.to))]),
-    h('span.out-pay', money(contractPay(state, state.companies[ship.owner], c))),
+    pay || !c.charity ? h('span.out-pay', money(pay)) : h('span.out-pay', { title: associationTip(c.charity.name) }, 'sans paie'),
     ...passButtons(app, ship.owner, c),
   ]), routeOf);
 }

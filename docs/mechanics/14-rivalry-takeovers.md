@@ -10,7 +10,8 @@ ranked with its leader's portrait; on each rival one line, « à l'abri », « r
 id `concurrents`, the Office's last tab: its own room, a big tactical-screen table seen at an angle, with your defences,
 what targets you, the rivals' files, the five moves and the second row; important notifications; the pawn and inquiry lines on the honour cards),
 `ui/owntools.js` (the second row and the order sheets of its three other tools), `ui/forcedsale.js` (the forced sale's order sheet, the target's window), `ui/wartable.js` (the table's live screen: world map, ships, radar), `ui/wartridents.js` (your tridents on the console), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
-day with what it does, what to do about it and until when (rule 1).
+day with what it does, what to do about it and until when (rule 1). The attacker's screens say « il perd » (`effectText`), the target's note
+« vous perdez » (`hitText`): two wordings, never one reused for the other.
 
 ## The war room (`sim/warroom.js`, « QG stratégique », English « War room »)
 

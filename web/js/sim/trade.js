@@ -525,10 +525,12 @@ export function commitOnDeparture(state, ship, to, eta) {
   if (!ship.cargo || ship.cargo.contractId) return;
   const t = tenderAt(state, to, ship.cargo.good, companyOf(state, ship));
   if (!t || eta > t.until) return;
+  const had = t.commits.find((c) => c.shipId === ship.id)?.qty; // départ programmé, puis départ : une seule annonce, sauf si la quantité a changé
   t.commits = t.commits.filter((c) => c.shipId !== ship.id);
   const qty = Math.min(Math.round(ship.cargo.qty * (1 - (ship.cargo.damage || 0))), tenderRoom(t, ship.id));
   if (qty <= 0) return;
   t.commits.push({ company: ship.owner, shipId: ship.id, qty, eta: Math.round(eta) });
+  if (had === qty) return;
   const co = companyOf(state, ship);
   const left = Math.max(0, t.left - t.commits.reduce((s, c) => s + c.qty, 0));
   const text = `${co.name} livrera ${num(qty)} t de ${GOODS[t.good].name.toLowerCase()} à ${portName(t.port)} vers le ${formatDate(eta, true)} : il en resterait ${num(left)} t.`;

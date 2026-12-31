@@ -184,7 +184,8 @@ were left at 6 days then; since 2026-12-04 they stay 21–35 days like lots ([10
   Markets (`marketTrend`, one month ahead).
 - **First come, first served**: deliveries reduce `left`. A ship **commits** as soon as its
   departure toward the tender port with that good is decided (even queued behind loading:
-  `commitOnDeparture` in `depart` and `launch`), announced with its ETA. `tenderRoom(t, shipId)` =
+  `commitOnDeparture` in `depart` and `launch`), announced with its ETA, once: sailing at the end of loading says nothing
+  more, unless the tonnage has changed. `tenderRoom(t, shipId)` =
   left − every *other* ship's commitment (own fleet included), so two ships don't chase the same lot.
   Commitments are dropped daily if the ship no longer heads there with the good.
 - Closed tenders stay visible 5 days. When one closes (full or expired) it counts for the "L'ami des villes" record
