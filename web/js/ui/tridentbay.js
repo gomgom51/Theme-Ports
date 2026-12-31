@@ -1,7 +1,8 @@
 // La baie du trident, la nuit (la cérémonie du 15 septembre) : la ville, la flotte de toutes les compagnies et ses projecteurs, le public sur
 // ses barques, la scène flottante sous sa grande voile. Les trois films de la soirée s'y passent (tridentgala.js, tridentprize.js).
-import { bank, burst as rocket, dark, grad, human, lantern, lite, sail, shine, starry, tint, vessel, wire } from './bigfilm.js';
-import { captain } from './bigcast.js';
+import { bank, burst as rocket, dark, grad, human, lite, sail, shine, skipper, skipperOf, starry, tint, vessel, wire } from './bigfilm.js';
+import { lantern } from './bigitems.js';
+import { captain } from './bigcaptain.js';
 import { star, water } from './tridentstage.js';
 import { FW, FH, INK, back, in3, mix, smooth, clamp01, hash, R, sheet, keep, slab, closeUp, face, span, typed, widthOf, DEEP, HUE } from './tridentkit.js';
 import { talker } from './talker.js';
@@ -98,7 +99,7 @@ const LEADERS = {
   zafir: { k: 4, coat: '#f2eee2', legs: '#f2eee2', skirt: true, hat: 'bare', hair: '#f8f6ee', skin: '#c68a5e', beard: '#241814' },
 };
 export function champion(g, winner, x, y, s, p = {}) {
-  const id = winner?.id; if (!id) { captain(g, x, y, s, p); if (p.back) R(g, Math.round(x), Math.round(y) - 25 * s, s, s, '#f0ece0'); return; } // de dos, la casquette n'a pas d'écusson
+  const id = winner?.id; if (!id) { Object.assign(skipper, skipperOf(winner)); captain(g, x, y, s, p); return; }
   const L = LEADERS[id], P = (a, b, w, h, c) => R(g, Math.round(x) + a * s, Math.round(y) + b * s, w * s, h * s, c); human(g, x, y, { s, ...(L || { k: 1, coat: winner.color || '#3b4b63', hat: 'officer' }), ...p });
   if (p.back) { // de dos : les cheveux, l'étoffe, pas de visage
     if (id === 'lucia') { P(-3.6, -25, 8.4, 9.6, L.hair); P(-4.4, -23, 10, 8, L.hair); for (const a of [-3, -0.6, 2.2]) P(a, -24, 0.7, 8, '#a85a34'); } if (id === 'hector') P(-2.4, -24.8, 6, 5, L.hair); if (id === 'akinyi') { P(-2, -23, 5, 4.6, '#1a1210'); P(-3, -26, 7, 1, '#b8541c'); P(-2, -26.6, 5, 0.8, '#f0a040'); }

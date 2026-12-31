@@ -5,7 +5,9 @@ import { logoMask } from './officepx.js';
 import { isLightColor } from './logos.js';
 import { mixc, plume, blaze, embers } from './fireart.js';
 import { GH, human, keep, sheet, GW, dark, wire, mine, lite, logoOf, shine, oval, bigFilm, smooth, span, confetti, frame, gull, calm, zed, mirror, steam, grad, bank, swell, downpour, starry, tint } from './bigfilm.js';
-import { quay, harbour, bunting, fade, captain, step, COAT, pullBack, far, beam } from './bigcast.js';
+import { quay, harbour, bunting, fade, step, pullBack, far, beam } from './bigcast.js';
+import { lamp, pail, extinguisher } from './bigitems.js';
+import { captain, COAT } from './bigcaptain.js';
 
 // Le gardien : uniforme vert, casquette, grosse moustache blanche, ses clefs.
 function guard(g, x, y, s, { soot = false, moustache = '#f0ece0', ...p } = {}) {
@@ -52,7 +54,6 @@ function roofing(g, mood, panels) { // le toit, tôle par tôle ; panels[i] : nu
 const flyingSheet = (g, x, y, a, T) => { const c = Math.cos(a), s2 = Math.sin(a), h = 6 + 40 * Math.abs(c); for (let j = 0; j < h; j++) R(g, x + s2 * j * 0.6, y + j, 36, 1, j < 3 ? T[2] : Math.floor(j / 4) % 2 ? T[1] : T[0]); };
 const quayFront = (g, mood) => quay(g, FB, mood);
 const lamplight = (g, x, y, a = 1) => { shine(g, x, y, 200, 150, '#ffb858', 0.75 * a); shine(g, x, y, 90, 80, '#ffe0a0', 0.6 * a); };
-const lamp = (g, x, y, s) => { R(g, x - 3 * s, y, 6 * s, s, '#2c2c34'); R(g, x - 2 * s, y - 5 * s, 4 * s, 5 * s, '#ffe8a8'); R(g, x - 2 * s, y - 5 * s, s, 5 * s, '#ffffff'); R(g, x - 3 * s, y - 6 * s, 6 * s, s, '#2c2c34'); R(g, x - s, y - 8 * s, 2 * s, s, '#2c2c34'); R(g, x - 2 * s, y - 9 * s, 4 * s, 0.6 * s, '#6a6a74'); };
 
 // ---------- Il ouvre : le ruban, la grande porte… et une seule petite caisse dans l'immense hangar ----------
 const OP = { cut: 1.4, door: 1.8, dive: 2.9, in: 3.7, down: 5, out: 6.5, wide: 9.2 };
@@ -96,7 +97,6 @@ export const paintStoreTheft = bigFilm((g, t, o) => {
 
 // ---------- L'eau : une goutte sur la casquette, un seau, dix seaux… et le gardien finit en barque ----------
 const WT = { drop: 0.7, pail: 1.5, more: 2.1, rise: 3.7, full: 5.8, row: 5.2 };
-const pail = (g, x, y, s, full = 0) => { for (let j = 0; j < 9 * s; j++) { const w = (7 + j / (9 * s) * -2) * s; R(g, x - w / 2, y - 9 * s + j, w, 1, j < s ? '#dce4ec' : '#8c9cac'); R(g, x - w / 2, y - 9 * s + j, s, 1, '#c8d4e0'); R(g, x + w / 2 - s, y - 9 * s + j, s, 1, '#5c6c7c'); } if (full) oval(g, x, y - 8.6 * s, 3 * s, 0.8 * s, '#6cc0e0'); };
 const PAILS = [[196, 292, 3.4], [330, 268, 2.6], [420, 306, 3.8], [120, 270, 2.6], [500, 280, 2.8], [270, 318, 4], [60, 312, 3.6], [556, 318, 4]];
 export const paintStoreWater = bigFilm((g, t, o) => {
   const C = mine(o); g.drawImage(hall('day', C), 0, 0); crest(g, C, logoOf(o), false); g.save(); g.globalCompositeOperation = 'multiply'; R(g, 0, 0, GW, GH, '#98acc0'); g.restore();
@@ -126,7 +126,7 @@ export const paintStoreFire = bigFilm((g, t, o) => {
   g.save(); g.globalCompositeOperation = 'multiply'; R(g, 0, 0, GW, GH, '#d8c8c0'); g.restore(); const burnt = t > 2.2; for (const [x, y, w, n] of [[52, 250, 42, 3], [104, 242, 34, 2], [556, 250, 42, 3]]) for (let i = 0; i < n; i++) crate(g, x + (i % 2) * 4, y - i * w * 0.82, w, w * 0.82);
   for (const [dx, k] of [[-46, 0], [0, 0], [46, 0], [-23, 1], [23, 1], [0, 2]]) crate(g, X + dx, Y - k * 38, 44, 38, { burnt: burnt && dx > -30 && k < 3 }); if (fire > 0.02) { shine(g, X, Y - 50, 260 * fire, 200 * fire, '#ff8a30', 0.8); plume(g, X, Y - 110, t + 20, { n: 40, life: 3, wind: -20, rise: 60, r0: 5, r1: 34, heat: fire, spread: 40 }); for (const [d, w, h, k] of [[-30, 30, 60, 1], [26, 34, 74, 4], [0, 46, 110, 7], [-8, 24, 84, 9]]) blaze(g, X + d, Y - 34, t + k, w * (0.4 + fire * 0.7), h * fire, k); embers(g, X, Y - 80, t, 50, { rise: 160, wind: -60, k: fire }); } if (t > FR.go + 2.2) steam(g, t, X, Y - 116, { n: 9, rise: 70, drift: -16, r0: 2, r1: 12, c: '#5a5450' });
   // l'extincteur au mur, le journal, puis le vol
-  const post = [214, 300]; R(g, 246, 196, 8, 100, '#6a5c50'); R(g, 238, 196, 24, 6, '#c8362c'); const bottle2 = (x, y, s) => { R(g, x - 3 * s, y - 12 * s, 6 * s, 12 * s, '#d8362c'); R(g, x - 3 * s, y - 12 * s, 2 * s, 12 * s, '#ff7a68'); R(g, x - 2 * s, y - 14 * s, 4 * s, 2 * s, '#2a2a30'); R(g, x + 2 * s, y - 14 * s, 5 * s, 1.4 * s, '#2a2a30'); R(g, x - 3 * s, y - 8 * s, 6 * s, 3 * s, '#fff4e0'); }; if (t < FR.grab) bottle2(250, 250, 3.4);
+  const post = [214, 300]; R(g, 246, 196, 8, 100, '#6a5c50'); R(g, 238, 196, 24, 6, '#c8362c'); const bottle2 = (x, y, s) => extinguisher(g, x, y, s); if (t < FR.grab) bottle2(250, 250, 3.4);
   for (const [at, x, y, r] of FOAM) { const a = clamp01((t - at) * 5); if (a > 0) blob(g, x, y, r * a); }
   if (t < FR.go) { const sniff = t > 1.1 && t < FR.smell, see = t > FR.smell, run = smooth(span(t, FR.smell + 0.25, FR.grab)), x = post[0] - 80 + run * 80; guard(g, x, 316, 5.2, { wide: see, step: step(t, run > 0 && run < 1, 10), arms: t < FR.smell ? [0.9, 0.9] : t < FR.grab ? [2.3, 2.3] : [1, 1.2] }); if (t < FR.smell) { R(g, x - 26, 316 - 78, 58, 38, '#f0ece0'); R(g, x + 2, 316 - 78, 2, 38, '#b8b4a8'); for (let i = 0; i < 5; i++) for (const e of [-22, 6]) R(g, x + e, 316 - 72 + i * 6, 20, 2, '#8a8680'); } if (sniff) for (let i = 0; i < 4; i++) { const q = (t * 1.6 + i / 4) % 1; puff(g, x + 70 - q * 60, 196 + Math.sin(q * 7) * 5, 4, '#8a8078', null, 0.4); } if (t > FR.grab) bottle2(x + 34, 316 - 32, 3.4); }
   else if (!done) { // au bout du jet

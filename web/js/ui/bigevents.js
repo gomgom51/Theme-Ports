@@ -1,7 +1,8 @@
 // Quelques événements en grand écran (bigfilm.js, choix du propriétaire 2026-12-22) : la tempête, le naufrage ; et les annonces
 // du monde refaites de zéro : panne de raffineries, récession, grève.
 import { hash, clamp01, ease, R, puff } from './pixel.js';
-import { GW, GH, smooth, span, keep, sheet, bigFilm, grad, shine, orb, starry, bank, swell, calm, path, mirror, vessel, tint, rim, sail, human, cloth, downpour, lattice, wire, crane, crateBox, bollard, frame, onHull } from './bigfilm.js';
+import { GW, GH, smooth, span, keep, sheet, bigFilm, grad, shine, orb, starry, bank, swell, calm, path, mirror, vessel, tint, rim, sail, human, cloth, downpour, lattice, wire, crane, crateBox, frame, onHull } from './bigfilm.js';
+import { bollard } from './bigitems.js';
 import { blaze, plume, embers } from './fireart.js';
 
 // Un navire du monde (à personne de la partie) : coque sans couleur de compagnie, sans emblème.

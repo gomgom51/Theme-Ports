@@ -5,6 +5,7 @@
 import os, sys, numpy as np
 from multiprocessing import Pool
 from PIL import Image, ImageFilter
+from herstills import by_hand
 from kit import HERE
 from shrink import palette, shrink
 
@@ -16,7 +17,9 @@ DETAIL = {'lucia': [(335, 205, 520, 275), (380, 335, 490, 385), (840, 470, 920, 
      'jolly': [(338, 250, 630, 346), (388, 382, 666, 522)], 'angry': [(290, 280, 660, 405), (358, 470, 612, 642), (846, 700, 960, 800)],
      'sleepy': [(500, 320, 805, 498), (475, 470, 740, 612)], 'afraid': [(250, 230, 600, 500), (325, 428, 610, 555)],
      'proud': [(335, 245, 625, 350), (345, 395, 610, 495)], 'fierce': [(355, 255, 680, 365), (410, 430, 630, 535)],
-     'shady': [(415, 275, 695, 395), (440, 480, 690, 565), (610, 495, 805, 625)], 'weary': [(385, 255, 675, 380), (415, 430, 560, 520)]}
+     'shady': [(415, 275, 695, 395), (440, 480, 690, 565), (610, 495, 805, 625)], 'weary': [(385, 255, 675, 380), (415, 430, 560, 520)],
+     'herJolly': [(350, 295, 620, 370), (425, 435, 590, 522)], 'herFierce': [(400, 295, 665, 370), (440, 440, 615, 545)],
+     'herAngry': [(340, 350, 625, 420), (400, 500, 548, 642), (920, 722, 1018, 805)], 'herSleepy': [(375, 565, 670, 660), (465, 535, 600, 640)]}
 # Yeux et bouche, serrés : là, seulement quelques couleurs, la peau (lue dans l'image, avec son ombre et son trait), l'encre et celles-ci
 # (« ce que la peinture montre » ou « ce qu'elle montre>ce qu'on met »).
 W = '#f3ece0'; w = '#cdb491>#f1e6d4'
@@ -57,6 +60,6 @@ def go(n):
         few(o, sm, *LIP[n])
     if n == 'petruta':  # sourcils plats, front lisse (choix du propriétaire : visage de joueuse de poker)
         q = o[36:43, 66:75]; sk = o[52, 72].copy(); q[np.abs(q.astype(int) - sk).sum(2) > 0] = sk; o[43, 63:67] = sk; o[45, 82] = (12, 20, 36)
-    o = merge(o); Image.fromarray(o).save(f'{HERE}/stills/comic/{n}.png'); return n
+    o = by_hand('comic', n, merge(o)); Image.fromarray(o).save(f'{HERE}/stills/comic/{n}.png'); return n
 if __name__ == '__main__':
     with Pool() as pool: print(*pool.map(go, sys.argv[2:] or list(DETAIL), 1))

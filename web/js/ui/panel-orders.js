@@ -12,6 +12,7 @@ import { FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, yardLook } from '../data/ships.js';
 import { BUILD_OPTIONS, ELECTRIC } from '../data/tech.js';
 import { typePick } from './cargolist.js';
+import { crewOnBuying } from './crewnext.js';
 import { bar, date, dialog, h, money, num1, payText, pct, tonnes } from './dom.js';
 import { fleetTags } from './fleetcost.js';
 import { freightLine } from './panel-markets.js';
@@ -142,6 +143,7 @@ async function orderWindow(app, id, yard) {
   const closed = (x) => (optsOf([x]).length ? null : `Pas de version électrique avant ${ELECTRIC.bigFrom - lead} pour ce modèle.`);
   const nameIn = h('input.input.order-name', { type: 'text', maxlength: 24, placeholder: 'Nom du navire (facultatif)', 'aria-label': 'Nom du navire (facultatif)', autocomplete: 'off' });
   const left = h('div.order-ship'), right = h('div.order-side'), sub = h('span'), foot = buyFoot(null);
+  const pick = { bench: false }; // l'équipage qui attend un navire (ui/crewnext.js)
   let p = null, o = [], paint = null;
   const draw = () => {
     const q = quote(optsOf(on));
@@ -164,6 +166,7 @@ async function orderWindow(app, id, yard) {
         h('div.order-line', warranty ? `🔧 Réparations gratuites pendant ${Math.round(warranty / 365)} ans` : '🔧 Réparations gratuites la première année'),
         aid ? h('div.order-line.muted', `Aide de l'État : ${money(aid)}, en partie à rendre si vous le revendez avant ${eco.NEWBUILD_AID.years} ans.`) : null,
       ]),
+      ...[crewOnBuying(state, company, id, pick, { days })].filter(Boolean),
       nameIn,
     );
     foot.replaceChildren(...[p.note].filter(Boolean));
@@ -175,7 +178,7 @@ async function orderWindow(app, id, yard) {
   const body = h('div', [orderTop(T.name, sub, yardRibbon(yard, yards[yard])), h('div.order-cols', [left, right])]);
   const opened = dialog({ title: null, body, foot, cls: 'order order-build', buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Commander', value: 'buy', kind: 'pay', attrs: { 'data-order-buy': '', disabled: !p.ok } }] });
   const v = await opened;
-  if (v === 'buy' && p.ok) app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn.value, { loan: p.loan, opts: o, paint }), { sound: 'pay' });
+  if (v === 'buy' && p.ok) app.act(() => act.orderNewShip(state, company.id, id, yard, nameIn.value, { loan: p.loan, opts: o, paint, bench: pick.bench }), { sound: 'pay' });
 }
 
 // Commande annulée (sim/yarddeal.js) : le navire dans la salle de son chantier, bassin à moitié vidé ; à droite ce
@@ -191,6 +194,7 @@ export async function dealWindow(app) {
   const room = SHOWROOMS.includes(d.yard) ? `showroom:${d.yard}@${YARD_DEAL.half}` : null;
   inspect.querySelector('.inspect-art').innerHTML = shipMarkup(d.type, { color: company.color, logo: company.logo, seed: d.type, gen: d.gen, buildOpts: d.opts, look: yardLook(d.type, d.gen, d.yard), slot: 'big', room, sky: true });
   const nameIn = h('input.input.order-name', { type: 'text', maxlength: 24, placeholder: 'Nom du navire (facultatif)', 'aria-label': 'Nom du navire (facultatif)', autocomplete: 'off' });
+  const pick = { bench: false };
   const side = h('div.order-side', [
     h('div.order-head', 'Commande annulée'),
     h('p.muted.small', [h('span', { 'data-no-tr': '' }, yardBrand(d.yard)), h('span', ` : ${d.why}. À moitié construit.`)]),
@@ -202,12 +206,13 @@ export async function dealWindow(app) {
       h('div.order-line', '🔧 Réparations gratuites la première année'),
       h('div.order-line.muted', `${pctOf(YARD_DEAL.cut)} sous le prix du chantier, sans aide de l'État. En vente jusqu'au ${date(d.until, true)} ; vos concurrents peuvent l'acheter avant vous.`),
     ]),
+    crewOnBuying(state, company, d.type, pick, { days }),
     nameIn,
   ]);
   const tag = yardRibbon(d.yard, null, `Commande annulée : −${pctOf(YARD_DEAL.cut)}, livré en ${days} jours.`);
   const v = await dialog({ title: null, body: h('div', [orderTop(T.name, `Neuf, génération ${d.gen}, aux couleurs de ${company.name}. Payé à l'achat.`, tag), h('div.order-cols', [h('div.order-ship', inspect), side])]), foot: buyFoot(p.note), cls: 'order',
     buttons: [{ label: 'Annuler', value: null, kind: 'ghost' }, { label: p.ok ? p.dialogLabel : 'Acheter', value: 'buy', kind: 'pay', attrs: { disabled: !p.ok } }] });
-  if (v === 'buy' && p.ok) app.act(() => takeYardDeal(state, company.id, { loan: p.loan, name: nameIn.value }), { sound: 'pay' });
+  if (v === 'buy' && p.ok) app.act(() => takeYardDeal(state, company.id, { loan: p.loan, name: nameIn.value, bench: pick.bench }), { sound: 'pay' });
 }
 
 // Ordres permanents dans la liste de la flotte : ↻ ligne régulière, 🧭 capitaine à la barre (📣 s'il vous appelle).

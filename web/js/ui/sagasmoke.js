@@ -2,7 +2,8 @@
 // La bagarre, les pirates repoussés, la tempête : les mêmes dessins que dans leurs films (bigpower.js, bigsea.js, bigevents.js).
 import { hash, R, puff, BAYER } from './pixel.js';
 import { smooth, span, keep, sheet, grad, shine, orb, bank, calm, swell, vessel, tint, sail, onHull, foam, human, mine, SKINS, downpour, wire, lite, dark } from './bigfilm.js';
-import { captain, eyes, arm, beam, pirate, skiff, COAT } from './bigcast.js';
+import { eyes, arm, beam, pirate, skiff } from './bigcast.js';
+import { captain, COAT } from './bigcaptain.js';
 import { boom } from './bigsea.js';
 import { jolly } from './blackflag.js';
 import { bolt } from './bigevents.js';

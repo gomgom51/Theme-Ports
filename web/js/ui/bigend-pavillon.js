@@ -1,6 +1,7 @@
 // Fin « Hissez le pavillon » (domination), en grand écran (bigfilm.js) : plans [début, fin, peinture(g, t, o)], t depuis le début du plan.
 import { hash, clamp01, ease, R, puff } from './pixel.js';
-import { GW, smooth, span, keep, sheet, grad, shine, orb, starry, bank, swell, calm, path, mirror, vessel, tint, sail, foam, SKINS, human, mug, handFlag, cloth, hanging, flock, burst, confetti, steam, wire, house, lighthouse, frame, GOLD, mine, beat, DAYCLOUD, COATS, logoOf, IRON, GOLDCLOUD } from './bigfilm.js';
+import { GW, smooth, span, keep, sheet, grad, shine, orb, starry, bank, swell, calm, path, mirror, vessel, tint, sail, foam, SKINS, human, handFlag, cloth, hanging, flock, burst, confetti, steam, wire, house, lighthouse, frame, GOLD, mine, beat, DAYCLOUD, COATS, logoOf, IRON, GOLDCLOUD } from './bigfilm.js';
+import { mug } from './bigitems.js';
 
 // ---------- 1. Seul maître à bord : « Hissez le pavillon » ----------
 function domArrive(g, t, o) { // au matin, le navire amiral entre au port, la flotte derrière lui ; la jetée le salue

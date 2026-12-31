@@ -1,8 +1,8 @@
 // Les quatre pays de gang en grand écran (Iran, Venezuela, Russie, Corée du Nord) : le port de nuit, la salle, le grand patron du pays,
 // et l'étoile de confiance. Toujours des types, jamais une personne réelle. Pour biggang.js.
 import { hash, R } from './pixel.js';
-import { dark, orb, shine, steam, GH, GW, keep, sheet, grad, starry, calm, lite, human, SKINS, wire, oval } from './bigfilm.js';
-import { eyes, shutEyes, tilted } from './bigcast.js';
+import { dark, orb, shine, steam, GH, GW, keep, sheet, grad, starry, calm, lite, human, SKINS, wire } from './bigfilm.js';
+import { eyes, shutEyes } from './bigcast.js';
 
 // ---------- Les pays ----------
 // sky, water, stone : le quai ; lamp : la lumière du pays ; town : la silhouette du port ; live : ce qui bouge dessus.
@@ -84,8 +84,6 @@ export function parlour(g, t, f) {
   if (f === 'RU') { for (const x of [wx - 30, wx + ww - 4]) for (let i = 0; i < 34; i++) R(g, x + i, 24, 1, 150 - (i % 8 < 4 ? 0 : 3), i % 8 < 4 ? '#7a2430' : '#5a1822'); R(g, wx - 34, 20, ww + 68, 6, '#d8b060'); R(g, 236, 26, 176, 116, '#d9b45a'); R(g, 241, 31, 166, 106, '#8a2a2a'); R(g, 256, 46, 136, 76, '#2c3a6a'); R(g, 290, 66, 68, 36, '#8a2a2a'); R(g, 312, 76, 24, 16, '#d9b45a'); for (let x = 246; x < 402; x += 12) for (const y of [36, 127]) R(g, x, y, 6, 5, '#d9b45a'); }
   if (f === 'KP') { for (let y = y0; y < y1; y += 5) for (const x of [wx, wx + ww - 30]) for (let i = (y % 2) * 2; i < 30; i += 5) R(g, x + i, y, 3, 3, '#f4f4ee'); const on = Math.floor(t * 7) % 23 !== 0; R(g, 90, 14, 120, 6, on ? '#f4fbff' : '#9aa4ae'); R(g, 86, 10, 128, 4, '#8c948c'); if (on) shine(g, 150, 22, 150, 90, '#d8ecff', 0.35); } else { const lx = f === 'RU' ? 214 : 150; if (f !== 'VE') { R(g, lx - 1, 0, 3, 40, '#2a1c14'); R(g, lx - 16, 40, 34, 14, f === 'RU' ? '#e08a3a' : '#d9b45a'); R(g, lx - 10, 54, 22, 4, '#fff0c0'); } else R(g, 143, 30, 15, 8, '#fff0c0'); shine(g, lx, 52, 170, 130, LAND[f].lamp, 0.4); }
 }
-// Ce qu'on boit : le verre et sa boisson, la théière (la cafetière) ; tilt : elle verse.
+// Ce qu'on boit : le verre, sa boisson, la théière ou la cafetière (tea et pot : bigitems.js).
 const BREW = { IR: ['#e8b870', '#b5541c', '#c8963a'], VE: ['#f4f0e8', '#3a2416', '#b8bcc4'], RU: ['#b8bcc4', '#a0461c', '#d8a840'], KP: ['#e8e4d8', '#b8803a', '#a8acb4'] };
-export const brew = (f) => BREW[f][1];
-export const tea = (g, x, y, s, f) => { const [a, b] = BREW[f]; R(g, x - 2 * s, y - 5 * s, 4 * s, 5 * s, a); R(g, x - 1.5 * s, y - 4.4 * s, 3 * s, 3 * s, b); R(g, x - 2 * s, y - 5 * s, 0.8 * s, 5 * s, '#ffffff'); R(g, x - 3 * s, y, 6 * s, 0.9 * s, '#ffffff'); };
-export const pot = (g, x, y, s, f, tilt = 0) => { const c = BREW[f][2]; const P = (h) => { oval(h, x, y - 5 * s, 6 * s, 5 * s, c, dark(c, 0.72)); R(h, x - 4 * s, y - 11 * s, 8 * s, 1.6 * s, dark(c, 0.8)); R(h, x - 1 * s, y - 12.6 * s, 2 * s, 1.8 * s, c); for (let i = 0; i < 6; i++) R(h, x - (5 + i) * s, y - (5 + i * 0.9) * s, 1.8 * s, 1.8 * s, c); for (const [a, b, w, l] of [[6, -9, 3, 1.2], [8.4, -9, 1.2, 6], [6, -4, 3, 1.2]]) R(h, x + a * s, y + b * s, w * s, l * s, '#2a2024'); R(h, x - 3 * s, y - 8 * s, 1.6 * s, 3 * s, '#fff8e0'); }; if (tilt) tilted(g, -tilt, x, y - 5 * s, P); else P(g); };
+export const brew = (f) => BREW[f];

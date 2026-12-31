@@ -9,9 +9,9 @@
 import { R, hash, clamp01 } from './pixel.js';
 import { bank, dark, foam, grad, hanging, human, keep, lampPost, mirror, sail, sheet, shine, SKINS, smooth, span, starry, tint, vessel, wire } from './bigfilm.js';
 import { digits } from './bigsmall.js';
-import { Duo } from './livingstage.js';
-import { floodlit, paintShore } from './harbourlooks.js';
+import { coast, floodlit } from './harbourlooks.js';
 import { flagSVG } from './flags.js';
+import { captain } from './bigcaptain.js';
 
 const NAVY = '#2b4d6e';
 const SIG = ['#2c6fbb', '#f2cf4a', '#f4f4f4', '#2c6fbb', '#d0392b', '#f4f4f4', '#f2cf4a', '#1a1a1a'];
@@ -73,19 +73,12 @@ const COATS = ['#3b4b63', '#7a5a2a', '#2a5a4a', '#5a4a6a', '#a85a4a', NAVY, '#8a
 function crowd(g, t, w, y, s, n, { k = 0.6, cheer = 0, flags = false, cap = 0.36, rimC = '#ffe2a8' } = {}) {
   for (let i = 0; i < n; i++) {
     const me = i === Math.round(n * cap), x = (i + 0.5) * w / n + hash(i, 5) % 11 - 5, j = Math.max(0, Math.sin(t * 6 + i * 1.7)) * 4 * cheer, up = cheer > 0 && (i * 7) % 3 !== 0 && !me, yy = y + (i % 3) * 6 - j + (me ? -5 : 0);
-    human(g, x, yy, { s, k: i, coat: me ? '#1d2f55' : dark(COATS[hash(i, 6) % 7], k), legs: '#14161c', skin: dark(SKINS[i % 6], k + 0.28), hair: me ? '#b8b4ac' : dark(['#3a2418', '#1a1a1a', '#6a4a2a', '#8a8a8a', '#a8683a'][i % 5], k + 0.1), hat: me ? 'officer' : ['bare', 'cap', 'bare', 'beanie', 'bare'][i % 5], hatC: dark(SIG[i % 5], k), back: true, arms: [0.2, up ? 0.2 + (2.3 + Math.sin(t * 7 + i) * 0.3) * cheer : 0.2] });
+    if (me) captain(g, x, yy, s, { legs: '#14161c', back: true, arms: [0.2, 0.2] }); else human(g, x, yy, { s, k: i, coat: dark(COATS[hash(i, 6) % 7], k), legs: '#14161c', skin: dark(SKINS[i % 6], k + 0.28), hair: dark(['#3a2418', '#1a1a1a', '#6a4a2a', '#8a8a8a', '#a8683a'][i % 5], k + 0.1), hat: ['bare', 'cap', 'bare', 'beanie', 'bare'][i % 5], hatC: dark(SIG[i % 5], k), back: true, arms: [0.2, up ? 0.2 + (2.3 + Math.sin(t * 7 + i) * 0.3) * cheer : 0.2] });
     R(g, x - 2 * s, yy - (i % 5 === 1 || i % 5 === 3 ? 25 : me ? 26 : 23) * s - 1, 5 * s, 1, rimC); R(g, x - 4 * s, yy - 17 * s - 1, 2 * s, 1, rimC); R(g, x + 3 * s, yy - 17 * s - 1, 2 * s, 1, rimC);
     if (flags && up) { const a = x + (8 + Math.sin(t * 7 + i) * 1.5) * s, b = yy - 25 * s; R(g, a, b - 9 * s, 1, 10 * s, '#c8b890'); R(g, a + 1, b - 9 * s, 7 * s, 4.4 * s, SIG[i % 7]); }
   }
 }
 
-// La côte d'un port, rendue opaque (sa transparence note la distance) et voilée de k vers la teinte du ciel, d'autant plus qu'elle est loin.
-const coast = (port, w, hz, cx, k, big, sky, amt) => keep(`coast${port}|${w}|${cx}|${sky}`, () => {
-  const d = new Duo(w, hz); paintShore(d, hz, port, cx, k, big);
-  const q = d.a.getContext('2d'), im = q.getImageData(0, 0, w, hz), p = im.data, c = [1, 3, 5].map((i) => parseInt(sky.slice(i, i + 2), 16));
-  for (let i = 0; i < p.length; i += 4) { const a = p[i + 3]; if (a < 60) { p[i + 3] = 0; continue; } const far = Math.min(1, amt * (0.55 + (1 - a / 255) * 1.1)); for (let j = 0; j < 3; j++) p[i + j] = p[i + j] * (1 - far) * 0.9 + c[j] * far; p[i + 3] = 255; }
-  q.putImageData(im, 0, 0); return d;
-});
 // ---------- A. La nef d'exposition ----------
 export const AW = 683, AH = 284;
 const FLOOR = 222, CX = 341;

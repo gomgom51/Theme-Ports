@@ -1,6 +1,7 @@
 // Expérience de l'équipage et spécialités. Un équipage apprend en mer (plus vite s'il est
 // de formation avancée ou d'élite) ; à chaque palier, le joueur choisit une spécialité (trois niveaux
-// au plus, six points en tout : de quoi monter deux spécialités au maximum). L'équipage reste avec son navire.
+// au plus, six points en tout : de quoi monter deux spécialités au maximum). L'équipage reste avec son navire ; à la
+// vente, il peut passer sur un autre (sim/crewmove.js).
 import { CREW_LEVELS } from '../data/ships.js';
 import { pctOf, numMax2 } from './format.js';
 import { crewStart } from './perks.js';
@@ -196,11 +197,16 @@ export function dropStep(ship) {
   if (k <= 0) return false;
   ship.xp = k >= 2 ? xpSteps(ship)[k - 2] : 0;
   if (pointsSpent(ship) > pointsEarned(ship)) {
-    const id = SKILL_IDS.filter((x) => rank(ship, x) > 0).sort((a, b) => (a === 'briscard') - (b === 'briscard') || rank(ship, a) - rank(ship, b))[0];
-    if (id) ship.skills = { ...ship.skills, [id]: rank(ship, id) - 1 };
+    loseRank(ship);
     checkBriscards(ship);
   }
   return true;
+}
+// Un niveau de moins à la spécialité la moins avancée, les vieux briscards en dernier ; false s'il n'en reste aucune.
+export function loseRank(ship) {
+  const id = SKILL_IDS.filter((x) => rank(ship, x) > 0).sort((a, b) => (a === 'briscard') - (b === 'briscard') || rank(ship, a) - rank(ship, b))[0];
+  if (id) ship.skills = { ...ship.skills, [id]: rank(ship, id) - 1 };
+  return !!id;
 }
 
 // Les IA choisissent selon le type de navire.

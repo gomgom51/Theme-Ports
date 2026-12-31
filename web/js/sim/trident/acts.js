@@ -3,7 +3,7 @@
 // importe les actions (sim/actions.js, sim/mafia.js), jamais l'inverse.
 import { TRIDENT } from '../../data/trident.js';
 import { notReady, startBusy, acceptContract, borrowFor } from '../actions.js';
-import { book, contractById, createShip, news, portName, shipById, shipLog, shipsOf } from '../core.js';
+import { book, contractById, createShip, news, portName, shipById, shipLog, shipsOf, takeCrew } from '../core.js';
 import { SHIP_TYPES } from '../../data/ships.js';
 import { darkPorts, starAt } from '../gangstars.js';
 import { grantStar } from '../mafia.js';
@@ -188,6 +188,7 @@ export function buyWreck(state, ctx, rng, cid, i, { loan = false } = {}) {
   ship.gen = l.gen; ship.paid = l.price;
   winterKit(c, ship);
   now.data.pick[cid] = { ship: ship.id, price: l.price, t: state.t, lot: i };
+  takeCrew(state, ship); // l'équipage qui attendait un navire (sim/crewmove.js)
   shipLog(state, ship, `Acheté à Augustin pour ${money(l.price)}, à ${portName(port)}`);
   news(state, `${c.name} achète le ${ship.name} (${SHIP_TYPES[l.type].name.toLowerCase()}) à Augustin.`, { company: cid, kind: 'fleet' });
   return { ok: true, ship };

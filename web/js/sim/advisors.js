@@ -482,7 +482,7 @@ function routeOf(state, c, id) {
         () => `Pavillons d'honneur : ${H.showWins || 0} / ${HONOURS.pavois}`,
         () => entriesOf(state, c.id).length > 0 || (H.showWins || 0) > 0, { wait: ADVISE.wait.luck, moment: () => showOpen(state) }),
       stage('grow', 'De plus gros navires', levelGoal(up), 'broker',
-        () => 'Le niveau du bureau suit vos actifs : navires et trésorerie, moins les dettes. Un plus gros navire tient dans la même place qu\'un petit. Un équipage apprend en mer : le vendre avec son navire, c\'est recommencer.',
+        () => 'Le niveau du bureau suit vos actifs : navires et trésorerie, moins les dettes. Un plus gros navire tient dans la même place qu\'un petit. Un équipage qui a appris en mer vous reste : il monte à bord du navire suivant.',
         buy('grow', { n: up + 1 }),
         levelProg(up), () => lv >= up, { wait: ADVISE.wait.grow, count: levelCount(up) }),
       stage('pirates', 'Repousser les pirates', `${HONOURS.repelled} attaques repoussées`, 'sail',

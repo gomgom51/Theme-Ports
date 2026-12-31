@@ -2017,6 +2017,7 @@ html.no-motion .slot .input.refused { animation: none; }
 .color-option:disabled { opacity: 0.25; }
 /* Votre capitaine (huit humeurs) et les dirigeants de l'ordinateur : quatre portraits de front, deux là où la place manque. */
 .mood-grid { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 2px; }
+.mood-break { flex-basis: 100%; }
 .mood-option { border: 2px solid transparent; background: none; padding: 2px; border-radius: 6px; line-height: 0; }
 .mood-option.active { border-color: var(--ink); }
 @media (hover: hover) { .mood-option:hover:not(.active, :disabled) { border-color: var(--line-2); } }
@@ -2722,6 +2723,11 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 /* Capitaine (onglet Équipage). */
 .captain-line { margin: 4px 0 8px; padding-left: 13px; display: flex; align-items: center; gap: 6px; } /* portrait aligné sur ceux des cartes */
 .captain-line .crew-pic { margin-right: 4px; }
+/* L'équipage qui reste quand son navire s'en va (ui/crewnext.js), et la fenêtre de vente (ui/sellship.js) */
+.crew-next { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.crew-next > div:last-child { flex: 1; min-width: 0; }
+.crew-pick { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
+.sell-life { display: flex; justify-content: space-between; gap: 16px; margin: 10px 2px; }
 .captain-form { margin-bottom: 10px; }
 .captain-form .input { flex: 1; min-width: 0; }
 .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
