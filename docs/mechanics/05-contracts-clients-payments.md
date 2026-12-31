@@ -63,7 +63,8 @@ engine defects cost is under the condition bar only. Tags kept in the title: gol
 oil), reserved, and the perks already in the price. The trade tile keeps the same order (sum, for how many tonnes, per day in grey), and 💔 ▼ for oil.
 Emergency aid shows its association as the shipper (`associationChip`: logo and name, no dot) and one line, `aidLine`: the aid is already gathered,
 the association does not pay for the trip, « Vertu 💚 +6 » if on time. Under embargo it says « embargo : aide permise » instead of the warning
-([10](10-world-events.md)). An unpaid delivery opens no payment window.
+([10](10-world-events.md)). An unpaid delivery opens no payment window. Among the other cargoes of the port (`outRow`) it reads « sans paie », not « 0 $ », and the
+hover names the association (`associationTip`).
 
 **A contract this ship cannot take** says why in one line, with the number that is missing: `contractBlock`
 (`sim/actions.js`) returns `{ k, text, … }` (`hold`, `size`, `trust`, `port`, `speed`, `range`, `gen`, `client`, `closed`,
@@ -256,7 +257,7 @@ in `ui/payment.js`). The icon font draws ★ in gold whatever the colour, so the
 ## Payment resolution (`payments.js`)
 
 `createPayment` at delivery; humans press "Encaisser" (`collect`), AI collects at once.
-`resolution` draws once: lateness line, early-delivery
+`resolution` draws once: lateness line (under half a day: « Quelques heures de retard », without a number of days), early-delivery
 bonus (2–5 %), damage reserves, fuel surcharge if fuel rose > 10 %, then **one** event from
 `paymentRisk` (same odds shown on the contract):
 
@@ -281,7 +282,7 @@ signed before this version has no `fate` and is drawn at collection as before. R
 [15](15-victories-honours.md).
 
 Dispute: accept the 5–20 % withholding, or **contest** (fees 3 %, win odds `arbitrationOdds` =
-`0.45 + trust/250 − R/500`, trust ±1, paid in 20–40 days; the verdict is drawn at once, so « À recevoir » shows « Arbitrage en cours » and « ? » until the day). The receipt shows the odds as precisely as the
+`0.45 + trust/250 − R/500`, trust ±1, the **whole** payment waits 20–40 days, not only the disputed part (the window says so, 2026-12-31); the verdict is drawn at once, so « À recevoir » shows « Arbitrage en cours » and « ? » until the day). The receipt shows the odds as precisely as the
 delivering ship's crew can tell (`payment.crew`: good/average/low, ≈ rounded to 10 %, exact).
 A dispute is always in bad faith: nothing real triggers it (ship, crew, voyage and cargo play no part) and real damage
 is already the separate "réserves" line, which cannot be contested. The receipt says so plainly (playtest 2026-11-30,

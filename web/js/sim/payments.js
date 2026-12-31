@@ -74,7 +74,7 @@ export function resolution(state, rng, p) {
     const late = Math.round((p.deliveredT - p.deadline) / D);
     const cut = -p.pay * p.penalty * soft;
     saved += p.pay * p.penalty * (1 - soft);
-    lines.push({ label: `Retard de ${late} jour${late > 1 ? 's' : ''} : pénalité de ${pctOf(p.penalty * soft)}`, amount: cut, kind: 'bad-event' });
+    lines.push({ label: late < 1 ? 'Quelques heures de retard' : `Retard de ${late} jour${late > 1 ? 's' : ''} : pénalité de ${pctOf(p.penalty * soft)}`, amount: cut, kind: 'bad-event' });
     total += cut;
   } else {
     const early = (p.deadline - p.deliveredT) / D;

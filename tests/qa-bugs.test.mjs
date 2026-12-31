@@ -33,6 +33,33 @@ const war = (target, move, more = {}) => ({ target, move, route: 'official', kin
 const same = (a, b, what) => { if (a !== b) throw new Error(`${what} : ${a} au lieu de ${b}`); };
 
 const CHECKS = {
+  // Le journaliste de la v0.115 : « Golden Sabre Holding joue … contre vous. Il perd ≈ 2,24 M$ sur ses navires » (et la date en double).
+  'un coup du QG joué contre vous dit ce que vous perdez'() {
+    const st = load(), me = st.companies.find((c) => c.human), by = st.companies.find((c) => !c.human && !c.bankrupt);
+    by.cash = 1e9; by.warT = {}; me.defences = {}; st.war = []; st.queuedNotes = [];
+    const r = warroom.launchWar(st, new util.Rng(1), by.id, war(me.id, 'frapper', { route: 'under' }));
+    if (!r.ok) throw new Error(r.msg);
+    const text = st.queuedNotes.find((n) => n.kind === 'threat')?.text || '';
+    if (!text.includes('Vous perdez') || text.includes('Il perd')) throw new Error(text);
+    same(text.split('deux coups').length + text.split('Deux coups').length - 2, 1, 'fois où la date des deux coups est dite');
+  },
+  // Le même jour de jeu : « Kijani Shipping livrera … à Karachi » les 2 et 3 juillet, au chargement puis au départ.
+  async 'un navire engagé pour une ville n\'est annoncé qu\'une fois'() {
+    const { commitOnDeparture } = await js('sim/trade.js'), st = load(), ship = st.ships.find((s) => s.status === 'port');
+    st.tenders = [{ id: 1, port: 'karachi', good: 'cereales', qty: 9e4, left: 9e4, unit: 300, t0: st.t - D, until: st.t + 60 * D, commits: [], served: {}, by: {} }];
+    ship.cargo = { good: 'cereales', qty: 5000, cost: 1, damage: 0 }; st.queuedNotes = [];
+    const said = () => st.queuedNotes.filter((n) => n.kind === 'tenderCommit').length;
+    commitOnDeparture(st, ship, 'karachi', st.t + 10 * D); commitOnDeparture(st, ship, 'karachi', st.t + 11 * D);
+    same(said(), 1, 'annonces');
+    ship.cargo.qty = 4000; commitOnDeparture(st, ship, 'karachi', st.t + 11 * D);
+    same(said(), 2, 'annonces, la quantité changée');
+  },
+  // Même partie : « Retard de 0 jour : pénalité de 0 % », et 4 517 $ retirés.
+  async 'quelques heures de retard ne se disent pas « 0 jour »'() {
+    const { resolution } = await js('sim/payments.js'), st = load();
+    const p = { company: 0, client: null, pay: 3e6, penalty: 0.0015, deadline: st.t - 1, deliveredT: st.t, damage: 0, good: 'brut' };
+    same(resolution(st, new util.Rng(1), p).lines[1].label, 'Quelques heures de retard', 'ligne du reçu');
+  },
   // « Contester un record » suspend le compte à rebours de la Légende ; elle gagnait quand même au dernier exploit.
   'une légende contestée attend sa preuve'() {
     const st = inMay(), L = st.companies[3], ids = ['ponctuel', 'glace', 'villes', 'produits', 'ports'];
