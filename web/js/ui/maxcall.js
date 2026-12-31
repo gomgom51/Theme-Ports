@@ -12,9 +12,9 @@ import { advisorPortrait } from './advisors.js';
 const move = (x) => `${x < 0 ? '−' : '+'}${numMax1(Math.abs(x) * 100)} %`;
 // Ce qu'il ne voit pas venir, à tour de rôle (jamais deux fois la même phrase de suite).
 const SAYS = [
-  (lo, hi, at) => `Entre ${lo} et ${hi} à ${at}, capitaine ! Deux fois sur trois. Une guerre, je ne la vois pas venir !`,
-  (lo, hi, at) => `Entre ${lo} et ${hi} à ${at}, capitaine ! Deux fois sur trois. Une grève, une tempête : ça, personne ne l'annonce !`,
-  (lo, hi, at) => `Entre ${lo} et ${hi} à ${at}, capitaine ! Deux fois sur trois. Un coup du monde, je ne le vois pas venir !`,
+  (lo, hi, at) => `Le prix à ${at} : de ${lo} à ${hi}, capitaine ! Deux fois sur trois. Une guerre, je ne la vois pas venir !`,
+  (lo, hi, at) => `Le prix à ${at} : de ${lo} à ${hi}, capitaine ! Deux fois sur trois. Le journal de demain ? Pas lu !`,
+  (lo, hi, at) => `Le prix à ${at} : de ${lo} à ${hi}, capitaine ! Deux fois sur trois. Une crise, c'est un crochet surprise !`,
 ];
 
 // Sa fourchette en part du cours d'aujourd'hui (un écart type de chaque côté de son estimation).
@@ -29,7 +29,7 @@ export function maxBlock(app, ship, g, to, days, value, base, done, sums = true)
   const { state } = app, call = maxCall(app, ship, g, to), company = state.companies[ship.owner];
   if (!call) {
     const fee = callFee(state, g, days, value), short = company.cash < fee, sd = priceSwing(state, g, days) * 100;
-    return h('div.max-call.ask', [advisorPortrait('max', 44), h('div.grow.max-row', [h('span.small', `Max Mako lit les jours qui viennent : ±${numMax1(sd * MAX_CALL.clear)} % au lieu de ±${numMax1(sd)} %.`),
+    return h('div.max-call.ask', [advisorPortrait('max', 44), h('div.grow.max-row', [h('span.small', `Max Mako voit venir les prix : ±${numMax1(sd * MAX_CALL.clear)} % au lieu de ±${numMax1(sd)} %.`),
       h('button.btn.pay.small', { type: 'button', disabled: short, title: short ? `Il faut ${money(fee)} en caisse.` : `Max Mako prend ${pctOf(MAX_CALL.fee)} de ce qui est en jeu (le ± de cette vente en argent), au moins ${money(MAX_CALL.min)}.`,
         onclick: () => { const r = app.act(() => app.withRng((rng) => ringMax(state, rng, ship.owner, g, ship.port, to, days, value)), { sound: 'pay', refresh: false }); if (r?.ok) done(); } },
       payText(`📞 Appeler Max Mako · ${money(fee)}`))])]);

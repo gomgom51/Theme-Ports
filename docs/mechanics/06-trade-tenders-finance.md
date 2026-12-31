@@ -60,13 +60,14 @@ words on the buy dialog's swing line
 **Max Mako's price call** (owner's ask 2026-12-31: « buy a goods trader advice that would be able to estimate the trend at
 arrival », « The mechanic already doing this is old hands. But having an option to get a clearer picture could be good »; the
 trader is Max, « Indeed it's max »): `sim/maxcall.js`, `ui/maxcall.js`. In the buy dialog, under the « ±N % » line, and in the
-unstable price window, whoever the player's advisor is: his face, « Max Mako lit les jours qui viennent : ±a % au lieu de ±b % »
+unstable price window, whoever the player's advisor is: his face, « Max Mako voit venir les prix : ±a % au lieu de ±b % »
 and a pay key « 📞 Appeler Max Mako · fee » (greyed when the cash is short). Not shown when a tender or the granary's fixed price
 covers the whole sale. The fee: `MAX_CALL.fee` (10 %) of what is at stake, the sale not covered by a tender × `priceSwing`, at
 least `MAX_CALL.min` ($10k), rounded to $1k, booked as « divers »: worth it on a big or shaky sale, not on a small calm one.
-His answer replaces the « ±N % » line: one line in his voice (« Entre −0,6 % et +5,4 % à Yokohama, capitaine ! Deux fois sur
-trois. » then one of three tails on what he cannot see: a war, a strike or a storm, a blow from the world), then « Résultat selon
-Max Mako : X, entre A et B ». In the unstable window the two columns and the risk of loss follow his range.
+His answer replaces the « ±N % » line: one line in his voice (« Le prix à Yokohama : de −0,6 % à +5,4 %, capitaine ! Deux fois
+sur trois. » then one of three tails, in turn, on what he cannot see: « Une guerre, je ne la vois pas venir ! », « Le journal de
+demain ? Pas lu ! », « Une crise, c'est un crochet surprise ! »; lines checked by the lore keeper), then « Résultat selon Max Mako :
+X, entre A et B ». In the unstable window the two columns and the risk of loss follow his range.
 How he knows (`ringMax`): the good's coming world steps are drawn early (`market.ahead`, [04](04-economy-market.md)) and the world
 then follows them, so what he says is true, not a separate draw. His estimate = the usual drift to arrival (`quoteTradeAt` vs
 `quoteTrade`) + the world move he read (with the unstable period already announced) + his own error. His range is `clear` (0.5)
