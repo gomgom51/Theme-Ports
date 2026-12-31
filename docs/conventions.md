@@ -315,7 +315,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   included; its headlines take the game's title type like the end-of-game paper (owner, 2026-12-27: « Apply the end game font as the main titles »); black ink on cream, thin rules, double rules under the title and at the foot, no boxes, no pun headlines. Colour comes only from the pictures, the leaders' usual portraits, the companies' names (darkened to stay readable), « Pour vous » in
   teal and red for what costs the player. The parrot is an ink printer's mark, never a coloured mascot there. Short lines: a heading and one sentence, the rest on hover.
 - End credits (`web/js/ui/credits.js`): film-style roll on `musique/generique.mp3`, every game animation fading in
-  and out around it (captions use the player's own figures), after the victory screen and from the title screen (link shown only once a game has been finished, owner's pick). No scene names under the extracts; they fade in, drift slowly and fade out.
+  and out around it (captions use the player's own figures), its song played even with the music off (owner, 2026-12-31), after the victory screen and from the title screen (link shown only once a game has been finished, owner's pick). No scene names under the extracts; they fade in, drift slowly and fade out.
   `AUTHOR` holds the name shown for the author; add a scene to `NOT_ALONE` if it cannot draw without game data.
 - Icons (owner's pick, "smooth" style: ink outline, flat fill, one shade, one highlight): the code keeps its emoji and
   the colour font `web/fonts/pda-icons.woff2` (COLR, `unicode-range` limited to the game's emoji) draws each one in the
