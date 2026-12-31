@@ -101,8 +101,8 @@ until a drawn date (`state.market.shaken[good] = { until, why }`, `why` = the cr
 Each crisis is built from its `CRISES` line (`crisisEvent`): title, icon, goods, days, months, weight, news and end text; « Pour vous »
 gives the date and says a contract pays a fixed price. The end is announced (`followUps`). They exist for the goods no other event
 touched (cars, trucks, timber, fertilizer, chemicals, LPG, LNG; machinery and manufactured goods only in a recession). Each trade war
-comes about once every three years, the winter about one winter in two and a half (weight 4 over four months). No film of its own yet:
-the game pauses and shows the news. In the top bar a drum per crisis shows its icon, title, days left and your ships carrying its
+comes about once every three years, the winter about one winter in two and a half (weight 4 over four months). Each has
+its film (`ui/bigswing.js`, [01](01-architecture.md)), in the small screen: none of the six is in `BIG_EVENTS`. In the top bar a drum per crisis shows its icon, title, days left and your ships carrying its
 goods (`ui/worldnow.js`). Before buying such a good the trade card and a window warn ([06](06-trade-tenders-finance.md)); a regular
 line asks first, the captain never buys one ([08](08-voyages-routing-ice.md)).
 
@@ -630,4 +630,6 @@ above say how the code does it). Keep them up to date with the code like the res
   13:57 UTC: « I'm talking especially about the goods that right now are most of the time unaffected by anything »; 14:08 UTC: « i can see
   volatility coming from trade wars, from unpredictable winter (rather than freezing, that would only make demand explode) but forest fires...
   it would only pump it up, no? »; 14:10 UTC: « more than that one scene for each traded good war »): one trade war per good family, each with
-  its own film to come, and an uncertain winter; no forest fires and no freezing winter, which would only push prices up. Not balance-tested.
+  its own film, and an uncertain winter; no forest fires and no freezing winter, which would only push prices up. Not balance-tested.
+  The films: his beavers in the timber one (14:21 UTC: « that become angry when we tell them to cut not cut cut again? ») and his polar bear in the
+  winter one (14:23 UTC: « switching on a button that is making the captain freezeing then sweating then freezing etc »).
