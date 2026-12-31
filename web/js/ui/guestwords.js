@@ -1,4 +1,4 @@
-// Quand l'hôte de passage dit un mot dans le coin de la carte, et lequel (ui/guestvisit.js le montre). Deux ou trois jours par an
+// Quand l'hôte de passage dit un mot, et lequel (ui/guestvisit.js le montre, à la place de la carte du conseiller). Deux ou trois jours par an
 // tirés de la graine de la partie, jamais la première année ni pendant la première partie guidée, jamais deux fois la même phrase dans une
 // partie : `state.passage` { said : phrases dites, t : la dernière, upTo : dernier jour regardé, due : attendue, notes : combien des
 // autres parties }. Ce qu'une phrase nomme ou compte est vrai au moment où elle s'écrit. En plus, PAST fois par partie au plus, un
@@ -13,7 +13,7 @@ import { assetWorth, isIdle, portName, shipsOf } from '../sim/core.js';
 import { formatDate, HOURS_PER_DAY, rand01 } from '../sim/util.js';
 import { VICTORY_KINDS } from '../sim/victory.js';
 import { firstGame } from './firstgame.js';
-import { visit, visiting } from './guestvisit.js';
+import { visit, voiced } from './guestvisit.js';
 import { filmOn } from './smallfilm.js';
 import { KEYS, readJSON, writeJSON } from './storage.js';
 
@@ -93,6 +93,7 @@ function keepNotes(state) {
     best: of('best').map((e) => ({ good: e.good, from: e.from, to: e.to }))[0] || null,
     levels: Object.fromEntries(of('level').map((e) => [e.to, e.t])), asked: [...new Set([...(old?.asked || []), ...asked])],
     road: Math.max(old?.road ?? 0, road(state, me)), told: state.passage.said.filter((k) => THEN[k]),
+    met: !!old?.met || state.passage.said.length > 0, // le joueur l'a déjà vu dans cette partie
     over: state.over ? { t: state.over.t, lost: !!(me.bankrupt || me.absorbed) } : old?.over ?? null,
   };
   writeJSON(KEYS.passage, [...all.filter((o) => o.seed !== state.seed), x].slice(-GAMES));
@@ -101,7 +102,7 @@ const nameFr = (c) => (c?.ai?.leader ? LEADER_ROSTER[c.ai.leader.id].name : c?.n
 const recent = (state, t) => state.t - t >= 0 && state.t - t < FRESH * DAY;
 // past : les autres parties, la dernière d'abord ; own : ce que l'ordinateur savait déjà de celle-ci au chargement.
 const THEN = {
-  away: ({ state, days, from }) => (days >= 7 && state.t - from < 10 * DAY ? { vals: [inWords(days)] } : null),
+  away: ({ state, days, from }) => (days >= 7 && state.t - from < 30 * DAY ? { vals: [inWords(days)] } : null),
   twice({ state, own, from }) {
     if (!own || state.t > own.t - DAY || state.t < from + DAY) return null;
     const [d, m] = formatDate(state.t).split(' ');
@@ -135,13 +136,13 @@ const THEN = {
 };
 
 // ---------- Une fois par seconde (main.js loop) ----------
-const calm = (app) => app.mode === 'game' && !app.boss && !document.hidden && !visiting() && !filmOn() && !app.map.aim && !firstGame(app) && !app.sceneQueue.length
-  && !document.querySelector('.dialog-wrap, .scene-wrap, .trif, .passing-all, .sal');
-let game = null, ran = 0; // game : { state, own, past, days, from, names } de la partie ouverte
+const calm = (app) => app.mode === 'game' && !app.boss && !document.hidden && !filmOn() && !app.map.aim && !firstGame(app) && !app.sceneQueue.length
+  && !document.querySelector('.dialog-wrap, .scene-wrap, .trif, .passing-all, .sal, .adv-box:not([hidden]), .calm-card:not([hidden])'); // sa carte prend la place de celles-ci : l'une après l'autre
+let game = null, ran = 0; // game : { state, own, past, met, days, from, names } de la partie ouverte ; met : déjà vu sur cet ordinateur
 function openGame(state) {
   const all = readNotes(), own = all.find((x) => x.seed === state.seed) || null;
   offers = [];
-  game = { state, own, past: all.filter((x) => x !== own).reverse().slice(0, GAMES - 1), days: own?.seen ? Math.floor((Date.now() - own.seen) / 864e5) : 0, from: state.t,
+  game = { state, own, past: all.filter((x) => x !== own).reverse().slice(0, GAMES - 1), met: all.some((x) => x.met || x.told?.length), days: own?.seen ? Math.floor((Date.now() - own.seen) / 864e5) : 0, from: state.t,
     names: new Set(own?.names || []), kept: Math.floor(state.t / DAY), ended: false, checked: -1 }; // names : ceux d'avant l'ouverture, qui ne sont pas « nouveaux »
   if (!state.over) keepNotes(state);
 }
@@ -166,12 +167,23 @@ export function passingTick(app) {
     P.upTo = today;
   }
   if (!calm(app) || (P.t != null && state.t - P.t < GAP * DAY)) return;
-  const see = (key, x) => { P.said.push(key); P.t = state.t; visit(app, key, x.vals || [], x.at || null); };
+  // Coupé par un grand film avant la fin de sa phrase : elle n'est pas dite, il reviendra.
+  const see = (key, x, note = false) => {
+    const was = P.t;
+    if (note) P.notes++;
+    P.said.push(key); P.t = state.t;
+    visit(app, key, x.vals || [], x.at || null, () => { P.said = P.said.filter((k) => k !== key); P.t = was; if (note) { P.notes--; game.checked = -1; } else P.due = true; });
+  };
   const facts = { app, state, me, ...game };
   if (P.notes < PAST && me === mine(state) && (game.past.length || game.own) && game.checked !== today) {
     game.checked = today;
     const told = game.past[0]?.told || [];
-    for (const key of Object.keys(THEN)) { if (P.said.includes(key) || told.includes(key)) continue; const x = THEN[key](facts); if (x) { P.notes++; see(key, x); return; } }
+    for (const key of Object.keys(THEN)) {
+      const x = P.said.includes(key) || told.includes(key) ? null : THEN[key](facts);
+      if (!x) continue;
+      if (!game.met && !P.said.length && !voiced(key)) { see('goodbye', {}); return; } // la toute première fois, il se fait entendre
+      see(key, x, true); return;
+    }
   }
   if (!P.due) return;
   if (!P.said.includes('goodbye')) { P.due = false; see('goodbye', {}); return; } // la première fois

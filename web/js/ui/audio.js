@@ -769,7 +769,14 @@ export class AudioManager {
     this.save();
   }
   // Volume d'un morceau : le sien, multiplié par le général et celui de la musique.
-  musicLevel(base) { return base * this.settings.master * this.settings.musicVol; }
+  musicLevel(base) { return base * this.settings.master * this.settings.musicVol * (this.lowered ?? 1); }
+  // Quelqu'un parle (ui/guestvisit.js) : la musique et l'ambiance descendent à cette part de leur volume ; 1 : comme avant.
+  lower(part) {
+    if (part === (this.lowered ?? 1)) return;
+    this.lowered = part;
+    this.applyMusicVolume();
+    if (this.ambVol) this.ambVol.gain.value = this.settings.ambVol * part;
+  }
   applyMusicVolume() {
     const el = this.music;
     if (el && el.musicBase != null && !el.fading) el.volume = Math.min(1, this.musicLevel(el.musicBase));

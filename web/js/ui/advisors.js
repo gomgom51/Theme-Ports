@@ -9,8 +9,8 @@
 import { drawFace, fitFace, portraitImage } from './portraits.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
 import { h, dialog, toast, waitToasts, windowOpen } from './dom.js';
-import { localRect, viewport } from './scale.js';
-import { placeToasts } from './toastplace.js';
+import { placeToasts, talkPlace } from './toastplace.js';
+import { visiting } from './guestvisit.js';
 import { animationsOn } from './motion.js';
 import { registerNames } from '../i18n.js';
 import { linkWords, shownText } from './keywords.js';
@@ -291,7 +291,7 @@ function start(app, line) {
   box.querySelector('.adv-line-title').replaceChildren(...(line.title ? [h('span', line.title)] : []), ...(line.prog ? [' · ', h('span', line.prog)] : []));
   box.hidden = false;
   told.add(line.text); // sa page (ui/advisorpage.js) l'affichera sans la redire
-  place(app);
+  place();
   pop(app);
 }
 // Il surgit de la gauche, avec ses deux notes (pas quand une parole enchaîne sur la précédente).
@@ -317,7 +317,7 @@ function startLeader(app, line) {
   box.querySelector('.adv-goal-pill').replaceChildren(h('b', { 'data-no-tr': '' }, app.state.companies[line.by]?.name || L.company));
   box.querySelector('.adv-line-title').replaceChildren();
   box.hidden = false;
-  place(app);
+  place();
   pop(app);
 }
 function drawStep(app) {
@@ -341,31 +341,16 @@ function drawStep(app) {
 function rejoice() {
   drawFace(box.querySelector('.adv-face'), (side) => happyFace(cur?.id, cur?.glad ? (performance.now() - cur.glad) / 1000 : 0, side) || portraitImage(box.dataset.who, {}, side));
 }
-// À gauche, par-dessus la colonne des opportunités (choix du propriétaire, 2026-12-12) : la grande boîte, son bord
-// gauche sur celui de la colonne, son haut sous le bouton « Opportunités (n) » (le compte reste lisible), jusqu'au
-// panneau ouvert (ou au rail) ; plus petite (portrait ×2) quand la place manque. Sans opportunité, la colonne est
-// cachée mais garde sa place (ui/opps.js pose top, bottom et width même alors).
-function place(app) {
+// Sa place (ui/toastplace.js) ; plus petite (portrait ×2) quand elle manque.
+function place() {
   if (!box || box.hidden) return;
-  const { w: W, h: H } = viewport();
-  const col = document.querySelector('.opps'), cs = col && getComputedStyle(col);
-  const left = (cs && parseFloat(cs.left)) || 12;
-  let top = (col && parseFloat(col.style.top)) || 70;
-  const btn = col && !col.hidden && cs.display !== 'none' && col.querySelector('.opps-toggle');
-  if (btn) { const r = localRect(btn); if (r.height > 0) top = r.bottom + 6; } // (fixe : pas d'offsetParent)
-  const bottom = H - ((col && parseFloat(col.style.bottom)) || 46);
-  let right = W - 12;
-  const panel = document.querySelector('#panel'), rail = document.querySelector('.rail');
-  if (panel && !panel.hidden) right = Math.min(right, localRect(panel).left - 14);
-  else if (rail) right = Math.min(right, localRect(rail).left - 14);
-  const room = Math.max(320, right - left);
-  const compact = room < 700;
-  box.classList.toggle('compact', compact);
-  fitFace(box.querySelector('.adv-face'), compact ? 176 : 264, { whole: !!cur?.glad }); // en fête, le portrait entier : il n'a pas de gros plan
-  box.style.width = `${Math.min(compact ? 600 : 760, room)}px`;
-  box.style.left = `${Math.round(left)}px`;
-  box.style.top = `${Math.round(top)}px`;
-  box.style.maxHeight = `${Math.max(200, Math.round(bottom - top))}px`;
+  const at = talkPlace();
+  box.classList.toggle('compact', at.compact);
+  fitFace(box.querySelector('.adv-face'), at.compact ? 176 : 264, { whole: !!cur?.glad }); // en fête, le portrait entier : il n'a pas de gros plan
+  box.style.width = `${at.width}px`;
+  box.style.left = `${at.left}px`;
+  box.style.top = `${at.top}px`;
+  box.style.maxHeight = `${at.tall}px`;
 }
 
 // ---------- Fenêtre « Quelle victoire visez-vous ? » (choix du conseiller) ----------
@@ -419,14 +404,14 @@ export async function pickAdvisor(app, { change = false } = {}) {
 // La file des paroles (après les fenêtres et les scènes), la place de la boîte, la fenêtre de choix après le premier
 // contrat encaissé.
 export function advisorTick(app) {
-  waitToasts(!!cur || (queue.length > 0 && performance.now() - hiddenAt < 1000)); // les nouvelles attendent qu'il ait fini, sa parole suivante comprise
+  waitToasts(!!cur || visiting() || (queue.length > 0 && performance.now() - hiddenAt < 1000)); // les nouvelles attendent qu'il ait fini, sa parole suivante comprise
   placeToasts(); // les messages déjà là passent sous sa carte (ui/toastplace.js) ; rien à faire sans message
   if (app.mode !== 'game') { if (box && !box.hidden) hideBox(); return; }
   const c = app.company();
   if (cur && c?.advisor && cur.company != null && cur.company !== c.id) hideBox();
   if (blocked(app)) { if (cur) closeAt += 16; return; } // une fenêtre passe devant : la boîte attend derrière
   if (cur) {
-    place(app);
+    place();
     if (cur.glad && animationsOn()) rejoice();
     if (box.classList.contains('done') && !hover && performance.now() > closeAt) onward(app);
   } else if (queue.length && !app.audio.busy() && !filmOn()) start(app, queue.shift()); // un son, un petit film finissent d'abord (ui/audio.js, ui/smallfilm.js)
