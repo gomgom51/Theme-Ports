@@ -460,7 +460,7 @@ export const guideFace = (id = 'petruta', px = 112) => h('div.calm-face', [advis
 // and we need a sound […] something video gamey from the 90s that is in the style of a telegraph »). Les boutons servent tout
 // de suite, un clic sur la carte finit la phrase, et la même parole (key) ne se redit pas quand la carte revient après une
 // fenêtre. ps : ses paragraphes, dits à la suite. Sur sa page (ui/advisorpage.js), la même chose : draw peint son portrait, again
-// lui fait redire. Rend le temps de la parole en ms (0 : tout est déjà écrit).
+// lui fait redire. Le dirigeant qui gagne le Trident y parle aussi (la carte du soir, ui/challenge.js). Rend le temps de la parole en ms (0 : tout est déjà écrit).
 let speech = null; // la parole en cours : { end() }
 const told = new Set();
 export function cardSays(app, id, card, ps, key, { draw = null, again = false } = {}) {
@@ -469,7 +469,7 @@ export function cardSays(app, id, card, ps, key, { draw = null, again = false } 
   if ((told.has(key) && !again) || !ps.length) return 0;
   told.add(key);
   if (!animationsOn()) return 0;
-  const face = card.querySelector('.calm-face .adv-face, .adv-view'), show = draw || ((st) => paint(face, id, st));
+  const face = card.querySelector('.calm-face .adv-face, .adv-view, .tri-brag .leader-face'), show = draw || ((st) => paint(face, id, st));
   let text = '';
   const parts = ps.map((p) => {
     // kept : déjà traduite, ses mots sont des liens (ui/keywords.js)

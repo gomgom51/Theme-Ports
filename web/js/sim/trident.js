@@ -42,7 +42,7 @@ import { delivered, KNOWN, newKnown, sailed } from './trident/known.js';
 import { HABIT, landName } from './trident/habit.js';
 import { WAIT } from './trident/wait.js';
 import { boxesDaily, farOf } from './far.js';
-import { leaderTrident } from './leadersay.js';
+import { leaderTrident, tridentBrag } from './leadersay.js';
 import { say as words } from '../data/guest.js';
 
 export const GAMES = Object.fromEntries([NINETY, STREAK, RACE, TEN, CITIES, LIGHT, GRANARY, CALL, WHALES, PROMISE, CARGO, PAIRS, CRATE, BRIEF, PAINT, MAKEOVER, BOTTLE, DANCE, DUCKS, KNOWN, HABIT, WAIT].map((g) => [g.id, g]));
@@ -167,7 +167,8 @@ export function tell(state, notes, now) {
 // ---------- 15 septembre ----------
 // last : la soirée, pour les films et l'écran : { …le défi, cid, n (sa combientième victoire), prizes : [ce qui a été remis],
 // pending : [les hôtes dont le vainqueur, un joueur, doit encore choisir le prix ; 'any' : un second prix au choix], next,
-// crate : la caisse trouvée cet été-là, tant que son sort peut rester à décider }.
+// crate : la caisse trouvée cet été-là, tant que son sort peut rester à décider, brag : { leader, text } la phrase du dirigeant qui
+// gagne, ou rien }.
 function gala(state, ctx, notes) {
   const T = state.trident, now = T.now, ids = (now.won?.all || (now.won ? [now.won.cid] : [])).filter((id) => state.companies[id] && !state.companies[id].bankrupt);
   const w = ids.length ? state.companies[ids.includes(now.won.cid) ? now.won.cid : ids[0]] : null, X = GAMES[now.game];
@@ -198,7 +199,10 @@ function gala(state, ctx, notes) {
   }
   news(state, `L'été prochain, l'hôte du Trident sera ${TRIDENT_HOSTS[host].name}. À gagner : « ${TRIDENT_HOSTS[host].prize} ». Le jeu reste secret jusqu'au 1er juin.`, { kind: 'event' });
   say(state, notes, 'gala', guest ? words('galaNote') : w ? `La nuit du Trident : ${w.name} reçoit ${TRIDENT_HOSTS[now.host].of}.` : 'La nuit du Trident : aucun vainqueur cette année.', { year: now.year, host: now.host, game: now.game, winner: w?.id ?? null });
-  if (w && !guest) leaderTrident(state, ids, now.rows, notes); // un dirigeant qui y a pris part le dit (sim/leadersay.js)
+  if (w && !guest) { // les dirigeants de l'ordinateur (sim/leadersay.js) : le vainqueur sur la carte du soir, les battus dans leur boîte
+    last.brag = tridentBrag(state, ids, now.data.found?.how === 'owner' ? 'paintOwner' : now.game);
+    leaderTrident(state, ids, now.rows, notes);
+  }
 }
 // Ce que la nuit de septembre dit de l'été de l'hôte de passage, en une phrase.
 function guestResult(state, now) {

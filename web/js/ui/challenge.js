@@ -28,7 +28,8 @@ import { buyingPower } from '../sim/actions.js';
 import { contractById, isIdle, portName, shipById, shipsOf, standing } from '../sim/core.js';
 import { getLang, tr } from '../i18n.js';
 import { FEW } from './maptrident.js';
-import { advisorPortrait } from './advisors.js';
+import { advisorPortrait, cardSays } from './advisors.js';
+import { leaderPortrait } from './leaders.js';
 import { animationsOn } from './motion.js';
 import { shipMarkup } from './shipart.js';
 import { restText } from './seaorder.js';
@@ -403,13 +404,21 @@ function choiceCard(state, cid, host, last, done) {
   draw();
   return h('div.tri-card', { style: { '--host': TRIDENT_HOSTS[last.host].color } }, [h('h2', any ? 'Le grand capitaine : un second prix, au choix' : TRIDENT_HOSTS[last.host].prize), any ? h('p', `C'est votre ${last.n}e trident : ce soir, un second prix chez un autre hôte.`) : null, body, foot]);
 }
-// La carte du soir : qui l'emporte, le classement, et la suite.
+// Le dirigeant de l'ordinateur qui gagne se vante sur la carte du soir, sous le nom du jeu (choix du propriétaire, 2026-12-30) : son
+// portrait, son nom et sa phrase (last.brag, sim/leadersay.js), qui s'écrit pendant qu'il parle (bragSays, la carte une fois posée).
+const bragRow = ({ leader, text }) => { const L = LEADER_ROSTER[leader]; return h('div.tri-brag', [leaderPortrait(leader, 132), h('div', [h('div.tri-brag-who', [h('b', { 'data-no-tr': '' }, L.name), h('span', `« ${L.nick} »`)]), h('p', text)])]); };
+function bragSays(app, brag) {
+  const card = brag && document.querySelector('.trif .tri-card');
+  if (card) cardSays(app, brag.leader, card, [card.querySelector('.tri-brag p')], brag.text);
+}
+// La carte du soir : qui l'emporte, ce qu'il en dit, le classement, et la suite.
 function nightCard(state, last, me, done, tail = null) {
   const H = TRIDENT_HOSTS[last.host], w = last.cid != null ? state.companies[last.cid] : null, guest = last.host === 'guest';
   return h('div.tri-card', { style: { '--host': H.color } }, [
     h('h2', last.team ? (last.team.includes(me) ? `Votre équipe soulève ${H.of}` : `${namesOf(state, last.team)} soulèvent ${H.of}`) : w ? (w.id === me ? `Vous soulevez ${H.of}` : `${w.name} soulève ${H.of}`) : guest ? last.said : `${H.name} garde son trident`),
     h('p.muted', `« ${TRIDENT_GAMES[last.game].name} »`),
     guest && w ? h('p', last.said) : null,
+    last.brag ? bragRow(last.brag) : null,
     rankingEl(state, { ...last, closed: true, won: w ? { cid: w.id } : null }, me),
     last.boat ? h('p.tri-won', { class: w.id === me ? 'pos' : '' }, [h('b', 'Le voilier de la course'), h('span', w.id === me ? `Le ${last.boat.name} est à vous : ${num(SHIP_TYPES.voilier.dwt)} t, aucun carburant, et la vitesse que le vent lui donne. Il vous attend à ${portName(last.boat.port)}.` : `${w.name} garde le ${last.boat.name}.`)]) : null,
     ...last.prizes.map((p) => { const { text, tone } = prizeLine(state, p, last.cid, me); return h('p.tri-won', { class: tone || '' }, [h('b', TRIDENT_HOSTS[p.host].prize), h('span', text)]); }),
@@ -428,7 +437,7 @@ export async function tridentEvening(app, { alone = false } = {}) {
   if (last.host === 'guest') { await guestEvening(app, last, me, films, alone); return; }
   const S = openStage(app), lang = getLang(), w = last.cid, play = (film, part, sounds = part.sounds) => S.film(film, { song: 'tridentNight', ...part, sounds });
   if (films) app.audio?.loadCues?.();
-  const card = (tail) => S.card((done) => nightCard(state, last, me, done, tail));
+  const card = (tail) => { const seen = S.card((done) => nightCard(state, last, me, done, tail)); bragSays(app, last.brag); return seen; };
   const show = async (p) => { if (films) await play(prizeFilm(state, w, p, lang, me), EVENING.prize, prizeSounds(p.host)); };
   const night = tridentNight({ lang, host: last.host, winner: w != null ? who(state, w, me) : {} });
   if (!alone && films && w != null) await play(night, EVENING.night); else S.still(night, HARBOUR);
