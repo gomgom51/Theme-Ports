@@ -196,7 +196,7 @@ export function pickLook(typeId, year, seed) {
 export const yardLook = (typeId, gen, yard) => pickLook(typeId, gen || TECH_START, `${typeId}/${yard}`);
 
 // Les catégories de SHIP_TYPES (champ category), dans l'ordre de la liste (menu de l'alerte du courtier, ui/alertmenu.js),
-// avec le nom de l'alerte posée sur toute la catégorie (actions.addBrokerAlert).
+// avec le nom de l'alerte posée sur toute la catégorie (sim/brokeralerts.js addBrokerAlert).
 export const SHIP_CATEGORIES = {
   Cargo: 'Tous les cargos',
   Vraquier: 'Tous les vraquiers',

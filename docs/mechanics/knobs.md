@@ -18,7 +18,6 @@ Actions des joueurs (et de l'IA)
 | `YARDS` | Chantiers navals : coefficient de prix et délai de livraison (jours), et la spécialité de chacun (choix du propriétaire, 2026-12-12 : « de petits avantages, à peu près équilibrés, pour choisir un chantier ») :… | `shanghai`, `busan`, `yokohama`, `singapour`, `dubai`, `rotterdam` |
 | `AUTO_FUEL_CHOICES` | Ravitaillement automatique à l'arrivée (navires de 2030 et après, sim/tech.js autoFuel) : le plein, sauf au-dessus du prix fixé par le joueur pour toute sa flotte (choix du propriétaire 2026-12-22 : « just add… |  |
 | `LATE_SURVEY` | fake : certificat de complaisance, acheté dans un port d'un pays sous embargo (un jour, sans chantier) |  |
-| `BROKER_ALERTS_MAX` | Alertes du courtier : un modèle ({ type }) ou toute une catégorie ({ cat }, « Tous les pétroliers », choix du propriétaire 2026-12-21), un prix maximum facultatif |  |
 
 ### `sim/advice.js`
 
@@ -288,6 +287,14 @@ L'arrangement avec la douane, quand elle trouve un colis discret (shady.js)
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
 | `BRIBE` | the subject of the file, just above | `from`, `order`, `hunt`, `star`, `odds`, `offers`, `days`, `search`, `dearer`, `lostAt`, `refused`, `hours`, `virtue` |
+
+### `sim/brokeralerts.js`
+
+Les alertes du courtier (company.brokerAlerts) : posées et retirées ici, relues chaque semaine quand arrivent de nouvelles annonces (sim/game.js alertBroker), affichées par ui/panel-broker.js
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `BROKER_ALERTS_MAX` | Alertes du courtier : un modèle ({ type }) ou toute une catégorie ({ cat }, « Tous les pétroliers », choix du propriétaire 2026-12-21), un prix maximum facultatif |  |
 
 ### `sim/chest.js`
 
@@ -1638,7 +1645,7 @@ Les suites d'une opportunité (choix du propriétaire 2026-12-22, « B » : le p
 | `SHIP_TYPES` | Types de navires | `caboteur`, `cargo_ancien`, `polyvalent`, `colis_lourds`, `vraquier_handy`, `vraquier_supramax`, `vraquier_panamax`, `vraquier_capesize`, `petrolier_ancien`, `petrolier_mr`, `chimiquier`, `petrolier_aframax`, `petrolier_suezmax`, `petrolier_vlcc`… (22) |
 | `BY_AGE` (inside this file only) | Allures : chaque modèle a plusieurs dessins (choix du propriétaire, 2026-12-23 et 24), sans effet sur le jeu : même prix, mêmes chiffres |  |
 | `SHIP_LOOKS` | Les années où chaque allure d'un modèle se construit, dans l'ordre de ses dessins (LOOKS, ui/shipshapes.js) | `caboteur`, `polyvalent`, `cargo_ancien`, `petrolier_ancien` |
-| `SHIP_CATEGORIES` | Les catégories de SHIP_TYPES (champ category), dans l'ordre de la liste (menu de l'alerte du courtier, ui/alertmenu.js), avec le nom de l'alerte posée sur toute la catégorie (actions.addBrokerAlert) | `Cargo`, `Vraquier`, `trolier`, `Gazier`, `Porte-conteneurs` |
+| `SHIP_CATEGORIES` | Les catégories de SHIP_TYPES (champ category), dans l'ordre de la liste (menu de l'alerte du courtier, ui/alertmenu.js), avec le nom de l'alerte posée sur toute la catégorie (sim/brokeralerts.js addBrokerAlert) | `Cargo`, `Vraquier`, `trolier`, `Gazier`, `Porte-conteneurs` |
 | `CREW_DAY_COST` | Salaire moyen d'un marin par jour (avant le coefficient du pavillon) |  |
 | `SURVEY` | Visites du chantier (sim/survey.js, choix du propriétaire, 2026-11-28) : tous les `every` ans depuis la construction, dans un port à chantier, jusqu'à `early` jours en avance sans décaler le calendrier | `every`, `early`, `remind`, `sail`, `life`, `share`, `refitAge`, `refit`, `refitStep`, `refitTo`, `refitDays`, `days`, `daysPerYear`, `graceStarter`… (17) |
 | `CREW_LEVELS` | Niveau de l'équipage (« let's call it training », le propriétaire, 2026-12-29 ; durées : sim/crew.js TRAINING) : mieux formé, il coûte plus cher, provoque moins d'incidents et sait mieux évaluer les dangers… |  |

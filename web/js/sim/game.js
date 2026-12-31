@@ -9,6 +9,7 @@ import * as eco from './economy.js';
 import { forgetCalls } from './maxcall.js';
 import { forgetFate } from './fate.js';
 import * as act from './actions.js';
+import { matchesAlert } from './brokeralerts.js';
 import {
   book, news, emptyBook, bookTotal, closeStock, companyOf, shipsOf, ownShips, isIdle, netWorth, loanRate,
   changeTrust, changeVirtue, earnVirtue, TRUST, START_TRUST, startVirtue, slowVirtue, VIRTUE_SOURCES, createShip, shipLog, takeCrew, portName, removeShip, contractById, pickShipName, costStat,
@@ -317,12 +318,12 @@ function gearArrives(state, notes) {
   }
 }
 
-// Alertes du courtier (actions.addBrokerAlert) : une notification par compagnie quand de nouvelles
+// Alertes du courtier (sim/brokeralerts.js) : une notification par compagnie quand de nouvelles
 // annonces correspondent ; « Voir » ouvre le courtier sur la première.
 function alertBroker(state, notes, fresh) {
   for (const c of state.companies) {
     if (!c.human || c.bankrupt || !c.brokerAlerts.length) continue;
-    const hits = fresh.filter((l) => act.listingOpen(state, l, c.id) && c.brokerAlerts.some((a) => act.matchesAlert(a, l)));
+    const hits = fresh.filter((l) => act.listingOpen(state, l, c.id) && c.brokerAlerts.some((a) => matchesAlert(a, l)));
     if (!hits.length) continue;
     const l = hits[0], T = SHIP_TYPES[l.type];
     notes.push({ kind: 'broker', company: c.id, listingId: l.id, text: hits.length > 1
@@ -519,6 +520,7 @@ function sailHour(state, ctx, rng, ship, notes) {
     note(state, notes, 'info', ship, `Le ${ship.name} peut enfin franchir le ${CANAL_NAMES[v.waitCanal]}.`);
     v.waitCanal = null;
   }
+  if (ship.hijacked) v.stalledUntil = Math.max(v.stalledUntil, state.t + D); // retenu tant que la rançon n'est pas payée (sim/piracy.js), même plus d'un an
   // Immobilisé par une avarie.
   if (v.stalledUntil > state.t) { if (v.dive == null) ship.fuel = Math.max(0, ship.fuel - T.idleBurn / D); return; } // une plongée ne vide pas ses soutes : il n'a que de quoi finir sa route
   if (v.dive != null) diveDone(state, ship, notes, note); // la plaque de l'épave est à bord (sim/deadship.js)

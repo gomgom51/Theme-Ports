@@ -71,6 +71,7 @@ export function diveWhy(state, ship, w) {
   if (w.by != null) return `Trop tard : ${state.companies[w.by].name} a déjà pris son numéro.`;
   if (ship.hijacked || ship.seized || ship.status === 'laidup') return 'Ce navire est retenu.';
   if (ship.dark || ship.contraband) return 'Ce qu\'il porte ne s\'arrête pas en chemin.';
+  if (ship.stop) return `Il s'arrête déjà à ${portName(ship.stop.port)}.`; // une escale du Trident : son retard se compte chez le client, pas ici (sim/trident/stop.js)
   if (v?.dive != null || (spot && (spot.k !== 'wreck' || spot.id !== w.id))) return 'Il a déjà un passage prévu en mer.';
   if (v && (v.anchor || PORTS[v.to].far)) return 'Ce voyage ne s\'interrompt pas.';
   return null;

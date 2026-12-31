@@ -331,7 +331,7 @@ export function piracyHour(state, rng, ship, pos, step = 0) {
   // Navire détourné : rançon à payer (ou à négocier, pour un joueur).
   st.piracy.hijacked++;
   const ransom = ransomFor(state, ship);
-  ship.voyage.stalledUntil = state.t + 365 * D; // retenu jusqu'au paiement
+  ship.voyage.stalledUntil = state.t + D; // retenu jusqu'au paiement : sim/game.js sailHour repousse chaque heure
   ship.hijacked = { ransom, t: state.t, zone: z.name, by: suppliedAt(state, z.id)?.by ?? null }; // by : la compagnie qui ravitaille ces pirates touche sa part de la rançon
   changeTrust(company, -3, 'navires détournés');
   report.outcome = 'hijacked';

@@ -55,6 +55,7 @@ export const goesTo = (state, ship) => ship.stop?.to || (ship.status === 'sea' ?
 export function stopBlock(state, ship) {
   const c = contractById(state, ship.cargo?.contractId), v = ship.voyage, to = goesTo(state, ship);
   if (ship.hijacked || ship.seized || ship.status === 'laidup' || ship.pendingDelivery) return 'Ce navire est retenu.';
+  if (ship.via?.k === 'wreck' || v?.dive != null || v?.spots?.some((s) => s.k === 'wreck')) return 'Ce navire va plonger sur une épave.'; // l'un ou l'autre (sim/deadship.js)
   if (ship.dark || ship.contraband || v?.spots?.length) return 'Ce qu\'il porte ne s\'arrête pas en chemin.';
   if (c?.special || c?.sealed) return 'Cette cargaison ne s\'arrête pas en chemin.';
   if (ship.stop && ship.stop.port !== ship.port) return `Il s'arrête déjà à ${portName(ship.stop.port)}.`;

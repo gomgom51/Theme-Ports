@@ -3,7 +3,7 @@
 // l'onglet Neuf, au singulier : « Porte-conteneurs » ne se traduirait pas deux fois) et, à droite, les navires de la
 // catégorie du plus petit au plus grand (en tonnes, le premier chiffre de chaque carte du courtier), avec leur image, ce
 // qui est en vente aujourd'hui et combien la compagnie en a déjà. En tête de chaque catégorie, « Tous les … » pose
-// l'alerte sur toute la catégorie (actions.addBrokerAlert, { cat }).
+// l'alerte sur toute la catégorie (sim/brokeralerts.js addBrokerAlert, { cat }).
 // Le panneau se redessine souvent (code-health, règle 11) : ouvert ou non, catégorie montrée et choix vivent dans app.form
 // (alertMenu, alertCat, alertPick). Un clic ailleurs ou Échap le ferme.
 import { h, tonnes } from './dom.js';

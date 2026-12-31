@@ -2,6 +2,7 @@
 // dans ui/panel-orders.js, l'achat (prix, prêt, grande fiche) dans ui/shipbuy.js.
 import * as eco from '../sim/economy.js';
 import * as act from '../sim/actions.js';
+import { BROKER_ALERTS_MAX, addBrokerAlert, matchesAlert, removeBrokerAlert } from '../sim/brokeralerts.js';
 import { creditRoom, firstSurveyDue, portName } from '../sim/core.js';
 import { listingDefects } from '../sim/defects.js';
 import { startPort } from '../sim/home.js';
@@ -64,10 +65,10 @@ function brokerAlertBox(app, forSale) {
   const pick = SHIP_TYPES[app.form.alertPick] || SHIP_CATEGORIES[app.form.alertPick] ? app.form.alertPick : Object.keys(SHIP_TYPES)[0];
   const create = () => {
     const max = parseFloat(String(app.form.alertMax || '').replace(',', '.')) * 1e6;
-    const r = app.act(() => act.addBrokerAlert(state, company.id, pick, max));
+    const r = app.act(() => addBrokerAlert(state, company.id, pick, max));
     if (r?.ok) app.form.alertMax = '';
   };
-  const full = company.brokerAlerts.length >= act.BROKER_ALERTS_MAX;
+  const full = company.brokerAlerts.length >= BROKER_ALERTS_MAX;
   // Le formulaire s'ouvre au bouton « 🔔 Alerte » ; les alertes posées restent visibles.
   if (!app.form.alertOpen && !company.brokerAlerts.length) return null;
   return h('div.broker-alerts', [
@@ -75,14 +76,14 @@ function brokerAlertBox(app, forSale) {
       h('span.ba-title', '🔔 Alerte courtier'),
       ...alertPicker(app, pick, forSale),
       h('input.input.ba-max', { type: 'text', inputmode: 'decimal', placeholder: 'Prix max. en M$ (facultatif)', 'aria-label': 'Prix maximum en M$ (facultatif)', value: app.form.alertMax || '', 'data-focus-key': 'alertMax', oninput: (e) => { app.form.alertMax = e.target.value; } }),
-      h('button.btn.small', { disabled: full, title: full ? `${act.BROKER_ALERTS_MAX} alertes au plus` : SHIP_TYPES[pick] ? 'Le courtier vous prévient dès qu\'un navire de ce modèle est à vendre' : 'Le courtier vous prévient dès qu\'un navire de cette catégorie est à vendre', onclick: create }, 'Créer l\'alerte'),
+      h('button.btn.small', { disabled: full, title: full ? `${BROKER_ALERTS_MAX} alertes au plus` : SHIP_TYPES[pick] ? 'Le courtier vous prévient dès qu\'un navire de ce modèle est à vendre' : 'Le courtier vous prévient dès qu\'un navire de cette catégorie est à vendre', onclick: create }, 'Créer l\'alerte'),
     ]) : null,
     company.brokerAlerts.length ? h('div.ba-list', company.brokerAlerts.map((a, i) => {
-      const found = forSale.filter((l) => act.matchesAlert(a, l)).length;
+      const found = forSale.filter((l) => matchesAlert(a, l)).length;
       return h('span.ba-chip', [
         h('b', alertLabel(a.cat || a.type)), a.max ? h('span.muted', ` · ${money(a.max)} max.`) : null,
         found ? h('span.tag.good', `${found} à vendre`) : h('span.muted', ' · en veille'),
-        h('button.ba-del', { 'aria-label': 'Supprimer l\'alerte', title: 'Supprimer l\'alerte', onclick: () => app.act(() => act.removeBrokerAlert(state, company.id, i)) }, '✕'),
+        h('button.ba-del', { 'aria-label': 'Supprimer l\'alerte', title: 'Supprimer l\'alerte', onclick: () => app.act(() => removeBrokerAlert(state, company.id, i)) }, '✕'),
       ]);
     })) : null,
   ]);
@@ -153,7 +154,7 @@ function usedTab(app) {
   const { state, ctx } = app;
   const company = app.company();
   // Les annonces de départ d'un rival lui restent réservées un mois (actions.listingOpen).
-  const alerted = (l) => company.brokerAlerts.some((a) => act.matchesAlert(a, l));
+  const alerted = (l) => company.brokerAlerts.some((a) => matchesAlert(a, l));
   const list = state.used.filter((l) => act.listingOpen(state, l, company.id))
     .sort((a, b) => (alerted(b) - alerted(a)) || ((b.port === company.homePort) - (a.port === company.homePort)) || a.price - b.price);
   const room = creditRoom(state, company);

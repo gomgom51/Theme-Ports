@@ -281,6 +281,17 @@ const CHECKS = {
       if (!asked.some(([what]) => what === 'luffy (luffy)')) throw new Error('le cri de Luffy n\'est plus demandé');
     } finally { globalThis.fetch = real; }
   },
+  // Une rançon laissée sans réponse : au bout d'un an le navire repartait, arrivait, et restait « détourné » ; payer prenait l'argent pour rien (jusqu'à la v0.115).
+  async 'un navire détourné reste retenu tant que la rançon n\'est pas payée'() {
+    const { resolveHijack } = await js('sim/piracy.js'), st = load(), ship = st.ships.find((s) => s.status === 'sea' && !s.dark), v = ship.voyage;
+    st.companies[ship.owner].human = true; v.stalledUntil = st.t - 1; ship.hijacked = { ransom: 5e5, t: st.t - 366 * D, zone: 'essai', by: null };
+    const before = v.progress;
+    tick(st, ctx, 5 * D);
+    same(ship.status === 'sea' && ship.voyage.progress, before, 'milles faits pendant la prise');
+    same(resolveHijack(st, new util.Rng(1), ship.id, 'payer').ok, true, 'rançon payée');
+    tick(st, ctx, 20 * D);
+    if (ship.status === 'sea' && ship.voyage?.progress === before) throw new Error('payé, il ne repart pas');
+  },
 };
 
 let failed = 0;

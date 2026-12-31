@@ -134,7 +134,7 @@ the other figures are a coaster's (5,000 t). Her drawing (owner's direction 2026
   (AI included) neither see nor buy them (playtest: AIs bought every cheap starter ship within hours).
 - Buying: pay listing price, ship appears in that port; winter-port perk adds ice class; rivals
   notified (≤ once a month for used ships).
-- **Broker alerts** (`company.brokerAlerts`, `addBrokerAlert` / `removeBrokerAlert` / `matchesAlert`, at most
+- **Broker alerts** (`sim/brokeralerts.js`; `company.brokerAlerts`, `addBrokerAlert` / `removeBrokerAlert` / `matchesAlert`, at most
   `BROKER_ALERTS_MAX` 6): a model (`{type}`) or a whole category (`{cat}`, a key of `SHIP_CATEGORIES`, « Tous les
   pétroliers », owner's ask 2026-12-21) plus an optional maximum price. When the weekly refresh adds matching listings, a
   `broker` note (one per company) plays the `brokerfound` scene (the listed ship at the quay, doc
