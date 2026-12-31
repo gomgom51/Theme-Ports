@@ -291,7 +291,7 @@ app.act = (fn, opts = {}) => {
   if (opts.close && r?.ok) app.close(); else if (opts.refresh !== false) app.refresh();
   return r;
 };
-app.showOpp = (kind) => showOpp(app, kind); // ui/advisors.js « Montrez-moi »
+app.showOpp = (kind, pick) => showOpp(app, kind, pick); // ui/advisors.js « Montrez-moi »
 app.focusShip = (id, { quiet = false } = {}) => {
   const ship = shipById(app.state, id);
   if (!ship) return;

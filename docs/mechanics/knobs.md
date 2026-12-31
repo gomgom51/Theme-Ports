@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-558 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+563 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -923,6 +923,16 @@ Commerce gris (embargos) et noir (colis discrets)
 | `STEP_UP` (inside this file only) | Le passeur (méfait, sim/perks.js) : un cran de mieux sur cette échelle |  |
 | `FINE_SHARE` | L'amende d'une prise rapportée aux actifs de la compagnie : dite sur l'offre dès `show`, en alerte dès `sink` (et par Viktor) ; l'ordinateur de l'ombre refuse au-delà de `sink`, ou si risque × amende dépasse… | `show`, `sink`, `expect` |
 
+### `sim/specialty.js`
+
+La spécialité de chaque conseiller, quel que soit celui que le joueur a choisi (demande du propriétaire, 2026-12-31 : « it would be cool if every advisor is appearing for their specialty ») : Petruța forme les équipages avancés et mène la première partie…
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `AID_ENDS` (inside this file only) | — |  |
+| `TRAINER` | Qui forme à chaque niveau d'équipage, et ce qu'il dit la première fois qu'on lui confie des marins | `1`, `2` |
+| `TRAINER_SAYS` (inside this file only) | — | `petruta`, `viktor` |
+
 ### `sim/stunts.js`
 
 Les exploits de « Compagnie légendaire » (choix du propriétaire 2026-12-28, « Build everything as written » ; son idée : « ask the legend player to perform specific stunts? ») : quand son premier compte à rebours démarre, trois des quatre sont tirés pour la…
@@ -1278,6 +1288,15 @@ Conditions de victoire (en plus du classement à la fin du temps imparti)
 | `VICTORY` | the subject of the file, just above | `repLevel`, `repHoldDays`, `repHoldGrace`, `repDeeds`, `repOrder`, `legendRecords`, `legendHoldDays`, `shadowOrder`, `shadowHoldDays`, `retell`, `alerts` |
 | `VICTORY_KINDS` | les quatre chemins |  |
 | `VICTORY_INFO` | Le nom, l'icône et le texte de chaque victoire (ses nombres : VICTORY, plus haut) | `domination`, `reputation`, `legend`, `shadow` |
+
+### `sim/viktorcall.js`
+
+L'appel à Viktor Grom avant d'appareiller (choix du propriétaire 2026-12-31 : « if he could actually tell you if you gonna get caught [...] for a significant price (not only money), that would be great », « a crew point and money is a great idea », « let's…
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `VIKTOR_CALL` | from, to : il ne se montre que si le voyage a de `from` à `to` de chances de finir arrêté (en dessous, rien à dire ; au-dessus, l'écran le dit déjà) ; right : la part de ses réponses qui sont justes, au moins… | `from`, `to`, `right`, `fee`, `min`, `keep` |
+| `IDS` (inside this file only) | — |  |
 
 ### `sim/warroom.js`
 

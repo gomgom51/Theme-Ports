@@ -9,6 +9,7 @@ import * as eco from './economy.js';
 import { equipMod, hasEquip } from './equipment.js';
 import { SEAWORTHY, coverage } from './insurance.js';
 import { money } from './format.js';
+import { drawn } from './fate.js';
 import { orderK, councilOn, COUNCIL } from './order.js';
 import { DEFECTS } from '../data/defects.js';
 import { defectOdds, newKindOdds, fxOf, defectsOf, holdingDefects, quoteJobs, damage, conditionOf } from './defects.js';
@@ -243,7 +244,7 @@ export function hullRisk(ship, port) {
 // Tirage à l'arrivée : le contrôle (ou null).
 export function hullCheck(rng, ship, port) {
   const r = hullRisk(ship, port);
-  return r && rng.chance(r.odds) ? r : null;
+  return r && drawn(rng, ship, port, 'hull', r.odds) ? r : null;
 }
 // Certificat de complaisance (sim/survey.js, acheté dans un pays sous embargo) : chaque port exigeant peut le
 // découvrir (SURVEY.fake.odds). Détention le temps d'une vraie visite payée au prix fort, amende, confiance perdue.
@@ -255,7 +256,7 @@ export function certRisk(ship, port) {
 }
 export function certCheck(rng, ship, port) {
   const r = certRisk(ship, port);
-  return r && rng.chance(r.odds) ? r : null;
+  return r && drawn(rng, ship, port, 'cert', r.odds) ? r : null;
 }
 // Un contrôle de port exigeant à craindre (simple coque, faux certificat) : l'IA et les ordres évitent ces ports.
 export const strictRisk = (ship, port) => hullRisk(ship, port) || certRisk(ship, port);
@@ -300,7 +301,7 @@ export function inspection(state, rng, ship, port, age, ord = null, departT = st
   const odds = inspectionOdds(ship, port, age, state.companies[ship.owner]?.virtue ?? 50, inspectK(state, ord, departT), holdSerious(state, departT));
   const sure = ship.cargo?.special?.to === port ? stateHolding(state, ship, departT) : null; // cargaison d'État : inspection certaine là où elle est livrée
   const holding = sure?.length ? sure : odds.holding;
-  if (!sure?.length && (!odds.inspect || !rng.chance(odds.inspect))) return sure ? { kind: 'etat', strict } : null;
+  if (!sure?.length && (!odds.inspect || !drawn(rng, ship, port, 'held', odds.inspect))) return sure ? { kind: 'etat', strict } : null;
   if (!holding.length) return { kind: 'remarques', strict };
   const fine = detentionFine(ship, rng.next());
   return { kind: 'detention', strict, fine, holding: holding.map((e) => e.id), ...detentionWork(state, ship, port, holding.map((e) => e.id)) };

@@ -211,6 +211,7 @@ event adds what its dark job did not move (`j.darkMoved`); a misdeed signed or t
 grey trade by a company not on the blacklist, full weight from the first time (owner's pick 2026-12-18, « just make it flat
 for the gauge. We want this to move »): a ship taking the embargo stamp −0.5 (`stamp`, `taintShip`; a ship already
 stamped moves nothing more), rewritten papers bought −1 (`papers`, `buyPapers`);
+a sailor given to Viktor Grom −1 (`viktor`, his paid call, [11](11-grey-black-trade.md));
 an emergency aid delivered on time +1, a dishonest shipper denounced +1 (half of the one before for each repeat by the same company within a year, `denounceK` in `sim/clients.js`, owner's pick 2026-12-24; nothing under a shadow company's « Loi du silence », [11](11-grey-black-trade.md)), a deed earned +5, and **respected companies** each month (`orderMonthly`, 1st of the month; owner's pick 2026-12-25): while the
 gauge is under 60 (`ORDER.rest`, wherever the neutral point is), every company off the blacklist lifts it by its reputation, nothing at `ORDER.lift.from` 50, up to
 `ORDER.lift.max` 1 point at 100, in a straight line (`liftOf`), and never past 60 by this; at 60 and above, as before, +0.5 per
@@ -506,6 +507,9 @@ screens count it from its announcement.
   The delivery clock starts when a ship signs: `charity.leg` = trip × 1.15 + 3 days, set as `deadline` at
   `acceptContract`; while the call is open `darkDaily` keeps `deadline` at today + `leg` (what the ship sheet shows),
   and `intel.contractOffers` counts it from the ship's arrival. Old saves: `leg` null, fixed date as before.
+  **Grace announces it** when one of your ships can serve it (`graceAid`, `aidWay` in `sim/specialty.js`; owner's ask 2026-12-31), in the
+  talking box, whoever your advisor is: the cause, where the aid waits, which ship gets there first and in how many days; « Montrez-moi »
+  opens that call's card. No ship can go, a second call, or the guided first game: the ordinary message instead.
   Announced in news and as opportunity cards; the card lists only ships that can sign before the call closes
   (« Aucun navire à temps » when some could carry it but none gets there in time). No new disaster while the
   open-opportunity cap is reached (`oppsFull`, [06](06-trade-tenders-finance.md)); an open call takes one of its

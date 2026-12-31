@@ -43,6 +43,7 @@ export const ORDER = {
     // order gauge (except when you are black listed)… just make it flat ») : plein poids dès la première fois, sim/shady.js.
     stamp: -0.5,     // un navire prend le tampon de l'embargo (déjà marqué : rien)
     papers: -1,      // des papiers réécrits
+    viktor: -1,      // un marin cédé à l'équipage de Viktor Grom (sim/viktorcall.js ; choix du propriétaire 2026-12-31 : « you basically give away someone to the shadow staffing »)
     aid: 1,          // une aide d'urgence livrée à temps
     denounce: 1,     // un chargeur malhonnête dénoncé (moitié moins à chaque nouvelle fois dans l'année : sim/clients.js DENOUNCE_WEAR)
     deed: 5,         // un haut fait gagné

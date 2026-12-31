@@ -7,6 +7,7 @@ import { GOODS, USEFUL_GOODS, isCleanGood, FUTURE_GOODS, FUTURE_ROUTES } from '.
 import { Rng, HOURS_PER_DAY, formatDate, dateOf, yearOf } from './util.js';
 import * as eco from './economy.js';
 import { forgetCalls } from './maxcall.js';
+import { forgetFate } from './fate.js';
 import * as act from './actions.js';
 import {
   book, news, emptyBook, bookTotal, closeStock, companyOf, shipsOf, ownShips, isIdle, netWorth, loanRate,
@@ -1118,6 +1119,7 @@ function daily(state, ctx, rng, notes) {
 function dailyWorld(state, ctx, rng, notes) {
   eco.dailyMarketUpdate(state, rng);
   forgetCalls(state); // appels à Max Mako d'hier (sim/maxcall.js)
+  for (const s of state.ships) forgetFate(state, s); // voyages dont Viktor Grom avait dit le sort (sim/viktorcall.js)
   const ev = dailyEvents(state, rng, (asks) => eventOpps(state, rng, asks)); // une pénurie amène des appels d'offres
   if (ev) notes.push({ kind: 'event', id: ev.id, variant: ev.variant || null, reef: ev.reef || null, title: ev.title, body: ev.text, you: ev.you || null, text: ev.you ? `${ev.title} — ${ev.text} Pour vous : ${ev.you}` : `${ev.title} — ${ev.text}` });
   const emb = embargoDaily(state); // sanctions levées ou revenues (events.js)

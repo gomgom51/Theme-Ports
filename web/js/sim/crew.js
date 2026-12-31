@@ -202,9 +202,20 @@ export function dropStep(ship) {
   }
   return true;
 }
-// Un niveau de moins à la spécialité la moins avancée, les vieux briscards en dernier ; false s'il n'en reste aucune.
+// La spécialité la moins avancée, les vieux briscards en dernier (undefined s'il n'en reste aucune).
+const weakest = (ship) => SKILL_IDS.filter((x) => rank(ship, x) > 0).sort((a, b) => (a === 'briscard') - (b === 'briscard') || rank(ship, a) - rank(ship, b))[0];
+// Le marin que Viktor Grom prend dans son équipage (sim/viktorcall.js) : un point, comme dropStep, mais jamais celui qui ferait
+// partir le capitaine à la barre (choix du propriétaire 2026-12-31 : « it shouldn't remove the auto-captain »). Rend { id, from } :
+// la spécialité qui perd un niveau et le niveau qu'elle avait (id null : un point pas encore attribué) ; null : personne à donner.
+export function spareSailor(ship) {
+  if (pointsEarned(ship) <= 0) return null;
+  if (pointsFree(ship) > 0) return { id: null, from: 0 };
+  const id = weakest(ship);
+  return !id || (id === 'briscard' && briscardsUnlocked(ship)) ? null : { id, from: rank(ship, id) };
+}
+// Un niveau de moins à la spécialité la moins avancée ; false s'il n'en reste aucune.
 export function loseRank(ship) {
-  const id = SKILL_IDS.filter((x) => rank(ship, x) > 0).sort((a, b) => (a === 'briscard') - (b === 'briscard') || rank(ship, a) - rank(ship, b))[0];
+  const id = weakest(ship);
   if (id) ship.skills = { ...ship.skills, [id]: rank(ship, id) - 1 };
   return !!id;
 }

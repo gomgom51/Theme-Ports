@@ -11,6 +11,7 @@ import { equipMod, hasEquip } from './equipment.js';
 import { firstCatch, seizureFine, seizureVirtue, crewDiscretion, parcelTrace } from './shady.js';
 import { hushUp } from './cover.js';
 import { onStain } from './honours.js';
+import { hourDrawn, nextDraws } from './fate.js';
 import { money } from './format.js';
 
 const D = HOURS_PER_DAY;
@@ -60,18 +61,20 @@ export function patrolRisk(ship, route, speed) {
   const intercept = 1 - none;
   return { zones, intercept, ...p, caught: intercept * (1 - p.evade) * (1 - p.hidden) };
 }
+// Le contrôle lui-même : le navire échappe à la vedette, sinon la fouille ne trouve rien, sinon le colis est pris.
+export function patrolSearch(R, ship, speed) {
+  const p = phases(ship, speed), evaded = R.chance(p.evade);
+  return { evaded, hidden: evaded || R.chance(p.hidden) };
+}
 export function patrolHour(state, rng, ship, pos) {
   if (!ship.contraband) return null;
   const z = patrolAt(pos.lon, pos.lat);
-  if (!z || !rng.chance((z.rate * equipMod(ship, 'sanction')) / D)) return null;
+  if (!z || !hourDrawn(rng, ship, 'patrol', (z.rate * equipMod(ship, 'sanction')) / D)) return null;
   const speed = ship.voyage?.speed || SHIP_TYPES[ship.type].speed;
-  const p = phases(ship, speed);
-  const steps = [];
-  const evaded = rng.chance(p.evade);
+  const steps = [], { evaded, hidden } = patrolSearch(nextDraws(rng, ship, 'patrol'), ship, speed);
   steps.push({ label: 'Repérage', ok: evaded, text: evaded ? 'Le navire file sans répondre aux appels et se perd dans le trafic.' : 'Une vedette rattrape le navire et monte à bord.' });
   const report = { zone: z.name, phases: steps, outcome: 'evaded', offer: parcelTrace(ship.contraband) }; // offer : le colis du film
   if (evaded) { shipLog(state, ship, `Contrôle des ${z.name} évité`); return report; }
-  const hidden = rng.chance(p.hidden);
   steps.push({ label: 'Fouille', ok: hidden, text: hidden ? 'Les agents fouillent les cales sans rien trouver.' : 'Les agents trouvent le colis.' });
   if (hidden) { report.outcome = 'searched'; shipLog(state, ship, `Fouillé par les ${z.name} : rien trouvé`); return report; }
   // Colis trouvé : saisie, amende, navire dérouté et retenu.

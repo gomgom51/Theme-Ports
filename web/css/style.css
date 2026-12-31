@@ -1135,6 +1135,11 @@ html.no-motion .sal-flag i { animation: none; }
 .sal-said .sal-tag { box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); }
 .sal-said .sal-next { align-self: start; padding-top: 8px; opacity: 0.9; }
 .sal-icon { font-size: 96px; line-height: 1; }
+/* Leo Kwan présente le progrès de l'année (ui/salonopening.js). */
+.sal-said.leo { grid-template-columns: auto auto 1fr auto; }
+.sal-leo { margin: 0 0 6px; font-style: italic; font-weight: 600; font-size: 24px; color: #ffe2a0; }
+.sal-host { display: flex; align-items: center; gap: 16px; }
+.sal-host .sal-leo { margin: 0; font-size: 21px; color: var(--ink); }
 .sal-tease { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--stencil); font-size: 50px; letter-spacing: 0.05em; }
 .sal-panel.hall .sal-foot { position: absolute; right: 0; bottom: 0; z-index: 1; }
 .sal-panel.below { visibility: hidden; }
@@ -3824,6 +3829,17 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .max-row > span { flex: 1 1 16em; } /* la touche passe dessous dans une fenêtre étroite */
 .max-call p { margin: 0; }
 .max-call .max-say { margin-bottom: 3px; font-style: italic; font-weight: 600; }
+/* Viktor Grom (ui/viktorcall.js) : son marché avant de payer, puis sa réponse sur la carte du départ. */
+.max-call .tag { margin-bottom: 5px; }
+.max-call .btn { margin-top: 6px; }
+.max-row .btn { margin-top: 0; }
+.dialog.viktor-deal { width: min(620px, 100%); }
+.viktor-head { display: flex; align-items: center; gap: 18px; margin-bottom: 12px; }
+.viktor-head p { margin: 0; }
+.viktor-head .max-say { margin-bottom: 8px; font-style: italic; font-weight: 600; font-size: 18px; line-height: 1.4; }
+/* Celui qui forme cet équipage (ui/panel-ship-crew.js) : son visage à côté de la touche. */
+.card-side.trained { flex-direction: row; align-items: center; gap: 10px; }
+.trainer { display: flex; }
 .grace-note { display: flex; align-items: center; gap: 22px; font-family: var(--serif); font-size: 20px; line-height: 1.5; }
 .grace-note p { margin: 0; }
 .grace-note .grace-sign { margin-top: 14px; font-style: italic; text-align: right; }

@@ -1,8 +1,11 @@
 // Notifications des affaires à prendre (table de ui/notes.js) : courtier, appels d'offres, lots, missions, ventes, défilé,
 // et les concurrents qui les prennent. Une affaire que vous ne pouvez pas prendre reste dans les nouvelles, sans message.
 import { portName, shipById, shipsOf } from '../sim/core.js';
+import { graceAid } from '../sim/specialty.js';
+import { advisorSay } from './advisors.js';
 import { boatShowDialog } from './boatshow.js';
 import { h, toast } from './dom.js';
+import { firstGame } from './firstgame.js';
 import { front, muteBox, onSee, say, sceneOpts, seeKey, textOf } from './notekit.js';
 import { breakingNews, jobServable, lotServable, shortOf, tenderServable } from './opps.js';
 import { playScene } from './popups.js';
@@ -89,7 +92,12 @@ export const OFFER_NOTES = {
     const c = watcher(app, n);
     if (c && (sawCard(c, `convoy:${n.contractId}`) || sawCard(c, `state:${n.contractId}`))) toast(n.text, { kind: 'warn', timeout: 8000 });
   },
-  aid(app, n) { say(app, n, { timeout: 9000 }); },
+  // Un appel à l'aide que l'un de vos navires peut servir : Grace l'annonce, quel que soit votre conseiller (sim/specialty.js) ; sinon, et
+  // pendant la première partie guidée, le message ordinaire.
+  aid(app, n) {
+    const text = firstGame(app) ? null : graceAid(app.state, app.state.companies[n.company], n);
+    if (text) advisorSay(app, { company: n.company, advisor: 'grace', role: 'Conseil maritime', go: `aid:${n.port}`, text }); else say(app, n, { timeout: 9000 });
+  },
   // Appel d'offres : alerte seulement si l'un de vos navires peut le servir (il reste dans les nouvelles).
   tender(app, n) {
     const t = (app.state.tenders || []).find((x) => x.id === n.tenderId);

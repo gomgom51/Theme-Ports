@@ -4,6 +4,7 @@
 //  - à l'est, « l'aube au port » : tout l'écran est le théâtre ; le titre sur le rideau, puis le port hôte à l'aube, où le
 //    navire de l'année entre au port ; un panneau de bois descend et dit le progrès. Le panneau de la cérémonie monte
 //    ensuite devant le port, qui reste au fond.
+// Leo Kwan le présente, quel que soit votre conseiller (sim/specialty.js) : son visage et une phrase (ui/tech.js leoWord).
 // La frise des années et les petites lignes restent dans la fenêtre du courtier (ui/tech.js techShowDialog).
 import { h } from './dom.js';
 import { nextFrame } from './pace.js';
@@ -11,7 +12,8 @@ import { portName } from '../sim/core.js';
 import { PORTS } from '../data/ports.js';
 import { SHOW } from '../sim/boatshow.js';
 import { stepsOf } from '../sim/tech.js';
-import { stepWords } from './tech.js';
+import { leoWord, stepWords } from './tech.js';
+import { advisorPortrait } from './advisors.js';
 import { AW, AH, BW, BH, loadFlags, paintHall, paintHarbour } from './salonscenes.js';
 
 // L'est commence au golfe Persique : aujourd'hui Singapour et Yokohama (Vancouver est à l'ouest).
@@ -51,6 +53,7 @@ function words(year) {
     icon: steps.map((s) => s.icon).join(' ') || '⚓',
     name: steps.length ? steps.flatMap((s, i) => [i ? ' + ' : '', h('span', s.name)]) : ['Les navires d\'aujourd\'hui'],
     tags: steps.flatMap((s) => { const w = stepWords(s.id); return [...w.gains.map((t) => tag('good', '+', t)), ...w.catches.map((t) => tag('bad', '−', t))]; }),
+    leo: leoWord(year),
     next: next.length ? h('div.sal-next', [h('span', 'L\'an prochain :'), ' ', h('b', next.map((s) => s.name).join(' + '))]) : null,
   };
 }
@@ -63,7 +66,8 @@ export function hallAct(state, year, port, motion, from) {
   const w = words(year);
   const pic = picture(paintHall, AW, AH, { year, port, companies: state.companies.filter((c) => !c.bankrupt) }, motion, { from, still: 9 });
   const tease = motion ? h('div.sal-tease', `Le navire de l'année ${year}`) : null;
-  const said = h('div.sal-said', [h('span.sal-icon', w.icon), h('div', [h('div.sal-step', w.name), h('div.sal-tags', w.tags)]), w.next]);
+  const face = w.leo ? advisorPortrait('leo', 150) : null, icon = h('span.sal-icon', w.icon), mid = h('div', [w.leo ? h('p.sal-leo', w.leo) : null, h('div.sal-step', w.name), h('div.sal-tags', w.tags)]);
+  const said = h('div.sal-said', { class: w.leo ? 'leo' : null }, [face, icon, mid, w.next]);
   if (motion) said.style.visibility = 'hidden';
   return {
     nodes: [pic, h('div.sal-plate', [said, tease])],
@@ -73,11 +77,10 @@ export function hallAct(state, year, port, motion, from) {
         if (instant) { tease.remove(); pic.jump(SHOWN + 3); } else tease.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-24px)' }], { duration: 300, fill: 'forwards' });
         said.style.visibility = '';
         if (instant) return;
-        const [icon, mid, next] = said.children;
-        rise(icon, 300, -40, 0);
-        rise(mid.firstChild, 300);
+        for (const el of [face, icon].filter(Boolean)) rise(el, 300, -40, 0);
+        for (const el of [...mid.children].slice(0, -1)) rise(el, 300);
         [...mid.lastChild.children].forEach((el, i) => rise(el, 600 + i * 140));
-        if (next) rise(next, 1100, 40, 0);
+        if (w.next) rise(w.next, 1100, 40, 0);
       });
       t.at(from + SHOWN * 1000 + 1600, () => {}); // « Suivant » avant la fin montre l'acte fini
     },
@@ -93,7 +96,7 @@ export function dawnAct(state, year, port, motion, curtain, foot) {
   const pic = picture(paintHarbour, BW, BH, { year, port, nations }, motion, { from: opens, still: 6 });
   const board = h('div.sal-board', [
     h('div.sal-board-head', [h('span', `Salon naval ${year}`), h('span', portName(port))]),
-    h('div.sal-board-body', [h('div.sal-step', w.name), h('div.sal-tags', w.tags), w.next, foot]),
+    h('div.sal-board-body', [w.leo ? h('div.sal-host', [advisorPortrait('leo', 110), h('p.sal-leo', w.leo)]) : null, h('div.sal-step', w.name), h('div.sal-tags', w.tags), w.next, foot]),
   ]);
   const title = h('div.sal-big', { class: curtain?.times.pale ? 'ink' : '' }, [h('b', `Salon naval ${year}`), h('span', `${portName(port)} · 1er janvier`)]);
   const el = h('div.sal-dawn', [pic, board, ...(motion ? [curtain.el, title] : [])]);

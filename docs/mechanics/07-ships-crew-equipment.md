@@ -370,6 +370,10 @@ charge in % "sur N j", the Port call pump becomes "Recharge" (full-charge price,
 dans les petits ports". The virtuous AI orders electric ships (with the economy engine) once the battery lasts 12 days
 (2034).
 
+**Leo Kwan presents the year's step** (owner, 2026-12-31: « Could leo actually introduce new years innovation? »): his face and one line
+(`leo` in `STEP_TEXT`, `leoWord(year)` in `ui/tech.js`; three lines take turns from 2034), whoever the player's advisor is, in the show's
+window and in both opening acts of the ceremony ([15](15-victories-honours.md)). The line carries no information: gains and catches stay beside it.
+
 **Screens**: the January note `techshow` opens the ship show (`techShowDialog`: timeline of steps done, this year's
 step and next year's (the code shows several if a year has more), gains and catches in words, a line on the « dernier cri » trust bonus, figures on hover; "Voir les navires neufs" opens the Neuf tab; the 1 January ceremony of a parade year has no such button, [15](15-victories-honours.md)). The Neuf
 tab starts with a strip (generation, step icons, price rise, a 🏗 button to reopen the show, the sealed-transponder
@@ -643,6 +647,9 @@ working. The price, 30 days of the wage difference (`crewChangeFee`), is paid at
 (`trainingHour`, each hour in `shipHour`), with a short message (`trained` note) and a line in the ship's log. `ship.training = { to, until }`
 (null when none); Elite can be added while Advanced is under way. Going down a level: in port, at once, not during a training. Computer players
 follow the same rule (they start theirs in port). Not balance-tested. The Crew tab shows days and price on the button, then « encore N j ».
+Petruța gives the Advanced training and Viktor the Elite one, whoever the player's advisor is (`TRAINER` in `sim/specialty.js`; owner,
+2026-12-31: « We could also make Petruța appear for the first crew training, and Viktor for the second one »): their face beside the button, and
+one line in the talking box the first time each is paid (`trainerWord`, once a game, kept in `advisor.heard`).
 
 Level 3 is never trained for: it comes free (base wage) when the Vieux briscards skill reaches rank 3 (`unlock: 'briscard'`, gated in
 `setCrew`), and is shown locked in Port call → Crew until then. If the rank drops (poaching, `loseBriscardPoint`),

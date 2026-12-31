@@ -51,6 +51,7 @@ import { heldWhy } from './pact.js';
 import { darkPort, darkPorts, starAt } from './gangstars.js';
 import { onMission, loseMission, loseStar, forgives, associate, MAFIA } from './mafia.js';
 import { hushUp } from './cover.js';
+import { drawn } from './fate.js';
 import { tridentLate, tridentUnload } from './trident.js';
 import { tourUnload } from './stunts.js';
 
@@ -516,7 +517,7 @@ export function darkCaught(state, rng, ship, port, name, notes, note, extra = nu
 // bord (rend true si le navire est saisi), supply() celle des pirates (sim/supplies.js), offer() la propose (rend true si c'est fait : pas d'affaire ordinaire alors).
 export function darkOnArrival(state, ctx, rng, ship, port, notes, note, big = null) {
   const company = companyOf(state, ship);
-  if (grudgeAt(state, company, port) && !ship.seized && rng.chance(DARK.grudgeSeize)) {
+  if (grudgeAt(state, company, port) && !ship.seized && drawn(rng, ship, port, 'gang', DARK.grudgeSeize)) {
     seize(state, rng, ship, 'gang', notes, note);
     return;
   }
@@ -527,7 +528,7 @@ export function darkOnArrival(state, ctx, rng, ship, port, notes, note, big = nu
     if (big?.supply()) return;
   } else if (dk) {
     if (state.t > dk.deadline) darkLate(state, ship, notes, note);
-    else if (rng.chance(darkOddsAt(state, ship, port))) {
+    else if (drawn(rng, ship, port, 'dark', darkOddsAt(state, ship, port))) {
       if (dk.kind === 'vip') vipCaught(state, ship, port, notes, note);
       else darkCaught(state, rng, ship, port, jobKind(dk).low, notes, note);
       return;
@@ -575,7 +576,7 @@ export function darkDrop(state, rng, ship, notes, note) {
   const tr = lastTrip(state, ship);
   if (tr && tr.d1 == null) tr.d1 = state.t;
   if (state.t > dk.deadline) darkLate(state, ship, notes, note);
-  else if (rng.chance(darkOddsAt(state, ship, at))) {
+  else if (drawn(rng, ship, at, 'dark', darkOddsAt(state, ship, at))) {
     if (!darkCaught(state, rng, ship, at, jobKind(dk).low, notes, note, { land: dk.land })) return null; // étouffée : il repart seul, comme après une livraison
   } else darkPaid(state, rng, ship, at, notes, note);
   shipLog(state, ship, `Au large de ${portName(at)}, sans accoster`);
@@ -798,7 +799,7 @@ export function openAid(state, ctx, rng, port, charity, cause, fits = null) {
     : `${cause} à ${portName(port)} : l'association ${charity} cherche des navires bénévoles, jusqu'au ${formatDate(until, true)}. Son aide est déjà réunie, prête à charger à ${froms.map(portName).join(', ')}.`;
   news(state, text, { kind: 'event', topic: 'opp' });
   for (const co of state.companies) {
-    if (co.human && !co.bankrupt) (state.queuedNotes ??= []).push({ kind: 'aid', company: co.id, port, froms, until, text });
+    if (co.human && !co.bankrupt) (state.queuedNotes ??= []).push({ kind: 'aid', company: co.id, port, cause: again ? null : cause, froms, until, text }); // cause : Grace l'annonce elle-même (sim/specialty.js)
   }
   return call;
 }

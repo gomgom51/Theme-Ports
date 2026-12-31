@@ -614,11 +614,27 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   that kind you can serve, else a word saying there is none today), `informant` (the port page where one of your ships is docked), `trade` / `crew` / `yard` / `ship` (that tab of a ship of yours), `show` (the ship show's entries, the deeds page while they are closed), `contracts` / `sail` / `parcels` / `gangship` (a
   ship of yours at the quay, empty holds first, in a shady port first for the last two; none docked: the next one to arrive; `parcels` opens
   the « Offres discrètes » tab when the port has some, `gangship` the Contracts tab, where the gang's cards are),
-  or `yard:<ship>`, `load:<ship>`, `ship:<ship>`, `port:<port>` (where an emergency aid loads). It changes nothing in the game. No button on a line that names no screen.
+  or `yard:<ship>`, `load:<ship>`, `ship:<ship>`, `port:<port>` (where an emergency aid loads), `aid:<port>` (the aid card of that port). It changes nothing in the game. No button on a line that names no screen.
   At the broker with nothing affordable, the list shows the cheapest ship and the sum still missing, credit included (`usedTab` in `ui/panel-broker.js`).
 - **Rule 1, no doubling:** the official 75 % / 90 % warnings stay in `victory.js`. A stage finished on a step that
   already has a scene (office level, deed, record, blacklist) gets no victory line: the advisor only explains the next
   stage, after the scene (the box waits behind scenes).
+
+### Each for their specialty, whoever you picked (`sim/specialty.js`; owner's ask 2026-12-31)
+
+« It would be cool if every advisor is appearing for their specialty. » Each comes to every player at one moment of the game that is theirs; it
+gives nothing more to the player who picked them, and « advisors shouldn't speak on every screen without having a good reason to ».
+
+| Advisor | Moment | Where |
+|---|---|---|
+| Petruța | the guided first game ([18](18-first-game.md)); the Advanced crew training | [07](07-ships-crew-equipment.md) « Training » |
+| Max | the price at arrival, paid | [06](06-trade-tenders-finance.md) « Max Mako's price call » |
+| Grace | an emergency aid one of your ships can serve | [10](10-world-events.md) « Disasters and emergency aid » |
+| Leo | the year's step at the ship show | [07](07-ships-crew-equipment.md) « Technology race » |
+| Viktor | will this trip be stopped, paid; the Elite crew training | [11](11-grey-black-trade.md) « Viktor's paid call » |
+
+In the talking box the pill then says why they are there (`role` on the line: « Conseil maritime », the training's name) instead of
+« Objectif : … ».
 
 ### What they watch (`sim/advisorwatch.js`, `data/advisorwatch.js` `WARN`; owner's ask and pick 2026-12-28)
 

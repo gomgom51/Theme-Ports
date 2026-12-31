@@ -21,6 +21,7 @@ import { sealedTransponder } from './tech.js';
 import { concealSteps, gangPayK } from './perks.js';
 import { orderK, councilOn, COUNCIL, moveOrder } from './order.js';
 import { hushUp } from './cover.js';
+import { drawn } from './fate.js';
 import { spare } from './trident/favour.js';
 import { BRIBE, bribeAccepted, bribeOffers, bribeRefused, canBribe, officerK } from './bribe.js';
 
@@ -90,7 +91,7 @@ export function sanctionPreview(state, ship, value) {
 }
 export function checkSanctions(state, rng, ship, port, onNote, ord = null, departT = state.t) {
   const risk = sanctionRisk(state, ship, port, ord, departT);
-  if (!risk || !rng.chance(risk.odds)) return checkPapers(state, rng, ship, port, onNote);
+  if (!risk || !drawn(rng, ship, port, 'mark', risk.odds)) return checkPapers(state, rng, ship, port, onNote);
   const company = companyOf(state, ship);
   if (spare(state, company, ship, 'fine', port)) return null; // un ami de Viktor (sim/trident/favour.js)
   book(state, company, -risk.fine, 'sinistres', ship);
@@ -187,7 +188,7 @@ export function buyPapers(state, shipId, name) {
 function checkPapers(state, rng, ship, port, onNote) {
   if (ship.papers && !papersActive(state, ship)) ship.papers = null; // fin du marquage d'origine : plus rien
   const risk = papersRisk(state, ship, port);
-  if (!risk || !rng.chance(risk.odds)) return null;
+  if (!risk || !drawn(rng, ship, port, 'papers', risk.odds)) return null;
   const company = companyOf(state, ship), P = ship.papers;
   const days = risk.held;
   book(state, company, -risk.fine, 'sinistres', ship);
@@ -321,6 +322,12 @@ export function acceptProposal(state, shipId, offer) {
 
 // Ce qu'un message garde d'un colis qui n'est plus à bord : de quoi lui rendre son allure dans le film (ui/parcelart.js).
 export const parcelTrace = ({ to, deadline, pay }) => ({ to, deadline, pay });
+// La chance que la douane de ce port trouve le colis à bord ; un navire dénoncé par un concurrent est fouillé presque à coup sûr
+// (sauf là où personne ne fouille : ✮4, sim/mafia.js).
+export function parcelOdds(state, ship, port) {
+  const cb = ship.contraband, found = detectionChance(ship, port, companyOf(state, ship), cb.steps || 0, cb.customsK ?? 1);
+  return found && tipped(state, ship) ? Math.max(TIP_DETECT, found) : found;
+}
 // À chaque escale avec un colis à bord : fouille possible, puis livraison à destination.
 // onNote(kind, text, extra) ; pour un joueur humain, une saisie dans un port corrompu ouvre un choix.
 export function contrabandOnArrival(state, rng, ship, port, onNote) {
@@ -332,9 +339,7 @@ export function contrabandOnArrival(state, rng, ship, port, onNote) {
     onNote?.('info', `Le colis du ${ship.name} n'a pas été livré à temps : vos contacts ne paieront pas, il est passé par-dessus bord.`);
     return { late: true };
   }
-  // Un navire dénoncé par un concurrent est fouillé presque à coup sûr (sauf là où personne ne fouille : ✮4, sim/mafia.js).
-  const found = detectionChance(ship, port, company, cb.steps || 0, cb.customsK ?? 1);
-  if (rng.chance(found && tipped(state, ship) ? Math.max(TIP_DETECT, found) : found)) {
+  if (drawn(rng, ship, port, 'parcel', parcelOdds(state, ship, port))) {
     ship.contraband = null;
     const first = firstCatch(state, company), fine = seizureFine(cb.pay, first), virtue = seizureVirtue(first);
     if (hushUp(state, company, ship, { from: cb.from, port, bill: fine, virtue, offer: cb })) return { caught: true, hushed: true }; // la première prise : la Mafia l'étouffe (sim/cover.js)
