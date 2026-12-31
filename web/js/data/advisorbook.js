@@ -98,7 +98,7 @@ export const SUBJECTS = {
       petruta: [['war', (x) => `Attendez qu'un concurrent passe ${x.alert} d'une victoire, puis payez un seul coup.`]],
       grace: [['war', 'Prenez le service de presse avant d\'arriver à 100.'], ['war', (x) => `Appelez la marine : ${x.navyN} cargaisons, et le cap moral monte de ${x.navyUp} points.`]],
       leo: [['war', 'Rouvrez un record à moitié fait : un des vôtres en gage, le premier qui le prouve le garde.']],
-      viktor: [['war', 'Achetez les coups de la famille : chacun retient le cap moral en bas.'], ['war', 'Prenez la sûreté. Sur la liste noire, tout le monde vous vise.']],
+      viktor: [['war', 'Appelez la famille : chacun de ses coups retient le cap moral en bas.'], ['war', 'Prenez la sûreté. Sur la liste noire, tout le monde vous vise.']],
     },
   },
   buyouts: {
@@ -793,6 +793,7 @@ export const SUBJECTS = {
     facts: [
       (x) => `De 0, sans loi, à 100, sous contrôle. Aujourd'hui : ${x.compass}. Il revient vers ${x.rest}, d'un point par mois.`,
       'Il baisse : affaires noires, colis, commerce sous embargo, liste noire. Il monte : aide, dénonciations, hauts faits, marine, compagnies respectées.',
+      (x) => (x.hush ? `Loi du silence jusqu'au ${x.hush} : aide, dénonciations, hauts faits et réputation ne le font plus monter.` : null),
       (x) => `Sous ${x.wake}, deux zones de pirates de plus se réveillent. Bas : assurance plus chère, douane plus souple.`,
     ],
     take: {

@@ -89,7 +89,7 @@ honest company reached the cap of 95 within about eighteen months. Now shippers 
   counts fade by `TRUST.memory` (× 0.9) every month: shippers remember about ten months. A late or damaged delivery
   forgiven by the moral credit of the deeds held ([15](15-victories-honours.md), `MORAL`) costs no trust and no slip.
 - **Trusted carrier**: from reputation 60 every shipper pays more, 1 % then 2, 3 and 5 % at 70, 80 and 90 (`TRUSTED.steps`, doc 05). Under
-  60 on the moral compass, every respected company also lifts it a little each month (`ORDER.lift`, [10](10-world-events.md)).
+  60 on the moral compass, every respected company also lifts it a little each month (`ORDER.lift`, [10](10-world-events.md)), except under a shadow company's « Loi du silence » ([11](11-grey-black-trade.md)).
 - **Small record, cautious judgement**: the gap to the market is weighed by d / (d + `TRUST.prior` 20), as if you
   also had 20 average deliveries. Without it one late delivery cut a two-ship company's target by 15 points
   (rule 3: small fleets must stay viable). A new company starts at the market's level.

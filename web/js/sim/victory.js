@@ -25,7 +25,7 @@ import { familyIn, DARK_FLAGS, starIn } from './mafia.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { TAKEOVER } from './takeover.js';
 import { dec, numMax1, pctOf } from './format.js';
-import { orderOf, pullOf, ORDER, councilBacks, COUNCIL } from './order.js';
+import { orderOf, pullOf, familyOn, ORDER, councilBacks, COUNCIL } from './order.js';
 import { leaderSay } from './leadersay.js';
 import { STUNTS, STUNT_INFO, STUNT_IDS, drawStunts, stuntsDone, stuntsLeft } from './stunts.js';
 
@@ -194,7 +194,9 @@ function repWaitTold(state, c, low, notes) {
   if (!c.human || !H.lowTold) return;
   const name = VICTORY_INFO.reputation.name, v = Math.round(orderOf(state));
   notes.push(low
-    ? { kind: 'victoryAlert', company: c.id, about: c.id, victory: 'reputation', step: 0, warn: true, text: `Le cap moral est à ${v} : le compte à rebours de « ${name} » attend qu'il remonte à ${VICTORY.repOrder}. Les jours déjà tenus restent acquis. Pour le remonter : les opérations de la marine, les aides d'urgence, les dénonciations et le conseil maritime.` }
+    ? { kind: 'victoryAlert', company: c.id, about: c.id, victory: 'reputation', step: 0, warn: true, text: familyOn(state, 'silence')
+      ? `Le cap moral est à ${v} : le compte à rebours de « ${name} » attend qu'il remonte à ${VICTORY.repOrder}. Les jours déjà tenus restent acquis. Pour le remonter malgré la loi du silence : les opérations de la marine, et le conseil maritime s'il n'est pas acheté.`
+      : `Le cap moral est à ${v} : le compte à rebours de « ${name} » attend qu'il remonte à ${VICTORY.repOrder}. Les jours déjà tenus restent acquis. Pour le remonter : les opérations de la marine, les aides d'urgence, les dénonciations et le conseil maritime.` }
     : { kind: 'victoryAlert', company: c.id, about: c.id, victory: 'reputation', step: 0, text: `Le cap moral est remonté à ${v} : le compte à rebours de « ${name} » reprend là où il s'était arrêté.` });
 }
 
@@ -297,7 +299,9 @@ export function victoryDaily(state, notes) {
         news(state, `Le cap moral est tombé à ${VICTORY.shadowOrder} : « ${name} » dans ${months} mois s'il y reste.`, { kind: 'event' });
         for (const h of humans) notes.push({ kind: 'victoryAlert', company: h.id, about: top.id, victory: 'shadow', step: 0, text: shadowReady(h)
           ? `Le cap moral est tombé à ${VICTORY.shadowOrder} : tenez-le là ${months} mois, gardez vos quatre ✮4, et la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois gagne « ${name} ».`
-          : `Le cap moral est tombé à ${VICTORY.shadowOrder} : s'il y reste ${months} mois, la flotte fantôme gagne « ${name} ». Pour l'arrêter : le remonter au-dessus de ${VICTORY.shadowOrder} (aides d'urgence, dénonciations, conseil maritime), ou faire perdre une étoile à son chef (dénoncer ses cargaisons noires, ou « Faire tomber un contact » au QG stratégique).` });
+          : familyOn(state, 'silence')
+            ? `Le cap moral est tombé à ${VICTORY.shadowOrder} : s'il y reste ${months} mois, la flotte fantôme gagne « ${name} ». Pour l'arrêter malgré la loi du silence : le remonter au-dessus de ${VICTORY.shadowOrder} (la marine, et le conseil maritime s'il n'est pas acheté), ou faire perdre une étoile à son chef (dénoncer ses cargaisons noires, ou « Faire tomber un contact » au QG stratégique).`
+            : `Le cap moral est tombé à ${VICTORY.shadowOrder} : s'il y reste ${months} mois, la flotte fantôme gagne « ${name} ». Pour l'arrêter : le remonter au-dessus de ${VICTORY.shadowOrder} (aides d'urgence, dénonciations, conseil maritime), ou faire perdre une étoile à son chef (dénoncer ses cargaisons noires, ou « Faire tomber un contact » au QG stratégique).` });
       }
     }
   }

@@ -162,7 +162,7 @@ export function loseMission(company, port, kind) {
 // contact ») : MAFIA.regain missions la ramènent.
 export function loseStar(state, company, port, { caught = false, taken = false } = {}) {
   if (!company || !darkPort(port)) return;
-  const from = starAt(company, port), e = ensure(company, port);
+  const from = starAt(company, port), e = ensure(company, port), flag = PORTS[port].flag, wasFamily = starIn(company, flag) >= 4;
   if (from <= 1) { e.p = {}; return; }
   if (caught && from === MAFIA.keep) {
     const done = Object.values(e.p).some((n) => n > 0);
@@ -172,6 +172,7 @@ export function loseStar(state, company, port, { caught = false, taken = false }
   }
   e.lv = Math.max(1, from - 1); e.p = {};
   if (taken) e.taken = e.lv;
+  if (wasFamily && starIn(company, flag) < 4 && company.family) company.family.lost = (company.family.lost || 0) + 1; // ses coups de la famille en cours raccourcissent (sim/family.js familyDaily)
   const to = starAt(company, port);
   if (to < from) told(state, company, port, from, to, taken);
 }

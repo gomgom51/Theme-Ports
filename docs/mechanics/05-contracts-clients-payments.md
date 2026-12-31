@@ -251,7 +251,7 @@ in `ui/payment.js`). The icon font draws ★ in gold whatever the colour, so the
   the dates in `company.denounceT`; the deed and the shipper's loss always count in full; the window says what this one
   is worth and how many came before; owner's picks 2026-12-24 and 25, his notes in [13](13-reputation.md)) or **stay discreet** (loyalty +2,
   gratitude chance `GRATITUDE[style] + 0.03 × loyalty` → goodwill payment in 30–90 days).
-  AI: vertueux denounces often; others only with no tie (`AI_DENOUNCE`). Computer leaders follow their brain instead (`leaderDenounces`, [16](16-ai.md)). Under a shadow company's « Loi du silence » a report raises no order of the seas ([11](11-grey-black-trade.md)).
+  AI: vertueux denounces often; others only with no tie (`AI_DENOUNCE`). Computer leaders follow their brain instead (`leaderDenounces`, [16](16-ai.md)). Under a shadow company's « Loi du silence » a report, like any good deed, raises no order of the seas ([11](11-grey-black-trade.md)).
 
 ## Payment resolution (`payments.js`)
 

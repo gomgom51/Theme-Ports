@@ -588,20 +588,24 @@ customs catches):
 
 | Move | Price | Effect, for `FAMILY.lasts` (182) days | Read in |
 |---|---|---|---|
-| Loi du silence 🗯 | 30 M$ | reporting a dishonest shipper no longer raises the order (`ORDER.moves.denounce`); the report dialog says so before the choice | `reportClient` in `sim/clients.js`, `ui/payment.js` |
+| Loi du silence 🗯 | 30 M$ | nobody hears of the good companies do: deeds, emergency aid, reported shippers and the monthly lift of respected companies no longer raise the order, whoever does them (`ORDER.hush`; reports only before 2026-12-31). They still count for all the rest (virtue, victories). The navy, the council, a customs catch, a contact brought down, the world's news and the drift still raise it. Said on the compass (hover, month's window), in the report dialog, on the reputation page, in the two countdown warnings; Grace stops asking for aid and reports | `moveOrder` in `sim/order.js`, `ui/seaorder.js`, `ui/payment.js` |
 | Conseil acheté 🎩 | 40 M$ | the maritime council rejects every measure: an announced measure that has not begun falls; a session (yearly turn or emergency) is held and voted down (it counts as the turn, or as the fall's session); a running measure goes on | `councilSession` / `councilDaily` / `pickMeasure` in `sim/council.js` |
-| Douane à la solde 💰 | 20 M$ | tipping off customs about a cargo on its ships is refused (`tipDarkCheck`), tips already given are dropped | `sim/plots.js` |
+| Douane achetée 💰 (« Douane à la solde » before 2026-12-31) | 20 M$ | tipping off customs about a parcel (`tipOffCheck`) or a dark cargo (`tipDarkCheck`) on its ships is refused, with the reason on the greyed button; tips already given are dropped, on parcels too (since 2026-12-31). A rival can still pay customs to watch the yearly big job (`watchBig`) | `customsBought` in `sim/plots.js`, `buyFamily` |
 
-- Each move can be bought once every `FAMILY.every` (365) days, with cash (`familyCheck`, `buyFamily`), from « Les coups
-  de la famille » in the second row of the war room since 2026-12-26 (`familyOrder` in `ui/owntools.js`, [14](14-rivalry-takeovers.md):
-  price, effect, what is missing; for the council, when it meets next, since a move bought when no session can come would do
+- Each move can be bought once every `FAMILY.every` (365) days, with cash (`familyCheck`, `buyFamily`), from « Appeler
+  la famille » in the second row of the war room since 2026-12-26 (`familyOrder` in `ui/owntools.js`, [14](14-rivalry-takeovers.md):
+  one line per move (`line`: what it does, kept to about 50 characters so that it holds beside the price), the whole sentence (`text`)
+  once picked, what is missing; for the council, when it meets next, since a move bought when no session can come would do
   nothing: `councilAhead`). The shadow victory page keeps one line on them and those running (`familyNote`), and a button there in its header (`toolKey`).
 - Rule 1: announced to everyone the day it is bought (news, a `threat` toast to every other player), a line in the
   important notifications while it runs (yours and theirs, `ui/alerts.js`), and the end in the news.
-- Counter-play: every move stops the day the company is no longer ✮4 in all four countries (`familyDaily`): a dark
-  cargo caught by customs costs the star of the gang that gave it.
+- Counter-play: each country where the company loses ✮4 takes `FAMILY.starLoss` (60) days off every move it has running, and
+  does not stop them (owner's rule 2026-12-31; before, they all stopped the same day). A dark cargo caught by customs costs the
+  star of the gang that gave it, « Faire tomber un contact » one or two countries' stars. `loseStar` (`sim/mafia.js`) counts the
+  countries in `family.lost`, `familyDaily` cuts the days that same day, with a line in the news and a notice to the player; a move
+  with fewer days left than that ends. In Russia, ✮4 in another city keeps the country. Buying one still needs all four countries.
 - One reader for the rules, `familyOn(state, id, cid)` / `familyEnd` in `sim/order.js`. Saved: `company.family = {
-  until: {}, next: {} }` (new company in `sim/game.js`, default in `sim/migrations.js`).
+  until: {}, next: {}, lost: 0 }` (new company in `sim/game.js`, default in `sim/migrations.js`).
 - AI: the shadow brain buys each move as soon as it opens and cash covers twice the price, the council only when
   `councilAhead` ([16](16-ai.md)); brains countering a shadow leader stop reporting shippers under the silence.
 
@@ -698,6 +702,17 @@ above say how the code does it). Keep them up to date with the code like the res
   shadow victory's requirement), three expensive moves against what lifts the order of the seas, six months each, once
   a year, announced to all: Loi du silence 30 M$ (reports lift nothing), Conseil acheté 40 M$ (measures voted down),
   Douane à la solde 20 M$ (tips wasted); losing a ✮4 stops them. Not measured.
+- The same sheet (owner 2026-12-31): « please review the french version of coup de la famille. in the war room. it looks awfull »: new
+  French, picked with its picture: the button is « Appeler la famille » beside « Appeler la marine », customs « Douane achetée ». Then, on
+  the star rule: « the rule for losing a star should be removed for your actions », « It should shorten the shield however », « like 2
+  months less ». Not measured.
+- Bought customs cover parcels too (owner 2026-12-31): « douane a la solde should do both, cargo and parcels ». Until then a parcel's
+  tip went through. A « Loi du silence » that would hide the ships from informants was dropped the same day, since customs already
+  ignore the tips: « what's the point of silencing informants if you already make the customs ignore it? » Not measured.
+- « Loi du silence » smothers every good deed (owner's pick 2026-12-31, « No good news gets out », after « having a capacity reworked for loi du
+  silence is needed indeed »): before, it stopped reports only, under 2 points a year per rival. In the 20 games on v0.109 respected companies
+  and deeds gave the compass back about 1.8 of the 3 points a month that the shadow fights, so about 10 points in six months, as
+  much as one council measure. The three moves share nothing: public opinion, the council, customs. An estimate, not measured in play.
 - Discreet offers and the embargo fine (owner 2026-12-24, on the full-game playtest): « at the same level as the informant, just do a
   second line saying: discreet offers available here (there's no need for informant to take a full line) when there are discreet
   offers available. this would open a newly designed tab. (still the same style, but it would be cool to have custom buttons,

@@ -18,7 +18,7 @@ const { EMBARGOED } = await import('../web/js/data/sanctions.js');
 const BOOK = {
   ...bookNumbers(), endless: false, place: 3, of: 5, behind: '12 M$', cash: '1,2 M$', costs: '450 k$', seize: '1,5 M$', debt: '4 M$', limit: '9 M$', rate: '7,2 %', slots: 8, ships: 7, pledge: 'bénéfice', pace: '80 %',
   fdown: '6 %', worst: 'Mistral', worstAt: '58 %', weak: 'Mistral', weakGet: '4 %', weakMid: '11 %', emptyK: 4, emptyN: 12, emptyCost: '320 k$', idle: 'Mistral', idleD: 9, idleDay: '9 000 $', lateK: 2,
-  nearDeed: 'Main tendue', nearHave: '4 / 10', rep: 38, trust: 52, virtue: 38, lowNote: 'la vertu 💚', infamy: 12, infCap: 83, compass: 60,
+  nearDeed: 'Main tendue', nearHave: '4 / 10', rep: 38, trust: 52, virtue: 38, lowNote: 'la vertu 💚', infamy: 12, infCap: 83, compass: 60, hush: '3 mars 2031',
 };
 
 const NAMES = { r: 'Thalassa', o: 'Boréalis', s: 'Mistral', p: 'Zanzibar', who: 'Petruța' };

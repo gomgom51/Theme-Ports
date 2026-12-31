@@ -18,7 +18,7 @@ import { TAKEOVER, sizeRatio } from './takeover.js';
 import { BLACKLIST } from './shadow.js';
 import { LOW_RESPECT } from './lowrespect.js';
 import { TRUSTED } from './clients.js';
-import { orderOf } from './order.js';
+import { orderOf, familyOn } from './order.js';
 import { toldPassed } from './leadersay.js';
 import { PIRACY_ZONES } from './piracy.js';
 import { inspectionThreshold } from './incidents.js';
@@ -206,7 +206,7 @@ export const WATCHES = {
     return { bad: v >= (viktor ? WATCH.infamy.viktor : WATCH.infamy.at), good: false, x: { v, black: BLACKLIST.infamy, cap: Math.round(repCap(c)) }, go: 'misdeeds' };
   } },
   compass: { book: 'compass', armed: true, read(state, c, m) {
-    const v = orderOf(state), at = Math.round(v), id = c.advisor.id, x = { v: at, wake: WAKE, order: VICTORY.repOrder, hold: monthsOf(VICTORY.repHoldDays) };
+    const v = orderOf(state), at = Math.round(v), id = c.advisor.id, x = { v: at, wake: WAKE, order: VICTORY.repOrder, hold: monthsOf(VICTORY.repHoldDays), hush: familyOn(state, 'silence') };
     if (id === 'viktor') { // il le veut bas : de combien il est remonté depuis son plus bas
       m.top = m.on ? Math.max(m.top ?? v, v) : null;
       m.low = m.on && v <= m.top - WATCH.compass.up ? v : Math.min(m.low ?? v, v); // redescendu d'autant depuis sa phrase : on repart d'ici

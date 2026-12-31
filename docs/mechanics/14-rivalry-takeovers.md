@@ -104,7 +104,7 @@ Pick one to three kinds from the move's list for that way; each kind costs the s
 ### For your own victory: the second row (`sim/owntools.js`, `ui/owntools.js`)
 
 Owner's ask 2026-12-25 (« i think everyone should have a tool that costs resources to help »): under the five moves, one tool per
-path to victory, open to every player whatever they aim at. Forcer une vente (« Seul maître à bord ») and Coups de la famille
+path to victory, open to every player whatever they aim at. Forcer une vente (« Seul maître à bord ») and Appeler la famille
 (« La flotte fantôme », [11](11-grey-black-trade.md)) keep their own prices and rules; the two new ones share theirs, approved by
 the owner on 2026-12-26 (« yes it works »), not balance-measured:
 
@@ -340,7 +340,8 @@ Saves before version 10 lose their running campaigns and invitations quietly (`m
   a snitch; replaced the 👂 ear), on the docked ship's « Un informateur dans ce port » link and the port page
   heading (`ui/plots.js`).
 - **Tip-off** (`tipOff`, with a confirm): rival parcel ship searched at ≥ 80 % for 60 days; informant reward 15 % of
-  the fine. The victim hears a rumour and may jettison.
+  the fine. The victim hears a rumour and may jettison. Refused, like the dark cargo's below, while the ship's company has
+  bought customs (« Douane achetée », [11](11-grey-black-trade.md)).
 - **Dark cargo tip-off** (`tipDark`, owner's pick 2026-12-09, « reasonable »; `TIP_DARK`): the informant also lists rival
   ships carrying dark cargo (big jobs included). Reporting one costs 3 M$, gives +2 virtue, and for 60 days multiplies that
   ship's customs odds by 1.5, capped at 60 % (never lower than without it; `tipK`, read by the roll, the offers, the ship's

@@ -511,8 +511,8 @@ Les coups de la famille (choix du propriétaire 2026-12-19 : « We need to give 
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `FAMILY` | the subject of the file, just above | `lasts`, `every` |
-| `FAMILY_MOVES` | price : son prix ; text : ce qu'il fait, dit à son acheteur ; told : la nouvelle annoncée à tous (date : sa fin) | `silence`, `conseil`, `douane` |
+| `FAMILY` | the subject of the file, just above | `lasts`, `every`, `starLoss` |
+| `FAMILY_MOVES` | price : son prix ; line : ce qu'il fait, en une ligne de la feuille d'ordre (une cinquantaine de signes) ; text : la phrase entière, dite à son acheteur ; told : la nouvelle annoncée à tous (date : sa fin) | `silence`, `conseil`, `douane` |
 
 ### `sim/far.js`
 
@@ -718,7 +718,7 @@ L'ordre des mers (choix du propriétaire, 2026-12-08 : « shadow companies shoul
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `ORDER` | the subject of the file, just above | `rest`, `drift`, `neutral`, `pullMonths`, `ramp`, `rampParcel`, `renown`, `lift`, `moves`, `world`, `low`, `high`, `slides`, `jobs` |
+| `ORDER` | the subject of the file, just above | `rest`, `drift`, `neutral`, `pullMonths`, `ramp`, `rampParcel`, `renown`, `lift`, `moves`, `hush`, `world`, `low`, `high`, `slides`… (15) |
 | `COUNCIL` | Le conseil maritime (sim/council.js) : une compagnie à réputation 90 avec trois hauts faits y siège et, une fois par an, choisit une mesure de six mois, annoncée à tous trente jours avant | `rep`, `deeds`, `urgent`, `every`, `notice`, `lasts`, `order`, `inspect`, `charter`, `hunt`, `ask`, `backDays`, `backBoost` |
 | `PREMIUM_REP` | Un contrat premium : confiance exigée de 40 ou plus (de 40 à 75, sim/economy.js) |  |
 | `PREMIUM_SHARE` | Part des offres ouvertes qui sont premium au repos (mesurée sur un an de partie, 2026-12-08) : sert à viser le bon nombre de contrats premium en plus quand l'ordre monte |  |

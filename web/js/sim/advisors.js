@@ -24,7 +24,7 @@ import { cheersDaily, passCheers, cheered, praiseLine, CHEER, monthsLeft, heldMo
 import { netWorth, assetWorth, shipsOf, ownShips, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit, loanRate, dry, repCap, TRUST, activeCompanies } from './core.js';
 import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, shadowLead, shadowReady, legendFrozen, dominationRivals } from './victory.js';
 import { OFFICE_TIERS } from '../data/offices.js';
-import { ORDER, COUNCIL, orderOf, pullOf } from './order.js';
+import { ORDER, COUNCIL, orderOf, pullOf, familyOn } from './order.js';
 import { councilWaits } from './council.js';
 import { hon, deedCount, recordsHeld, legendCount, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, HONOURS, IMAGE, BADGES, badgePlaces, badgesNote } from './honours.js';
 import { TAKEOVER, BREAK, OFFERS, sizeRatio, raidCash, chestOf, takeoverOdds, takeoverPrice, takeoverFee, canTakeover, overLimit, breakerOf, ownBreak } from './takeover.js';
@@ -615,8 +615,8 @@ function routeOf(state, c, id) {
       say('four'),
       () => `De la famille : ${fam} / ${all} pays`, () => fam >= all && !!c.blacklisted, { count: () => [fam, all] }),
     // Dix-neuf flottes fantômes sur vingt les achetaient dès qu'elles étaient prêtes (vingt parties du 2026-12-27).
-    stage('family', 'Les coups de la famille', 'Acheter un coup de la famille', 'war',
-      () => `${FAMILY_MOVES.silence.name} (${money(FAMILY_MOVES.silence.price)}) : dénoncer un chargeur ne fait plus remonter le cap. ${FAMILY_MOVES.conseil.name} (${money(FAMILY_MOVES.conseil.price)}) : ses mesures sont rejetées. ${FAMILY_MOVES.douane.name} (${money(FAMILY_MOVES.douane.price)}) : la prévenir ne sert plus. ${Math.round(FAMILY.lasts / 30)} mois chacun, une fois par an.`,
+    stage('family', 'Appeler la famille', 'Lancer un de ses trois coups', 'war',
+      () => `${FAMILY_MOVES.silence.name} (${money(FAMILY_MOVES.silence.price)}) : plus aucune bonne action ne relève le cap. ${FAMILY_MOVES.conseil.name} (${money(FAMILY_MOVES.conseil.price)}) : il rejette toute nouvelle mesure. ${FAMILY_MOVES.douane.name} (${money(FAMILY_MOVES.douane.price)}) : elle ignore qui dénonce vos colis et vos affaires noires. ${Math.round(FAMILY.lasts / 30)} mois chacun, une fois par an.`,
       // Une étoile perdue entre-temps ferme ces coups : il redit d'abord comment la reprendre.
       () => (!shadowSet(c) ? sayOf(id, 'four') : FAMILY_IDS.some((k) => !familyCheck(state, c, k)) ? sayOf(id, 'family') : sayOf(id, 'familySave', { sum: money(Math.min(...FAMILY_IDS.map((k) => FAMILY_MOVES[k].price))) })),
       () => `Coups de la famille en cours : ${FAMILY_IDS.filter((k) => (c.family?.until?.[k] ?? 0) > state.t).length} / ${FAMILY_IDS.length}`,
@@ -884,8 +884,9 @@ function pathTips(state, c) {
       if (stuck) add('war', sayOf(id, 'force', { r: stuck.name }));
     }
   } else if (id === 'grace') {
-    // L'ordre des mers en Eaux troubles : ce que la compagnie peut faire pour le remonter (sim/order.js ORDER.moves).
-    if (orderOf(state) < ORDER.low[0]) add('shadow', sayOf(id, 'order'));
+    // L'ordre des mers en Eaux troubles : ce que la compagnie peut faire pour le remonter (sim/order.js ORDER.moves). Rien de tout
+    // cela sous la loi du silence : il lui reste la marine, plus bas.
+    if (orderOf(state) < ORDER.low[0] && !familyOn(state, 'silence')) add('shadow', sayOf(id, 'order'));
     const oil = shipsOf(state, c.id).some((s) => (s.st?.trips || []).some((tr) => tr.d0 >= state.t - MONTH && OIL_GOODS.includes(tr.good)));
     if (oil) add('contracts', sayOf(id, 'oil'));
     // La marine (sim/navy.js) : les cargaisons promises, puis l'outil du QG stratégique tant que le cap moral reste sous ce que demande
