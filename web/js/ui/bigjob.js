@@ -79,7 +79,7 @@ export async function bigOfferDialog(app, note) {
   const body = (close) => h('div.offer-body', [crewPic(SKILLS.contrebande.icon), h('div', [
     h('p', [`À ${portName(o.from)}, ${gangName(o.from)} vous propose la grosse affaire de l'année, au choix. Payé `, h('b.pos', money(o.pay)), ' en liquide à la livraison ; elle compte comme une affaire noire dans ce pays. La marchandise occupe toute la cale.']),
     h('div.big-jobs', BIG_IDS.map((kind) => card(kind, close))),
-    h('p.warn-text', `📣 Tout le monde le saura : dès que vous acceptez, la rumeur dit la région et la date (et le port visé, pour une grève). Chaque concurrent peut payer ${money(watchPrice(o))} la douane de cette région pour guetter : vos risques de fouille y doublent, jamais moins de ${pctOf(BIG.watchMin)}. Vous en seriez prévenu aussitôt, et pourriez jeter la cargaison par-dessus bord.`),
+    h('p.warn-text', `📣 Tout le monde le saura : dès que vous acceptez, la rumeur dit la région et la date (et le port visé, pour une grève). Chaque concurrent peut payer ${money(watchPrice(o))} la douane de cette région pour guetter : vos risques de fouille y doublent, jamais moins de ${pctOf(BIG.watchMin)}. On vous préviendrait aussitôt, et vous pourriez jeter la cargaison par-dessus bord.`),
     h('p', [`Si la douane trouve : navire confisqué (caution de ${money(bailOf(state, ship))}), amende de ${money(darkFine(o.pay))}, scandale (infamie +${DARK.caughtInfamy}, vertu −25, confiance et vertu plafonnées à ${capOut}/100), et rien n'arrive.`, crewHint(crew)]),
     coverLine(company, { dark: true }),
     concealEl(ship, steps),
@@ -110,7 +110,7 @@ export async function watchDialog(app, jobId) {
     body: h('div', [
       h('p', rumourText(state, j)),
       h('p', `Pour ${money(price)}, la douane de la région « ${j.region} » guette la cargaison de ${companyName(state, j.by)} : dans chacun de ses ports, les risques de fouille doublent, jamais moins de ${pctOf(BIG.watchMin)}.`),
-      h('p', 'Si elle trouve : rien n\'arrive, et vous en serez prévenu. Sinon, l\'argent est perdu. Le transporteur saura que la douane guette (pas qui l\'a payée), et peut jeter sa cargaison.'),
+      h('p', 'Si elle trouve : rien n\'arrive, et on vous prévient. Sinon, l\'argent est perdu. Le transporteur saura que la douane guette (pas qui l\'a payée), et peut jeter sa cargaison.'),
     ]),
     buttons: [{ label: 'Plus tard', value: null, kind: 'ghost' }, { label: `Payer la douane · ${money(price)}`, value: 'pay', kind: 'pay', attrs: state.companies[cid].cash < price ? { disabled: true } : {} }],
   });

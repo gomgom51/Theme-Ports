@@ -118,7 +118,7 @@ async function incidentDialog(app, company, incident) {
   });
   const pick = choice === 'denoncer' ? 'denoncer' : 'discret'; // fermer la fenêtre, c'est se taire
   app.withRng((rng) => reportClient(app.state, rng, company, incident, pick));
-  app.toast(pick === 'denoncer' ? `Vous avez dénoncé ${C.name}.` : `Vous restez discret envers ${C.name}.`, { timeout: 4000 });
+  app.toast(pick === 'denoncer' ? `Vous avez dénoncé ${C.name}.` : `Vous gardez le silence sur ${C.name}.`, { timeout: 4000 });
   app.refresh();
 }
 

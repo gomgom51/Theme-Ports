@@ -258,7 +258,7 @@ function announceTender(state, t, notes) {
     for (const co of state.companies) {
       if (!co.human || co.bankrupt || told.includes(co.id) || !tenderSeen(state, t, co)) continue;
       told.push(co.id);
-      if (t.first === co.id) { notes.push({ kind: 'tender', company: co.id, tenderId: t.id, text: `Pour vous seul jusqu'au ${formatDate(t.pub, true)}. ${text}` }); continue; }
+      if (t.first === co.id) { notes.push({ kind: 'tender', company: co.id, tenderId: t.id, text: `Rien que pour vous jusqu'au ${formatDate(t.pub, true)}. ${text}` }); continue; }
       notes.push({ kind: 'tender', company: co.id, tenderId: t.id, text: `L'oreille des villes, avant tout le monde (public le ${formatDate(t.pub, true)}) : ${text}` });
     }
     return;
@@ -345,7 +345,7 @@ function announceLot(state, l, notes) {
   const G = GOODS[l.good];
   const text = `Lot soldé à ${portName(l.port)} : ${lotStory(l)}. ${num(l.qty)} t de ${G.name.toLowerCase()} à ${num(l.unit)} $/t, jusqu'au ${formatDate(l.until, true)}.`;
   if (l.first != null && state.t < l.pub) { // réservé : dit à cette compagnie seulement
-    if (state.companies[l.first]?.human) notes.push({ kind: 'lot', company: l.first, lotId: l.id, text: `Pour vous seul jusqu'au ${formatDate(l.pub, true)}. ${text}` });
+    if (state.companies[l.first]?.human) notes.push({ kind: 'lot', company: l.first, lotId: l.id, text: `Rien que pour vous jusqu'au ${formatDate(l.pub, true)}. ${text}` });
     return;
   }
   news(state, text, { kind: 'event', topic: 'opp' });

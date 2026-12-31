@@ -64,7 +64,7 @@ réécrits » at the top of the Contracts tab (`papersCard` in `ui/shady.js`). L
   stay closed).
 - **Price** (owner's pick 2026-12-18): `share` 3 % of the ship's value today (`shipValue`: model, age, condition, ship
   market), at least `min` 100 k$, × the gang's going rate (`papersRate`), × the Mafia's friendship (`mafiaFriend` in
-  `sim/mafia.js`), × the Mafia home perk. Never explained on screen: the gang only says « Crois-moi, mon ami : c'est le
+  `sim/mafia.js`), × the Mafia home perk. Never explained on screen: the gang only says « Crois-moi : c'est le
   meilleur prix que tu trouveras. » The fine at stake stays shown next to it.
 - **Going rate** (`PAPERS.rate`, `papersRate`): each gang its own, from `low` 0.7 to `high` 1.3 on three swells
   (`waves`, periods 23 / 11 / 5 days), and in each `block` of 20 days a `spike` chance (35 %) of a 3–8-day surge
@@ -274,7 +274,7 @@ wait on a board you can see and plan around, and saying no costs nothing.
   `MAFIA.contacts.days` 1–6 days, half at home (`busyWhat 'contacts'`, cancellable for free, `stopWait`). Then 3 in 4
   (`found`) a mission for that company alone (`resolveContacts`): at ★2 a favour; at ★3 a ★3 job (a favour 1 in 3 while one
   is still missing); at ★4 a ★4 job 1 in 3, else ★3. A job goes on the company's own board (`company.darkBoard[port]`,
-  `mine: true`, « Pour vous seul »); everything found is kept `keep` 7 days. Note `contacts` {found, what, jobId |
+  `mine: true`, « Rien que pour vous »); everything found is kept `keep` 7 days. Note `contacts` {found, what, jobId |
   favourId}: toast or the `contacts` film (`ui/bigmeet.js`: your man meets the hooded go-between, pipe and white eye, in a dark corner of a bar, then the
   boss in a hangar; the country from the ship's port), then the terms (`takeDialog`) or the favour window
   (`favourDialog`). The ship then waits for orders (pause kind, like prospecting). The AI's shadow leaning activates

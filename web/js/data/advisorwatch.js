@@ -136,7 +136,7 @@ export const WARN = {
 
 export const PRAISE = {
   first: {
-    max: 'Votre premier honneur, capitaine ! Les actionnaires sentent un gagnant, et il nous rend plus lourds, gratuitement ! Encore un, allez !',
+    max: 'Votre premier honneur, capitaine ! Les actionnaires sentent la victoire proche ! Et il nous rend plus lourds, gratuitement ! Encore un, allez !',
     petruta: 'Votre premier honneur. … Bine. Je ne le dis pas souvent. Deux valent quatre fois un. Allez.',
     grace: (x) => `Votre premier haut fait ! Je me suis levée pour applaudir, seule, dans mon bureau ! Encore ${x.n}, et votre réputation peut toucher 100 !`,
     leo: (x) => `Votre premier record ! Vous sentez ça ? Je l'ai senti quarante fois. Encore ${x.n}, et personne ne vous oublie.`,

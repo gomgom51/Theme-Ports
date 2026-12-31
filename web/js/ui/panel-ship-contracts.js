@@ -98,7 +98,7 @@ function contractsBase(app, ship) {
   lastRows = null;
   const T = SHIP_TYPES[ship.type];
   const fam = familyBlocked(state, state.companies[ship.owner], ship.port);
-  if (fam) return [h('p.warn-text', { title: `${portName(ship.port)} est le port familial de ${fam.name} : vous êtes son plus grand concurrent, vous n'y trouvez aucun contrat (ni démarchage). Visez un autre port.` }, `♥ Port familial de ${fam.name} : aucun contrat pour vous ici.`)];
+  if (fam) return [h('p.warn-text', { title: `${portName(ship.port)} est le port familial de ${fam.name} : votre compagnie est sa plus grande rivale, vous n'y trouvez aucun contrat (ni démarchage). Visez un autre port.` }, `♥ Port familial de ${fam.name} : aucun contrat pour vous ici.`)];
   const list = state.contracts.filter((c) => c.from === ship.port && c.takenBy === null && eco.cargoOpen(c, ship.owner));
   if (ship.dark) return [h('p.muted', 'Les cales sont prises par la cargaison noire : livrez-la avant de prendre un contrat.')];
   if (ship.cargo) return [h('p.muted', 'Les cales ne sont pas vides : vendez ou livrez la cargaison actuelle avant de prendre un contrat.')];

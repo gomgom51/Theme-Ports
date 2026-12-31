@@ -160,7 +160,7 @@ export function takeBack(state, shipId) {
   const ship = state.ships.find((s) => s.id === shipId);
   if (!ship?.orders) return { ok: true, lost: false };
   const lost = takeBackCost(ship) === 'briscard' && loseBriscardPoint(ship);
-  shipLog(state, ship, lost ? 'Vous reprenez la main sans que le capitaine vous ait appelé : le vieux briscard quitte le navire'
+  shipLog(state, ship, lost ? 'Vous reprenez la main sans que le capitaine ait appelé : le vieux briscard quitte le navire'
     : ship.orders.kind === 'line' ? 'Fin de la ligne régulière' : 'Vous reprenez la main');
   ship.orders = null;
   return { ok: true, lost };

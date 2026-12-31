@@ -239,7 +239,7 @@ export function papersCard(app, ship) {
       title: 'Faire réécrire les papiers ?',
       body: h('div', [
         h('p', `À ${portName(ship.port)}, ${q.gang} rebaptise le ${ship.name} et le passe sous un pavillon de complaisance : ${money(q.cost)}, ${Math.round(q.hours / 24)} jours à quai. Le tampon Embargo est recouvert (amende en jeu aujourd'hui : ${money(q.fine)}).`),
-        h('p.mafia-say', '« Crois-moi, mon ami : c\'est le meilleur prix que tu trouveras. »'),
+        h('p.mafia-say', '« Crois-moi : c\'est le meilleur prix que tu trouveras. »'),
         h('label.field-label', 'Nouveau nom'), input,
         h('p.papers-note', ['* ', ...riskEls, ' ', h('span', `Un nouveau commerce sous embargo fait tomber les papiers ; après le ${until}, tout est oublié.`)]),
         justWarn(state.companies[ship.owner]),

@@ -100,7 +100,7 @@ export function auctionBid(state, rng, companyId) {
   const a = state.auction;
   const company = state.companies[companyId];
   if (!auctionOpen(state)) return fail('La vente est terminée.');
-  if (a.out.includes(companyId)) return fail('Vous vous êtes retiré de cette vente.');
+  if (a.out.includes(companyId)) return fail('Vous avez quitté cette vente.');
   const bid = nextBid(a);
   if (bid > company.cash) return fail(`Il faut ${money(bid)} en caisse pour enchérir (paiement comptant).`);
   a.price = bid;
