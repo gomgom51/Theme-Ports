@@ -3817,6 +3817,13 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .call-phone { flex: none; width: 142px; height: 180px; border-radius: 8px; image-rendering: pixelated; }
 .call-word { margin: 12px 0 4px; font-family: var(--serif); font-style: italic; font-size: 19px; line-height: 1.35; }
 .dialog.grace-letter { width: min(560px, 100%); }
+/* L'appel à Max Mako avant un achat (ui/maxcall.js) : son visage, sa réponse en italique comme une parole. */
+.max-call { display: flex; align-items: center; gap: 12px; margin: 10px 0 0; padding: 8px 12px; border-radius: 9px; background: var(--paper-2); border: 1px solid var(--line); }
+.max-call.ask { padding: 5px 10px; }
+.max-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.max-row > span { flex: 1 1 16em; } /* la touche passe dessous dans une fenêtre étroite */
+.max-call p { margin: 0; }
+.max-call .max-say { margin-bottom: 3px; font-style: italic; font-weight: 600; }
 .grace-note { display: flex; align-items: center; gap: 22px; font-family: var(--serif); font-size: 20px; line-height: 1.5; }
 .grace-note p { margin: 0; }
 .grace-note .grace-sign { margin-top: 14px; font-style: italic; text-align: right; }

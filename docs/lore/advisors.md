@@ -51,6 +51,10 @@ Texts: `web/js/data/advisorlines.js` (what they say), `advisorbook.js` (what eac
 - **Never:** a moral lesson. A push without its price: he says what it costs and what could go wrong.
 - **Seen [S]:** slicked blond hair, a big grin, pinstripes, brick phone, the bracelet of his watch, a city skyline at night. An archetype, nobody's likeness [O].
 - **His answer at the Trident:** « The one who owns the sea. »
+- **He sells price calls [O]:** he is the trader of the game (« Indeed it's max », 2026-12-31). Before a cargo is bought, any captain may ring him on his brick
+  phone, whoever their advisor is, at the same fee: he gives the range of the price at arrival, half as wide, and says what he can't see coming (a war, a strike,
+  a storm). Never which good to buy. Written « Max Mako » in full, because « Max » alone already means « maximum » in that window. Rules:
+  [mechanics 06](../mechanics/06-trade-tenders-finance.md).
 
 | French | English |
 |---|---|

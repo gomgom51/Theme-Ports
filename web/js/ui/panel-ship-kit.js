@@ -22,6 +22,7 @@ import { confirmBox, days, dialog, duration, h, money, num, num1, pct, pctOf, ti
 import { openGate } from './firstgame.js';
 import { defectLoss, sailWords } from './gauge.js';
 import { justWarn } from './risk.js';
+import { maxBlock, maxCall, maxRange } from './maxcall.js';
 import { routeChip } from './route.js';
 import { speedStrip } from './speedstrip.js';
 import { risk, signBad } from './tile.js';
@@ -71,19 +72,28 @@ const shakenTill = (state, g) => { const s = eco.shakenOf(state, g); return `${c
 export const shakenRisk = (state, g, nDays) => risk(null, `Prix instable : ±${pct(priceSwing(state, g, nDays) * 100)} d'ici l'arrivée`, shakenTill(state, g));
 // aim : la vente visée (buyDialog), gain : ce qu'il reste au cours d'aujourd'hui une fois le voyage payé. La part couverte par un appel
 // d'offres ne bouge pas ; le reste bouge d'environ ±priceSwing (un écart type : deux voyages sur trois finissent entre les deux sommes).
-export function shakenOk(app, g, port, aim, gain, qty) {
-  const { state } = app, free = aim.sell * (1 - Math.min(qty, aim.tender || 0) / qty);
-  const swing = free * priceSwing(state, g, aim.d.est.totalDays);
+// Max Mako appelé (ui/maxcall.js) : les deux sommes et le risque suivent sa fourchette, deux fois plus étroite.
+export function shakenOk(app, ship, g, port, aim, gain, qty) {
+  const { state } = app, free = aim.sell * (1 - Math.min(qty, aim.tender || 0) / qty), days = aim.d.est.totalDays;
   const side = (label, v, note) => h('div', [h('div.gr-k', label), h('div.gr-v', { class: v >= 0 ? 'pos' : 'neg' }, `≈ ${money(v, true)}`), h('div.small', note)]);
-  return dialog({ title: `${GOODS[g].name} : un prix instable`, cls: 'embargo-ask', body: h('div', [
-    h('div.gain-risk', [
-      side('Si le prix monte', gain + swing, `à ${portName(port)}, une fois le voyage payé`),
-      side('Si le prix baisse', gain - swing, `${pct(lossOdds(gain, swing) * 100)} de risque de perdre de l'argent`),
-    ]),
-    h('p.small', `Au prix d'aujourd'hui : ${money(gain, true)}. Deux voyages sur trois finissent entre ces deux sommes.`),
-    h('div.standing-block', [h('span.sb-icon', { 'aria-hidden': 'true' }, GOODS[g].icon), h('div', [h('b', shakenTill(state, g)),
-      h('div.small', `D'ici là, ce prix bouge ${eco.SHAKEN.k} fois plus que d'habitude. Un contrat ou un appel d'offres paie un prix fixe.`)])]),
-  ]), buttons: [{ label: 'Laisser cette affaire', value: false, kind: 'ghost' }, { label: 'Prendre le risque', value: true }] });
+  const body = h('div');
+  const render = () => {
+    const call = maxCall(app, ship, g, port), [lo, mid, hi] = call ? maxRange(call) : [];
+    const swing = free * priceSwing(state, g, days), up = call ? gain + free * hi : gain + swing, down = call ? gain + free * lo : gain - swing;
+    const odds = call ? lossOdds(gain + free * mid, free * call.band) : lossOdds(gain, swing);
+    body.replaceChildren(...[
+      h('div.gain-risk', [
+        side('Si le prix monte', up, `à ${portName(port)}, une fois le voyage payé`),
+        side('Si le prix baisse', down, `${pct(odds * 100)} de risque de perdre de l'argent`),
+      ]),
+      call ? null : h('p.small', `Au prix d'aujourd'hui : ${money(gain, true)}. Deux voyages sur trois finissent entre ces deux sommes.`),
+      maxBlock(app, ship, g, port, days, free, gain, render, false),
+      h('div.standing-block', [h('span.sb-icon', { 'aria-hidden': 'true' }, GOODS[g].icon), h('div', [h('b', shakenTill(state, g)),
+        h('div.small', `D'ici là, ce prix bouge ${eco.SHAKEN.k} fois plus que d'habitude. Un contrat ou un appel d'offres paie un prix fixe.`)])]),
+    ].filter(Boolean));
+  };
+  render();
+  return dialog({ title: `${GOODS[g].name} : un prix instable`, cls: 'embargo-ask', body, buttons: [{ label: 'Laisser cette affaire', value: false, kind: 'ghost' }, { label: 'Prendre le risque', value: true }] });
 }
 // La part des voyages qui finissent à perte, pour un gain moyen et un écart type (loi normale ; erf d'Abramowitz et Stegun 7.1.25).
 function lossOdds(gain, swing) {

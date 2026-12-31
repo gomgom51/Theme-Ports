@@ -59,7 +59,7 @@ export function initMarket(rng) {
       ports[p][g] = { ou: rng.normal() * GOODS[g].vol * 3, imp: 0, stock: stockCap(p, g) * rng.range(0.4, 0.9) };
     }
   }
-  return { market: { world, freight, cycle, fuelPremium: 1, shipIndex: Math.exp(cycle * 0.9), repairLoad: 1, shaken: {} }, ports };
+  return { market: { world, freight, cycle, fuelPremium: 1, shipIndex: Math.exp(cycle * 0.9), repairLoad: 1, shaken: {}, ahead: {} }, ports }; // ahead : tirages d'avance (sim/maxcall.js)
 }
 
 export const role = (p, g) => (PORTS[p].imp[g] || 0) - (PORTS[p].exp[g] || 0);
@@ -157,10 +157,12 @@ export const HANDLING_COST = { vrac: 3, liquide: 1.5, divers: 12, conteneurs: 10
 
 export function dailyMarketUpdate(state, rng) {
   const m = state.market;
-  const oilShock = rng.normal();
+  // Les tirages faits d'avance pour l'appel à Max Mako (sim/maxcall.js) passent d'abord : ce qu'il a lu arrive vraiment.
+  const draw = (k) => { const a = m.ahead?.[k]; if (!a?.length) return rng.normal(); const z = a.shift(); if (!a.length) delete m.ahead[k]; return z; };
+  const oilShock = draw('oil');
   for (const g of GOOD_IDS) {
     const G = GOODS[g];
-    const z = g === 'brut' || g === 'raffines' ? 0.8 * oilShock + 0.6 * rng.normal() : rng.normal();
+    const z = g === 'brut' || g === 'raffines' ? 0.8 * oilShock + 0.6 * draw(g) : draw(g);
     let x = Math.log(m.world[g]);
     const v = volOf(state, g);
     x += -x / 180 + v * z - (v * v - G.vol * G.vol) / 2; // le dernier terme : instable ne veut pas dire plus cher en moyenne

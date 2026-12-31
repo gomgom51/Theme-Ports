@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-557 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+558 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -682,6 +682,14 @@ La confiance de la Mafia : quatre étoiles par ville (choix du propriétaire, 20
 | `STAR_PERKS` | L'avantage de chaque étoile dans sa ville (cumulés), pour l'écran | `1`, `2`, `3`, `4` |
 | `FAVOURS` | — | `pret`, `enveloppe`, `planque` |
 | `PARTNER` | Une ville sous embargo paie cher ce qui lui manque (sim/economy.js embargoFactor), et rien n'y arrêtait une compagnie qui revenait vendre la même cargaison tous les dix jours | `free`, `warn`, `window`, `loads`, `more`, `again`, `days`, `keep`, `loadMin`, `homeKeep`, `starCap`, `grudgeDays`, `ai` |
+
+### `sim/maxcall.js`
+
+L'appel à Max Mako avant d'acheter une cargaison (choix du propriétaire 2026-12-31 : « buy a goods trader advice that would be able to estimate the trend at arrival », « having an option to get a clearer picture could be good », et le trader du jeu, c'est Max)
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `MAX_CALL` | clear : sa fourchette, en part de celle d'un joueur sans lui ; fee : sa part de ce qui est en jeu ; min : son prix le plus bas ; keep : les jours où son erreur reste la même pour une compagnie et une… | `clear`, `fee`, `min`, `keep` |
 
 ### `sim/migrations.js`
 
