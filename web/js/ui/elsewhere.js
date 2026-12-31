@@ -1,4 +1,4 @@
-// La cargaison confidentielle du Conseil maritime, portée ailleurs (sim/trident/elsewhere.js) : la fenêtre de l'intermédiaire, sur le quai,
+// La cargaison confidentielle du Conseil maritime, portée ailleurs (sim/trident/elsewhere.js) : l'appel de l'homme du gang,
 // une fois la cargaison signée (tout ce qu'on gagne et tout ce qu'on perd, avant de choisir) ; et la lettre de Grace, quelques jours après.
 import { portName } from '../sim/core.js';
 import { councilGain } from '../sim/trident/mandate.js';
@@ -17,10 +17,10 @@ export async function elsewhereDialog(app, ship) {
   const company = state.companies[ship.owner], c = o.contract, town = portName(o.port), gain = councilGain(company, 0, true).trust;
   const card = (cls, title, road, list) => h('div.card', { class: cls }, [h('div.card-main', [h('div.card-title', title), road, reasonsEl(list, 9)])]);
   const v = await dialog({
-    title: 'Quelqu\'un attend sur le quai', cls: 'tri-crate', dark: true, shake: false,
+    title: 'Le téléphone sonne', cls: 'tri-crate', dark: true, shake: false,
     body: h('div', [
       gangHead(company, o.port),
-      h('p.quay-word', '« Le patron est au courant… J\'ai pensé que ça vous intéresserait… »'),
+      h('p.call-word', '« J\'appelle pour ce que tu sais… parce que le patron sait… »'),
       h('p', 'On a vu le sceau du Conseil. Il ne demande pas ce qu\'il y a dedans.'),
       h('div.tri-two', [
         card('', 'Au Conseil', routeChip(c.to, { deadline: c.deadline }), [pro(money(c.pay)), pro(`🤝 +${numMax1(gain)}, à l'heure`)]),

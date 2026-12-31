@@ -166,8 +166,8 @@ year starts afresh). **Not balance-tested.**
 
 **The confidential cargo, sailed elsewhere** (`sim/trident/elsewhere.js`, window and letter in `ui/elsewhere.js`; knobs `council.sealed.elsewhere`). **Not balance-tested.**
 
-- **Nothing announces it**: neither Grace's prize, nor the contract, nor a message. Once the cargo is signed, if a gang gives the company at least `star` (2), a go-between waits on
-  the quay (`elsewhereDialog`): the council's seal was seen. One city only (`elsewhereOffer`): the highest star under ✮4, the nearest if equal, that the ship reaches in one leg;
+- **Nothing announces it**: neither Grace's prize, nor the contract, nor a message. Once the cargo is signed, if a gang gives the company at least `star` (2), the phone rings:
+  one of its men (`elsewhereDialog`): the council's seal was seen. One city only (`elsewhereOffer`): the highest star under ✮4, the nearest if equal, that the ship reaches in one leg;
   never a gang with a grudge or a vendetta against the company, nor an ice port (Sabetta: no town there).
 - **Everything is written before the choice** (rule 1): the pay × `pay` (2) and one more star with that gang (`grantStar`), against the trust of an abandoned contract
   (`ABANDON.trust`, 15), the end of the council's year and no confidential cargo ever again (`company.sealBroken`); pirates on the new route. Closing the window = deliver to the council.
@@ -318,7 +318,9 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
 - Elsewhere (2026-12-30): « i wonder if we should introduce an option where, when you are Mafia level 2, you could ship it elsewhere.... ». His words for the newspaper: « [the embargoed
   city] experiences a new economic boom. A city where $ cash is now king again. » He picked « It really grows » over a line in the newspaper only. Grace takes the blame, and her
   letter is the lore keeper's. Refused there: any hint of it on Grace's prize; medicine or people as the hidden cargo.
-  The words of the one waiting on the quay are his too: « The boss knows... I thought you'd wanna know... ».
+  The words on the phone are his too: « The boss knows... I thought you'd wanna know... », in French « J'appelle pour ce que tu sais... parce
+  que le patron sait... » (2026-12-31). The phone rings, and nobody waits on the quay:
+  « He cannot wait on the quay on his own city while this contract pops ».
 
 - Grace's words in the granary game (2026-12-30): « it doesnt make sense », « there's no coherent speech ». He wrote the lines himself, June, full, won and
   partly filled, French and English: keep his wording.

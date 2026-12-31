@@ -12775,8 +12775,8 @@ export default {
   "{0} : un pommier que l'on disait perdu depuis un siècle pousse dans le jardin botanique. Le jardinier sourit, et se tait.": "{0}: an apple tree thought lost for a century is growing in the botanical garden. The gardener smiles, and says nothing.",
   "{0} : deux familles fâchées depuis trois générations ont dîné ensemble. On parle d'un paquet arrivé par la mer.": "{0}: two families who had not spoken for three generations have had dinner together. People talk of a package that came by sea.",
   // La même, portée ailleurs (ui/elsewhere.js, sim/trident/elsewhere.js).
-  "Quelqu'un attend sur le quai": "Someone is waiting on the quay",
-  "« Le patron est au courant… J'ai pensé que ça vous intéresserait… »": "“The boss knows… I thought you'd wanna know…”",
+  "Le téléphone sonne": "The phone rings",
+  "« J'appelle pour ce que tu sais… parce que le patron sait… »": "“The boss knows… I thought you'd wanna know…”",
   "On a vu le sceau du Conseil. Il ne demande pas ce qu'il y a dedans.": "The council's seal was seen. He does not ask what is inside.",
   "Au Conseil": "To the council",
   "À son patron": "To his boss",

@@ -259,7 +259,7 @@ function contractCard(app, ship, { c, why, est, slow, worth, profit, perDay, lat
         if (c.embargo && !(await embargoOk(app, ship, isEmbargoed(c.from) ? c.from : c.to, c.pay, profit))) return;
         const r = app.act(() => act.acceptContract(state, ctx, ship.id, c.id, { speed, autoRefuel: true }), { sound: 'crates' });
         if (r?.ok) {
-          if (c.sealed && await elsewhereDialog(app, ship)) return; // quelqu'un attend sur le quai (ui/elsewhere.js)
+          if (c.sealed && await elsewhereDialog(app, ship)) return; // le téléphone sonne (ui/elsewhere.js)
           app.toast(`Chargement en cours. Le ${ship.name} partira automatiquement pour ${portName(c.to)} (plein fait si nécessaire).`);
           await maybeProposeParcel(app, ship, c.to);
         }

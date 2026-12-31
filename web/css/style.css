@@ -3807,7 +3807,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .dialog.dark .tri-two { margin-top: 14px; }
 .dialog.dark .tri-two .card { color: var(--ink); }
 .tri-town { display: block; margin-top: 8px; font-size: 14px; }
-.quay-word { margin: 12px 0 4px; font-family: var(--serif); font-style: italic; font-size: 19px; line-height: 1.35; }
+.call-word { margin: 12px 0 4px; font-family: var(--serif); font-style: italic; font-size: 19px; line-height: 1.35; }
 .dialog.grace-letter { width: min(560px, 100%); }
 .grace-note { display: flex; align-items: center; gap: 22px; font-family: var(--serif); font-size: 20px; line-height: 1.5; }
 .grace-note p { margin: 0; }
