@@ -66,7 +66,7 @@ function planOf(app, x) {
 }
 const GONE = () => monthsOf30(NAVY.gone);
 const won = (x) => (x.kind === 'sea' ? `Les ${NAVY.cargoes} cargaisons arrivées, plus de pirates pendant ${GONE()} mois (${navyName(x)}).` : `Les ${NAVY.cargoes} cargaisons arrivées, le gang quitte ${navyName(x)} pour ${GONE()} mois.`);
-const TO_YOU = 'Les cargaisons sont à vous seul. Les quatre pays de la flotte fantôme restent hors d\'atteinte.';
+const TO_YOU = 'Les cargaisons ne sont qu\'à vous. Les quatre pays de la flotte fantôme restent hors d\'atteinte.';
 /** fire(texte, prêt, action) : le bouton « Lancer » du QG stratégique. */
 export function navyOrder(app, fire) {
   const { state } = app, me = state.companies[app.ui.activeCompany], op = navyOp(state, me.id);
@@ -100,7 +100,7 @@ function navyRunning(app, op, fire) {
       return line({ name: GOODS[x.good].name, sub: c ? `${tonnes(c.qty)}, de ${portName(c.from)} à ${portName(c.to)}` : '', on: x.done, off: !c,
         note: x.done ? 'arrivée' : !c ? 'bientôt proposée' : s ? `à bord du ${s.name}` : 'personne ne l\'a prise', pick: () => (s ? app.open('ship', s.id) : app.open('port', c.from)) });
     }))]),
-    pays('Vous avez payé', op.price ? money(op.price) : 'Rien : la marine vous a appelé.'),
+    pays('Vous avez payé', op.price ? money(op.price) : 'Rien : c\'est la marine qui a appelé.'),
     pays('Ce que vous gagnez', [h('span', `${NAVY.order} points de cap moral à la dernière, et le fret de chacune.`), ' ', h('span', restText(state, 1))]),
   ], [
     h('div', [h('b', `${navyName(op)} : ${n} sur ${op.cargoes.length} arrivées, jusqu'au ${date(op.until, true)}.`)]),

@@ -41,7 +41,7 @@ function roadCard(app, now, cid, leg, i, open, redraw) {
     h('div.small', `${days(roadHours(r, true, false) / D)} par bon vent, ${days(roadHours(r, false, false) / D)} par mauvais vent`),
     h('div.small.muted', flow(r.cur)),
     h('div.small.muted', `tempête : ${pctOf(r.storm)} de risque, ${TRIDENT.race.delay} jours perdus`),
-    S.i === i ? h('div.tri-secret', { class: S.good ? 'pos' : 'neg' }, S.good ? 'Vous seul le savez : le vent y est bon.' : 'Vous seul le savez : le vent y est mauvais.') : null,
+    S.i === i ? h('div.tri-secret', { class: S.good ? 'pos' : 'neg' }, S.good ? 'Personne d\'autre ne le sait : le vent y est bon.' : 'Personne d\'autre ne le sait : le vent y est mauvais.') : null,
     open ? h('button.btn.small', { class: mine ? 'on' : 'primary', disabled: mine, onclick: () => { app.act(() => chooseRoad(state, cid, i)); redraw(); } }, mine ? '✔ Votre choix' : 'Prendre ce chemin') : null,
   ]);
 }
@@ -51,7 +51,7 @@ const race = {
   act(app, now, cid, redraw) {
     const { state } = app, X = now.data, b = X.boats[cid], w = X.home != null ? alive(state).find((c) => X.boats[c.id]?.done === X.home) : null;
     const out = [h('h3', `De ${portName(X.from)} à ${portName(X.to)}, et retour`)];
-    if (w) out.push(h('p.tri-big', w.id === cid ? 'Vous êtes rentré le premier !' : `${w.name} est rentré le premier.`));
+    if (w) out.push(h('p.tri-big', w.id === cid ? 'Votre voilier est rentré le premier !' : `${w.name} est rentré le premier.`));
     if (!b) return out;
     const leg = choiceLeg(state, now, cid), next = b.leg + 1, r = b.leg >= 0 && b.done == null ? X.legs[b.leg][b.road] : null;
     out.push(h('p', b.done != null ? `Votre voilier est rentré le ${date(b.done, true)}.` : r ? r.good ? `Votre voilier est à l'étape ${b.leg + 1} sur ${LEGS}, chemin ${b.road + 1}, par bon vent. Il la finit le ${date(b.eta, true)}.` : `Votre voilier est à l'étape ${b.leg + 1} sur ${LEGS}, chemin ${b.road + 1}, par mauvais vent. Il la finit le ${date(b.eta, true)}.` : `Votre voilier attend au port. Tout le monde part le ${date(X.start, true)}.`));

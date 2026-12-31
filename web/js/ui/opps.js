@@ -191,7 +191,7 @@ function noShip(state, cid, { good, qty = 0, ports, minSpeed = 0, until: end, la
 }
 // Les quantités déjà promises : les vôtres (rassurent), celles des autres (à savoir ; tout promis, c'est dit à coup sûr).
 const promised = (list, cid, mine) => list.filter((c) => (c.company === cid) === mine).reduce((s, c) => s + c.qty, 0);
-const forYou = (x) => sign('⭐', 'pour vous seul', `Pour vous seul jusqu'au ${date(x.pub, true)}`, 'La suite de votre affaire : aucun concurrent ne la voit avant cette date.');
+const forYou = (x) => sign('⭐', 'rien que pour vous', `Rien que pour vous jusqu'au ${date(x.pub, true)}`, 'La suite de votre affaire : aucun concurrent ne la voit avant cette date.');
 const FIRST = 'Premier arrivé, premier servi. Le détail se lit plus bas.';
 // La part déjà promise aux concurrents.
 const othersBut = (others, left) => (others >= left ? but('Tout est promis à d\'autres, arrivez avant eux', FIRST) : others > 0 ? but(`${tonnes(others)} déjà promises à d'autres`, FIRST) : null);
@@ -287,7 +287,7 @@ function navyCard(app, o) {
     actions: [],
     more: [h('b', 'Opération de la marine'),
       ...o.list.map((c) => h('div', `${GOODS[c.good].name} · ${tonnes(c.qty)} de ${portName(c.from)} à ${portName(c.to)} · ${money(c.pay)}`)),
-      h('div.muted', 'Pour vous seul : aucun concurrent ne peut les prendre.'), ...shipsMore(able)],
+      h('div.muted', 'Rien que pour vous : aucun concurrent ne peut les prendre.'), ...shipsMore(able)],
   };
 }
 
@@ -410,7 +410,7 @@ function tenderCard(app, o) {
     shut: first && !late ? null : mine ? null : noShip(state, cid, { good: t.good, ports: [t.port], until: t.until, late: !!late }).text,
     reasons: [
       // L'oreille des villes (port d'attache) : vu avant les concurrents, jusqu'à sa date publique.
-      t.first === cid && t.pub > state.t ? forYou(t) : t.pub > state.t ? sign('⭐', 'pour vous seul', 'Vos concurrents ne le voient pas encore', `L'oreille des villes : public le ${date(t.pub, true)}.`) : null,
+      t.first === cid && t.pub > state.t ? forYou(t) : t.pub > state.t ? sign('⭐', 'rien que pour vous', 'Vos concurrents ne le voient pas encore', `L'oreille des villes : public le ${date(t.pub, true)}.`) : null,
       mine ? sign('🚢', `vous livrez ${tonnes(mine)}`, `Vos navires en livreront ${tonnes(mine)}`) : shipSign(first, first?.ship.cargo?.good === t.good ? null : 'Sans compter le détour pour acheter la marchandise.'),
       trustUp(share), both ? virtueUp(share) : null, othersBut(others, t.left),
     ],

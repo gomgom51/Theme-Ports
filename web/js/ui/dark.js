@@ -262,7 +262,7 @@ export function boardCard(app, ship, { onTake = null } = {}) {
     const p = jobOdds(state, ctx, ship, j);
     box.append(h('div.card', [
       h('div.card-main', [
-        h('div.card-title', [starEl(jobLv(j), { size: 24, title: `Affaire de ✮${jobLv(j)}` }), ` ${K.icon} `, h('span', K.name), ' → ', flagEl(PORTS[to].flag), ` ${portName(to)}`, j.mine ? h('span.tag.mafia-tag', { title: 'Trouvée par vos contacts : aucune autre compagnie ne la voit.' }, 'Pour vous seul') : null]), // nœuds séparés : chacun se traduit
+        h('div.card-title', [starEl(jobLv(j), { size: 24, title: `Affaire de ✮${jobLv(j)}` }), ` ${K.icon} `, h('span', K.name), ' → ', flagEl(PORTS[to].flag), ` ${portName(to)}`, j.mine ? h('span.tag.mafia-tag', { title: 'Trouvée par vos contacts : aucune autre compagnie ne la voit.' }, 'Rien que pour vous') : null]), // nœuds séparés : chacun se traduit
         route.back ? h('div.card-sub', `Porte de derrière : ${portName(j.to)} vous est fermé (liste noire), le gang fait livrer ici.`) : null,
         route.drop ? h('div.card-sub', `Largage au large : le port vous est fermé (liste noire), le navire n'y entre pas et repart seul vers ${portName(route.land)}.`) : null,
         h('div.card-sub', q.ok ? `À livrer avant le ${date(q.deadline, true)}, d'une traite. Au tableau jusqu'au ${date(j.until, true)}.` : q.why),

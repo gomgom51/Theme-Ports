@@ -196,7 +196,7 @@ export const SUMMER = {
       return [h('h3', team.length > 2 ? 'Votre équipe de trois' : 'Votre équipe'), ...team.filter((id) => !state.companies[id].bankrupt).map(part),
         h('p.muted.small', 'La barre de chacun : ce que sa compagnie a gagné l\'été dernier, ou une part de ce qu\'elle vaut. À 100 %, elle a fait aussi bien. L\'équipe a la moyenne.'),
         ...(mates.length ? [h('h3', 'Ce que vous partagez'), ...mates.map((id) => wonBonusBox(state.companies[id].homePort, c, false) || h('p.small', `${portName(state.companies[id].homePort)} n'a pas d'avantage de port d'attache.`)),
-          h('p.small', held && held.takenBy === null && held.reservedUntil > state.t ? `Le contrat que vous avez passé, de ${portName(held.from)} à ${portName(held.to)}, est gardé jusqu'au ${date(held.reservedUntil, true)}.` : `Un contrat que vos navires ne peuvent pas prendre ? Sur la page d'un navire à quai, « Passer à… » le garde ${TRIDENT.pairs.pass} jours pour votre associée. Un seul à la fois.`)] : [h('p.muted', 'Votre associée a disparu : vous jouez seul.')])];
+          h('p.small', held && held.takenBy === null && held.reservedUntil > state.t ? `Le contrat que vous avez passé, de ${portName(held.from)} à ${portName(held.to)}, est gardé jusqu'au ${date(held.reservedUntil, true)}.` : `Un contrat que vos navires ne peuvent pas prendre ? Sur la page d'un navire à quai, « Passer à… » le garde ${TRIDENT.pairs.pass} jours pour votre associée. Un seul à la fois.`)] : [h('p.muted', 'Votre associée a disparu : vous jouez sans elle.')])];
     },
   },
 };

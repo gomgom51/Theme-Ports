@@ -307,7 +307,7 @@ export const SUBJECTS = {
       (x) => `Votre dette : ${x.debt} pour une limite de ${x.limit}. Votre taux : ${x.rate}.`,
       (x) => `Au-delà de ${x.heavyAt} de la limite, tout le prêt coûte ${x.heavyBy} points de plus par an.`,
       'La limite suit votre flotte, votre confiance et votre promesse de juin.',
-      'Au-dessus, plus de prêt, et un concurrent qui vous a frappé peut vous briser sans vote.',
+      'Au-dessus, plus de prêt, et un concurrent qui vous a déjà porté un coup peut vous briser sans vote.',
     ],
     take: {
       max: 'La dette, c\'est comme ça qu\'ils vous brisent, capitaine, et comme ça qu\'on les brise !',
@@ -712,7 +712,7 @@ export const SUBJECTS = {
       petruta: (x) => `Deux notes. La plus basse compte. … Chez vous, c'est ${x.lowNote}.`,
       grace: (x) => `La réputation a deux moitiés : la confiance 🤝, tenir parole, et la vertu 💚, le bien que vous faites. Aujourd'hui, occupez-vous de ${x.lowNote} !`,
       leo: (x) => `C'est la plus basse des deux, confiance ou vertu. Chez vous, ${x.lowNote}. Facile à réparer.`,
-      viktor: 'Deux notes. La confiance dit que vous livrez. La vertu dit que vous êtes gentil. Pour l\'instant, seule la première nous sert.',
+      viktor: 'Deux notes. La confiance dit que vous livrez. La vertu dit que vous avez bon cœur. Pour l\'instant, seule la première nous sert.',
     },
     way: {
       max: [['rep', (x) => `Ne soignez que la plus basse : ${x.lowNote}. Touchez le mot, je vous montre comment sans perdre d'argent !`], ['rank', (x) => `Gardez-la au-dessus de ${x.clean} pour le vote : chaque point de plus aide à racheter un concurrent !`]],
@@ -730,7 +730,7 @@ export const SUBJECTS = {
       'Elle baisse : cargaison en retard, abîmée ou abandonnée, navire retenu ou perdu. Elle ouvre des contrats et fait baisser votre taux.',
     ],
     take: {
-      max: 'La confiance, c\'est de l\'argent, capitaine : meilleurs contrats, prêts moins chers ! Travaillez comme un champion, soyez payé comme un champion !',
+      max: 'La confiance, c\'est de l\'argent, capitaine : meilleurs contrats, prêts moins chers ! Travaillez comme un champion, gagnez comme un champion !',
       petruta: 'C\'est celle que lit la banque. … Moi aussi. Chaque livraison est un examen.',
       grace: 'La confiance, c\'est faire ce qu\'on a dit. Elle a construit toute ma carrière, et elle construira la vôtre !',
       leo: 'À l\'heure, à chaque fois. La série fait le reste. Voilà pourquoi les légendes ont l\'air si détendues.',

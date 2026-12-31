@@ -149,7 +149,7 @@ function shippers(app) {
   const mine = rows.filter((x) => known(x.r)), others = [...mine.splice(SHIPPERS_SHOWN), ...rows.filter((x) => !known(x.r))];
   return [
     h('h3.shippers-head', 'Qui vous fait confiance'),
-    h('p.hint', { title: `Les livraisons à l'heure et sans avarie rendent un chargeur fidèle : moins de litiges et de retards de paiement, et à partir de ${RESERVE_LOYALTY}/10 il vous propose en priorité une partie de ses contrats. Les meilleurs payeurs exigent une bonne confiance, sauf de leurs partenaires fidèles (${LOYAL}/10). Un chargeur qui vous paie mal, vous pouvez le dénoncer… ou rester discret.` },
+    h('p.hint', { title: `Les livraisons à l'heure et sans avarie rendent un chargeur fidèle : moins de litiges et de retards de paiement, et à partir de ${RESERVE_LOYALTY}/10 il vous propose en priorité une partie de ses contrats. Les meilleurs payeurs exigent une bonne confiance, sauf de leurs partenaires fidèles (${LOYAL}/10). Un chargeur qui vous paie mal, vous pouvez le dénoncer… ou garder le silence.` },
       `Livrez à l'heure et sans avarie : un chargeur fidèle paie sans litige et vous réserve des contrats dès ${RESERVE_LOYALTY}/10.`),
     mine.length ? h('div.list.compact', mine.map(row)) : h('p.muted', 'Aucun chargeur servi pour l\'instant.'),
     others.length ? fold('chargeurs-autres', `Les autres chargeurs (${others.length})`, () => h('div.list.compact', others.map(row))) : null,

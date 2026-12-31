@@ -72,8 +72,8 @@ export function ordersRow(app, ship, lead = null, tail = []) {
     box.append(h('div.risk-box.compact.orders-box', [
       h('div.risk-line', { title: o.kind === 'line'
         ? 'Il s\'arrête et vous appelle si la marge passe sous zéro, si un nouveau risque apparaît sur la route, si l\'argent manque ou si une décision vous revient.'
-        : `Il vous appelle si rien ne convient depuis ${O.ORDERS.callDays} jours, si un risque a changé depuis votre accord ou si une décision vous revient. Reprendre la barre sans qu'il vous ait appelé : le vieux briscard quitte le navire.` }, [h('b', ordersText(state, ship))]),
-      o.calling ? h('div.risk-line.warn-text', { title: 'Réglez le problème puis relancez, ou reprenez la barre : sans frais, puisqu\'il vous a appelé.' }, `📣 Il vous appelle : ${o.calling}.`) : null,
+        : `Il vous appelle si rien ne convient depuis ${O.ORDERS.callDays} jours, si un risque a changé depuis votre accord ou si une décision vous revient. Reprendre la barre sans qu'il ait appelé : le vieux briscard quitte le navire.` }, [h('b', ordersText(state, ship))]),
+      o.calling ? h('div.risk-line.warn-text', { title: 'Réglez le problème puis relancez, ou reprenez la barre : sans frais, puisqu\'il a appelé.' }, `📣 Il vous appelle : ${o.calling}.`) : null,
       o.calling ? h('div.chips', [
         h('button.chip', { onclick: () => app.act(() => O.resumeOrders(state, ship.id)) }, o.asks ? '▶ Accepter ce risque' : '▶ Relancer'),
         o.kind === 'captain' ? h('button.chip', { onclick: () => captainDialog(app, ship) }, 'Modifier les limites') : null,
@@ -217,7 +217,7 @@ export async function takeBackFlow(app, ship) {
     const ok = await dialog({
       title: 'Reprendre la barre ?',
       body: h('div', [
-        h('p', 'Le capitaine ne vous a pas appelé : si vous reprenez la barre, le vieux briscard quitte le navire.'),
+        h('p', 'Le capitaine n\'a pas appelé : si vous reprenez la barre, le vieux briscard quitte le navire.'),
         h('p', `La spécialité Vieux briscards perd un niveau, l'équipage redevient ${was} et ce point est à regagner en mer (environ ${days} jours de mer). Le capitaine à la barre ne revient qu'avec lui.`),
       ]),
       buttons: [{ label: 'Garder le capitaine', value: false, kind: 'ghost' }, { label: 'Reprendre la barre', value: true, kind: 'danger' }],

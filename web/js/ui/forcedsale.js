@@ -59,7 +59,7 @@ export function saleOrder(app, c, k, line, fire) {
         : x ? h('div', [h('b', `À +${pctOf(TAKEOVER.offerMax)}, ses actionnaires vendraient : ${oddsText(f.now)} de chances aujourd'hui, ${oddsText(f.after)} après.`), h('div.small', 'Pour votre prochaine offre, d\'ici un an.')])
           : h('div', [h('div.war-line', line), why ? null : h('b', 'Choisissez un navire.')]),
       x ? h('div.small', f.able
-        ? `${c.name} a ${F.FORCED.days} jours pour garder le navire, et de quoi le faire : ${money(x.value)} à l'équipage. Vous seriez remboursé, sans retrouver votre vertu.`
+        ? `${c.name} a ${F.FORCED.days} jours pour garder le navire, et de quoi le faire : ${money(x.value)} à l'équipage. L\'argent vous serait rendu, pas votre vertu.`
         : `${c.name} a ${F.FORCED.days} jours pour garder le navire : ${money(x.value)} à l'équipage. Elle ne les a pas aujourd'hui.`) : null,
       x && bid.small ? h('div.small.warn-text', `Pour faire une offre, il faut aussi peser ${numMax1(TAKEOVER.size)} fois sa valeur nette : vous en êtes à ${numMax1(Math.max(0, sizeRatio(state, me, c)))} fois.`)
         : x && bid.noBuys ? h('div.small.warn-text', 'Il ne vous reste aucune tentative de rachat pour faire cette offre.') : null,
