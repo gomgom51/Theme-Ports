@@ -1,6 +1,6 @@
 # Catalogue of changes
 
-Every change made to the game, from the first playable build (22 November 2026) to v0.114 (30 December 2026), sorted by
+Every change made to the game, from the first playable build (22 November 2026) to v0.115 (31 December 2026), sorted by
 part of the game, with what still stands today.
 
 Three documents, three questions:
@@ -126,6 +126,7 @@ that the release replaces.
 | v0.112 | 29 Dec | A safety net and a team that tries to break the game, eighteen faults fixed, a brass bell on what you pay, a top ribbon on flipping tiles, two cheaper ships |
 | v0.113 | 29 Dec | A lighter game for small computers, a small Moral compass whose neutral point can move for good, storms that really turn, worn tiles for young companies |
 | v0.114 | 30 Dec | Screens with fewer words, each ship on her route in the fleet page, a loan in one bar that you sign, crew training that takes time, a logo per shipper, tidier code |
+| v0.115 | 31 Dec | Films with finer people and the captain you picked, a woman captain, crews that outlive their ship, a year of council contracts for Grace's Trident, a granary that counts the grain you sell, unpaid aid, advisors who add something |
 
 v0.100 was first published the same day as v0.062: same game, renamed.
 
@@ -329,6 +330,7 @@ How it works today: [10-world-events.md](mechanics/10-world-events.md).
 | v0.110 | In French, « Boussole morale » becomes « Cap moral » | |
 | v0.113 | The compass goes back to a neutral point that five major actions move by 5, for good, between 45 and 65: council measure, navy operation, pirates supplied, yearly big job, Grace's Trident prize. Each says it before you decide; a teal wedge shows it | |
 | v0.113 | The compass is one small line on the map; the whole card opens when pointed at, and by itself for six seconds at a new stage | |
+| v0.115 | Grace's prize at the Trident also opens a year of contracts from the maritime council (section 9); the compass move stays as it was | |
 
 ## 7. Rivalry: War room, buyouts, claims
 
@@ -485,6 +487,8 @@ How it works today: [05-contracts-clients-payments.md](mechanics/05-contracts-cl
 | v0.112 | *Fix:* a dispute showed its verdict a month early; a damaged delivery did not say that trust goes down; the port page showed the wrong pay | |
 | v0.114 | Contracts in icons and short values, the sentence on hover, every warning written; payment first, then margin, then profit per day | |
 | v0.114 | A logo for each of the 30 shippers, with a dot that says if they pay well | |
+| v0.115 | The maritime council's contracts, for a year after Grace's Trident: clean goods, 50 % more pay, about 1 more trust and 1 more virtue on time, whatever your trust, one at a time. After three on time, one confidential cargo: name and weight blacked out, two thirds of Max's bag, about 3 trust | |
+| v0.115 | Emergency aid is a contract from one of four humanitarian associations, each with its logo: unpaid, loaded where the goods are exported, allowed under embargo without a mark or a fine. Corals for a reef follow the same rule. *Fix:* aid grain often waited in a port that buys grain | |
 
 ## 10. Trade, opportunities, warehouse
 
@@ -648,6 +652,7 @@ How it works today: [07-ships-crew-equipment.md](mechanics/07-ships-crew-equipme
 | v0.112 | A sound for each crew skill when a point is placed | |
 | v0.114 | The levels become Basic, Advanced and Elite training. Going up takes 5 days, then 10 more, in port or at sea, at the same price; computer players too | |
 | v0.114 | The Crew tab puts the captain first, then one line per specialty with what level 3 brings; crew points to place are a small gold chip | |
+| v0.115 | A crew that has learned something outlives its ship (sold, taken by the bank, sold by the shareholders, sunk, blown up): it boards by itself a ship of the same kind with a new crew, otherwise the next one you get. Another kind of ship: half the experience, one level of training less. « Fire them », « Keep them on the bench » | |
 
 ## 14. Voyages, ice, storms, sea risks
 
@@ -763,7 +768,7 @@ How it works today: [02-ports-and-flags.md](mechanics/02-ports-and-flags.md), [0
 | Start | First home-port perks: shadow port, financial centre, winter port (ice class given on every ship), family first | Ten kinds since v0.022 |
 | Start | World events: canals, strikes, recessions, oil shocks, booms, disasters | |
 | Start | Refinery crisis: two to four weeks with no oil contracts | |
-| Start | Emergency aid after a disaster | |
+| Start | Emergency aid after a disaster | Unpaid since v0.115 |
 | v0.009 | The world keeps a memory: an event can't come back within 180 days, disasters fit the place | |
 | v0.011 | Every world event says « for you: … » | |
 | v0.011 | *Fix:* disaster news at empty terminals, and a Suez closure that ended without a word | |
@@ -782,7 +787,7 @@ How it works today: [02-ports-and-flags.md](mechanics/02-ports-and-flags.md), [0
 | v0.100 | Your home port can no longer be moved, except by a forced expulsion | |
 | v0.101 | A shortage nobody answers can reach the whole world. At most 3 closures and 2 pirate ports at once, never a home port | |
 | v0.103 | About every three years a heat wave or a foreign tanker hurts a reef. An opportunity to replant it for 35 days, then a click on its flag | |
-| v0.108 | **The Seven Seas Trident:** every 1 June an advisor sets one game for every company, until 31 August; the winner takes the host's trident and prize on 15 September. Six games: ninety days around the world, ten flags, the empty granary, the sealed promise, the missing crate, the makeover | |
+| v0.108 | **The Seven Seas Trident:** every 1 June an advisor sets one game for every company, until 31 August; the winner takes the host's trident and prize on 15 September. Six games: ninety days around the world, ten flags, the empty granary, the sealed promise, the missing crate, the makeover | The granary's rule and Grace's prize changed in v0.115 |
 | v0.108 | The hosts' prizes: a new ship, a port in your name with its fees and home bonus, 20 points of moral compass, a tenth of what all companies are worth, a favour from Viktor, a cargo ship that never wears | |
 | v0.108 | An empty granary on 31 August brings pirates around its three ports for a year | |
 | v0.109 | Thirteen more games for the Trident: the great race, the perfect streak, two cities one harbour, the great work, the call, the whale road, the same cargo for everyone, strange partners, the briefcase, who has the painting, the same bottle for everyone, the old lady still dances, the bottle at sea. None comes back before all have been played | |
@@ -790,6 +795,7 @@ How it works today: [02-ports-and-flags.md](mechanics/02-ports-and-flags.md), [0
 | v0.112 | A drought also raises coffee and cocoa (10 to 20 %), fruit and meat (5 to 15 %), and one of its two city calls asks for them | |
 | v0.112 | *Fix:* « Who has the painting? » stopped the game when the hidden ship's company went bankrupt | |
 | v0.114 | The Trident's cards name the ports to deliver to, as buttons that open the port. *Fix:* a port clicked in the granary's window only flashed on the map hidden behind it | |
+| v0.115 | « The empty granary » counts the tonnes of grain you bought and sell in the three ports, at a fixed price that covers the grain and the trip; the most tonnes wins. A trident beside the three cities in Set sail. *Fix:* only grain loaded in Grace's window counted, in trips of the three best ships, and no screen said so | |
 
 ## 17. Computer players
 
@@ -831,6 +837,8 @@ How it works today: [16-ai.md](mechanics/16-ai.md).
 | v0.111 | The leaders speak on seven more occasions (ranking, golden deals, special jobs and used ships you had looked at, signed War room moves, the Trident, their purchases), three sentences each, once per game; they remember what happened between you, shown as « Between you » on the ranking page | |
 | v0.111 | They fill the empty granary together, use the lent coaster's own cash box (Hard and Very hard), and enter the makeover with one ship over the shareholders' limit | |
 | v0.114 | They train their crews over the same days as you, and pay the same 3 points for a heavy debt | |
+| v0.115 | Their crews outlive their ships too. *Fix:* aid to a country under embargo counted as embargo trade for them | |
+| v0.115 | The leader who wins the Trident brags on the evening's card, eighty lines; 87 older lines lose their pet words, and speak to the woman captain as a woman | |
 
 ## 18. Advisors, first game, letters
 
@@ -882,6 +890,8 @@ How it works today: [15-victories-honours.md](mechanics/15-victories-honours.md)
 | v0.114 | 51 new congratulations that name what they are about; Grace's lines follow the granary, in summer and after | |
 | v0.114 | The advisor's page shows the whole portrait. *Fix:* the Anime and Sailor tattoo ones were in big pixels there | |
 | v0.114 | *Fix:* « The whole screen is open », at the end of the first game, came before three medals and the compass; Petruța's gold frame could point at a poor cargo; Max cheered a rival gone without you; a granary filled in part was said to have stayed empty | |
+| v0.115 | 74 of 922 sentences written again: they name the thing and give the sum or the gap of the day; a line per lagging part of the victory; no ship to sell is named, and any ship replaced by a bigger one finishes « Trade up to a bigger one ». *Fix:* « deliver on time » said to a company that already does | |
+| v0.115 | Each January from the second year, the advisor asks if you still need your training wheels: a simple tip a month, or none; a switch at the foot of the page | |
 
 ## 19. Screens, menus, time
 
@@ -975,6 +985,8 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.114 | Repair and Refuel beside the ship's picture again | |
 | v0.114 | World news waits until the advisor has finished; the answer to a click shows at once | |
 | v0.114 | The Broker and Office buttons redrawn: a ship in a bottle, and the company's building, which grows with the office level | |
+| v0.115 | The window that sells a ship shows her, since when she was in the fleet, her voyages, what she brought in and where her crew goes | |
+| v0.115 | A red-haired woman captain beside the old one, four moods, three portrait styles, on the new game screen and in the look panel | |
 
 ## 20. Map
 
@@ -1037,6 +1049,7 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md) and [conv
 | v0.113 | *Fix:* storms hardly turned: a turn took 1 min 45, longer than a storm stays on screen | |
 | v0.114 | On the Contracts tab, the bold route is the contract under the pointer, and the tags show the payment. *Fix:* a city picked in Set sail stayed drawn there | |
 | v0.114 | The sea stands still on pause; reefs a little paler | |
+| v0.115 | *Fix:* with « Real-time night », the map froze for a second at each zoom: the city lights are painted in the background | |
 
 ## 21. Films, pictures, icons
 
@@ -1100,6 +1113,8 @@ How it works today: [conventions.md](conventions.md) and [01-architecture.md](me
 | v0.110 | *Fix:* captains' portraits were cut on the new game screen in small windows | |
 | v0.111 | Two films in turn the day a ship gets her captain: the cap, then the wheel | |
 | v0.112 | *Fix:* the Trident's June presentation lagged: the hidden map was still being drawn | |
+| v0.115 | 133 of the 147 event films drawn again, with finer people and items; they show the captain you picked. *Fix:* a thin line of background across necks and caps at some window sizes | |
+| v0.115 | A goodbye film when a ship is sold and her crew stays, small, with her horn | |
 
 ## 22. Music, sounds, hidden voices
 
@@ -1195,6 +1210,7 @@ How it works today: [01-architecture.md](mechanics/01-architecture.md), [code-he
 | v0.113 | A lighter game: 60 pictures a second, the map slower when time is stopped or covered, the title before the demo game, sea routes searched ahead in the background, pages that only change what changed, films that give their memory back | |
 | v0.113 | *Fix:* short freezes when a ship left a port for the first time, when a film began or when a long English text appeared | |
 | v0.114 | Tidier code: notices, ship sheet and panels in one file per subject, one copy of each small calculation, a page of every setting ([knobs.md](mechanics/knobs.md)), checks that keep it so. Nothing changes on screen | |
+| v0.115 | The lore folder ([lore/](lore/README.md)): who the characters are, how they speak, what the films tell | |
 
 Real saves kept from v0.008 on are loaded again at every test run. The save format is number 12 since v0.107 (11 since v0.060).
 
@@ -1224,6 +1240,8 @@ Real saves kept from v0.008 on are loaded again at every test run. The save form
 | v0.113 | The ship's bell sound on purchases | The cash drawer's ding |
 | v0.114 | The made-up seagull cry | Thirteen real ones |
 | v0.114 | The names basic, experienced and veteran crew | Basic, Advanced and Elite training |
+| v0.115 | The grain Grace handed out in the granary's window, and its pay | Grain you buy, sold at a fixed price |
+| v0.115 | The 45 % of the trip paid for emergency aid | Unpaid; « Helping Hand » still gets the whole trip |
 
 ## 25. Rules still waiting for a balance test
 
@@ -1265,3 +1283,4 @@ was measured, and when, is in [balance/history.md](balance/history.md).
 | The old tanker at 20 M$ and the LPG carrier at 45, a drought that raises coffee, cocoa, fruit and meat | v0.112 |
 | The neutral point of the moral compass, which the computer players do not count yet | v0.113 |
 | Crew training of 5 then 10 days; the 3 points of a heavy debt, the free credit that pays below zero, the loan that repays itself | v0.114 |
+| Grain bought and sold for the granary at a fixed price, unpaid emergency aid, the maritime council's contracts and confidential cargo, crews that outlive their ship | v0.115 |

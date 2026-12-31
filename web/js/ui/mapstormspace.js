@@ -9,6 +9,7 @@ const SPACE = {
   span: 1.3, // la feuille dépasse de la zone de danger : demi-côté, en rayons
   area: 5e5, // pixels d'une feuille, au plus (au-delà, elle est étirée : des nuages flous le supportent)
   step: 12, // rayons peints : douze paliers chaque fois que la taille est multipliée par e (~8 %), étirés entre deux
+  least: 128, // côté de sa toile, au moins : plus petite, Firefox la garde dans le processeur (code-health.md, « Two kinds of canvas »)
   fps: 20, each: 2, // images par seconde d'une feuille ; feuilles repeintes par image de la carte, au plus (éclairs à part)
   dark: 0.62, // force de l'ombre sur la mer (1 : l'échantillon du premier jour, jugé trop sombre)
   still: 40, // instant montré quand les animations sont coupées (secondes)
@@ -92,8 +93,8 @@ function start() {
 }
 
 let frame = 0, left = 0; // l'image de la carte en cours, et les feuilles qu'elle peut encore repeindre
-// La feuille d'une tempête, à poser centrée sur elle, SPACE.span rayons de chaque côté (× wide en largeur) ; null sans carte
-// graphique, ou si elle peine. m : la tempête suivie (ui/mapstorm.js), qui garde sa feuille ; o : r, son rayon en pixels de
+// La feuille d'une tempête, { cv, w, h } (elle occupe le coin w × h de la toile cv), à poser centrée sur elle, SPACE.span rayons de
+// chaque côté (× wide en largeur) ; null sans carte graphique, ou si elle peine. m : la tempête suivie (ui/mapstorm.js), qui garde sa feuille ; o : r, son rayon en pixels de
 // l'écran ; wide, son étirement ; eye, le rayon de l'œil (en rayons) ; tropical ; night (0 à 1) ; flashes [x, y, lumière,
 // taille] en rayons ; now, still.
 export function spaceClouds(m, { r, wide, eye, tropical, night, flashes, now, still }) {
@@ -104,9 +105,9 @@ export function spaceClouds(m, { r, wide, eye, tropical, night, flashes, now, st
   const h = Math.max(8, Math.round(side * fit)), w = Math.max(8, Math.round(h * wide)), { s, life } = m;
   const key = [w, h, night, still && [life.amount, life.torn, s.force]].join(), S = (m.sheet ||= { cv: document.createElement('canvas'), key: '', when: 0, lit: false });
   const late = key !== S.key || (!still && now - S.when > 1 / (SPACE.fps + 1)), flash = !still && (flashes.length > 0 || S.lit);
-  if (S.key && !flash && !(late && left > 0)) return S.cv;
+  if (S.key && !flash && !(late && left > 0)) return S;
   left--;
-  Object.assign(S, { key, when: now, lit: flashes.length > 0 });
+  Object.assign(S, { key, w, h, when: now, lit: flashes.length > 0 });
   const { gl, cv, at } = brush, grey = Math.max(0, Math.min(1, (s.force - 7) / 5)); // blancs à la force 7, gris d'orage à 12 (choix du propriétaire, 2026-12-14)
   if (cv.width < w || cv.height < h) { cv.width = Math.max(cv.width, w); cv.height = Math.max(cv.height, h); }
   tryAgain(brush, w * h);
@@ -118,10 +119,11 @@ export function spaceClouds(m, { r, wide, eye, tropical, night, flashes, now, st
   })) gl.uniform1f(at(name), v);
   gl.uniform4fv(at('L[0]'), Float32Array.from({ length: 12 }, (_, i) => flashes[i >> 2]?.[i & 3] || 0));
   if (!paintGl(brush)) { brush = null; return null; } // trop lente : les nuages de ui/mapstormflat.js, jusqu'au prochain lancement du jeu
-  if (S.cv.width !== w || S.cv.height !== h) { S.cv.width = w; S.cv.height = h; }
+  const W = Math.max(w, SPACE.least), H = Math.max(h, SPACE.least);
+  if (S.cv.width !== W || S.cv.height !== H) { S.cv.width = W; S.cv.height = H; }
   const g = S.cv.getContext('2d');
   g.globalCompositeOperation = 'copy';
   g.drawImage(cv, 0, cv.height - h, w, h, 0, 0, w, h);
-  return S.cv;
+  return S;
 }
 export const SPAN = SPACE.span;

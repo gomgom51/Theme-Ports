@@ -72,6 +72,10 @@ short-loan fee, plus 4 % if sold elsewhere than the promised destination). Effec
 tender delivery (trust + clean-goods virtue), loan settled (lender track record +1 if no fee),
 embargo taint, honours `onTradeSale`, oil virtue loss, unloading time.
 
+**Grain in the ports of « The empty granary »** (summer challenge, [19](19-trident.md)): a fixed price agreed at departure (`cargo.fixed`, `agreedPrice`)
+replaces the market: `quoteSale` returns `fixed`, no `applyTrade`, no reputation cut, no grade. Every estimate of a sale takes it as its last
+parameter (`quoteSellAt`, `quoteSellNow`, `sellQuote` in `sim/trade.js`, given by `actions.grainDeal`).
+
 **Low reputation costs honest trade** (owner's picks 2026-12-24, `LOW_RESPECT` in `sim/lowrespect.js`): under 40 of reputation
 ★ (the lower of trust and virtue, rounded down as on screen), buyers pay 0.5 % less per missing point (5 % per 10 points, 20 %
 at 0), tenders included. Each silver star the company holds with a gang, all gang cities added up (`silverStars` in
@@ -257,7 +261,7 @@ texts and stories per good `SEQUELS`, after an aid `REBUILD`; `sequelsDaily` run
   also makes the activity grow: the port exports more of what it makes (else imports more of that good), weight ×
   `grow.k` 1.5 up to `grow.cap` 1.2, for 2 years. A chain stops after one next chapter. Solved by a rival: the story ends there.
 - **Nobody came** (under 25 % delivered by everyone together, or no aid at all, even late): the call comes back once, `wait`
-  days later. A tender asks for half the tonnes (`share`) at the top of the premium range; an aid pays and gives virtue as before.
+  days later. A tender asks for half the tonnes (`share`) at the top of the premium range; an aid gives virtue as before.
   The card says what happens next (`sequelWarn`, rule 1). It comes only if that can happen at this port (below) and a player has a
   ship that can answer. A bargain lot nobody bought has no second call.
 - **Missed again, a tender**: the activity closes (`shut`). Announced `close.notice` (30) days ahead, for 2 years: the good leaves

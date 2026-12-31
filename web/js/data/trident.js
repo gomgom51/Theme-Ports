@@ -31,12 +31,13 @@ export const TRIDENT = {
   paint: { ships: 24, least: 12, guesses: 3, back: 120, left: [0.62, 0.38, 0.22, 0.14], clues: [{ month: 5, day: 15 }, { month: 5, day: 29 }, { month: 6, day: 13 }, { month: 6, day: 27 }, { month: 7, day: 10 }] }, // navires de la liste (moins de `least` : pas de jeu) ; noms par compagnie ; jours dont un indice parle ; ce que chaque indice laisse, en part de la liste (le dernier : deux) ; leurs dates
   ducks: { each: 3, apart: 500, weak: 0.5, strong: 1.5 }, // bouteilles par compagnie ; milles au moins d'une autre qui flotte ; la force de chaque courant cet été, × celle d'habitude
   guest: { odds: 1 / 3, years: [2, 6], load: 0.25, months: 12, least: 5, open: { month: 6, day: 10 }, nights: 31, share: 0.05, fuel: 0.7, size: 2 }, // un hôte de passage : la chance qu'il vienne dans une partie, et dans quel été (0 : le premier) ; part de cale ; mois regardés ; livraisons au moins ; première nuit possible et combien ; part de ce que valent toutes les compagnies ; carburant, × le port le moins cher ; taille au plus du port
-  granary: { goal: 0.5, pay: 0.45, best: 3, ports: 3, virtue: 5, xp: 30, rating: 70, pirates: 365 }, // objectif : × ce que portent tous les navires à grain en un voyage ; pay : part du coût payée ; best : navires qui comptent pour le prix ; virtue : pour chaque compagnie qui a aidé, xp : jours d'expérience par voyage, si le grenier se remplit ; pirates : jours si le grenier reste vide
+  granary: { goal: 0.5, ports: 3, virtue: 5, xp: 30, rating: 70, pirates: 365 }, // objectif : × ce que portent tous les navires à grain en un voyage ; virtue : pour chaque compagnie qui a aidé, xp : jours d'expérience par voyage, si le grenier se remplit ; pirates : jours si le grenier reste vide
   promise: { until: { month: 5, day: 10 }, floor: 0.05, step: 5, max: 500 }, // sceller avant le 10 juin ; floor : barre au moins à cette part de la valeur ; pas et plafond du pourcentage
   crate: { tries: 3, search: 24, every: 14, clues: 6, back: { virtue: 8, share: 0.01 }, sell: { share: 0.02 } }, // fouilles par compagnie pour l'été ; heures de fouille ; un indice le 1er juin puis tous les 14 jours, le 6e ne laisse qu'un port
   makeover: { lots: 5, under: 60, need: 85, age: [0.55, 0.8], condition: [36, 56] }, // cinq épaves, les mêmes pour tous ; état de départ sous `under`, état exigé fin août ; age : part de la vie du modèle
   // Prix de Grace, de Viktor.
   compass: 20, compassVirtue: 15,
+  council: { days: 365, pay: 1.5, trust: 2, virtue: 2, sealed: { after: 3, share: 2 / 3, trust: 6, nm: [3500, 7500], news: [7, 14], elsewhere: { star: 2, pay: 2, letter: 3, size: 1 } } }, // la parole de Grace (sim/trident/mandate.js) : durée de l'année ; fret d'habitude × pay ; confiance et vertu d'une livraison à l'heure, avant ce qu'enlève une note déjà haute ; sealed : la cargaison confidentielle, une fois dans l'année, après `after` livraisons du Conseil à l'heure : sa paie en part du prix de Max ce soir-là, sa confiance, la longueur du voyage en milles, les jours avant la nouvelle qui la suit ; elsewhere : la porter à un gang (sim/trident/elsewhere.js), dès cette étoile chez lui, sa paie multipliée, les jours avant la lettre de Grace, les tailles que gagne la ville
   trust: 20, trustFloor: 30,
 };
 
@@ -44,7 +45,7 @@ export const TRIDENT = {
 export const TRIDENT_HOSTS = {
   leo: { name: 'Leo', of: 'le Trident de Leo', color: '#4a8ed8', games: ['ninety', 'race', 'streak'], prize: 'Le navire de l\'année de Leo', what: 'Un navire neuf, le même quel que soit le vainqueur.' },
   petruta: { name: 'Petruța', of: 'le Trident de Petruța', color: '#3a9a68', games: ['ten', 'cities', 'light'], prize: 'Un port rien qu\'à vous', what: 'Vous n\'y payez plus de droits, les concurrents vous versent les leurs, et son avantage de port d\'attache s\'ajoute au vôtre.' },
-  grace: { name: 'Grace', of: 'le Trident de Grace', color: '#b9a68c', games: ['granary', 'call', 'whales'], prize: 'Le monde tourne dans votre sens', get what() { return `Vous poussez le cap moral de ${TRIDENT.compass} points le soir même : vers l'ordre, ou vers le chaos.`; } },
+  grace: { name: 'Grace', of: 'le Trident de Grace', color: '#b9a68c', games: ['granary', 'call', 'whales'], prize: 'Le monde tourne dans votre sens', get what() { return `Pendant un an, le Conseil maritime vous confie ses contrats, payés ${Math.round((TRIDENT.council.pay - 1) * 100)} % de plus. Et vous poussez le cap moral de ${TRIDENT.compass} points le soir même : vers l'ordre, ou vers le chaos.`; } },
   max: { name: 'Max', of: 'le Trident de Max', color: '#d8443c', games: ['promise', 'cargo', 'pairs'], prize: 'Un gros sac d\'argent', what: 'Un dixième de ce que valent toutes les compagnies ensemble.' },
   viktor: { name: 'Viktor', of: 'le Trident de Viktor', color: '#9a6ad0', games: ['crate', 'brief', 'paint'], prize: 'Viktor connaît un type qui connaît un type…', what: 'De la confiance pour vous, un doute sur un concurrent, ou une amende effacée d\'avance.' },
   augustin: { name: 'Augustin', of: 'le Trident d\'Augustin', color: '#c89a4a', games: ['makeover', 'bottle', 'dance', 'ducks'], prize: 'Un navire d\'autrefois, sorti de sa cave', what: 'Un cargo d\'une autre époque, qui ne s\'use jamais.' },
@@ -74,8 +75,8 @@ export const TRIDENT_GAMES = {
     host: 'grace', name: 'Le grenier vide',
     say: 'Trois ports ont perdu leur récolte. Notre devoir est de les aider afin d\'éviter une catastrophe encore pire.',
     full: 'Le grenier est plein, merci ! Continuez à livrer : le trident n\'ira qu\'au plus persévérant.', // à la place de `say`, une fois plein
-    win: 'Portez du grain à l\'un des trois ports. Vos trois meilleurs navires comptent : le plus de voyages à cale pleine l\'emporte.',
-    limit: 'Chaque voyage est payé moins de la moitié de son coût.',
+    win: 'Achetez du grain et vendez-le dans les trois ports. La compagnie qui en apporte le plus l\'emporte.',
+    limit: 'Ils le paient un prix fixe : l\'achat et le voyage, rien de plus. Le grain d\'un contrat ne compte pas, il est au client.',
     tie: 'À égalité, le premier arrivé à ce nombre l\'emporte.',
   },
   promise: {

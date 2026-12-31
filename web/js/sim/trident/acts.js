@@ -2,8 +2,8 @@
 // la cargaison de Max, passer un contrat à une associée, acheter une épave d'Augustin, décider du sort de la caisse. À part de sim/trident.js, que sim/actions.js appelle : ce module-ci
 // importe les actions (sim/actions.js, sim/mafia.js), jamais l'inverse.
 import { TRIDENT } from '../../data/trident.js';
-import { notReady, startBusy, acceptContract, borrowFor } from '../actions.js';
-import { book, contractById, createShip, news, portName, shipById, shipLog, shipsOf } from '../core.js';
+import { notReady, startBusy, borrowFor } from '../actions.js';
+import { book, contractById, createShip, news, portName, shipById, shipLog, shipsOf, takeCrew } from '../core.js';
 import { SHIP_TYPES } from '../../data/ships.js';
 import { darkPorts, starAt } from '../gangstars.js';
 import { grantStar } from '../mafia.js';
@@ -18,7 +18,6 @@ import { flagWhy } from './ten.js';
 import { voteWhy } from './cities.js';
 import { PIECE, pieceWhy, takePiece } from './light.js';
 import { oddLoad, sellOdd, sellOddWhy } from './cargo.js';
-import { grainOffers } from './granary.js';
 import { makeoverOpen } from './makeover.js';
 import { giftPort } from './prizes.js';
 
@@ -159,21 +158,6 @@ export function passContract(state, cid, contractId, to = null) {
   return { ok: true, mate: mate.id };
 }
 
-// ---------- Le grenier vide ----------
-// Charger du grain pour l'un des trois ports : le contrat n'existe qu'à partir d'ici, à la cale du navire.
-export function takeGrain(state, ctx, shipId, to, opts = {}) {
-  const ship = shipById(state, shipId), err = notReady(ship);
-  if (err) return fail(err);
-  const o = grainOffers(state, ctx, ship).find((x) => x.to === to);
-  if (!o) return fail('Pas de grain à charger ici pour ce port.');
-  const { eta, late, speed, ...c } = o;
-  c.id = state.nextId++;
-  state.contracts.push(c);
-  const r = acceptContract(state, ctx, shipId, c.id, opts);
-  if (!r.ok) state.contracts = state.contracts.filter((x) => x !== c);
-  return r;
-}
-
 // ---------- La seconde jeunesse ----------
 export const wreckPort = (state, ctx, company, lot) => giftPort(state, ctx, company, lot.type);
 export function buyWreck(state, ctx, rng, cid, i, { loan = false } = {}) {
@@ -188,6 +172,7 @@ export function buyWreck(state, ctx, rng, cid, i, { loan = false } = {}) {
   ship.gen = l.gen; ship.paid = l.price;
   winterKit(c, ship);
   now.data.pick[cid] = { ship: ship.id, price: l.price, t: state.t, lot: i };
+  takeCrew(state, ship); // l'équipage qui attendait un navire (sim/crewmove.js)
   shipLog(state, ship, `Acheté à Augustin pour ${money(l.price)}, à ${portName(port)}`);
   news(state, `${c.name} achète le ${ship.name} (${SHIP_TYPES[l.type].name.toLowerCase()}) à Augustin.`, { company: cid, kind: 'fleet' });
   return { ok: true, ship };

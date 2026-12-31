@@ -63,11 +63,11 @@ export const SHIP_NOTES = {
   },
   // Votre navire charge le lot soldé choisi au départ : le son de l'arrivée et le message, sans pause.
   lotBought(app, n) { arrives(app, n); say(app, n, { kind: 'money', timeout: 9000 }); },
+  // Une aide livrée ne rapporte pas d'argent : pas de tiroir-caisse, le son de la vertu qui monte suffit.
   charity(app, n, q) {
-    app.audio.play('cash');
     if (q.scenes) playScene(app, 'charity', sceneOpts(app, n)); else say(app, n, { kind: 'money', timeout: 9000 });
   },
-  reef(app, n) { app.audio.play('cash'); say(app, n, { kind: 'money', timeout: 9000 }); }, // jeunes coraux livrés (sim/reefs.js)
+  reef(app, n) { say(app, n, { kind: 'money', timeout: 9000 }); }, // jeunes coraux livrés (sim/reefs.js)
   trained(app, n) { say(app, n, { kind: 'money', timeout: 7000, action: 'Équipage', onAction: goShip(app, n, 'equipage') }); }, // une formation finie (sim/crew.js)
   crew(app, n, q) { q.crewUps.push(n); }, // un point de spécialité gagné : une scène par compagnie, à la fin (crewScenes)
 

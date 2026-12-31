@@ -45,7 +45,7 @@ import { oddParcel } from './parcel.js';
 
 const R = ROAD.reputation, POINT = R.rep / (100 - R.from) / 100, DEED = R.deed / 100; // un point de réputation, un haut fait, sur la route
 const goodOf = (o) => (o.kind === 'contract' ? o.c.good : o.good);
-const grey = (ship, o) => eco.isEmbargoedPort(ship.port) || eco.isEmbargoedPort(o.to);
+const grey = (ship, o) => !o.c?.charity && (eco.isEmbargoedPort(ship.port) || eco.isEmbargoedPort(o.to)); // une aide d'urgence y est permise
 const cleanHull = (type) => SHIP_TYPES[type].holds.some((h) => !['liquide', 'chimique'].includes(h));
 const SHARE = 0.15;   // au plus cette part du bénéfice du mois va à la réputation
 const HIJACK = 3;     // les points de confiance d'un navire détourné (sim/piracy.js)

@@ -11,6 +11,7 @@ import { fold, h, lineChart, money, num, num1, searchBox, tips, tonnes } from '.
 import { marketTrendTag } from './intel.js';
 import { stat } from './panel-kit.js';
 import { searchText } from './portsearch.js';
+import { fixedGrain } from './summerkit.js';
 
 // ---------- Marchés ----------
 // Une page (choix du propriétaire, 2026-12-22) : les marchandises, et repliés dessous le fret, le fuel et le prix des navires.
@@ -114,7 +115,7 @@ function goodsTab(app) {
       h('td', portName(r.p)),
       h('td', r.exp ? h('span.tag.good', 'exporte') : h('span.tag', 'importe')),
       h('td', r.exp ? `${money(r.buy)}` : '—'),
-      h('td', [h('span', money(r.sell)), trends ? ' ' : null, trends ? marketTrendTag(state, cid, r.p, g) || h('span.tag.trend', { style: 'visibility:hidden', 'aria-hidden': 'true' }, '■') : null]), // stable : la place de la flèche reste, les prix restent alignés
+      fixedGrain(state, r.p, g, 'td') || h('td', [h('span', money(r.sell)), trends ? ' ' : null, trends ? marketTrendTag(state, cid, r.p, g) || h('span.tag.trend', { style: 'visibility:hidden', 'aria-hidden': 'true' }, '■') : null]), // stable : la place de la flèche reste, les prix restent alignés
       h('td.muted', r.exp ? tonnes(r.stock) : '—'),
     ]))),
   ]));

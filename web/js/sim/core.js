@@ -6,7 +6,8 @@ import { HOURS_PER_DAY } from './util.js';
 import { shipValue, aidOwed } from './economy.js';
 import { depotWorth, depotStock } from '../data/depot.js';
 import { loanCut, fullShadowCredit, freeShips, creditBonus, virtueTop } from './perks.js';
-import { newCrewXp } from './crew.js';
+import { newCrewXp, pointsEarned } from './crew.js';
+import { CREW_STAYS, boards, crewFor, crewNext, sameKind } from './crewmove.js';
 import { imageShare } from './honours.js';
 import { seedDefects, syncCondition } from './defects.js';
 
@@ -545,7 +546,7 @@ export function pastShip(state, company, ship, why, price = 0) {
   if (company.pastShips.length > 30) company.pastShips.length = 30;
   return s;
 }
-export function removeShip(state, ctx, ship, why = 'retiré', price = 0) {
+export function removeShip(state, ctx, ship, why = 'retiré', price = 0, { fire = false } = {}) {
   const company = state.companies[ship.owner];
   if (company && ship.cargo?.loan) { company.debt += loanOwedAt(ship.cargo.loan, state.t); ship.cargo.loan = null; } // cargaison perdue : le prêt reste dû
   // La caisse d'un navire prêté (sim/trident/bottle.js) repart avec lui ; s'il est perdu, ce qu'il en reste seulement.
@@ -554,10 +555,38 @@ export function removeShip(state, ctx, ship, why = 'retiré', price = 0) {
     const s = pastShip(state, company, ship, why, price);
     if (why === 'naufrage' || why === 'iceberg') chron(state, company, 'sunk', { name: ship.name, type: ship.type, gen: ship.gen || 0, look: ship.look || 0, paint: ship.paint || null, n: s.n, to: ship.voyage?.to ?? null });
   }
+  if (company && !fire && CREW_STAYS.includes(why)) crewLeaves(state, company, ship, why);
   state.ships = state.ships.filter((s) => s !== ship);
   ctx?.forget(ship.id);
   if (ship.cargo?.contractId) {
     const c = contractById(state, ship.cargo.contractId);
     if (c) state.contracts = state.contracts.filter((x) => x !== c);
   }
+}
+// L'équipage d'un navire perdu ou vendu reste à la compagnie (sim/crewmove.js) : il passe sur un autre navire, ou attend le prochain. À la vente,
+// la fenêtre l'a déjà dit (ui/sellship.js).
+function crewLeaves(state, company, ship, why) {
+  const next = crewNext(state, ship);
+  if (!next) return;
+  const { crew, to } = next;
+  if (to) {
+    boards(crew, to);
+    shipLog(state, to, `L'équipage du ${ship.name} monte à bord`);
+  } else (company.ashore ??= []).push(crew);
+  if (why === 'vendu') return;
+  queueNote(state, company, 'info', to ? crew.captain ? `Le capitaine ${crew.captain} et son équipage passent sur le ${to.name}.` : `L'équipage du ${ship.name} passe sur le ${to.name}.`
+    : crew.captain ? `Le capitaine ${crew.captain} et son équipage attendent votre prochain navire.` : `L'équipage du ${ship.name} attend votre prochain navire.`);
+}
+// Un navire arrive dans la flotte : l'équipage qui l'attendait monte à bord. À appeler une fois le navire complet (équipement compris), jamais pour un prêt.
+export function takeCrew(state, ship) {
+  const company = state.companies[ship.owner], crew = crewFor(company, ship);
+  if (!crew) return;
+  company.ashore = company.ashore.filter((c) => c !== crew);
+  const had = pointsEarned(crew);
+  boards(crew, ship);
+  const now = pointsEarned(ship), less = !sameKind(crew.type, ship.type);
+  shipLog(state, ship, `L'équipage du ${crew.ship} monte à bord`);
+  queueNote(state, company, 'info', crew.captain
+    ? less ? `Le capitaine ${crew.captain} et son équipage montent à bord du ${ship.name}. Un autre genre de navire, points gardés : ${now} sur ${had}.` : `Le capitaine ${crew.captain} et son équipage montent à bord du ${ship.name}.`
+    : less ? `L'équipage du ${crew.ship} monte à bord du ${ship.name}. Un autre genre de navire, points gardés : ${now} sur ${had}.` : `L'équipage du ${crew.ship} monte à bord du ${ship.name}.`);
 }

@@ -3,11 +3,12 @@
 import { FLAGS } from './ports.js';
 
 // Pays sous embargo : leurs ports paient cher ce qui leur manque et bradent leur brut.
+// (at : comment on dit « là-bas », pour les conseillers)
 export const EMBARGOED = {
-  IR: { name: 'Iran', why: 'sanctions sur le pétrole et la finance' },
-  VE: { name: 'Venezuela', why: 'sanctions sur le pétrole' },
-  RU: { name: 'Russie', why: 'sanctions sur le pétrole, la finance et la flotte' },
-  KP: { name: 'Corée du Nord', why: 'embargo des Nations unies' },
+  IR: { name: 'Iran', at: 'en Iran', why: 'sanctions sur le pétrole et la finance' },
+  VE: { name: 'Venezuela', at: 'au Venezuela', why: 'sanctions sur le pétrole' },
+  RU: { name: 'Russie', at: 'en Russie', why: 'sanctions sur le pétrole, la finance et la flotte' },
+  KP: { name: 'Corée du Nord', at: 'en Corée du Nord', why: 'embargo des Nations unies' },
 };
 // Embargos levés quand l'ordre des mers l'emporte (choix du propriétaire 2026-12-09, sim/order.js embargoMonthly) :
 // l'Iran et le Venezuela, ensemble. La partie tient la liste (state.embargo.lifted) ; elle est recopiée ici à chaque tour

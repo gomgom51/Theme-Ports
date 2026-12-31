@@ -8,10 +8,8 @@ import { reducedMotion } from './motion.js';
 import { mapSize } from './mapships.js';
 import { PORTS, MAP_IDS } from '../data/ports.js';
 import { pixelStyle, pixelSize, CREST } from './mapstyle.js';
-import { TEX } from './maptiles.js';
-import { lightUp } from './tilechart.js';
+import { drawCities, forgetCities } from './citylights.js';
 import { darkMode } from './darkmode.js';
-import { keptLayer } from './maplayer.js';
 import { mapInk } from './mapink.js';
 import { onIce } from './mapice.js';
 
@@ -31,6 +29,7 @@ export const nightShown = () => nightPicked() && !darkMode(); // en mode sombre,
 export function setNightShown(on) {
   nightOn = !!on;
   writeFlag(KEYS.mapNight, nightOn);
+  if (!nightOn) forgetCities();
 }
 
 const D2R = Math.PI / 180;
@@ -82,7 +81,7 @@ export function drawNight(map, g) {
   g.imageSmoothingEnabled = true;
   g.drawImage(c, 0, 0, map.w, map.h);
   g.restore();
-  cityLights(map, g, m);
+  drawCities(map, g, m);
   portGlow(map, g, (P) => elevation(s, P.lon, P.lat) <= 0.02);
   map.nightAt = performance.now() / 1000;
 }
@@ -104,38 +103,6 @@ export function portGlow(map, g, lit = () => true) {
       g.fillStyle = glow; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill();
     }
   });
-  g.restore();
-}
-
-// Les villes allumées du côté nuit : la photo de la NASA, avec son halo, gardée dans un calque (ui/maplayer.js), puis
-// découpée par la nuit du moment (mask, fondu au crépuscule). (En mode sombre, elles sont peintes dans les tuiles.)
-let lights = null;
-function cityLights(map, g, mask) {
-  if (!lights) {
-    lights = new Image();
-    lights.addEventListener('load', () => { map.dirty = true; }, { once: true });
-    lights.src = TEX.lights;
-  }
-  if (!(lights.complete && lights.naturalWidth)) return;
-  const L = keptLayer(map, g, 'cities', [map.dpr], {}, (c, { k, x, y, w, h }) => {
-    const [a, b] = [0, 1].map(() => { const t = document.createElement('canvas'); t.width = w; t.height = h; return t; }), ag = a.getContext('2d');
-    ag.imageSmoothingEnabled = true; ag.imageSmoothingQuality = 'high';
-    ag.fillStyle = '#000'; ag.fillRect(0, 0, w, h);
-    for (let o = -720; o <= 720; o += 360) if ((o + 180) * k > x && (o - 180) * k < x + w) ag.drawImage(lights, (o - 180) * k - x, -90 * k - y, 360 * k, 180 * k);
-    lightUp(b.getContext('2d'), a, ag, map.dpr);
-    c.width = w; c.height = h;
-    c.getContext('2d').drawImage(b, 0, 0);
-  });
-  const t = (map.cityNight ||= document.createElement('canvas')), W = g.canvas.width, H = g.canvas.height;
-  if (t.width !== W || t.height !== H) { t.width = W; t.height = H; }
-  const tg = t.getContext('2d');
-  tg.globalCompositeOperation = 'copy';
-  tg.drawImage(L.c, L.x, L.y, L.w, L.h);
-  tg.globalCompositeOperation = 'destination-in'; tg.imageSmoothingEnabled = true;
-  tg.drawImage(mask, 0, 0, W, H);
-  g.save();
-  g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter';
-  g.drawImage(t, 0, 0);
   g.restore();
 }
 

@@ -4,8 +4,10 @@ import { R, hash, clamp01 } from './pixel.js';
 import { logoMask } from './officepx.js';
 import { isLightColor } from './logos.js';
 import { GW, human, SKINS, keep, sheet, GH, grad, shine, hanging, dark, cloth, burst, mine, logoOf, bigFilm, smooth, span, oval, confetti, frame, wire, lite } from './bigfilm.js';
-import { arm, eyes, topHat, harbour, quay, fade, pop, beam, glints, COAT, cut } from './bigcast.js';
+import { arm, eyes, topHat, harbour, quay, fade, pop, beam, glints, cut } from './bigcast.js';
+import { captain, COAT } from './bigcaptain.js';
 import { darkQuay } from './bigmob.js';
+import { brief } from './bigitems.js';
 
 const BOARD = [{ k: 1, coat: '#33466a', hair: '#241814' }, { k: 3, coat: '#3c4450', hair: '#8a8a8a', specs: 1 }, { k: 0, coat: '#76859a', hair: '#dcdce0', bun: 1 }, { k: 5, coat: '#5a4a3c', hair: '#4a2c1a' }, { k: 2, coat: '#2f6450', hair: '#7a4a2a', beard: '#7a4a2a' }, { k: 4, coat: '#6a4a6c', hair: '#c8903c', bun: 1 }];
 const SEAT = [82, 148, 214, 386, 452, 518], TOP = 214;
@@ -36,7 +38,7 @@ const seat = (g, t, o, V, u, night) => {
   R(g, X + W / 2 - 22, Yt + 184, 44, 30, '#ffe0a0'); R(g, X + W / 2 - 1, Yt + 184, 2, 30, '#8c6430'); R(g, X + W / 2 - 34, Yt + 176, 68, 8, dn > n ? B.color : T.color); for (const [x, i] of [[X - 40, 0], [X + W + 8, 1]]) { const k = y ? (u < 0.7 ? 1 - u / 0.7 : clamp01((u - 0.7) / 0.7)) : 1, now = y && u > 0.7 ? B : T; R(g, x - 2, 92, 36, 4, '#e8c050'); if (k > 0.05) hanging(g, x, 96, 32, Math.max(8, Math.round(130 * k)), now.color, t + i, { logo: k > 0.9 ? now.logo : null, trim: '#f2cf4a' }); }
   R(g, 299, 8, 3, 52, '#e8dcc8'); const f = y ? (u < 0.8 ? [T, u / 0.8] : [B, 1 - clamp01((u - 0.8) / 0.8)]) : [T, 0]; cloth(g, 302, 10 + f[1] * 26, 54, 30, f[0].color, t, { logo: f[0].logo }); if (y && u > 1.5) { const C = [B.color, '#ffe48a', '#ffffff']; burst(g, (u - 1.5) % 3.2, 100, 70, 66, C, 1); burst(g, (u - 2.1) % 3.2, 500, 60, 72, C, 2); burst(g, (u - 2.7) % 3.2, 90, 74, 54, C, 3); }
 };
-const envoy = (g, x, y, s, c, p = {}) => { human(g, x, y, { s, k: 1, coat: '#30384a', legs: '#20242e', hat: 'cap', hatC: c, ...p }); R(g, x - 1 * s, y - 17 * s, 3 * s, 3 * s, '#f4f1ea'); R(g, x, y - 16 * s, s, 4 * s, c); R(g, x + 6 * s, y - 8 * s, 8 * s, 6 * s, '#6a3a24'); R(g, x + 9 * s, y - 9 * s, 2 * s, s, '#3a2018'); };
+const envoy = (g, x, y, s, c, p = {}) => { human(g, x, y, { s, k: 1, coat: '#30384a', legs: '#20242e', hat: 'cap', hatC: c, ...p }); R(g, x - 1 * s, y - 17 * s, 3 * s, 3 * s, '#f4f1ea'); R(g, x, y - 16 * s, s, 4 * s, c); brief(g, x + 10 * s, y - 2 * s, 0.68 * s); };
 // Le film suivant : l'un, puis l'autre (le premier tiré au sort).
 let lastStyle = null;
 export function nextVoteStyle() {
@@ -92,15 +94,8 @@ const slash = (g, i, q) => { const x = CX(i), y = CY(i); if (q > 0) { beam(g, x 
 const under = (g, n, q) => { if (q > 0) { const y = CY(n > 4 ? 4 : 0) + 38; R(g, 152, y, 296 * q, 4, RED); R(g, 152, y + 4, 296 * q, 1, dark(RED, 0.7)); } };
 const cuff = (g, x, y, x0 = x, y0 = -30, w = 34, k = 4, c = '#1c2434') => { beam(g, x0, y0, x, y - (y0 < y ? 1 : -1) * w * 0.9, w, c); beam(g, x, y - (y0 < y ? 1 : -1) * w * 0.8, x, y - (y0 < y ? 1 : -1) * w * 0.45, w * 0.94, '#f4f1ea'); R(g, x - w * 0.4, y - w * 0.4, w * 0.8, w * 0.8, SKINS[k]); R(g, x - w * 0.4, y - w * 0.4, w * 0.8, 3, 'rgba(255,255,255,0.18)'); };
 const stylo = (g, x, y, c) => { beam(g, x + 4, y - 6, x + 26, y - 40, 7, c); beam(g, x, y, x + 5, y - 7, 3, INK); cuff(g, x + 30, y - 30, x + 66, -30); };
-// Vous, de dos : le vieux capitaine de tous les films (captain, bigcast.js). slump, il s'enfonce, la casquette en dernier ; fist, un bras levé ; dim, dans le noir.
-const boss = (g, y, { slump = 0, jump = 0, fist = 0, dim = false } = {}) => {
-  const x = 104, Y = y + slump * 66 - jump, n = (c) => (dim ? dark(c, 0.22) : c), coat = n(COAT), hair = n('#a8a49c'), skin = n(SKINS[2]), cap = n('#f0ece0');
-  R(g, x - 58, Y + 62, 116, 140, coat); R(g, x - 46, Y + 54, 92, 8, coat); R(g, x - 32, Y + 48, 64, 6, coat); R(g, x - 58, Y + 62, 5, 140, lite(coat, 0.18)); R(g, x - 1, Y + 58, 2, 140, dark(coat, 0.7)); R(g, x + 34, Y + 72, 24, 130, dark(coat, 0.8));
-  R(g, x - 16, Y + 28, 32, 20, skin); R(g, x - 20, Y + 44, 40, 7, n('#f4f1ea')); for (const e of [-31, 26]) { R(g, x + e, Y + 6, 5, 13, skin); R(g, x + e + (e < 0 ? 1 : 0), Y + 19, 4, 14, n('#c8c4bc')); } // les oreilles, la barbe qui dépasse
-  R(g, x - 26, Y - 8, 52, 30, hair); R(g, x - 21, Y + 22, 42, 5, hair); R(g, x - 26, Y - 8, 4, 28, lite(hair, 0.3)); R(g, x + 18, Y - 8, 8, 30, dark(hair, 0.8)); for (let i = 0; i < 4; i++) R(g, x - 16 + i * 10, Y + 2 + (i % 2) * 5, 2, 16, dark(hair, 0.8));
-  R(g, x - 39, Y - 38, 78, 14, cap); R(g, x - 33, Y - 43, 66, 5, cap); R(g, x - 33, Y - 24, 66, 5, dark(cap, 0.8)); R(g, x - 33, Y - 43, 46, 3, lite(cap, 0.6)); R(g, x + 21, Y - 38, 18, 14, dark(cap, 0.86)); R(g, x - 30, Y - 19, 60, 14, n('#1a2440')); R(g, x - 30, Y - 14, 60, 3, n('#d8a840')); // la casquette blanche, le bandeau marine
-  if (fist > 0) arm(g, x + 52, Y + 84, x + 66, Y + 74 - fist * 64, 24, coat, SKINS[2]);
-};
+// Vous, de dos : le capitaine du joueur (bigcaptain.js). slump, il s'enfonce, la casquette en dernier ; fist, un bras levé ; dim, dans le noir.
+const boss = (g, y, { slump = 0, jump = 0, fist = 0, dim = false } = {}) => captain(g, 99, y + slump * 66 - jump + 191, 9, { back: true, dim: dim ? 0.22 : 0, arms: [0.15, 0.15 + Math.min(3, fist * 3.3)] });
 const folderAt = (g, x, y, open = 0, ribbon = 0) => { R(g, x + 4, y + 26, 82, 5, 'rgba(30,12,4,0.35)'); if (open > 0) { R(g, x + 3, y - 6 * open, 76, 8, '#f8f4e6'); R(g, x + 3, y - 3 * open, 76, 1, '#cfc8b4'); } R(g, x, y, 82, 27, '#20242c'); R(g, x, y, 82, 3, '#4c5462'); R(g, x + 6, y + 6, 70, 1, GILT); R(g, x + 6, y + 20, 70, 1, GILT); if (ribbon > 0) { const w = 82 * Math.min(1, ribbon * 2); R(g, x, y + 10, w, 7, RED); R(g, x, y + 10, w, 2, '#f06c5c'); if (ribbon > 0.5) { R(g, x + 34, y + 7, 14, 13, dark(RED, 0.75)); R(g, x + 36, y + 8, 10, 10, RED); R(g, x + 36, y + 8, 10, 2, '#f06c5c'); beam(g, x + 38, y + 18, x + 33, y + 34, 5, RED); beam(g, x + 44, y + 18, x + 50, y + 31, 5, dark(RED, 0.85)); } } };
 // La salle vue du côté de la compagnie : le conseil raide, qui vous regarde ; dark : lumières éteintes ; nod : ils hochent la tête ensemble.
 const board = (g, t, o, P, { nod = 0, look = -1, eye = 0.1, up = false, arms = [0.4, 0.4], light = 1 } = {}) => { room(g, t, { flag: '#181c24', logo: null, light }); R(g, 278, 40, 44, 44, GILT); R(g, 282, 44, 36, 36, '#181c24'); R(g, 290, 60, 5, 14, GILT); R(g, 298, 54, 5, 20, GILT); R(g, 306, 48, 5, 26, GILT); const blink = t % 4.2 > 4.05; for (let i = 0; i < 6; i++) { member(g, i, { look: up ? (i < 3 ? 1 : -1) : look, eye: up ? -1 : eye, dy: nod }); if (blink) R(g, SEAT[i] - 10, TOP + 68 + nod - 22 * 4.6, 24, 10, SKINS[BOARD[i].k]); } g.save(); g.beginPath(); g.rect(0, 0, GW, TOP); g.clip(); const y = TOP + 52 + nod; R(g, 270, 122, 62, 92, '#241612'); R(g, 270, 122, 62, 5, '#4c3024'); R(g, 276, 130, 50, 80, '#5c1c24'); chairwoman(g, 300, y, 5, { arms }); eyes(g, 300, y, 5, up ? 0 : look, up ? -1 : eye); if (blink) R(g, 291, y - 110, 24, 11, SKINS[4]); g.restore(); table(g); for (let i = 0; i < 6; i++) { R(g, SEAT[i] - 13, 226, 26, 7, '#20242c'); R(g, SEAT[i] - 13, 226, 26, 2, '#4c5462'); } };

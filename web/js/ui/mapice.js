@@ -100,6 +100,8 @@ export function tiledNoise(rng, N, octaves) {
 }
 
 // ---------- Texture (un motif qui se répète sans couture) ----------
+// La banquise est relue par ui/mapsea.js : elle et ses motifs restent dans le processeur (code-health.md, « Two kinds of canvas »).
+const CPU = { willReadFrequently: true };
 const tiles = {};
 function tileFor(pix, dpr) {
   const key = pix ? 'pixel' : dpr;
@@ -114,7 +116,7 @@ function blendFor(dpr, t) {
   if (!blends[key]) {
     const N = base.width, c = document.createElement('canvas');
     c.width = c.height = N;
-    const g = c.getContext('2d');
+    const g = c.getContext('2d', CPU);
     g.drawImage(base, 0, 0);
     g.globalAlpha = step / ICE_PAINT.fade; g.imageSmoothingQuality = 'high';
     for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) g.drawImage(base, (x * N) / 2, (y * N) / 2, N / 2, N / 2);
@@ -139,7 +141,7 @@ function put(img, N, x, y, c, pix) {
 function canvasOf(N, img) {
   const c = document.createElement('canvas');
   c.width = c.height = N;
-  c.getContext('2d').putImageData(img, 0, 0);
+  c.getContext('2d', CPU).putImageData(img, 0, 0);
   return c;
 }
 
@@ -234,7 +236,7 @@ AROUND.sort((p, q) => Math.hypot(...p) - Math.hypot(...q)); // les plus proches 
 // Peint le calque : lw × lh pixels (de l'écran, ou de la carte pixel), son coin à (ox, oy) pixels du point (0°, 0°).
 function paintLayer(map, c, sheet, { a, ox, oy, lw, lh, u, pix, cutLand }) {
   if (c.width !== lw || c.height !== lh) { c.width = lw; c.height = lh; }
-  const g = c.getContext('2d', { willReadFrequently: pix });
+  const g = c.getContext('2d', CPU);
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   g.clearRect(0, 0, lw, lh);
   const perDeg = a / u, pad = 3 / perDeg; // px à 1920 × 1080 par degré

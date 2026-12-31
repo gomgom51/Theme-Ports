@@ -7,6 +7,7 @@ import { forecastText, iceOpen } from '../sim/ice.js';
 import { WORN } from '../sim/incidents.js';
 import { FRAGILE, hullBanUntil } from '../sim/pollution.js';
 import { projectOf, worksAt, worksEffects } from '../sim/works.js';
+import { loadText } from '../sim/trident/mandate.js';
 import { GOODS, HOLDS } from '../data/goods.js';
 import { draftParts, FLAGS, PORTS } from '../data/ports.js';
 import { embargoOn } from '../data/sanctions.js';
@@ -26,6 +27,7 @@ import { portPlaque } from './portplaque.js';
 import { isStrict } from './risk.js';
 import { portSequels } from './sequels.js';
 import { portShadyInfo } from './shady.js';
+import { fixedGrain } from './summerkit.js';
 
 const REPAIR_LABEL = ['Aucun chantier', 'Petit chantier (jusqu\'à 70 %)', 'Chantier naval', 'Grand chantier naval'];
 const SIZE_LABEL = ['', 'Petit port', 'Port moyen', 'Grand port', 'Très grand port', 'Port géant'];
@@ -77,7 +79,7 @@ export function portPanel(app, id) {
   const goodRow = (g, kind) => h('div.row.goods-row', [
     h('span.goods-icon', GOODS[g].icon),
     h('span.grow', [h('span', GOOD_SHORT[g] ? { title: GOODS[g].name } : {}, GOOD_SHORT[g] || GOODS[g].name), kind === 'exp' ? h('span.muted.small', `stock ${tonnes(eco.availableStock(state, id, g))}`) : null]),
-    h('b', `${money(kind === 'exp' ? eco.buyPrice(state, id, g) : eco.sellPrice(state, id, g))}/t`),
+    kind === 'imp' && fixedGrain(state, id, g) || h('b', `${money(kind === 'exp' ? eco.buyPrice(state, id, g) : eco.sellPrice(state, id, g))}/t`),
   ]);
   const exp = Object.keys(P.exp), imp = Object.keys(P.imp);
   body.append(h('div.two-cols', [
@@ -85,10 +87,11 @@ export function portPanel(app, id) {
     h('div', [h('h3', 'Importe'), imp.length ? h('div.list.compact', imp.map((g) => goodRow(g, 'imp'))) : h('p.muted', 'Rien')]),
   ]));
   if (app.company()?.human && id === app.company().homePort) body.append(depotSection(app)); // entrepôt (ui/depot.js)
-  const contracts = state.contracts.filter((c) => c.from === id && c.takenBy === null && eco.cargoOpen(c, app.ui.activeCompany));
+  const contracts = state.contracts.filter((c) => c.from === id && c.takenBy === null && eco.cargoOpen(c, app.ui.activeCompany))
+    .sort((a, b) => !!b.charity - !!a.charity); // l'aide d'urgence d'abord : sa carte d'opportunité mène ici
   body.append(h('h3', `Contrats au départ (${contracts.length})`));
   body.append(contracts.length ? h('div.list.compact', contracts.slice(0, 8).map((c) => h('div.row', [
-    h('span.grow', `${GOODS[c.good].icon} ${GOODS[c.good].name} · ${tonnes(c.qty)} → ${portName(c.to)}`),
+    h('span.grow', [c.charity ? '❤ ' : null, h('span', `${GOODS[c.good].icon} ${GOODS[c.good].name} · ${loadText(c)} → ${portName(c.to)}`)]),
     h('b', money(contractPay(state, app.company(), c))),
   ])), contracts.length > 8 ? h('div.muted.small', `+${contracts.length - 8}`) : null) : h('p.muted', 'Aucun pour le moment.'));
   // Tous les navires à quai, les vôtres d'abord : sur la carte, l'étiquette d'une compagnie au bout du nom du port

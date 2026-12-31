@@ -12,7 +12,7 @@ import { onOrders } from '../sim/orders.js';
 import { piracyNow, piracyRisk } from '../sim/piracy.js';
 import { isEmbargoed, markDays, papersActive, SANCTION, SANCTION_VIRTUE, sanctionK, sanctionPreview, taintActive } from '../sim/shady.js';
 import { isElectric, isSail, realKnots, tankOf, techKnots } from '../sim/tech.js';
-import { GOODS } from '../data/goods.js';
+import { GOODS, isSealed } from '../data/goods.js';
 import { PORTS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { TRIDENT } from '../data/trident.js';
@@ -154,7 +154,10 @@ export function embargoSign(state, ship) {
   const r = embargoRisk(state, ship);
   return signBad('⚖', taintActive(state, ship) ? 'embargo : amende possible, un an de plus' : 'embargo : amende possible pendant un an', r.text, r.title);
 }
-export const goodsTitle = (c) => [h('span.good-icon', GOODS[c.good].icon), `${GOODS[c.good].name} — ${tonnes(c.qty)}`];
+// La cargaison confidentielle du Conseil maritime (sim/trident/mandate.js) : son nom et son poids passés au noir, comme sur un papier officiel.
+const blackout = (em) => h('span.blackout', { style: { width: `${em}em` } });
+const sealedTitle = () => [h('span.good-icon', '🔒'), h('span', { 'aria-label': 'Cargaison confidentielle' }, [blackout(9.5), ' — ', blackout(3.4), ' t']), h('span.sealed-stamp', 'Confidentiel')];
+export const goodsTitle = (c) => (isSealed(c.good) ? sealedTitle() : [h('span.good-icon', GOODS[c.good].icon), `${GOODS[c.good].name} — ${tonnes(c.qty)}`]);
 
 // Filtre du négoce (revue débutants, 2026-11-30, demandé par le propriétaire) : écarter les ports sous embargo des
 // destinations proposées, pour ne pas suivre sans le voir une « meilleure destination » sanctionnée. Pour la séance.

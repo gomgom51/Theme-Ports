@@ -16,6 +16,7 @@ import { dateOf, rand01, START_YEAR, yearOf, HOURS_PER_DAY } from './util.js';
 import { GOODS } from '../data/goods.js';
 import { FAR_IDS } from '../data/ports.js';
 import { shipDwt } from './tech.js';
+import { num } from './format.js';
 import { alive, dayOf, draw, live, oneOf, profitMark, summerProfit } from './trident/kit.js';
 import { aiPrize, aiSecond, giveBoat, givePrize, prizeChoices, yearShip } from './trident/prizes.js';
 import { STREAK } from './trident/streak.js';
@@ -42,7 +43,7 @@ import { delivered, KNOWN, newKnown, sailed } from './trident/known.js';
 import { HABIT, landName } from './trident/habit.js';
 import { WAIT } from './trident/wait.js';
 import { boxesDaily, farOf } from './far.js';
-import { leaderTrident } from './leadersay.js';
+import { leaderTrident, tridentBrag } from './leadersay.js';
 import { say as words } from '../data/guest.js';
 
 export const GAMES = Object.fromEntries([NINETY, STREAK, RACE, TEN, CITIES, LIGHT, GRANARY, CALL, WHALES, PROMISE, CARGO, PAIRS, CRATE, BRIEF, PAINT, MAKEOVER, BOTTLE, DANCE, DUCKS, KNOWN, HABIT, WAIT].map((g) => [g.id, g]));
@@ -167,7 +168,8 @@ export function tell(state, notes, now) {
 // ---------- 15 septembre ----------
 // last : la soirée, pour les films et l'écran : { …le défi, cid, n (sa combientième victoire), prizes : [ce qui a été remis],
 // pending : [les hôtes dont le vainqueur, un joueur, doit encore choisir le prix ; 'any' : un second prix au choix], next,
-// crate : la caisse trouvée cet été-là, tant que son sort peut rester à décider }.
+// crate : la caisse trouvée cet été-là, tant que son sort peut rester à décider, brag : { leader, text } la phrase du dirigeant qui
+// gagne, ou rien }.
 function gala(state, ctx, notes) {
   const T = state.trident, now = T.now, ids = (now.won?.all || (now.won ? [now.won.cid] : [])).filter((id) => state.companies[id] && !state.companies[id].bankrupt);
   const w = ids.length ? state.companies[ids.includes(now.won.cid) ? now.won.cid : ids[0]] : null, X = GAMES[now.game];
@@ -198,7 +200,10 @@ function gala(state, ctx, notes) {
   }
   news(state, `L'été prochain, l'hôte du Trident sera ${TRIDENT_HOSTS[host].name}. À gagner : « ${TRIDENT_HOSTS[host].prize} ». Le jeu reste secret jusqu'au 1er juin.`, { kind: 'event' });
   say(state, notes, 'gala', guest ? words('galaNote') : w ? `La nuit du Trident : ${w.name} reçoit ${TRIDENT_HOSTS[now.host].of}.` : 'La nuit du Trident : aucun vainqueur cette année.', { year: now.year, host: now.host, game: now.game, winner: w?.id ?? null });
-  if (w && !guest) leaderTrident(state, ids, now.rows, notes); // un dirigeant qui y a pris part le dit (sim/leadersay.js)
+  if (w && !guest) { // les dirigeants de l'ordinateur (sim/leadersay.js) : le vainqueur sur la carte du soir, les battus dans leur boîte
+    last.brag = tridentBrag(state, ids, now.data.found?.how === 'owner' ? 'paintOwner' : now.game);
+    leaderTrident(state, ids, now.rows, notes);
+  }
 }
 // Ce que la nuit de septembre dit de l'été de l'hôte de passage, en une phrase.
 function guestResult(state, now) {
@@ -248,12 +253,13 @@ export function tridentLate(state, ship, notes) {
   const now = live(state);
   told(state, notes, now && GAMES[now.game].late?.(state, now, ship), state.companies[ship.owner], ship, ship.port);
 }
-// Un navire vient de décharger (livraison d'un contrat, vente de négoce, cargaison noire). what : { company, ship, port, qty, contract }.
+// Un navire vient de décharger (livraison d'un contrat, vente de négoce, cargaison noire). what : { company, ship, port, qty, contract, good } ;
+// good : ce qui a été vendu (un contrat dit le sien, une cargaison noire ne le dit pas).
 export function tridentUnload(state, what) {
   const now = live(state), seen = delivered(state, what);
   if (!now || !GAMES[now.game].unload) return;
   const { company, ship, port } = what;
-  const ev = GAMES[now.game].unload(state, now, { ...what, seen, share: what.qty / Math.max(1, shipDwt(ship)) });
+  const ev = GAMES[now.game].unload(state, now, { ...what, seen, good: what.good ?? what.contract?.good, share: what.qty / Math.max(1, shipDwt(ship)) });
   if (!ev) return;
   told(state, null, { ...ev, text: ev.text ?? unloadText(state, now, ev, company, ship) }, company, ship, port);
   if (ev.k === 'flag' && ev.over != null && state.companies[ev.over]?.human) say(state, null, 'flagLost', `${company.name} plante son drapeau à ${portName(port)} : le vôtre est tombé.`, { port }, ev.over);
@@ -277,7 +283,7 @@ function unloadText(state, now, ev, company, ship) {
   if (ev.k === 'country') return ev.n > 1 ? `Tour du monde : ${ev.n} pays pour le ${ship.name}.` : `Tour du monde : un premier pays pour le ${ship.name}.`;
   if (ev.k === 'flag') return `Votre drapeau flotte à ${portName(ev.port)} : ${ev.n} debout.`;
   if (ev.k === 'flagLight') return `Pas de drapeau à ${portName(ev.port)} : la cargaison du ${ship.name} remplissait moins d'un quart de sa cale.`;
-  if (ev.k === 'grain') return ev.n > 1 ? `Le grenier vide : ${ev.n} voyages comptent pour vous.` : 'Le grenier vide : un voyage compte pour vous.';
+  if (ev.k === 'grain') return `Le grenier vide : ${num(ev.qty)} t apportées par vous.`;
   return null;
 }
 // Un navire d'occasion vient d'être acheté (actions.buyUsedShip) : une trouvaille pour la seconde jeunesse ?

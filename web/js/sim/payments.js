@@ -25,7 +25,7 @@ export function createPayment(state, ship, contract, penalty, damage = 0) {
     good: contract.good, qty: contract.qty, from: contract.from, to: contract.to,
     pay: contract.pay, penalty, damage, deadline: contract.deadline, deliveredT: state.t,
     fuelAtStart: contract.fuelAtStart || null, priceAtStart: contract.priceAtStart || null,
-    shipName: ship.name, res: null, charity: contract.charity?.name || null, navy: contract.navy != null,
+    shipName: ship.name, res: null, charity: contract.charity?.name || null, navy: contract.navy != null, council: !!contract.council && !contract.councilTo, gang: contract.councilTo ? contract.to : null, // gang : la cargaison du Conseil portée ailleurs (sim/trident/elsewhere.js)
     talk: ship.skills?.negociation || 0, // beaux parleurs à bord
     crew: ship.crew || 0, // niveau de l'équipage : précision des chances d'arbitrage annoncées
     fate: contract.fate, // mauvais procédé fixé à la signature (foulPlay) ; absent : contrat signé avant, tiré à l'encaissement
@@ -45,7 +45,7 @@ const fateOf = (roll, r) => (roll < r.bankrupt ? 'faillite' : roll < r.bankrupt 
 // Première partie guidée : les contrats signés avant la première livraison sont payés sans histoire (essai de la première
 // heure, 2026-12-22 : le tout premier fret, réglé 43 jours plus tard, ne montrait pas au débutant ce que rapporte un voyage).
 export function foulPlay(state, company, c) {
-  if (!c || c.charity || c.navy != null) return null; // aide d'urgence, cargaison de la marine : réglée sans discussion
+  if (!c || c.charity || c.navy != null || c.council) return null; // aide d'urgence, cargaison de la marine, Conseil maritime : réglée sans discussion
   if (state.guide?.on && company.human && !company.delivered) return null;
   return fateOf(fateRoll(c), paymentRisk(state, company, c.client));
 }
@@ -63,7 +63,7 @@ export function resolution(state, rng, p) {
   // Aide d'urgence : l'association règle sa participation, sans discussion.
   if (p.charity) { p.res = { lines: [{ label: `${p.charity} : participation aux frais`, amount: p.pay * (1 - p.penalty), kind: 'base' }], total: Math.round(p.pay * (1 - p.penalty)), event: null, client: p.charity }; return p.res; }
   const company = state.companies[p.company];
-  const C = CLIENTS[p.client] || { name: p.navy ? 'La marine' : 'Le chargeur', reliability: 70, style: 'ponctuel' };
+  const C = CLIENTS[p.client] || { name: p.navy ? 'La marine' : p.council ? 'Le Conseil maritime' : 'Le chargeur', reliability: 70, style: 'ponctuel' };
   const R = clientRel(state, p.client);
   const lines = [{ label: 'Fret convenu', amount: p.pay, kind: 'base' }];
   let total = p.pay;

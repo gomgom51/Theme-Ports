@@ -29,7 +29,7 @@ game, the prizes, what a company does, the computer companies), `ui/challenge.js
 
 `state.trident = { next, now, last, wins, done, ships, summer, mark, built, known, far, boxes }`: `next` the host named in September (and Leo's ship),
 `now` this summer's challenge (`{ year, host, game, t0, end, gala, closed, rows, won, profit, ship, data }`), `last` the last evening
-(prizes given, `pending` choices, `crate`), `wins` every victory `{ year, host, game, cid }`, `done` games already used, `ships` Leo's
+(prizes given, `pending` choices, `crate`, `brag`: what the winning leader says), `wins` every victory `{ year, host, game, cid }`, `done` games already used, `ships` Leo's
 past ships, `summer` each company's profit last summer, `mark` its books on 1 June, `built` the ports a summer enlarged, `known`, `far` and
 `boxes`: « A passing host » below. `now.data` belongs to the game; `last.boat` is the sailing ship the race's winner keeps.
 
@@ -37,7 +37,7 @@ A game is one object: `open` (its `now.data`), `rows` (the ranking, best first: 
 `arrived`, `unload`, `late`, `passed` (a point at sea), `hour`, `daily`, `last` (the last evening, before the ranking freezes), `close`, `build`. What `arrived`, `daily` and
 the others return can carry `news`: the sentence for the newspaper, never `true` (checked by `tests/qa-bugs.test.mjs`).
 Ships carry `errand` (`{ k: 'flag' | 'search' | 'vote' | 'piece' | 'sell', port }`, chosen with the destination, dropped if the destination changes) and `gift` (the
-host who gave the ship). A company carries `harbours` (the ports won from Petruța) and `favour` (Viktor's friend).
+host who gave the ship). A company carries `harbours` (the ports won from Petruța), `favour` (Viktor's friend) and `mandate` (Grace's word: the council's year).
 
 On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` in `tools/icons/more.mjs`).
 
@@ -47,7 +47,7 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
 |---|---|---|---|
 | **Ninety days around the world** (Leo) | One ship per company; each new **country** where it unloads counts for one | Cargo of at least a quarter of the hold (`load` 0.25). Changing ship before 1 July restarts the count | `ninety.js` |
 | **Ten flags** (Petruța) | Tick « plant a flag » on a delivery; most flags standing on 31 August | Ten flags for the summer (`flags`); a rival who plants there takes yours down, and it is lost; at least a quarter of the hold | `ten.js` |
-| **The empty granary** (Grace) | Bring grain to three ports of one continent (Africa, Asia or the Americas); your three best ships count, most trips wins | Full holds, paid 45 % of the cost like emergency aid (`granary.pay`). Goal for everybody: half of what every grain ship in the world carries in one trip (`granary.goal` 0.5) | `granary.js` |
+| **The empty granary** (Grace) | Buy grain and sell it in three ports of one continent (Africa, Asia or the Americas); most tonnes wins | They pay a fixed price that covers the grain and the trip, nothing more. Only grain the company bought counts; a contract's grain belongs to the client. No smallest load. Goal for everybody: half of what every grain ship in the world carries in one trip (`granary.goal` 0.5) | `granary.js`, `grainprice.js` |
 | **The sealed promise** (Max) | Seal, in %, how much better than last summer you will do; the highest promise **kept** wins | Bar: last summer's profit, or 5 % of net worth if higher (`promise.floor`); 0 to 500 % by steps of 5. What counts: every line of the books except buyouts and Trident prizes; buying or selling a ship is not in them | `promise.js` |
 | **The missing crate** (Viktor) | First ship to search the right port | Three searches per company for the summer (`crate.tries`), each keeps the ship one day; each port is searched once, everyone sees which. A clue on 1 June then every 14 days, each splitting the possible ports about in two; the sixth (10 August) names the port. Never a seasonal or embargoed port | `crate.js` |
 | **The makeover** (Augustin) | Buy one tired ship before 1 July; on 31 August: its value, plus what it earned (repairs already out), minus its price, per dollar of price | 85 % condition or more at the end (`makeover.need`). Augustin's five wrecks are the same for everyone, each gets its own; a June purchase at the broker under 60 % can be entered too | `makeover.js` |
@@ -56,13 +56,23 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
   luck, after one or two clues, in 6 summers of 7 (first summers, seeds 1 to 7, 2026-12-26). With three, waiting for a clue is worth
   something: found between 30 June and 26 July after three or four clues (seeds 1 to 6).
 - Ties: the first to reach the figure (first sealed, first bought).
+- **What counts in the granary** (`GRANARY.unload`, `feedsGranary`; owner's rule, 2026-12-30): grain (`cereales`) the company bought and sells in one of the
+  three ports (`sellCargo`), no smallest load, no number of ships. Grain on a contract is the client's: it does not count. Until v0.114 only grain loaded
+  with a button in Grace's window counted, a company's three best ships, most trips; a player who sold their own grain there got nothing, and no screen said
+  so. Those loads no longer exist; one still at sea in a saved game counts when it arrives (`oldLoad`).
+- **The fixed price** (`sim/trident/grainprice.js`, `grainDeal` in `sim/actions.js`; owner's pick, 2026-12-30): from 1 June to 31 August the three ports
+  no longer pay the market price for grain. They pay what this load cost plus this trip: purchase, handling in both ports, fuel, port dues, the ship's daily
+  costs at service speed. Result: $0, whoever plays and wherever the grain comes from; hull wear is not in it, as in every trade result of the game (1 to 9 $/t
+  for ships of 25 to 39 years). No single price per tonne would do that: measured on three
+  saves, the trip alone costs 3 to 90 $/t (a giant next door, a coaster across the ocean). It is agreed at departure (`cargo.fixed` { port, unit }),
+  shown before buying, and does not move until the sale; reputation, first grade and the market have no say, and the sale does not move the market.
+  Grain that left before 1 June, or a port changed on the way, gets the market price. Arriving after 31 August, the agreed price is still owed (or
+  the market's if it is better), but the tonnes no longer count. Sailing slower than service speed leaves the fuel saved. No new city tender for grain opens there meanwhile; one already open keeps its price.
 - **Rule 1, the granary**: if it is not full on 31 August nobody wins, and pirates stay around the three ports for a year
   (`state.sequels.pirates`, [09](09-sea-risks.md)). The window says so from 1 June. Full: +5 virtue for every helper on
   31 August (`granary.virtue`), and **proud crews**: every grain trip gives 30 days of experience (`granary.xp`) to the crew of the ship that
   made it. The trips already made are paid the day the granary fills, each later one when it unloads; a ship sold meanwhile gets nothing, and
   experience stops at the crew's last point. The window says it from 1 June, the ship's log says what each crew got.
-- Grain contracts exist only once taken (`takeGrain`, `contract.charity.granary`): they are not emergency aid (no deed, no
-  compass, no virtue per delivery).
 - A dark cargo counts as a full hold for the countries and the flags (`dark.js` → `tridentUnload`).
 - The crate, once found: hand it back (+8 virtue and 1 % of all companies' worth) or sell it (2 % and one star with the gang you
   choose, `grantStar` in `sim/mafia.js`; it also gives back a star a rival had taken). Sums fixed the day it is found.
@@ -115,7 +125,7 @@ windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/pa
 |---|---|
 | Leo | A new ship shown a year ahead (`yearShip`: never a tanker, never the one of an earlier year); if she is worth less than the tenth, the difference comes in cash with her |
 | Petruța | A harbour in your name for good, among the ports holding your flags (`company.harbours`): you pay no port fee there, rivals pay you theirs (`game.arrive`, `portFeeK`), and that port's home bonus is added to yours ([03](03-home-ports.md), the one exception to one bonus per company; the card shows each port's bonus before you choose, and says when it would add nothing). Its company's ring and a trident pin mark it on everybody's map. Nobody else can win it while your company exists (`harbourOwner`) |
-| Grace | The moral compass moves 20 points that evening: towards order (and +15 virtue) or towards chaos, and its neutral point 5 the same way, for good ([10](10-world-events.md)) |
+| Grace | Her word: a year of contracts from the maritime council (« The maritime council's contracts » below). And the moral compass moves 20 points that evening: towards order (and +15 virtue) or towards chaos, and its neutral point 5 the same way, for good ([10](10-world-events.md)) |
 | Max | The tenth, in cash |
 | Viktor | +20 trust, or −20 trust for a rival (never under 30), or the next fine, detention or seizure wiped once (`favour.js` `spare`, read before the Mafia's own cover, [11](11-grey-black-trade.md)) |
 | Augustin | An old cargo ship from his cellar that never wears (`wearK` 0) |
@@ -126,6 +136,57 @@ windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/pa
 - **Record « Le grand capitaine »** (`capitaine` in `sim/honours.js`, [15](15-victories-honours.md)): four tridents; winning more takes it. Its
   perk is that second prize, so losing the record does not lose it (`keeps`). It cannot be contested in the war room (no `PROOF`), reopened
   there or left as a guarantee (`SIZE_IDS`), nor pawned (its perk never stops, so the pawn would cost nothing).
+
+### The maritime council's contracts (`sim/trident/mandate.js`)
+
+Grace's word opens the council's contracts to the winner for `council.days` (365) days from the night (`company.mandate` { until, done, pay, signed }; won again, the
+year starts afresh). **Not balance-tested.**
+
+- **The offer** (`councilContract` in `sim/prospect.js`, called by `offerReserved` in `sim/game.js` on arrival, when a ship is free again and every day):
+  for each free ship, in the port where she is, one contract cut for her (`fittedContract`), usual pay × `council.pay` (1.5), clean goods only
+  (`isCleanGood`: no fossil fuel, nothing polluting), never from or to an embargoed port, never an urgent, golden or ice-season one. `c.council`, no shipper
+  (`client` null: always pays, `foulPlay`), no trust asked, blacklisted companies too as long as the port of arrival is open to them. Another of your ships'
+  offer does for her when it fills half her hold; a new one comes when it expires. No other company sees it (`cargoOpen`).
+- **One at a time per company**: while one is aboard (`councilAboard`), the others stay in the list, greyed, with the reason (`contractBlock` key `council`).
+- **On time**: `council.trust` (2) and `council.virtue` (2) through `earnTrust` / `earnVirtue`, so about 1 each at 55 and less near the top, on top of what every
+  delivery gives. The card shows the exact figure (`councilGain`, a useful cargo's own virtue in the same sign). Late: the usual penalty and nothing more.
+- **On screen**: first in the ship's Contracts tab, navy edge, the council's plaque (`conseil` in `ui/shipperlogo.js`: the compass rose of its room's floor, brass and cream on navy, owner's pick 2026-12-30),
+  « payé 50 % de plus ». It does not count against a golden deal (`goldenShown`). A note says when the year is over and how many arrived on time.
+- **Computer companies** get the same offers and weigh them like any contract; the respect brain counts their trust and virtue. What the year is worth when they
+  decide how hard to play Grace's game: the extra pay on what their best ship able to carry clean goods earned on contracts in the last year (`mandateWorth`).
+- What it can bring, offers drawn on saves, no game played: at most about 3 M$ in the first year for a one-ship company worth 5 to 6 (Max's bag: 3.8), 18 to 21 M$ with
+  thirteen ships in years 6 to 10 (bag 56 to 77). With every ship carrying one at once, up to 13 M$ in the first year: hence one at a time.
+
+**The confidential cargo** (`c.sealed`, good `scelle` in `data/goods.js`: hidden from every list of goods, so no market, port or record sees it). Knobs:
+`council.sealed`. **Not balance-tested.**
+
+- **Once in the year**, after `after` (3) council contracts delivered on time (`mandate.done`, `sealedReady`); a message says so. Grace's prize does not announce it.
+- **It waits everywhere**: an offer in each port where one of the company's free ships calls (`sealedContract` in `sim/prospect.js`), except embargoed ports, until one ship signs
+  (`sealedSigned` removes the others) or the year ends. To a port `nm` (3,500 to 7,500) miles away, or as near that as the ship can go in one leg. Its deadline runs from
+  the signature (`c.leg`).
+- **Any ship, any quay** (tankers and gas carriers too): parcels, 40 t for the code alone. **The same pay for every ship**, fixed on the prize night (`mandate.pay`): `share` (2/3) of what
+  Max's bag would have been that evening. 2.5 M$ on the owner's save in the first year, 6 to 9 M$ in the third.
+- **Name and weight blacked out** everywhere (`goodsTitle` in `ui/panel-ship-kit.js`, `loadText` in `mandate.js`), and nobody, code included, knows what it is. Customs may not open it:
+  only a contract, so no search applies to it.
+- **On time**: `trust` (6), so about 3 at 55; no virtue, the press knows nothing. Late: the usual penalty. It counts as a council contract: one at a time with the others.
+- **What follows**: `news` (7 to 14) days after the delivery, one of six odd, kind news items about that city (`AFTER_NEWS`, through `state.aftermath` with `calm`,
+  published by `aftermathDaily` in `sim/dark.js`). It never names the company, the council or a cargo: the player guesses.
+- **Elsewhere**: see below.
+- **Left to the player**: a regular line and a captain at the helm never sign it (`sim/orders.js`, `o.noJobs` in `sim/ai.js`). Computer companies weigh it like any contract.
+
+**The confidential cargo, sailed elsewhere** (`sim/trident/elsewhere.js`, window and letter in `ui/elsewhere.js`; knobs `council.sealed.elsewhere`). **Not balance-tested.**
+
+- **Nothing announces it**: neither Grace's prize, nor the contract, nor a message. Once the cargo is signed, if a gang gives the company at least `star` (2), the phone it gave
+  her in the ✮2 film rings (`elsewhereDialog`; the picture is the film's, `ringingPhone` in `ui/biggang.js`; it buzzes in time with `sons/telephone-gang.mp3`, `RINGS`): the council's seal was seen. One city only (`elsewhereOffer`): the highest star under ✮4, the nearest if equal, that the ship reaches in one leg;
+  never a gang with a grudge or a vendetta against the company, nor an ice port (Sabetta: no town there).
+- **Everything is written before the choice** (rule 1): the pay × `pay` (2) and one more star with that gang (`grantStar`), against the trust of an abandoned contract
+  (`ABANDON.trust`, 15), the end of the council's year and no confidential cargo ever again (`company.sealBroken`); pirates on the new route. Closing the window = deliver to the council.
+- **On the way** (`sailElsewhere`): `c.to` is the gang's city, `c.councilTo` the port where the council still waits: its other contracts stay closed. Same deadline rule, late = less pay.
+- **On arrival** (`deliveredElsewhere`): all of the above at once. The ship is not marked by the embargo, since this cargo is written nowhere; virtue does not move and nobody accuses the company.
+  It counts neither as on time nor as late.
+- **`letter` (3) days later**, a letter from Grace, two sentences, no reproach (`graceLetter` note). Her word can be won again: the year and its contracts, without the confidential cargo.
+- **7 to 14 days after the delivery**, the newspaper: the city « experiences a new economic boom », and it does: its port grows by `size` (1) for good (`state.trident.built`), for every company.
+- **Computer companies**: those that would sell Viktor's crate (`sells`: shadow leaning or blacklisted) do the same when they sail (`rivalElsewhere`).
 
 ## What several games share
 
@@ -145,6 +206,12 @@ windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/pa
 - **All summer**: an opportunity card (`challengeCard`; *The granary*, *Two cities* and *The great work* name their ports on it as buttons that open
   the port, `GOAL`; the granary's window has the same buttons, a name in the text would only flash the city behind the window), what is left to do in the important notifications (`challengeAlerts`), a line on the
   ship's page and the tick next to the destination (`shipChallenge`, `errandTick`), « Fouille du port » on the map.
+- **Where the granary is played** (2026-12-30): in the trade tab, like any other grain. Its card names the three ports before buying, and « 🔱 grenier »
+  (`grainTag`) marks them wherever one chooses where to sell. The three names on the buy card open the purchase with that port already chosen. In Set
+  sail, a trident stands beside the three cities for every ship (`grainCity`; not when a contract takes her there), and the departure card says how many
+  tonnes and at what price, or warns that she arrives after 31 August (`grainCityLine`). Price lists (port, markets) say « 🔱 prix fixe » (`fixedGrain`). The ship's page says it while the grain is on board (`shipChallenge`). Grace's window
+  (`ACTIONS.granary`) has nothing to order: how full the granary is, where to deliver, where grain is bought, and your own grain on board (`ownGrain`), with a
+  word when it is bound for a port that does not count.
 - **On the map, all summer** (`ui/maptrident.js`, drawn with the port names; `ui/mapsummer.js` for what floats: race, calls, whales, briefcase, bottles): *Ten flags*, every company's pennant on its port, yours a bit
   bigger; *The crate*, a cross on searched ports and a « ? » crate on the possible ones once `FEW` (16) or fewer are left, sooner with « Les
   montrer sur la carte » in the window; *The granary*, a sack on the three ports, as full as the granary; *Ninety days*, a tick on the flag of
@@ -162,7 +229,9 @@ windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/pa
   films start (`EVENING` too, `playCue`), music on or off; « Passer » cuts them. No crowd for Viktor's favour; prize fireworks for Leo, Petruța and Max.
   Skipped or not, the card (`nightCard`) always comes: the ranking, then one line per prize that names who gains and who pays, « vous » when it
   is you, green when you gain, red when you are the one who pays (`prizeLine`).
-- **After the evening**: a computer leader who took part says a word when it won, or when you did (`leaderTrident` in `sim/leadersay.js`, [16](16-ai.md)).
+- **A computer leader who wins brags on that card**, above the ranking: portrait, name, one line for the game it won (`last.brag`, `TRIDENT_BRAGS` in
+  `data/leadertrident.js`, owner 2026-12-30; when it speaks: [16](16-ai.md)). A new game needs its line for each of the four leaders, or the winner says nothing.
+- **After the evening**: when you win, a computer leader who took part says a word in its box (`leaderTrident` in `sim/leadersay.js`, [16](16-ai.md)).
 - **In the war room** (`ui/wartridents.js`, owner's pick 2026-12-26): from your first trident on, a console replaces the four chairs along
   the far wall. One place per host, in the order of `AT`; a bare base says whose trident is still to win. In the middle a globe, until the
   record « Le grand capitaine » is yours: the great Trident then stands there, and leaves again if a rival takes the record. Only your own
@@ -197,14 +266,15 @@ against the prize's worth × its odds (one in as many companies as are left).
   wrecks were taken over the limit: 10 kept, 5 sold, no company bankrupt. When the board sells a ship anyway, the leader names one that is
   not in the running (`cede`): it first gave away the wreck it had just bought.
 - `tridentStays` / `sellOwn`: a ship in the running (tour, wreck) is not sold by choice before 31 August; an empty till still can.
-- `tridentMove` (a free ship in port, before looking for freight): search here, go and search when few ports are left, load grain or go and
-  fetch some, repair the wreck (on a loan if needed).
+- `tridentMove` (a free ship in port, before looking for freight): search here, go and search when few ports are left, buy grain or go and
+  buy some, repair the wreck (on a loan if needed).
 - **The granary is filled together** (`grainplan.js`, 2026-12-28). Each company's share is what is still missing, in proportion to what its
   grain ships carry, a fifth more (`over`); it is worked out again on what is left each time, so the others top up when a player brings
   nothing. A load that fills this share is worth its part of the prize and of a small goodwill (`care`, 1 % of net worth: an empty granary
-  means no trident and a year of pirates), or one more trip in the ranking if that is worth more, times the chance the granary can still be
-  filled. A free ship loads grain where it is, or sails up to 12 days empty (`far`) to fetch it, days and fuel counted; fetching is only for
-  filling the granary, never for the ranking alone. Freight ending in a grain port is worth a little more (`lure`). The crew's experience
+  means no trident and a year of pirates), or what it adds to its tonnes in the ranking if that is worth more, times the chance the granary can still be
+  filled. The load and the trip are paid back (the fixed price): only the ship's days count against it. A free ship buys grain where it is, or sails up to 12 days empty (`far`) to buy some; fetching is only for
+  filling the granary, never for the ranking alone. It buys with its cash, keeping the fuel, a month of costs and `keep` (0.3 M$), and at least `least` (40 %)
+  of a hold; it sells on arrival (`granarySells`). Freight ending in a grain port is worth a little more (`lure`). The crew's experience
   counts too: thirty days ahead, at what a trained crew brings (`crew`, 12 % of a day's earnings), less as the crew nears its last point.
 - **The lent coaster** (*The message in a bottle*, 2026-12-28): the Hard and Very hard players value every port with what is left in her box
   (`brains/planner.js` `sight`, `moneyFor`), count only the days she still has before 31 August, never send her empty on a company errand
@@ -230,14 +300,14 @@ already has is worth nothing, so nothing switches at a date or a sum. Ordinary c
 | Victory | What it goes for |
 |---|---|
 | Sole master | Leo's and Max's money (weigh twice a rival, pay a buyout); a little, Grace's virtue and Viktor's trust or doubt (the shareholders' vote) |
-| Most respected | Grace's virtue and Viktor's trust while some is missing (the lower of the two counts most); money until office level 3 |
+| Most respected | Grace's virtue (the compass choice; the council's year counts for everybody, `plainWorth`) and Viktor's trust while some is missing (the lower of the two counts most); money until office level 3 |
 | Legend | Every trident, whoever the host, towards « Le grand capitaine »; the fourth much more. Nothing once it holds the record or five |
 | Ghost fleet | Grace's compass towards chaos (in proportion to the blacklist), Viktor's wiped punishment, and the crate itself: sold, it brings a gang star |
 
 `keen` (0 to 1: half for one point of road) is how much it plays to win. Where an ordinary company counts one chance in as many companies as
 are left, a keen leader counts its chance against those who really want it too (players, other keen leaders), then reads the ranking as
 the summer goes by: one more step is worth most when it takes the lead (`stepWorth`). In each game: *Ninety days* and *Ten flags*, voyages that
-count weigh more, flags are held back; *the granary*, more trips with its three best ships (virtue counted once, grain on its way counted);
+count weigh more, flags are held back; *the granary*, more tonnes (virtue counted once, grain on its way counted);
 *the promise*, a figure closer to its limit; *the crate*, the search is worth more; *the makeover*, the best wreck instead of one at random.
 On the night, `aiPrize` takes the choice that helps its road (`opt`).
 
@@ -256,6 +326,28 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
   +0.4 M$ instead of -0.5 M$. In one of them a single gang job brought the Shadow's coaster 15 M$. Single summers from saves, not a balance test.
 
 ## Owner's design notes
+
+- The granary (2026-12-30), after a summer where the owner brought the most grain and lost: « It's a game where you need to bring grain in some ports. and when you
+  bring grain in some ports, it doesnt count. » A smallest load to count (a quarter of the hold) was offered: « nope, it shouldnt stop doing non sense ».
+  A button to load grain from Grace's window: « Who in its right mind would go on grace's card to buy grain? ». Contracts: « Why would a contract count? it's
+  literally not our grain. it's the client's grain. are we stealing grain in Grace's game? ». So: bought grain only, bought and sold where grain always is.
+  Then, the same day, the price: « We could still have the grain sold here at a very low fixed price for the challenge limited amount of time, so it only
+  covers the ship's costs. This would fix the whole situation. There should have a trident icon when you set sail to one of the affected cities. »
+  Not balance-tested. Four summers from saves, computers alone, with the fixed price: full four times, in 5 to 18 trips (three times of four at the market price).
+- Grace's prize (2026-12-30): « we have a major flaw about the prize of Grace : it's worthless early game. » Turned down: a special job a month or a top crew
+  (« You come up with... a contract »), a share of rivals' contracts or a rival's ship (« How doest this idea align with Grace, representant of reputation and order? »).
+  His own design: « What if it allowed you to unlock Sea council contracts. These would be conracts only reachable for 1 year, that are paying more than the usual
+  contracts, and that are also making you win more trust and virtue when done. the compass move is also kept. (so Shadow is still finding some interesting parts in
+  this trident : early game, the extra trust and cash is appreciated, late game, the compass move is huge) »
+- The confidential cargo (2026-12-30): « could we also make one very lucrative contract that is a secret contract? (we do not know what we transport, it's
+  confidential) »; on the proposal: « this works... » Never write anywhere what it was.
+- Elsewhere (2026-12-30): « i wonder if we should introduce an option where, when you are Mafia level 2, you could ship it elsewhere.... ». His words for the newspaper: « [the embargoed
+  city] experiences a new economic boom. A city where $ cash is now king again. » He picked « It really grows » over a line in the newspaper only. Grace takes the blame, and her
+  letter is the lore keeper's. Refused there: any hint of it on Grace's prize; medicine or people as the hidden cargo.
+  The words on the phone are his too: « The boss knows... I thought you'd wanna know... », in French « J'appelle pour ce que tu sais... parce
+  que le patron sait... » (2026-12-31). He phones because he is in his own city, far
+  from the ship: « he can wait on the quai but he cannot meet the player ». On which phone: « They literally give me a burner phone on the 1st star. »
+  (the ✮2 film). The ring is his file, « cut properly to get the ring ».
 
 - Grace's words in the granary game (2026-12-30): « it doesnt make sense », « there's no coherent speech ». He wrote the lines himself, June, full, won and
   partly filled, French and English: keep his wording.

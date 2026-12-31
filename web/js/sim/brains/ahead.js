@@ -23,6 +23,7 @@ import { bannedUntil, hullBanned } from '../pollution.js';
 import { isSeasonal, iceOpen } from '../ice.js';
 import { shipDwt, realKnots } from '../tech.js';
 import { burnMod } from '../equipment.js';
+import { feedsGranary } from '../trident/grainprice.js';
 
 const D = HOURS_PER_DAY, N = PORT_IDS.length;
 export const IX = Object.fromEntries(PORT_IDS.map((p, i) => [p, i]));
@@ -90,6 +91,7 @@ function buyAt(st, M, i, g) {
 function sellAt(st, M, j, g, days) {
   const L = AHEAD.days, k = (j * GN + GX[g]) * L.length;
   if (M.sell[k] < 0) {
+    if (feedsGranary(st, PORT_IDS[j], g)) return 0; // prix fixe du grenier vide : rien à y gagner, sim/trident/grainplan.js décide d'y aller
     L.forEach((d, n) => { M.sell[k + n] = eco.quoteTradeAt(st, PORT_IDS[j], g, 1, 'sell', d).avg; });
     M.slope[j * GN + GX[g]] = Math.max(0, (M.sell[k + 1] - eco.quoteTradeAt(st, PORT_IDS[j], g, 1001, 'sell', L[1]).avg) / 1000);
   }
@@ -195,7 +197,7 @@ export function worthOfPorts(x, ship, money) {
   }
   for (const k of st.contracts) {
     const i = IX[k.from], j = IX[k.to];
-    if (k.takenBy !== null || k.special || k.charity || !E.open[i] || !E.open[j] || x.brain.goodBlocked?.(x, k.good) || k.qty > E.dwt || (k.minRep || 0) > c.confidence || k.minGen > (ship.gen || 0)) continue;
+    if (k.takenBy !== null || k.special || k.charity || !eco.cargoOpen(k, c.id) || !E.open[i] || !E.open[j] || x.brain.goodBlocked?.(x, k.good) || k.qty > E.dwt || (k.minRep || 0) > c.confidence || k.minGen > (ship.gen || 0)) continue;
     const hold = eco.holdFor(ship.type, k.good);
     if (!hold || !eco.portHandles(k.from, hold) || !eco.portHandles(k.to, hold)) continue;
     const leg = legOf(E, i, j, (eco.handlingHours(k.from, hold, k.qty, ship.type) + eco.handlingHours(k.to, hold, k.qty, ship.type)) / D);

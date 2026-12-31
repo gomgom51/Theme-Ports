@@ -150,6 +150,39 @@ const CHECKS = {
     st.news.unshift({ t: st.t, text: true, company: null, kind: 'event' }); // une partie sauvée cet été-là
     same(odd(migrate(JSON.parse(JSON.stringify(st)))), 0, 'nouvelles sans phrase après chargement');
   },
+  // Le grenier vide : du grain acheté puis vendu dans l'un des trois ports ne comptait pas, et le joueur qui en apportait le plus perdait.
+  // Chaque tonne achetée puis vendue là compte ; celle d'un contrat est au client. Le plus de tonnes l'emporte.
+  async 'le grain acheté et vendu dans un port du grenier compte, pas celui d\'un client'() {
+    const st = inMay(); summer(st, 'granary'); until(st, ctx, 6, 3);
+    const { GRANARY } = await js('sim/trident/granary.js'), now = st.trident.now, [port] = now.data.ports, seller = st.companies[0], other = st.companies[1];
+    now.data = { ...now.data, goal: 1e9, got: 0, by: {} };
+    const s = st.ships.find((x) => x.owner === 0 && eco.holdFor(x.type, 'cereales')) || Object.assign(st.ships.find((x) => eco.holdFor(x.type, 'cereales')), { owner: 0 });
+    const sell = (good) => { Object.assign(s, { status: 'port', port, voyage: null, plan: null, busyWhat: null, busyUntil: 0, dark: null, cargo: { good, qty: 9000, hold: 'vrac', cost: 1e6, contractId: null, boughtAt: null } }); const r = actions.sellCargo(st, ctx, s.id); if (!r.ok) throw new Error(r.msg); };
+    const brings = (contract) => GRANARY.unload(st, now, { company: other, ship: { id: -1, owner: other.id }, port, qty: 4000, good: 'cereales', contract });
+    same(brings({ good: 'cereales' }), null, 'grain d\'un client');
+    brings({ good: 'cereales', charity: { granary: now.year } }); // confié par Grace avant la v0.115, encore en route dans une partie sauvée
+    sell('cereales');
+    same(now.data.by[seller.id]?.qty, 9000, 'tonnes du grain vendu');
+    same(GRANARY.rows(st, now).map((r) => `${r.cid}:${r.qty}`).join(' '), `${seller.id}:9000 ${other.id}:4000`, 'classement');
+    sell('engrais');
+    same(now.data.got, 13000, 'grenier après une cargaison d\'engrais');
+  },
+  // Dans ces trois ports, un prix fixe qui couvre l'achat et le voyage : ni gain ni perte, et le prix montré avant d'acheter est celui de la vente.
+  async 'le grain du grenier se vend au prix convenu, sans gain ni perte'() {
+    const st = inMay(); summer(st, 'granary'); until(st, ctx, 6, 3);
+    const [to] = st.trident.now.data.ports, from = PORT_IDS.find((p) => eco.exportsGood(p, 'cereales'));
+    const s = Object.assign(st.ships.find((x) => eco.holdFor(x.type, 'cereales')), { owner: 0, status: 'port', port: from, voyage: null, plan: null, busyWhat: null, busyUntil: 0, dark: null, cargo: null, contracts: [], damage: 0, condition: 100 });
+    st.companies[0].cash = 1e9;
+    const load = { good: 'cereales', qty: 4000, hold: 'vrac', cost: 1e6 }, unit = actions.grainDeal(st, ctx, s, to, load);
+    s.cargo = { ...load, contractId: null, boughtAt: from };
+    const p = actions.planVoyage(st, ctx, s, to), m = actions.moveCost(st, s, p), sea = m.fuel + m.canals + m.port + m.fixed;
+    const r = actions.depart(st, ctx, s.id, to, p.speed); if (!r.ok) throw new Error(r.msg);
+    same(s.cargo.fixed?.port === to && Math.abs(s.cargo.fixed.unit - unit) < 0.01, true, 'prix convenu au départ');
+    Object.assign(s, { status: 'port', port: to, voyage: null, busyWhat: null, busyUntil: 0 });
+    const q = actions.quoteSale(st, s), left = q.profit - sea, days = m.fixed / p.seaDays;
+    same(q.fixed && Math.abs(q.avg - unit) < 0.01, true, 'vendu au prix convenu');
+    if (left < 0 || left > days * 30) throw new Error(`le voyage coûte ${Math.round(sea)}, la vente rend ${Math.round(q.profit)}`); // l'écart : les jours à quai
+  },
   // En anglais, « Avantage : Contrats : +3 % » restait en français (pris pour un nom propre), comme le nom d'un gang.
   async 'un record et un contact perdu s\'annoncent en anglais'() {
     Object.defineProperty(globalThis, 'navigator', { value: { language: 'en' }, configurable: true });

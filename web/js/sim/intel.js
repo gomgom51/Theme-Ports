@@ -15,7 +15,7 @@ import { HOURS_PER_DAY } from './util.js';
 import * as eco from './economy.js';
 import { tenderAt, tenderRoom, tenderSeen, lotAt, lotRoom, buyableStock, buysHere } from './trade.js';
 import { shipperK } from './clients.js';
-import { contractK } from './perks.js';
+import { contractK, farePay } from './perks.js';
 import { familyDiscount, winterPayK, gradeBonus } from './home.js';
 import { respectCut } from './lowrespect.js';
 import { bannedUntil, hullBanned } from './pollution.js';
@@ -23,6 +23,7 @@ import { closedPort } from './shadow.js';
 import { burnMod } from './equipment.js';
 import { realKnots, shipDwt } from './tech.js';
 import { checkContract } from './actions.js';
+import { feedsGranary } from './trident/grainprice.js';
 
 const D = HOURS_PER_DAY;
 
@@ -89,7 +90,7 @@ export function contractOffers(state, ctx, ship) {
     const legH = eco.legOf(c), due = legH ? arrive + legH : c.deadline; // aide d'urgence : le délai court à partir de la signature
     if (!leg || arrive + leg.days * D > due) continue;
     const days = at.wait + rep.days + leg.days;
-    const pay = c.pay * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c);
+    const pay = farePay(state, company.id, c) * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c);
     const profit = pay - rep.cost - leg.cost;
     out.push({ kind: 'contract', contract: c, port: c.from, to: c.to, good: c.good, toPort: at.wait + rep.days, days, profit, perDay: profit / Math.max(1, days), legPerDay: (pay - leg.cost) / Math.max(1, leg.days) });
   }
@@ -155,7 +156,7 @@ export function bestOutlets(state, ctx, ship, good, qty, n = 3) {
   const cost = buyUnit(state, company, at.port, good, qty, hold, at.wait, ship.id) * qty;
   const out = [];
   for (const p of PORT_IDS) {
-    if (p === at.port || !buysHere(state, p, good) || !eco.portHandles(p, hold)) continue;
+    if (p === at.port || !buysHere(state, p, good) || !eco.portHandles(p, hold) || feedsGranary(state, p, good)) continue; // grenier vide : prix fixe, rien à y gagner
     const leg = legEstimate(state, ctx, ship, at.port, p, { qty, hold });
     if (!leg) continue;
     const days = at.wait + leg.days;

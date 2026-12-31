@@ -8,7 +8,8 @@ import { isLightColor } from './logos.js';
 import { GW, GH, bigFilm, keep, sheet, grad, smooth, span, shine, oval, zed, human, SKINS, dark, lite, cloth, hanging, mine, logoOf, frame } from './bigfilm.js';
 import { landMask, room, graceShut } from './councilwalls.js';
 import { shownStyle } from './portraits.js';
-import { arm, beam, captain, COAT, eyes, shutEyes, harbour, onto, pop, profile, fade, cut } from './bigcast.js';
+import { arm, beam, eyes, shutEyes, harbour, onto, pop, profile, fade, cut } from './bigcast.js';
+import { captain, COAT } from './bigcaptain.js';
 
 // ---------- Les murs : la carte marine, les fenêtres ----------
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -171,7 +172,7 @@ function assembly(g, t, { vote = null, T = 0 } = {}) { // vote : la couleur des 
 function rostrum(g, t, o, turn = 0, wave = 0) { // le pupitre, votre fanion, et vous : de dos ; turn : vous vous retournez vers nous
   const x = 300, y = 384, s = 6.6; oval(g, 300, 334, 150, 20, '#c9a24a'); oval(g, 300, 334, 146, 18, '#1c3a38'); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.39; beam(g, 300, 334, 300 + Math.cos(a) * 140, 334 + Math.sin(a) * 17, 2, i % 2 ? '#efe2bd' : '#b78d3c'); }
   R(g, 236, 292, 128, 50, '#5a3422'); R(g, 230, 284, 140, 9, '#8c5a3a'); R(g, 230, 284, 140, 2, '#c08858'); R(g, 230, 293, 140, 2, BRASS); R(g, 242, 278, 26, 7, '#f4efe0'); R(g, 356, 240, 2, 46, BRASSL); cloth(g, 358, 240, 34, 23, mine(o), t, { logo: logoOf(o) });
-  const think = turn === 0 && t > 6 && (t % 8) < 2.4; captain(g, x, y, s, { back: turn < 0.5, arms: [0.3, wave > 0 ? null : think ? null : 0.3] }); if (turn < 0.5) R(g, x, y - 25 * s, s, s, '#f0ece0'); // de dos, sans l'écusson
+  const think = turn === 0 && t > 6 && (t % 8) < 2.4; captain(g, x, y, s, { back: turn < 0.5, arms: [0.3, wave > 0 ? null : think ? null : 0.3] });
  
   if (wave > 0) arm(g, x + 4 * s, y - 15 * s, x + 7 * s, y - (15 + wave * 11) * s, 2.7 * s, lite(COAT, 0.12), SKINS[2]); else if (think) arm(g, x + 4 * s, y - 15 * s, x + 4.6 * s + Math.sin(t * 14) * 3, y - 24 * s, 2.7 * s, lite(COAT, 0.12), SKINS[2]); // il se gratte la casquette
   if (turn >= 0.5) { if (t % 3.7 < 0.16) shutEyes(g, x, y, s, SKINS[2]); else eyes(g, x, y, s, 0, 0); }

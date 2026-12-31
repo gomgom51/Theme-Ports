@@ -1289,6 +1289,7 @@ html.no-motion .sal-reveal { animation: none; }
 .shipper::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--good); }
 .shipper.wary::before { background: #e0a02c; }
 .shipper.bad::before { background: var(--bad); }
+.shipper.aid::before { display: none; } /* une association ne paie pas : pas de pastille « paie bien » */
 .shipper.loyal { border-color: var(--good); }
 .card.contract { position: relative; }
 .card.contract .price { font-size: 19px; }
@@ -1314,6 +1315,10 @@ html.no-motion .sal-reveal { animation: none; }
 .out-row:hover { background: var(--paper-2); }
 .out-what .good-icon { margin-right: 6px; }
 .out-pay { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.card.contract.council { border-color: var(--navy); box-shadow: 0 0 0 2px rgba(36, 72, 110, 0.28); }
+/* La cargaison confidentielle du Conseil : son nom et son poids passés au noir, un tampon à côté (ui/panel-ship-kit.js goodsTitle). */
+.blackout { display: inline-block; height: .92em; border-radius: 1px; background: #15181c; vertical-align: -.12em; }
+.sealed-stamp { display: inline-block; margin-left: 10px; padding: 0 8px; border: 2px solid var(--navy); color: var(--navy); font-size: .8em; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; transform: rotate(-3deg); }
 .card.contract.golden { border-color: #e0b84a; box-shadow: 0 0 0 2px rgba(224, 184, 74, 0.35); background: linear-gradient(180deg, #fffaf0, var(--paper)); }
 /* Première apparition d'une affaire en or sur la fiche du navire : quatre pulsations dorées (2,4 s). */
 .card.contract.golden.blink { animation: gold-blink 0.6s ease-in-out 4; }
@@ -2017,6 +2022,7 @@ html.no-motion .slot .input.refused { animation: none; }
 .color-option:disabled { opacity: 0.25; }
 /* Votre capitaine (huit humeurs) et les dirigeants de l'ordinateur : quatre portraits de front, deux là où la place manque. */
 .mood-grid { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 2px; }
+.mood-break { flex-basis: 100%; }
 .mood-option { border: 2px solid transparent; background: none; padding: 2px; border-radius: 6px; line-height: 0; }
 .mood-option.active { border-color: var(--ink); }
 @media (hover: hover) { .mood-option:hover:not(.active, :disabled) { border-color: var(--line-2); } }
@@ -2522,6 +2528,7 @@ html:not(.no-motion) .row.selected.focus-flash { animation-name: focus-flash-sel
 .opp-icon { color: #c9971f; font-size: 15px; margin-right: 5px; }
 .opp.aid .opp-icon { color: #c4385a; }
 .opp-from { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 3px; }
+.opp-ready { flex: 1 0 100%; display: flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 1.25; }
 .opp-port { border: 1px solid var(--line-2); background: var(--paper-2); border-radius: 999px; padding: 0 8px; min-height: 28px; font-size: 12px; cursor: var(--cursor-click); }
 .opp-port:hover { border-color: var(--teal); }
 .opp-logo { line-height: 0; display: inline-block; }
@@ -2722,6 +2729,11 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 /* Capitaine (onglet Équipage). */
 .captain-line { margin: 4px 0 8px; padding-left: 13px; display: flex; align-items: center; gap: 6px; } /* portrait aligné sur ceux des cartes */
 .captain-line .crew-pic { margin-right: 4px; }
+/* L'équipage qui reste quand son navire s'en va (ui/crewnext.js), et la fenêtre de vente (ui/sellship.js) */
+.crew-next { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+.crew-next > div:last-child { flex: 1; min-width: 0; }
+.crew-pick { display: flex; align-items: center; gap: 14px; margin-top: 4px; }
+.sell-life { display: flex; justify-content: space-between; gap: 16px; margin: 10px 2px; }
 .captain-form { margin-bottom: 10px; }
 .captain-form .input { flex: 1; min-width: 0; }
 .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3388,6 +3400,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .adv-foot .fold[open] { flex: 1 0 100%; }
 .adv-foot .btn { margin-left: auto; }
 .adv-free { font-size: 13.5px; color: var(--ink-2); }
+.adv-wheels { display: flex; flex: 1 0 100%; align-items: center; gap: 10px; font-size: 13.5px; color: var(--ink-2); }
 /* La carte marine (ui/seachart.js) : un dessin, le même de jour et de nuit (OBJECTS, ui/darkmode.js). Les places sont en pour cent :
    la carte suit la largeur du panneau ; trop étroite pour ses noms, elle ne garde que ceux de l'étape en cours et de l'étape montrée. */
 .sea-chart { position: relative; aspect-ratio: 732 / 322; border: 3px solid #5a4024; border-radius: 6px; overflow: hidden; container-type: inline-size; background: #83b7ca; box-shadow: 0 0 0 1px #c9a25a inset, 0 3px 0 rgba(20, 16, 10, 0.18); }
@@ -3634,6 +3647,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .trade-tile .card-main { flex: 1; min-width: 0; }
 .trade-tile .card-side { justify-content: flex-start; }
 .trade-tile .trade-qty { flex: 1 0 100%; margin-top: 4px; }
+.trade-tile > .tri-ports { flex: 1 0 100%; }
 .price.pos { color: var(--good); } .price.neg { color: var(--red); }
 .opp .opp-side { justify-content: flex-start; align-items: flex-end; min-width: 108px; }
 .opp .price { font-size: 17px; }
@@ -3724,10 +3738,6 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-line .muted { color: #7a673c; }
 .tri-line .tri-tick.off { color: #7a673c; }
 .tri-fill { display: flex; flex-direction: column; gap: 4px; }
-.tri-grains { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-.tri-grain { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 5px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--paper-2); color: var(--ink); font: inherit; font-size: 13px; text-align: left; }
-.tri-grain:hover:not(:disabled) { border-color: var(--navy); }
-.tri-grain:disabled { opacity: 0.5; }
 .tri-clues { margin: 0; padding-left: 22px; font-size: 14.5px; line-height: 1.5; }
 .tri-sum { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
 .tri-sum.total { border-top: 1px solid var(--line-2); padding-top: 5px; font-size: 16px; }
@@ -3800,7 +3810,16 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .dialog.tri-crate { width: min(680px, 100%); }
 .tri-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .tri-two .card { align-items: flex-start; }
+.dialog.dark .tri-two { margin-top: 14px; }
+.dialog.dark .tri-two .card { color: var(--ink); }
 .tri-town { display: block; margin-top: 8px; font-size: 14px; }
+.call { display: flex; align-items: center; gap: 20px; }
+.call-phone { flex: none; width: 142px; height: 180px; border-radius: 8px; image-rendering: pixelated; }
+.call-word { margin: 12px 0 4px; font-family: var(--serif); font-style: italic; font-size: 19px; line-height: 1.35; }
+.dialog.grace-letter { width: min(560px, 100%); }
+.grace-note { display: flex; align-items: center; gap: 22px; font-family: var(--serif); font-size: 20px; line-height: 1.5; }
+.grace-note p { margin: 0; }
+.grace-note .grace-sign { margin-top: 14px; font-style: italic; text-align: right; }
 .opp.trident .opp-icon { color: #b07a14; }
 :is(.opp, .opps-toggle).trident { --kind: #c89a2e; }
 /* Les films, plein écran, et les cartes de la nuit posées sur leur dernière image. */
@@ -3843,8 +3862,15 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-pick.on { border-color: var(--navy); background: color-mix(in srgb, var(--navy) 10%, var(--paper)); }
 .tri-ports + .btn { margin-top: 10px; }
 .tri-won b { display: block; margin-bottom: 2px; color: var(--ink); }
+/* La carte du soir : le rival qui gagne parle, au-dessus du classement. */
+.tri-brag { display: flex; align-items: center; gap: 18px; margin: 14px 0 18px; }
+.tri-brag-who { display: flex; align-items: baseline; gap: 10px; }
+.tri-brag-who b { font: 700 22px/1.1 var(--stencil); color: var(--navy); }
+.tri-brag-who span { font-size: 15px; font-weight: 600; font-style: italic; color: var(--ink-2); }
+.tri-brag p { margin: 6px 0 0; font-size: 19px; font-weight: 500; line-height: 1.45; color: var(--ink); }
 .tri-ranks + .tri-won { margin-top: 18px; }
 .tri-won.pos, .tri-won.neg { font-weight: 600; }
+.tri-more { display: block; margin-top: 4px; }
 .tri-next { display: flex; align-items: center; gap: 12px; }
 /* L'édition spéciale du journal, le jour où le défi est joué (ui/specialedition.js) : la feuille arrive en tournant. */
 .dialog.np-dialog { width: min(1040px, 100%); padding: 0; border: 0; border-radius: 3px; background: none; box-shadow: none; overflow: visible; }

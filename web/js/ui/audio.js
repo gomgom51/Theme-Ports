@@ -169,6 +169,9 @@ const SAMPLES = {
   // Appareiller s'ouvre sur une ville choisie ailleurs (app.sailTo, main.js) : une voile qui claque, le premier des trois
   // mouvements de « saildeploy » (freesound_community, Pixabay, fourni par Clement, 2026-12-23).
   sail: 'sons/voile.mp3',
+  // Le téléphone que le gang vous a donné sonne (ui/elsewhere.js) : la double sonnerie d'un vieux portable, 1,4 s (« mobile phone nokia
+  // 8210 three ringtones », freesound_community, Pixabay, fourni par Clement, 2026-12-31).
+  burner: 'sons/telephone-gang.mp3',
   // On clique sur le père Noël de la carte (ui/mapsanta.js) : « Ho ho ho, Merry Christmas! » (Cloud-10, Freesound n° 536245,
   // CC0, fourni par Clement, 2026-12-23), des grelots dessous (ElevenLabs).
   santa: 'sons/pere-noel.mp3',
@@ -496,6 +499,13 @@ export class AudioManager {
     return n * H.dur + (n - 1) * (H.gap || 0.3) + 0.7;
   }
 
+  // La corne d'un navire, seule (sans la chaîne ni les voix de « depart ») : celui d'un film (sceneShipOf). Il garde sa hauteur à lui.
+  hoot(ship) {
+    if (!this.ctx || !this.settings.sfx || this.ctx.state !== 'running' || !ship) return;
+    this.stir('depart');
+    this.playHorn(hornFamily(ship.type), hornPitch(ship.type, ship.id), undefined, HORN_SPECIAL[ship.type]);
+  }
+
   // Joue un son enregistré : extrait de `duration` secondes avec fondu de sortie, dès que possible ou à
   // l'instant `at` (horloge audio). Rend sa durée (s), ou false s'il manque.
   playSample(name, { gain = 0.8, duration = null, fadeOut = 0.3, rate = 1, at = null, from = 0, kept = null } = {}) {
@@ -687,6 +697,11 @@ export class AudioManager {
     } else if (name === 'sail') {
       // Appareiller s'ouvre sur la ville choisie ailleurs (app.sailTo) ; rien si le fichier manque.
       this.playSample('sail', { gain: 0.7, fadeOut: 0.05, at: Math.max(t, this.payEnd || 0) });
+    } else if (name === 'burner') {
+      // Le gang appelle ; arg : s avant la sonnerie, null : on décroche, elle se tait. Un personnage attend sa fin pour parler (busy).
+      const kept = this.burnerKept ??= [];
+      this.cutCues(kept, 0.03);
+      if (arg != null) this.tail = Math.max(this.tail, t + arg + (this.playSample('burner', { gain: 0.7, fadeOut: 0.02, at: t + arg, kept }) || 0));
     } else if (name === 'skill') {
       // Un point d'équipage attribué ; arg : la spécialité. Deux points de suite : le second son coupe le premier.
       const kept = this.skillKept ??= [];

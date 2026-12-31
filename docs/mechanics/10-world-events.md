@@ -476,9 +476,14 @@ screens count it from its announcement.
   in the flat Ho Chi Minh City delta, floods only).
 - Tropical storms (`recurve`) lose 1 force per day beyond 35° of latitude, down to 8 (`stepStorm`), so a
   typhoon no longer strikes Vladivostok as a disaster.
-- 2–3 aid contracts to that port from size ≥ 3 non-ice ports within 4 500 nm, cereals /
-  manufactures / refined, ships ≤ 60 000 dwt, **paid 45 % of cost**, urgent, `minRep 0`.
-  The call stays open 21–35 days (`CHARITY.days`, one date shared by the whole call; owner's pick 2026-12-04, it was
+- A humanitarian association (`ASSOCIATIONS` in `data/clients.js`, one drawn per call; the shipper on the contract, with its own logo,
+  no dot and no late payment since nothing is owed) has already gathered the aid and looks for ships: 2–3 contracts to that port,
+  cereals / manufactures / refined, ships ≤ 60 000 dwt, **unpaid** (`pay` 0), urgent, `minRep 0`. The aid waits only in a port that
+  **exports that good** (`charityContract`: size ≥ 3, no winter ice, within 4 500 nm; the good is drawn among those such a port exports). Until
+  v0.114 the port was drawn at random, whatever it exported. The announcement, the card and the contract all say it is already gathered.
+- **An embargo never applies to aid**: `embargo: false` on the contract whatever port it loads or unloads in, so no mark on the ship, no fine,
+  no embargo deed step, no warning window. The card and the contract say so when one of the ports is under embargo (`aidEmbargoSign`).
+- The call stays open 21–35 days (`CHARITY.days`, one date shared by the whole call; owner's pick 2026-12-04, it was
   6 days, shorter than a typical aid trip of about 12 days, so only a ship already nearby could make it).
   The delivery clock starts when a ship signs: `charity.leg` = trip × 1.15 + 3 days, set as `deadline` at
   `acceptContract`; while the call is open `darkDaily` keeps `deadline` at today + `leg` (what the ship sheet shows),
@@ -487,8 +492,10 @@ screens count it from its announcement.
   (« Aucun navire à temps » when some could carry it but none gets there in time). No new disaster while the
   open-opportunity cap is reached (`oppsFull`, [06](06-trade-tenders-finance.md)); an open call takes one of its
   slots for its 3 to 5 weeks.
-- Pay: `CHARITY.payShare` (45 %) of the voyage's estimated cost (`charity.share` on the contract); the holder of the deed
-  « Main tendue » is paid the whole cost (`PERKS.aidPay`, fixed at signing, owner's pick 2026-12-20, [15](15-victories-honours.md)).
+- Pay: none, the voyage is at the company's cost (`charity.cost` keeps its estimate, for the deed). The holder of the deed « Main tendue » still
+  gets the whole cost back (`aidRefund` in `sim/perks.js`, × `PERKS.aidPay`, fixed at signing, owner's pick 2026-12-20,
+  [15](15-victories-honours.md)). Until v0.114 every call paid 45 % of that cost: in an older save, an aid nobody has signed becomes unpaid, an
+  aid already signed keeps its price (`fillDefaults`).
 - On-time delivery: virtue +6 (`CHARITY.rep`), "Main tendue" deed counter, good press. Late: no virtue.
   A call served in full (every one of its contracts delivered on time by the same company; `n` on the call in
   `state.aidCalls`, 0 for calls from before 0.051) counts each of its deliveries `HONOURS.aidFull` (2) times for
@@ -498,8 +505,8 @@ screens count it from its announcement.
   Per goods type within one call, a company's first delivery gets the full +6, each later one 0.4 times the previous
   (`aidVirtue`, counted in `state.aidCalls`, see [13](13-reputation.md)); the card, the contract and the delivery note
   show the value for the next delivery.
-- **Young corals for a grey reef** (`REEF_CARE` « Les Jardiniers du corail », owner's picks 2026-12-23, [09](09-sea-risks.md)): the
-  same kind of contract (manufactured goods, `charity.reef`), one at a time, open until replanting is no longer useful. It counts for « Main
+- **Young corals for a grey reef** (the association « Les Jardiniers du corail », owner's picks 2026-12-23, [09](09-sea-risks.md)): the
+  same kind of unpaid contract (manufactured goods, `charity.reef`; the corals load in any port in range), one at a time, open until replanting is no longer useful. It counts for « Main
   tendue » and for the order of the seas like any aid on time, never as a call served in full, and has no aid card: the reef's own
   card shows it. Its call (`relief` in `state.aidCalls`) stays apart from the city's, even opened the same day (`aidCall`).
 - AI: only the virtuous leaning values aid (its next delivery's virtue × 300 k$ in its scoring).
@@ -596,3 +603,8 @@ above say how the code does it). Keep them up to date with the code like the res
 - Drought beyond grain (owner, 2026-12-29: « drought only affects cereals? not meat, or coffee? », then « Does it make sense that these 2 products
   move too? »; picked « Yes, coffee and meat too »): grain moves most, coffee next, fruit and meat least, because in real life meat first gets
   cheaper (herds sold early), then dearer; the game sells fruit and meat as one good. Not measured.
+- Emergency aid (owner's pick 2026-12-30; he had asked « why cannot i buy aid from anywhere else? What is the logic behind this? », was shown aid bought
+  anywhere and sold in the city, and kept the first design): « I think your initial design is better, and it should be explained. First aid associations
+  already prepared this help, and it's ready to be shipped. Make it a real contract that doesnt pay with a company that is literally a humanitarian
+  association. However, humanitarian aid, if it comes from embargoed cities, shouldnt count as embargo contract. » Corals for a reef follow the
+  same rule (unpaid), so that all associations work alike.

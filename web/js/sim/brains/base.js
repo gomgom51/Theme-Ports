@@ -62,6 +62,7 @@ import { yardDealOpen, yardDealPrice, takeYardDeal } from '../yarddeal.js';
 import { BUILD_OPTIONS } from '../../data/tech.js';
 import { aiMisses } from '../../data/aistyles.js';
 import { stuntMove, stuntsDay, stuntSells } from './stunts.js';
+import { granarySells } from '../trident/grainplan.js';
 import { watch, counterGain, counterReposition, counterDay, counterKeepsWorking, counterCouncil, counterDenounce, clockOf } from './counter.js';
 import { money } from '../format.js';
 import { hireGuards } from '../seajobs.js';
@@ -254,7 +255,7 @@ export class Expert {
       pause(12); return;
     }
     // Marchandise à bord : vendre ici ou là où elle se vend mieux.
-    if (stuntSells(c, ship) && act.sellCargo(st, ctx, ship.id).ok) return; // le tour du monde de la légende (brains/stunts.js)
+    if ((stuntSells(c, ship) || granarySells(st, ship)) && act.sellCargo(st, ctx, ship.id).ok) return; // le tour du monde de la légende (brains/stunts.js)
     if (ship.cargo) {
       const best = bestOutlet(st, ctx, ship, { avoidEmbargo: B.avoidEmbargo(this), skip: (p) => !!B.portBlocked?.(this, ship, p) });
       if (best.port !== here && this.sail(ship, best.port, T.speed)) { carryCargo(ship, here); return; }

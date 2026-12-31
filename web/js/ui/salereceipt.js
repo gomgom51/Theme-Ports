@@ -33,9 +33,13 @@ function moveTag(r) {
 export const receivedTip = (q) => (q.loan ? 'Ce qui entre en caisse, manutention et prêt déduits.' : 'Ce qui entre en caisse, manutention déduite.');
 const receivedLabel = (q) => (q.received < 0 ? 'Vous payez, prêt remboursé' : q.loan ? 'Vous recevez, prêt remboursé' : 'Vous recevez');
 
+// Vendu au grenier vide (sim/trident/grainprice.js) : le « résultat » d'une vente ne compte pas le voyage, déjà payé ; ici il ne fait que le rendre.
+export const grainPaid = (q) => (q.profit > 0 ? `Prix fixe du grenier : ces ${money(q.profit)} couvrent le voyage, déjà payé. Rien de plus.` : 'Prix fixe : il couvre l\'achat et le voyage, rien de plus.');
+
 // Pourquoi ce verdict, en une phrase : le cours du port visé pendant le voyage, ou le port choisi à la place.
-function whyLine(v, here) {
+function whyLine(v, here, q) {
   const days = Math.max(1, Math.round(v.days));
+  if (q.fixed) return ['🔱 ', h('span', grainPaid(q))];
   if (v.fixed) return '📣 Toute la cargaison au prix promis de l\'appel d\'offres : aucun pari, pas de verdict.';
   if (v.elsewhere) {
     const r = v.unit / v.aimNow - 1;
@@ -77,10 +81,10 @@ export async function saleReceipt(app, ship, q, v) {
     gangCutLine(state, ship, q), // la part du gang de la ville (sim/mafia.js PARTNER)
     h('div.pay-line', { style: at(lines.length) }, [h('span', receivedLabel(q)), h('b', money(Math.abs(q.received)))]),
     h('div.pay-total', { style: { animation: 'pay-in .35s ease-out both', ...at(lines.length) } }, [h('span', 'Résultat'), h('span', { class: q.profit >= 0 ? 'pos' : 'neg' }, money(q.profit, true))]),
-    h('p.receipt-why', { style: { animation: 'pay-in .35s ease-out both', ...at(lines.length + 1) } }, whyLine(v, here)),
+    h('p.receipt-why', { style: { animation: 'pay-in .35s ease-out both', ...at(lines.length + 1) } }, whyLine(v, here, q)),
     // Le cachet : encre marine, les barres de l'échelle du jeu en couleur (vert, rouge, ou encre « comme prévu »).
     h('span.verdict-seal', { class: tone, style: { '--seal-at': `${0.15 + (lines.length + 1) * 0.45}s` } }, v.fixed
-      ? [h('span.seal-icon', '📣'), h('span', 'Prix promis')]
+      ? [h('span.seal-icon', q.fixed ? '🔱' : '📣'), h('span', q.fixed ? 'Prix fixe' : 'Prix promis')]
       : [h('span', { html: gradeSVG(v.step, 5) }), h('span', VERDICT.names[v.step - 1])]),
   ]);
   const choice = await dialog({

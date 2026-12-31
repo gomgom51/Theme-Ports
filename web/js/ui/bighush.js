@@ -2,8 +2,10 @@
 // marchandise (le prix de son silence) ; dehors, l'homme au feutre note votre dette dans son petit carnet noir : un trait, un service.
 import { R, hash, clamp01 } from './pixel.js';
 import { bigFilm, GW, GH, keep, sheet, grad, wire, shine, human, smooth, span, oval, frame, vessel, sail, starry, orb, dark, lite } from './bigfilm.js';
-import { captain, arm, beam, eyes, pop, fade, cut, step, tune } from './bigcast.js';
+import { arm, beam, eyes, pop, fade, cut, step, tune } from './bigcast.js';
+import { captain, looseCap } from './bigcaptain.js';
 import { AMBER, boss, BOSS_COAT, lids, darkQuay, nightShip, streetLamp, sedan, hound } from './bigmob.js';
+import { handset } from './bigitems.js';
 import { EMBLEM, stamp } from './bigmarks.js';
 import { landOf } from './bigabroad.js';
 import { wayOf, goods, paintGoods, setDown } from './bigparcel.js';
@@ -18,7 +20,6 @@ const agent = (g, x, y, s, p = {}) => { // l'agent des douanes : sa casquette bl
 };
 const sweat = (g, t, x, y, s, n = 5) => { for (let i = 0; i < n; i++) { const u = (t * 0.9 + i / n) % 1, d = i % 2 ? 1 : -1, X = x + 0.5 * s + d * (3.4 + u * 2.2 + (i % 3) * 0.5) * s, Y = y - (24.5 - u * u * 7 + (i % 3) * 0.6) * s, q = Math.max(2, Math.round(s * 0.42)); g.save(); g.globalAlpha = 1 - u * u; R(g, X, Y, q, q * 1.5, '#a8dcf4'); R(g, X, Y, Math.max(1, q / 2), q * 0.7, '#ffffff'); g.restore(); } }; // la sueur, autour de la tête
 const wideEyes = (g, x, y, s) => { for (const e of [-2, 0.8]) { R(g, x + e * s, y - 22.6 * s, 2.2 * s, 2.8 * s, '#ffffff'); R(g, x + (e + 0.8) * s, y - 21.4 * s, 0.6 * s, 0.6 * s, '#14161c'); } };
-const handset = (g, x, y, s, c) => { R(g, x, y, 1.6 * s, 7 * s, c); R(g, x - 1 * s, y - 0.6 * s, 2.8 * s, 2.2 * s, c); R(g, x - 1 * s, y + 5.4 * s, 2.8 * s, 2.2 * s, c); R(g, x, y, 0.5 * s, 7 * s, lite(c, 0.3)); };
 
 // ---------- Le bureau des douanes, la nuit ----------
 const PH = { ring: 1.5, pick: 2.5, split: 3.1, word: 4, pale: 4.5, back: 6, hang: 6.7, eat: 7, gulp: 8.4, keep: 8.8, nice: 10, go: 10.4, quay: 11.6, book: 13.1, line: 14, shut: 15.3, end: 17 };
@@ -61,7 +62,7 @@ function office(g, t, o) {
   else if (way === 'hand') { const d = smooth(span(t, PH.keep, PH.nice - 0.3)); g.save(); g.beginPath(); g.rect(0, 0, GW, d > 0.4 ? 226 : 230); g.clip(); paintGoods(g, b, 284 - Math.min(1, d * 2.5) * 40, 228 + Math.max(0, d - 0.4) * 80); g.restore(); if (t > PH.keep - 0.3 && t < PH.nice + 0.15) Q(284 - Math.min(1, d * 2.5) * 40 + 12, Math.min(226, 206 + Math.max(0, d - 0.4) * 60)); }
   if (t > (pk ? PH.nice : PH.gulp + 0.4)) tune(g, t, ax + 22, ay - 104);
   // vous, la casquette à la main, puis dehors en vitesse
-  const cx = 508 + leave * 130, on = t > PH.go; captain(g, cx, 318, s, { arms: on ? [0.3, 0.3] : [null, null], hat: on ? 'officer' : 'bare', step: step(t, leave > 0 && leave < 1) }); eyes(g, cx, 318, s, t > PH.go ? 0 : t < PH.ring ? -0.6 : -1, t < PH.ring ? 1 : 0); if (!on) { R(g, cx - 14, 318 - 58, 34, 13, '#f0ece0'); R(g, cx - 14, 318 - 46, 34, 5, '#1a2440'); R(g, cx + 1, 318 - 55, 5, 5, '#f2cf4a'); arm(g, cx - 19, 242, cx - 12, 268, 14, '#182848', SK); arm(g, cx + 22, 242, cx + 18, 268, 14, '#2c4270', SK); } if (t < PH.ring + 0.4) sweat(g, t, cx, 318, s);
+  const cx = 508 + leave * 130, on = t > PH.go; captain(g, cx, 318, s, { arms: on ? [0.3, 0.3] : [null, null], hat: on ? 'officer' : 'bare', step: step(t, leave > 0 && leave < 1) }); eyes(g, cx, 318, s, t > PH.go ? 0 : t < PH.ring ? -0.6 : -1, t < PH.ring ? 1 : 0); if (!on) { looseCap(g, cx + 3, 318 - 40, 4.4); arm(g, cx - 19, 242, cx - 12, 268, 14, '#182848', SK); arm(g, cx + 22, 242, cx + 18, 268, 14, '#2c4270', SK); } if (t < PH.ring + 0.4) sweat(g, t, cx, 318, s);
   hound(g, 74, 324, 3.2, t, { up: t > PH.eat && t < PH.keep ? 0.6 : 0 }); if (t > PH.eat && t < PH.eat + 1.1) pop(g, 88, 240, 3, '#ffe48a'); // le chien n'en revient pas
 }
 
@@ -78,14 +79,13 @@ function wires(g, t, f) {
 }
 
 // ---------- Le petit carnet noir ----------
-const capOf = (g, x, y, k, c) => { R(g, x - 7 * k, y - 6 * k, 14 * k, 6 * k, c[0]); R(g, x - 7 * k, y, 14 * k, 2 * k, c[1]); R(g, x - 1 * k, y - 4 * k, 2 * k, 2 * k, c[2]); };
 function page(g, t, a) { // a : le trait, de 0 à 1
   g.drawImage(grad(['#171420', '#221c2a', '#100e16'], GW, GH), 0, 0); shine(g, 300, 120, 300, 200, '#ffc868', 0.3);
   R(g, 92, 34, 420, 270, '#08080c'); R(g, 96, 38, 412, 262, '#1e1e26'); for (const x of [106, 304]) { R(g, x, 46, 194, 246, '#efe6cc'); for (let j = 0; j < 9; j++) R(g, x + 10, 74 + j * 25, 174, 1, '#c8bc9c'); } R(g, 296, 46, 14, 246, '#cfc4a4'); R(g, 302, 40, 3, 258, '#8a7f66'); R(g, 420, 288, 8, 40, RED);
   // ceux d'avant : le douanier, le banquier, le juge ; tous ont payé
   const paid = (y, n) => { for (let i = 0; i < n; i++) wire(g, 200 + i * 13, y - 14, 197 + i * 13, y + 10, '#2c2a34'); for (let i = 0; i < 3; i++) wire(g, 128, y + 6 + i, 276, y - 10 + i, '#b8302a'); };
-  capOf(g, 152, 88, 2.4, ['#34587c', '#14243a', '#e8c050']); paid(86, 4); { R(g, 138, 126, 28, 18, '#2a2a32'); R(g, 130, 142, 44, 5, '#2a2a32'); R(g, 138, 137, 28, 4, '#8c2430'); paid(138, 2); } { oval(g, 152, 184, 20, 15, '#4a4640'); for (const e of [-1, 1]) for (let j = 0; j < 3; j++) oval(g, 152 + e * 15, 188 + j * 8, 8, 6, '#4a4640'); oval(g, 152, 184, 17, 12, '#f8f6ee'); for (let j = 0; j < 3; j++) R(g, 142, 178 + j * 5, 20, 1, '#b8b4a8'); for (const e of [-1, 1]) for (let j = 0; j < 3; j++) oval(g, 152 + e * 15, 188 + j * 8, 6, 4, j % 2 ? '#dcd8cc' : '#f8f6ee'); paid(190, 5); }
-  capOf(g, 400, 140, 7, ['#fbf8f0', '#1a2440', '#f2cf4a']); R(g, 350, 97, 101, 2, '#8c8470'); R(g, 350, 97, 2, 42, '#8c8470'); R(g, 449, 97, 2, 42, '#8c8470'); // vous
+  looseCap(g, 152, 93, 4.1, { crown: ['#34587c', '#14243a', '#e8c050'] }); paid(86, 4); { R(g, 138, 126, 28, 18, '#2a2a32'); R(g, 130, 142, 44, 5, '#2a2a32'); R(g, 138, 137, 28, 4, '#8c2430'); paid(138, 2); } { oval(g, 152, 184, 20, 15, '#4a4640'); for (const e of [-1, 1]) for (let j = 0; j < 3; j++) oval(g, 152 + e * 15, 188 + j * 8, 8, 6, '#4a4640'); oval(g, 152, 184, 17, 12, '#f8f6ee'); for (let j = 0; j < 3; j++) R(g, 142, 178 + j * 5, 20, 1, '#b8b4a8'); for (const e of [-1, 1]) for (let j = 0; j < 3; j++) oval(g, 152 + e * 15, 188 + j * 8, 6, 4, j % 2 ? '#dcd8cc' : '#f8f6ee'); paid(190, 5); }
+  looseCap(g, 400, 153, 11); R(g, 350, 97, 101, 2, '#8c8470'); R(g, 350, 97, 2, 42, '#8c8470'); R(g, 449, 97, 2, 42, '#8c8470'); // vous
   const x0 = 402, y0 = 184, X = x0 - a * 9, Y = y0 + a * 74; for (let j = 0; j < 74 * a; j++) R(g, x0 - j * 9 / 74 - 2 + (hash(j, 3) % 2), y0 + j, 5, 1, '#22202a'); // un trait, un service
   const hx = X + (a > 0 && a < 1 ? 0 : a >= 1 ? 18 : 14), hy = Y - (a > 0 && a < 1 ? 0 : 12) + Math.sin(t * 2) * 1.5; for (let j = 0; j < 86; j++) R(g, hx + j * 0.8, hy - j * 0.62, 8, 5, j < 7 ? '#22202a' : j < 14 ? '#e8c89c' : '#d8a02c'); R(g, hx + 40, hy - 34, 40, 30, '#141418'); for (let i = 0; i < 4; i++) { R(g, hx + 24 + i * 3, hy - 28 + i * 9, 34, 8, '#1c1c22'); R(g, hx + 24 + i * 3, hy - 28 + i * 9, 34, 2, '#3a3a44'); } beam(g, hx + 74, hy - 8, hx + 210, hy + 84, 46, BOSS_COAT); beam(g, hx + 66, hy - 12, hx + 76, hy - 4, 40, '#f0ece0');
 }

@@ -2,7 +2,7 @@
 // les mêmes actions que les joueurs humains.
 import { shipperK } from './clients.js';
 import { foulK } from './payments.js';
-import { contractK } from './perks.js';
+import { contractK, farePay } from './perks.js';
 import { nationalYard, winterPayK, electricLead } from './home.js';
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
@@ -36,6 +36,7 @@ import { hullBanned } from './pollution.js';
 import { pointCost, partOf } from './defects.js';
 import { sellOwn, tridentLure, tridentMove } from './trident/minds.js';
 import { stuntMove, stuntsDay, stuntSells } from './brains/stunts.js';
+import { granarySells } from './trident/grainplan.js';
 import { SHOW, showOf, showOpen, entered, reachT, leaveShow, afterRepair, showAnchors } from './boatshow.js';
 import { jobRiskCost, hireGuards, withJob } from './seajobs.js';
 
@@ -159,7 +160,7 @@ export function aiShipIdle(state, ctx, rng, ship) {
   }
 
   // 1. Marchandise à bord : vendre ici ou aller la vendre ailleurs (le tour du monde de la légende vend à chaque escale).
-  if (stuntSells(company, ship) && act.sellCargo(state, ctx, ship.id).ok) return;
+  if ((stuntSells(company, ship) || granarySells(state, ship)) && act.sellCargo(state, ctx, ship.id).ok) return;
   if (ship.cargo && !ship.cargo.contractId) {
     const best = bestOutlet(state, ctx, ship, { avoidEmbargo: avoidsEmbargo(state, company) });
     if (best.port !== here && act.depart(state, ctx, ship.id, best.port, T.speed, true).ok) { carryCargo(ship, here); return; }
@@ -370,7 +371,7 @@ export function bestOutlet(state, ctx, ship, o = {}) {
     const trip = tripCost(state, ctx, ship, p);
     if (!trip) continue;
     if (o.skip?.(p, trip)) continue;
-    const gross = quoteSellAt(state, p, ship.cargo.good, ship.cargo.qty, trip.days, ship.id).total;
+    const gross = quoteSellAt(state, p, ship.cargo.good, ship.cargo.qty, trip.days, ship.id, undefined, act.grainDeal(state, ctx, ship, p, ship.cargo)).total;
     const net = gross * 0.97 - trip.cost - (emb ? embargoCost(state, company, ship, gross) : 0) - partnerCut(state, company, p, gross * 0.97 - ship.cargo.cost); // la part du gang (sim/mafia.js PARTNER)
     if (net > best.value * 1.05) best = { port: p, value: net };
   }
@@ -398,7 +399,7 @@ export function jobOptions(state, ctx, ship, o) {
   if (surveyLate(state, ship)) return options; // visite du chantier en retard : ni contrat ni négoce
   for (const c of state.contracts) {
     if (c.from !== here || c.takenBy !== null) continue;
-    if (c.special && o.noJobs) continue; // le capitaine à la barre laisse les missions spéciales au patron (sim/seajobs.js)
+    if ((c.special || c.sealed) && o.noJobs) continue; // le capitaine à la barre laisse les missions spéciales (sim/seajobs.js) et la cargaison confidentielle au patron
     if (o.goods && !o.goods.includes(c.good)) continue;
     if (c.embargo && o.avoidEmbargo) continue; // pavillon qui applique les sanctions, ou déjà sanctionnée : on s'abstient
     if (shuns(c.good)) continue;
@@ -415,7 +416,7 @@ export function jobOptions(state, ctx, ship, o) {
     // Aide d'urgence : à perte ; seule l'IA vertueuse (qui vise la victoire de la réputation) y gagne de la vertu utile.
     const virtuous = !!o.virtuous;
     const repValue = c.charity && virtuous ? aidVirtue(state, company, c) * 300000 : c.navy != null && !company.human ? navyStep(state, company, c) * NAVY.aiPoint : 0; // vertu dégressive si elle a déjà livré cette marchandise à cet appel ; une cargaison de la marine : le cap moral qu'elle fait monter
-    const pay = c.pay * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c) * foulK(state, company, c); // chargeur soucieux de son image ; port d'hiver ; records et haut fait (sim/perks.js)
+    const pay = farePay(state, company.id, c) * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c) * foulK(state, company, c); // chargeur soucieux de son image ; port d'hiver ; records et haut fait (sim/perks.js)
     // L'IA vertueuse (victoire de la réputation) fuit le pétrole, qui lui coûte de la vertu : elle n'en
     // transporte que faute de mieux.
     const oilShame = virtuous && OIL_GOODS.includes(c.good) ? pay * VIRTUOUS_OIL_PENALTY : 0;
@@ -454,7 +455,8 @@ export function jobOptions(state, ctx, ship, o) {
           if (o.skip?.('trade', g, p, trip)) continue;
           // Cours attendu à l'arrivée (les prix momentanément hauts retombent pendant le voyage),
           // appel d'offres compris (sa part encore libre, si l'on arrive avant la date limite).
-          const sell = quoteSellAt(state, p, g, qty, trip.days, ship.id).total - qty * eco.HANDLING_COST[hold];
+          const fixed = act.grainDeal(state, ctx, ship, p, { good: g, qty, hold, cost: buy.total }); // un port du grenier vide : prix fixe
+          const sell = quoteSellAt(state, p, g, qty, trip.days, ship.id, undefined, fixed).total - qty * eco.HANDLING_COST[hold];
           const L = fin ? loanQuote(loan, fin.rate, trip.days) : null, interest = L ? L.interest + L.short : 0; // frais de prêt court compris
           // Coût d'opportunité de l'argent immobilisé dans la cargaison (il aurait pu acheter des
           // navires) : sans lui, l'IA négocie trop, sa flotte grandit moins et elle devient fragile.

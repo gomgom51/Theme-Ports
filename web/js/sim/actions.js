@@ -6,10 +6,10 @@ import { slowHours, wayBy } from './waypoints.js';
 import { windKnots } from './sail.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, SHIP_CATEGORIES, CREW_LEVELS, SURVEY } from '../data/ships.js';
-import { GOODS, OIL_GOODS, HOLD_NEEDS } from '../data/goods.js';
+import { GOODS, isSealed, OIL_GOODS, HOLD_NEEDS } from '../data/goods.js';
 import * as eco from './economy.js';
 import {
-  boxLeft, book, news, shipById, contractById, companyOf, creditRoom, borrowCost, heavyDebt, createShip, shipLog, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, changeVirtue, oilVirtueLoss, costStat, hasCargo,
+  boxLeft, book, news, shipById, contractById, companyOf, creditRoom, borrowCost, heavyDebt, createShip, shipLog, takeCrew, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, changeVirtue, oilVirtueLoss, costStat, hasCargo,
 } from './core.js';
 import { boardHeld, forcedOn, heldWhy } from './pact.js';
 import { LENT } from '../data/trident.js';
@@ -20,9 +20,11 @@ import { taintShip, isEmbargoed, taintActive, taintEnd } from './shady.js';
 import { burnMod } from './equipment.js';
 import { clientRefusal, imageFactor, trustedK, ABANDON, abandonFee, abandonGrudge } from './clients.js';
 import { foulPlay } from './payments.js';
-import { contractK, yardK as yardTimeK, newShipK, tenderPayK, closedPassReady, closedPassAt } from './perks.js';
+import { councilWait, sealedSigned } from './trident/mandate.js';
+import { contractK, farePay, yardK as yardTimeK, newShipK, tenderPayK, closedPassReady, closedPassAt } from './perks.js';
 import { lenderTerms, openLoan, settleLoan, loanCost, tenderShare, deliverTender, commitOnDeparture, financedShare, lotShare, takeLot, lotById, commitLot, buyableStock, DUBIOUS, dubiousById, dubiousRisk, dubiousSellable, aimCargo, tradeVerdict, VERDICT } from './trade.js';
 import { skillHandling, wearAvg, rank, MAX_RANK, fuelDealOpen, fuelDealOn, crewGoal, startTraining } from './crew.js';
+import { crewNext } from './crewmove.js';
 import { realKnots, genNow, genPriceK, optsShare, optsDays, iceOptPrice, shipDwt, shipDraft, isElectric, tankOf, canCharge, rangeDays, optionOpen } from './tech.js';
 import { BUILD_OPTIONS } from '../data/tech.js';
 import { paintOf } from '../data/paints.js';
@@ -38,6 +40,7 @@ import { dropWait, partnerQuote, onPartnerSale } from './mafia.js';
 import { respectCut } from './lowrespect.js';
 import { icebergShip } from '../data/eggs.js';
 import { tridentUnload, tridentBought } from './trident.js';
+import { agreedPrice, feedsGranary } from './trident/grainprice.js';
 import { tourUnload } from './stunts.js';
 import { farOpen } from './far.js';
 import { say } from '../data/guest.js';
@@ -302,6 +305,17 @@ export function moveCost(state, ship, p) {
     fixed: eco.fixedDayCost(T, companyOf(state, ship).flag, 'active', age, ship.crew) * p.seaDays };
 }
 
+// Le prix fixe que propose un port du grenier vide pour ce grain, $/t (sim/trident/grainprice.js) ; null : pas un de ces ports.
+// Ce qu'il a coûté, la manutention des deux ports et le voyage à l'allure de service : vendu là, il ne laisse ni gain ni perte.
+export function grainDeal(state, ctx, ship, to, { good, qty, hold, cost }) {
+  if (!(qty > 0) || !ship.port || !feedsGranary(state, to, good)) return null;
+  const T = SHIP_TYPES[ship.type], p = planVoyage(state, ctx, ship, to, T.speed);
+  if (p.nm == null) return null;
+  const days = p.seaDays + (eco.handlingHours(ship.port, hold, qty, ship.type) + eco.handlingHours(to, hold, qty, ship.type)) / HOURS_PER_DAY;
+  const voyage = p.fuelCost + p.fees + eco.fixedDayCost(T, companyOf(state, ship).flag, 'active', eco.ageYears(state, ship), ship.crew) * days;
+  return (cost + voyage) / qty + (eco.HANDLING_COST[hold] || 0);
+}
+
 // Navire électrique (sim/tech.js) : la batterie doit tenir l'étape. Sans borne de recharge (petits ports), un groupe
 // électrogène loué recharge au triple du prix (eco.fuelPrice) : jamais bloqué, et le surcoût est dit avant le départ.
 function electricLimits(ship, to, res) {
@@ -393,7 +407,7 @@ function launch(state, ctx, ship, plan) {
   st.trips.push({
     from: ship.port, to: plan.to, d0: state.t, d1: null, nm: Math.round(p.nm),
     kind: ship.dark ? 'noir' : ctr ? (ctr.charity ? 'aide' : 'contrat') : ship.cargo ? 'negoce' : 'lest',
-    good: ship.dark ? null : ship.cargo?.good || null, rev: null,
+    good: ship.dark || isSealed(ship.cargo?.good) ? null : ship.cargo?.good || null, rev: null, // la confidentielle ne compte pour aucune marchandise
     cost: Math.round(p.fuelCost + p.fees + (p.escortOut || 0)), // frais du voyage (record « Le coup de l'année »)
     fill: ship.cargo ? Math.round((ship.cargo.qty / Math.max(1, shipDwt(ship))) * 100) / 100 : 0, // cale remplie (ce qui compte pour les records)
     qty: ship.cargo?.qty || 0, // tonnes à bord (record « Tout l'avenir à bord »)
@@ -404,6 +418,10 @@ function launch(state, ctx, ship, plan) {
   if (ship.cargo || ship.dark) st.nmL += p.nm; else st.nmB += p.nm;
   commitOnDeparture(state, ship, plan.to, p.eta); // appel d'offres à destination : l'engagement s'annonce
   commitLot(state, ship, plan.to, p.eta); // lot soldé à destination, choisi au départ : idem
+  if (ship.cargo && !ship.cargo.contractId) { // du grain pour le grenier vide : son prix se convient au départ
+    const unit = grainDeal(state, ctx, ship, plan.to, ship.cargo);
+    ship.cargo.fixed = unit == null ? null : { port: plan.to, unit };
+  }
   if (company.human) aimCargo(state, ship, plan.to, (p.eta - state.t) / HOURS_PER_DAY); // négoce : le cours visé, pour le bilan à la vente
   // Pétrole : l'image d'un transporteur de pétrole se paie au départ, une fois par cargaison.
   if (ship.cargo && OIL_GOODS.includes(ship.cargo.good) && !ship.cargo.oilShame) {
@@ -488,11 +506,14 @@ export function contractBlock(state, ctx, ship, contract) {
   if (ship.cargo) return no('busy', 'Les cales ne sont pas vides.');
   if (ship.dark) return no('busy', 'Les cales sont occupées par la cargaison noire.');
   if (surveyLate(state, ship)) return no('busy', LATE_SURVEY);
-  if (!eco.cargoOpen(contract, company.id)) return no('client', `Cargaison de la marine, réservée à ${state.companies[contract.reservedFor]?.name || 'une autre compagnie'}.`);
+  if (!eco.cargoOpen(contract, company.id)) {
+    const who = state.companies[contract.reservedFor]?.name || 'une autre compagnie';
+    return no('client', contract.council ? `Contrat du Conseil maritime, réservé à ${who}.` : `Cargaison de la marine, réservée à ${who}.`);
+  }
   const hold = eco.holdFor(ship.type, contract.good), to = portName(contract.to);
   if (!hold) return no('hold', HOLD_NEEDS[GOODS[contract.good].holds[0]]);
   if (contract.minGen && (ship.gen || 0) < contract.minGen) return no('gen', `Réservé aux navires neufs de ${contract.minGen} ou plus récents.`);
-  if (!eco.portHandles(contract.from, hold) || !eco.portHandles(contract.to, hold)) return no('port', `${portName(eco.portHandles(contract.from, hold) ? contract.to : contract.from)} n'a pas de terminal pour cette cargaison.`);
+  if (!contract.sealed && (!eco.portHandles(contract.from, hold) || !eco.portHandles(contract.to, hold))) return no('port', `${portName(eco.portHandles(contract.from, hold) ? contract.to : contract.from)} n'a pas de terminal pour cette cargaison.`);
   if (contract.qty > shipDwt(ship)) return no('size', `Trop lourd : ce navire porte ${num(shipDwt(ship))} t.`);
   if (bannedUntil(company, PORTS[contract.to].flag) > state.t) return no('closed', `${FLAGS[PORTS[contract.to].flag].name} interdit ses ports à votre compagnie (pollution).`);
   if (closedPort(company, contract.to)) return no('closed', `Liste noire : ${FLAGS[PORTS[contract.to].flag].name} saisirait le navire à son arrivée.`);
@@ -522,7 +543,8 @@ export function contractBlock(state, ctx, ship, contract) {
     if (company.confidence < contract.minRep) return no('trust', `Ce chargeur veut une confiance de ${contract.minRep}. Vous avez ${have}.`, { need: contract.minRep, have });
   }
   if (contract.deadline <= state.t) return no('gone', 'Le délai est déjà dépassé.');
-  return null;
+  const wait = contract.council ? councilWait(state, company.id) : null; // un seul contrat du Conseil à la fois (sim/trident/mandate.js)
+  return wait ? no('council', wait) : null;
 }
 export const checkContract = (state, ctx, ship, contract) => contractBlock(state, ctx, ship, contract)?.text ?? null;
 
@@ -544,6 +566,7 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
   c.takenAt = state.t; c.takenCo = ship.owner; // pour les cartes d'opportunité (« prise par … »)
   const leg = eco.legOf(c);
   if (leg) c.deadline = state.t + leg; // aide d'urgence, mission spéciale : le délai court à partir de la signature
+  c.pay = farePay(state, ship.owner, c); // une aide d'urgence : rien, ou son voyage remboursé (« Main tendue »)
   // Chargeur soucieux de son image : le fret suit la vertu du transporteur (affiché avant).
   const img = imageFactor(companyOf(state, ship), c.client);
   if (img !== 1) { c.pay = Math.round((c.pay * img) / 1000) * 1000; c.imageK = img; }
@@ -569,11 +592,12 @@ export function acceptContract(state, ctx, shipId, contractId, opts = {}) {
     leaderTook(state, companyOf(state, ship), c.golden ? [`golden:${c.id}`] : [`convoy:${c.id}`, `state:${c.id}`], 'took', { what, port });
   }
   ship.cargo = { good: c.good, qty: c.qty, hold, contractId: c.id };
+  if (c.sealed) sealedSigned(state, companyOf(state, ship), c); // la cargaison confidentielle du Conseil : une seule fois
   if (c.special) ship.cargo.special = { kind: c.special.kind, zone: c.special.zone || null, to: c.to, t: state.t, hit: false }; // convoi de danger ou cargaison d'État : son risque voyage avec elle
   if (c.embargo) taintShip(state, ship, c.from, c.pay); // statut d'embargo du contrat (règle n° 1)
   startBusy(state, ship, 'chargement', eco.handlingHours(ship.port, hold, c.qty, ship.type));
   ship.plan = { to: c.to, speed: p.speed, autoRefuel: opts.autoRefuel ?? true };
-  shipLog(state, ship, `Contrat : ${num(c.qty)} t de ${GOODS[c.good].name.toLowerCase()} pour ${portName(c.to)} avant le ${formatDate(c.deadline)}`);
+  shipLog(state, ship, c.sealed ? `Contrat : une cargaison confidentielle pour ${portName(c.to)} avant le ${formatDate(c.deadline)}` : `Contrat : ${num(c.qty)} t de ${GOODS[c.good].name.toLowerCase()} pour ${portName(c.to)} avant le ${formatDate(c.deadline)}`);
   return { ok: true };
 }
 
@@ -727,11 +751,15 @@ export function quoteSale(state, ship) {
   // Prix garanti à ce port (anciennes parties) : jamais moins que le cours promis.
   const fl = ship.cargo.floor;
   if (fl && fl.port === ship.port && state.t <= fl.until && fl.unit * marketQty > q.total) q = { ...q, avg: fl.unit, total: fl.unit * marketQty, guaranteed: true };
+  // Grain convenu avec un port du grenier vide : son prix fixe, ni premier choix ni mauvaise réputation.
+  const agreed = buyBack || fromDepot || !marketQty ? null : agreedPrice(state, ship.cargo, ship.port, q.avg);
+  if (agreed != null) q = { avg: agreed, total: agreed * marketQty, delta: 0, fixed: true };
+  const grade = q.fixed ? 0 : ship.cargo.grade || 0;
   // Premier choix : la marchandise phare achetée au port d'attache se paie plus cher (marché comme appel d'offres).
   // Record « L'ami des villes » : la part livrée à l'appel d'offres payée PERKS.tenderPay de plus (sim/perks.js).
-  let total = (q.total + (share ? share.qty * share.tender.unit * tenderPayK(state, ship.owner) : 0)) * (1 + (ship.cargo.grade || 0));
+  let total = (q.total + (share ? share.qty * share.tender.unit * tenderPayK(state, ship.owner) : 0)) * (1 + grade);
   // Mauvaise réputation : les acheteurs honnêtes paient moins (sim/lowrespect.js). Ni reprise, ni lot louche, ni prix garanti.
-  const cut = buyBack || ship.cargo.dubious || q.guaranteed ? 0 : respectCut(state.companies[ship.owner], ship.cargo.boughtAt, ship.port);
+  const cut = buyBack || ship.cargo.dubious || q.guaranteed || q.fixed ? 0 : respectCut(state.companies[ship.owner], ship.cargo.boughtAt, ship.port);
   const lost = total * cut;
   total -= lost;
   const handling = ship.cargo.qty * (eco.HANDLING_COST[ship.cargo.hold] || 0);
@@ -746,7 +774,7 @@ export function quoteSale(state, ship) {
   const gang = buyBack || fromDepot ? null : partnerQuote(state, state.companies[ship.owner], ship.port, net - ship.cargo.cost - lent);
   const taken = gang?.taken || 0;
   return {
-    ...q, avg: sound ? total / sound : 0, total, handling, net: net - taken, marketQty, tender: share, buyBack, fromDepot, grade: ship.cargo.grade || 0, cut, lost,
+    ...q, avg: sound ? total / sound : 0, total, handling, net: net - taken, marketQty, tender: share, buyBack, fromDepot, grade, cut, lost,
     loan: loan ? { amount: loan.amount, ...owed, lender: loan.lender, dest: loan.dest } : null,
     // received : ce qui entre en caisse, le prêt sur la cargaison remboursé (la somme écrite sur les boutons « Vendre »).
     received: net - taken - (loan ? loan.amount + lent : 0),
@@ -767,7 +795,7 @@ export function sellCargo(state, ctx, shipId, checked = false) {
   if (q.dubious && !q.dubious.sellable) return fail('Marchandise sans papiers : personne ne l\'achète ici, seulement dans un port louche.');
   if (q.dubious && q.dubious.risk > 0 && !checked) return fail('Marchandise aux papiers réécrits : la vente passe par la douane, à décider sur la fiche du navire.');
   const company = companyOf(state, ship);
-  if (q.marketQty > 0) eco.applyTrade(state, ship.port, ship.cargo.good, q.marketQty, 'sell');
+  if (q.marketQty > 0 && !q.fixed) eco.applyTrade(state, ship.port, ship.cargo.good, q.marketQty, 'sell'); // un prix fixe ne touche pas au cours
   const taken = q.gang?.taken || 0, value = q.net + taken; // la vente entière ; la part du gang sort en affaires discrètes
   book(state, company, value, 'negoce', ship);
   if (taken) book(state, company, -taken, 'discret', ship);
@@ -788,7 +816,7 @@ export function sellCargo(state, ctx, shipId, checked = false) {
   if (!quiet) onTradeSale(state, company, { qty: ship.cargo.qty, good: ship.cargo.good, value });
   if (!quiet) onPartnerSale(state, company, ship.port, { value, profit: q.profit + taken, gang: q.gang }); // le gang compte (sim/mafia.js)
   onPortDeal(state, company, ship.port, ship); // « Toutes les escales » : une cargaison vendue ici
-  if (!quiet) { tridentUnload(state, { company, ship, port: ship.port, qty: ship.cargo.qty }); tourUnload(state, ship, ship.port); } // le défi de l'été (sim/trident.js) ; l'exploit du tour du monde (sim/stunts.js)
+  if (!quiet) { tridentUnload(state, { company, ship, port: ship.port, qty: ship.cargo.qty, good: ship.cargo.good }); tourUnload(state, ship, ship.port); } // le défi de l'été (sim/trident.js) ; l'exploit du tour du monde (sim/stunts.js)
   const what = GOODS[ship.cargo.good].name.toLowerCase();
   shipLog(state, ship, q.buyBack
     ? `Reprise au port de chargement de ${portName(ship.port)} : ${num(ship.cargo.qty)} t de ${what}, perte de ${money(Math.max(0, -q.profit))}`
@@ -888,7 +916,7 @@ export const listingOpen = (state, l, companyId) => { const r = reservedFor(stat
 // Délai avant la première visite du chantier d'un navire d'occasion (une annonce de départ : le vendeur l'a fait visiter).
 export const listingGrace = (l) => (l.for != null ? SURVEY.graceStarter : SURVEY.graceBuy);
 // loan : emprunter d'abord ce qui manque (bouton « Emprunter X et acheter »).
-export function buyUsedShip(state, ctx, rng, companyId, listingId, { loan = false } = {}) {
+export function buyUsedShip(state, ctx, rng, companyId, listingId, { loan = false, bench = false } = {}) { // bench : l'équipage qui attend reste à terre
   const company = state.companies[companyId];
   const l = state.used.find((x) => x.id === listingId);
   if (!l) return fail('Ce navire a déjà été vendu.');
@@ -903,6 +931,7 @@ export function buyUsedShip(state, ctx, rng, companyId, listingId, { loan = fals
   winterKit(company, ship); // port d'hiver : classe glace offerte
   state.used = state.used.filter((x) => x !== l);
   shipLog(state, ship, `Acheté d'occasion à ${portName(l.port)} pour ${money(l.price)}`);
+  if (!bench) takeCrew(state, ship); // l'équipage qui attendait un navire (sim/crewmove.js)
   news(state, `${company.name} achète le ${ship.name} (${SHIP_TYPES[l.type].name.toLowerCase()}) à ${portName(l.port)}.`, { company: companyId, kind: 'fleet' });
   notifyRivals(state, company, ship, `${company.name} achète le ${ship.name} (${SHIP_TYPES[l.type].name.toLowerCase()}) à ${portName(l.port)}.`, false, leaderTook(state, company, [`used:${l.id}`], 'tookShip', { ship: ship.name }));
   return { ok: true, ship };
@@ -984,8 +1013,9 @@ export function newBuildQuote(state, company, typeId, yard, opts = []) {
 }
 export const newBuildPrice = (state, company, typeId, yard, opts = []) => newBuildQuote(state, company, typeId, yard, opts).price;
 
-// paint : l'une des couleurs du chantier (data/paints.js, gratuite), null pour la livrée du modèle. Les concurrents n'en demandent jamais.
-export function orderNewShip(state, companyId, typeId, yard, name, { loan = false, opts = [], paint = null } = {}) {
+// paint : l'une des couleurs du chantier (data/paints.js, gratuite), null pour la livrée du modèle. Les concurrents n'en demandent jamais. bench : l'équipage qui
+// attend un navire reste à terre à la livraison (sim/crewmove.js).
+export function orderNewShip(state, companyId, typeId, yard, name, { loan = false, opts = [], paint = null, bench = false } = {}) {
   const company = state.companies[companyId];
   const Y = yardsFor(company)[yard];
   if (!Y) return fail('Chantier inconnu.');
@@ -996,12 +1026,12 @@ export function orderNewShip(state, companyId, typeId, yard, name, { loan = fals
   if (price > company.cash) return fail(`Il faut ${money(price)} pour cette commande.`);
   company.cash -= price;
   const due = state.t + days * HOURS_PER_DAY;
-  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, yardK, warranty, start: state.t, due, paid: price, aid, gen: genNow(state), opts, elecAhead: opts.includes('electrique') ? electricLead(company) : 0, name: String(name || '').trim().slice(0, 24) || null, paint: paintOf(yard, paint), ...yardTraits(Y, free) });
+  state.orders.push({ id: state.nextId++, owner: companyId, type: typeId, yard, yardK, warranty, start: state.t, due, paid: price, aid, gen: genNow(state), opts, elecAhead: opts.includes('electrique') ? electricLead(company) : 0, name: String(name || '').trim().slice(0, 24) || null, paint: paintOf(yard, paint), bench, ...yardTraits(Y, free) });
   news(state, `${company.name} commande un ${SHIP_TYPES[typeId].name.toLowerCase()} neuf à ${portName(yard)} (livraison le ${formatDate(due)}).`, { company: companyId, kind: 'fleet' });
   return { ok: true, due, price };
 }
 
-export function sellShip(state, ctx, shipId) {
+export function sellShip(state, ctx, shipId, { fire = false } = {}) { // fire : l'équipage s'en va avec le navire
   const ship = shipById(state, shipId);
   if (ship?.lent) return fail(LENT.sale);
   if (boardHeld(state, ship)) return fail('Le conseil a mis ce navire en vente : il le vend lui-même, et garde le prix.');
@@ -1020,11 +1050,11 @@ export function sellShip(state, ctx, shipId) {
     refund = Math.round(ship.detentionCost * left);
     book(state, company, refund, 'reparations', ship);
   }
-  const price = eco.salePrice(state, ship);
+  const price = eco.salePrice(state, ship), stays = !fire && !!crewNext(state, ship);
   company.cash += price;
-  removeShip(state, ctx, ship, 'vendu', price);
+  removeShip(state, ctx, ship, 'vendu', price, { fire });
   news(state, `${company.name} vend le ${ship.name} pour ${money(price)}.`, { company: company.id, kind: 'fleet' });
-  return { ok: true, price };
+  return { ok: true, price, stays }; // stays : l'équipage reste à la compagnie (sim/crewmove.js)
 }
 
 // ---------- Équipage ----------

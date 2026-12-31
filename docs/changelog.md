@@ -4,6 +4,68 @@ What each release changes for players, newest first. Every release bundle adds i
 included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
 before v0.010: [catalogue.md](catalogue.md).
 
+## v0.115
+
+Films with finer people and the captain you picked, a woman captain, crews that outlive their ship, a real prize for Grace's Trident, a granary that counts the
+grain you sell, and advisors who add something each time they speak. **Not balance-tested**: the granary, the unpaid aid, the maritime council's contracts and
+its confidential cargo, and the crews that stay (« Rule changes »); no full game was played for them. **Not seen in Firefox yet**, except the zoom of the map.
+
+### New: what you see and hear
+
+- **133 of the 147 event films are drawn again.** People have a real face, hair and clothes, and the things they hold are finer. No story, length or sound changes.
+- **The films show the captain you picked,** the old one or the new one.
+- **A red-haired woman captain** beside the old one, in four moods (jolly, fierce, angry, sleepy) and in the three portrait styles: on the new game screen, and
+  during a game in the look panel. The old captain keeps his eight moods.
+- **A goodbye film when a ship is sold and her crew stays:** the flag comes down, she sails off under her new owner's funnel and sounds her horn, her captain lifts
+  his cap to her. It plays small, without stopping the game.
+- **The window that sells a ship shows her a last time:** since when she was in the fleet, her voyages, what she brought in, and where her crew goes.
+  Words before and after: 10 → 33.
+- **The rival who wins the Trident brags on the evening's card,** with its portrait and one line of its own for each game: eighty lines. It speaks whether you took
+  part or not; before, only when you had scored too.
+- **The Prince, Lucía and Hector lose their pet words:** 87 lines written again. « My very dear friend » goes from 32 lines to 3, « querido » from 28 to 2. They speak
+  to the red-haired captain as a woman.
+
+### New: advisors who add something
+
+- **74 of the 922 sentences of the five advisors are written again.** They name the record, the country or the step, and give the sum or the gap of the day. When a
+  rival is far ahead, each advisor has a line of their own for the part of the victory that lags behind.
+- **An advisor never names the ship to sell any more:** you pick. Petruța's step « Trade up to a bigger one » is done by any ship replaced by a bigger one, no longer
+  the smallest only.
+- **Do you still need your training wheels?** From the second year, the advisor asks once in January. Yes: a simple tip at once, then one a month for the months with
+  nothing more useful to say. No: the beginner steps not done yet leave their road. A switch at the foot of the advisor's page takes the answer back.
+
+### Rule changes
+
+- **Crews outlive their ship.** A ship sold, taken by the bank, sold by the shareholders, sunk or blown up at the quay leaves her crew to the company, when they have
+  learned something. They board by themselves a ship of the same kind whose crew has learned nothing yet, otherwise the next ship you get. On the same kind of
+  ship they keep everything; on another kind, half their experience and one level of training less. « Fire them » (when you sell) and « Keep them on the bench »
+  (when you buy or order) do otherwise. Computer players follow the same rule.
+- **Grace's Trident prize opens a year of contracts from the maritime council,** on top of the moral compass, which stays as it was. In each port with a clean cargo for
+  your ship, one contract paid 50 % more, with about 1 more trust and 1 more virtue on time, whatever your trust, one at a time. After three of them on time, one
+  confidential cargo in the year: its name and weight are blacked out, it pays two thirds of what Max's bag would have been, and brings about 3 trust. Before, this prize was
+  worth nothing in the first years.
+- **The empty granary: buy grain, sell it in the three ports, the company that brings the most tonnes wins.** Every tonne you bought counts; grain on a contract
+  belongs to the client and does not. All summer, the three ports pay a fixed price that covers the grain and the trip, nothing more; it is agreed when the ship leaves
+  and shown before you buy. A trident stands beside the three cities in Set sail. Grace no longer hands out grain, and her window has nothing to order any more.
+- **Emergency aid is a real contract from a humanitarian association, and it is not paid** (it paid 45 % of the trip). The aid is already gathered and waits only in ports
+  that export those goods; the card says so. Carrying it from or to a country under embargo is allowed: no mark, no fine, and the card says that too. « Helping
+  Hand » still gets the whole trip paid. Young corals for a grey reef follow the same rule. An aid already signed in a saved game keeps its price.
+
+### Bug fixes
+
+- **The map froze for up to one second at each zoom** in Firefox, with « Real-time night ». Cause: the glow of the city lights was painted again in one go each time a zoom came to
+  rest. Guard: it is painted in the background while the map keeps the last lights, and `tools/speed.mjs` now zooms with the night on.
+- **You could bring the most grain to the granary and lose.** Cause: only grain loaded with a button in Grace's window counted, in trips of the three best ships, and no
+  screen said so. Guard: the ranking counts the tonnes sold, and two checks replay it (`tests/qa-bugs.test.mjs`).
+- **Aid grain often waited in a port that buys grain.** Cause: the port was drawn at random. It is now drawn among those that export the goods.
+- **Computer players counted aid to an embargoed country as embargo trade.** Cause: they looked at the port, not at the contract. The contract now decides.
+- **Advisors told a company that already delivers on time to deliver on time,** when its trust slipped back only because a bonus was fading. They now advise a deed.
+- **A thin line of background crossed necks and caps in the films** at some window sizes. Guard: each piece of a drawing now reaches the next one (`block`, `ui/bigfilm.js`).
+
+### For those who read the code
+
+- **[lore/](lore/README.md)** says who the characters are, how each one speaks and what the films tell. To read before writing a line or drawing a film.
+
 ## v0.114
 
 Screens with fewer words, a fleet page that shows each ship on her route, a bank loan in one bar that you sign, crew training that takes time, and tidier

@@ -3,6 +3,7 @@
 // départ et à l'arrivée ; elle y ajoute les caps que la route double (SEAMARKS). Rien ici ne vient de la simulation.
 import { Duo, F, L, R, shade } from './livingstage.js';
 import { rnd } from './pixmath.js';
+import { keep } from './bigfilm.js';
 
 // ---------- Le crayon : mètres au-dessus du sol, tailles réduites ensemble (k), éloignement (al) ----------
 export class Pen {
@@ -195,6 +196,14 @@ export function paintShore(d, HZ, port, cx, k, big = k, atSea = false) {
   MARKS[l.mark](new Pen(d, cx, HZ, s, 0.8));
   return hi * s;
 }
+
+// La côte d'un port, rendue opaque (sa transparence note la distance) et voilée de k vers la teinte du ciel, d'autant plus qu'elle est loin.
+export const coast = (port, w, hz, cx, k, big, sky, amt) => keep(`coast${port}|${w}|${hz}|${cx}|${sky}`, () => {
+  const d = new Duo(w, hz); paintShore(d, hz, port, cx, k, big);
+  const q = d.a.getContext('2d'), im = q.getImageData(0, 0, w, hz), p = im.data, c = [1, 3, 5].map((i) => parseInt(sky.slice(i, i + 2), 16));
+  for (let i = 0; i < p.length; i += 4) { const a = p[i + 3]; if (a < 60) { p[i + 3] = 0; continue; } const far = Math.min(1, amt * (0.55 + (1 - a / 255) * 1.1)); for (let j = 0; j < 3; j++) p[i + j] = p[i + j] * (1 - far) * 0.9 + c[j] * far; p[i + 3] = 255; }
+  q.putImageData(im, 0, 0); return d;
+});
 
 // ---------- Les caps que la route double (longitude, latitude, distance maximale en milles) ----------
 export const SEAMARKS = [

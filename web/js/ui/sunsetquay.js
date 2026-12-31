@@ -2,7 +2,8 @@
 // serre autour des coffres, il en ouvre un, le banquier hoche la tête, et les mêmes gens dansent jusqu'au matin. Pour bigend-soleil.js.
 import { hash, R } from './pixel.js';
 import { GW, GH, grad, shine, orb, bank, path, vessel, tint, rim, sail, human, frame, mine, smooth, span, keep, sheet, calm, mirror, crane, crateBox, SKINS, oval, wire, dark, lite } from './bigfilm.js';
-import { captain, bankman, eyes, arm, onto, step, pop, zoom } from './bigcast.js';
+import { bankman, eyes, arm, onto, step, pop, zoom } from './bigcast.js';
+import { captain } from './bigcaptain.js';
 
 // Les repères de la chanson (victoire.mp3), en secondes : les plans ; « les coffres pleins » à 34 ; elle se tait à 39, puis tout repart.
 export const CUT = { quai: 13.5, ronde: 27.1, coffre: 33.33, signe: 35.75, fete: 39.5, aube: 49.34, fin: 58 };

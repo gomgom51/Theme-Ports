@@ -12,6 +12,7 @@ import { fakeQuote, refitDue, surveyEstimate, surveyLate, surveyOpen, surveyQuot
 import { isElectric, isSail, realKnots, shipDraft, shipDwt, tankOf, techKnots, underWarranty } from '../sim/tech.js';
 import { DEFECT } from '../data/defects.js';
 import { EQUIPMENT } from '../data/equipment.js';
+import { loadText } from '../sim/trident/mandate.js';
 import { GOODS, HOLDS } from '../data/goods.js';
 import { MAP_IDS, PORTS } from '../data/ports.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
@@ -29,8 +30,8 @@ import { shipStatusText } from './panel-ship-kit.js';
 import { portPlaque } from './portplaque.js';
 import { radarEl, shipStats } from './radar.js';
 import { shipRecap } from './recap.js';
-import { crewInfo, justWarn, lastShipWarn } from './risk.js';
-import { canSell, sellButton } from './sellship.js';
+import { crewInfo, justWarn } from './risk.js';
+import { canSell, sellButton, sellNow } from './sellship.js';
 import { rolesEl } from './shiproles.js';
 import { SHIP_ART } from './shipshapes.js';
 import { but, pro, reasonsEl } from './tile.js';
@@ -47,7 +48,7 @@ export function shipDetails(state, ship) {
     h('div.ship-caption', [typePick(state, 'b', T.name, ship.type, { gen: ship.gen || 0, key: `s${ship.id}` }), ` · ${SHIP_ART[ship.type].L} m · ${tonnes(shipDwt(ship))} · ${num1(T.speed + techKnots(ship))} nœuds`]),
     rolesEl(ship.type, { ship, age }),
     fold('fiche-carac', 'Caractéristiques', h('div.ship-sheet-top', [radarEl(shipStats(ship.type, { condition: ship.condition, age }), { color: company.color, size: 220 }), h('div.ship-sheet-side', h('div.ship-stats', [
-      stat('Cargaison', ship.cargo ? [`${GOODS[ship.cargo.good].icon} ${tonnes(ship.cargo.qty)}`, ship.cargo.damage > 0.005 ? ' · ' : null, ship.cargo.damage > 0.005 ? h('span', `avariée ${pct(ship.cargo.damage * 100)}`) : null] : 'Cales vides'),
+      stat('Cargaison', ship.cargo ? [`${GOODS[ship.cargo.good].icon} ${loadText(ship.cargo)}`, ship.cargo.damage > 0.005 ? ' · ' : null, ship.cargo.damage > 0.005 ? h('span', `avariée ${pct(ship.cargo.damage * 100)}`) : null] : 'Cales vides'),
       stat('Capacité', tonnes(shipDwt(ship)), h('div.stat-sub', T.holds.map((x) => HOLDS[x]).join(', '))),
       stat('Tirant d\'eau', `${num1(shipDraft(ship))} m`),
       stat('Âge', `${num1(age)} ans`, h('div.stat-sub', { title: 'Inspection au chantier : tous les cinq ans, dans un port à chantier (onglet Chantier).' }, refitDue(ship) ? `refonte le ${date(ship.surveyDue, true)}` : `inspection le ${date(ship.surveyDue, true)}`)),
@@ -282,9 +283,8 @@ export function busyTab(app, ship) {
     if (detained) {
       const refund = ship.detentionCost ? ship.detentionCost * left / Math.max(1, ship.busyUntil - (ship.detentionStart ?? state.t)) : 0;
       const value = eco.salePrice(state, ship);
-      box.append(h('div.chips', [h('button.btn.small.danger', { disabled: hasCargo(ship), onclick: async () => {
-        if (await confirmBox(`Vendre le ${ship.name} en l'état ?`, h('div', [h('p', `Le courtier en offre ${money(value)}, plus ${money(refund)} de réparations remboursées.`), lastShipWarn(state, ship)]), 'Vendre')) app.act(() => act.sellShip(state, ctx, ship.id), { close: true });
-      } }, `Vendre en l'état · ${money(value + refund)}`)]));
+      box.append(h('div.chips', [h('button.btn.small.danger', { disabled: hasCargo(ship), onclick: () =>
+        sellNow(app, ship, `Vendre le ${ship.name} en l'état ?`, `Le courtier en offre ${money(value)}, plus ${money(refund)} de réparations remboursées.`, { close: true }) }, `Vendre en l'état · ${money(value + refund)}`)]));
     }
   }
   if (state.strikes[ship.port] > state.t) box.append(h('p.warn-text', `Grève en cours à ${portName(ship.port)} jusqu'au ${date(state.strikes[ship.port], true)}.`));

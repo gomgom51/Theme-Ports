@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-544 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+554 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -40,6 +40,14 @@ Les bravos des conseillers (choix du propriétaire, 2026-12-28 : « are they com
 | `PATHS` (inside this file only) | — | `max`, `grace`, `leo`, `viktor` |
 | `HOLD_DAYS` (inside this file only) | — | `grace`, `leo`, `viktor` |
 | `MOMENTS` (inside this file only) | Les moments. key ; own : à refaire avec un autre conseiller (son but n'est pas le même) ; book(id) ; when(state, c, id) : ce que dit la phrase (ses nombres), ou null tant que le moment n'est pas là |  |
+
+### `sim/advisorfacts.js`
+
+Ce que les conseillers nomment et chiffrent dans leurs paroles (choix du propriétaire, 2026-12-30 : chaque phrase « Add something by being said ») : l'honneur le plus proche et ce qu'il vaut, les actifs qui manquent, les pays qui manquent, l'étape qui traîne,…
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `HONOUR_WORTH` | Petruța ne montre l'honneur le plus proche à qui est loin derrière que s'il rend au moins cette part de l'écart avec le meneur |  |
 
 ### `sim/advisors.js`
 
@@ -399,6 +407,15 @@ Expérience de l'équipage et spécialités
 | `PORT_XP` | Port nouveau (choix du propriétaire, 2026-12-22 : un joueur le croyait déjà) : la première affaire de la compagnie dans un port donne tant de jours d'expérience à l'équipage qui la fait (honours.onPortDeal) |  |
 | `TRAINING` | Demande du propriétaire (2026-12-29) : « since it's training, it could take a few days, but it can be done while navigating » | `days` |
 
+### `sim/crewmove.js`
+
+Les équipages qui restent quand leur navire s'en va (choix du propriétaire, 2026-12-30 : « The crew pool is fine, i just mean that it needs to be fully automated »)
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `CREW_MOVE` | « a caboteur crew cannot just be top level on a panamax tanker » (le propriétaire, 2026-12-30) : sur un navire du même genre (les six genres du courtier, data/ships.js SHIP_CATEGORIES) ils gardent tout ; sur… | `keep`, `level` |
+| `CREW_STAYS` | Les départs qui laissent l'équipage à la compagnie (`why` de core.removeShip) |  |
+
 ### `sim/dark.js`
 
 Les affaires noires et leur contraire
@@ -416,11 +433,9 @@ Les affaires noires et leur contraire
 | `DROP` | le largage au large d'un port fermé : pour ces affaires, avec ce risque de plus | `kinds`, `risk` |
 | `RANSOM` | Saisie d'un navire (règle n° 1 : l'écran montre le même calcul) : caution de la justice quand la douane trouve une cargaison noire (part de la valeur du navire, plancher), rançon d'un gang pour le navire ou… | `bail`, `bailMin`, `ship`, `shipMin`, `crew`, `perSailor`, `fine` |
 | `AFTERMATH` (inside this file only) | — | `armes`, `drogue`, `migrants`, `faux_billets`, `drogue_colis`, `armes_colis`, `medicaments`, `contrefacons`, `cigarettes`, `dechets`, `vip` |
-| `CHARITY` | days : durée de l'appel d'une catastrophe (3 à 5 semaines, comme les lots soldés ; choix du propriétaire 2026-12-04, 6 jours avant : plus court qu'un trajet d'aide) | `rep`, `payShare`, `days`, `cooldown`, `randomRate`, `stormNm`, `stormForce`, `memory` |
-| `CHARITIES` | memory : jours pendant lesquels un appel d'aide garde le compte des livraisons (bien plus que l'appel et le voyage) |  |
+| `CHARITY` | days : durée de l'appel d'une catastrophe (3 à 5 semaines, comme les lots soldés ; choix du propriétaire 2026-12-04, 6 jours avant : plus court qu'un trajet d'aide) | `rep`, `days`, `cooldown`, `randomRate`, `stormNm`, `stormForce`, `memory` |
 | `AID_GOODS` | la cargaison d'une aide d'urgence, et ses chances d'être tirée |  |
 | `DISASTER_PORTS` (inside this file only) | Ports exposés aux catastrophes hors tempêtes, et celles qui leur arrivent vraiment (relief, failles, deltas) | `chittagong`, `manille`, `karachi`, `jakarta`, `veracruz`, `valparaiso`, `mersin`, `colombo`, `ho_chi_minh`, `luanda` |
-| `REEF_CARE` | Un récif blanchi (sim/reefs.js) : un contrat d'aide à la fois apporte de jeunes coraux à son port voisin, tant que le replanter sert à quelque chose |  |
 
 ### `sim/defects.js`
 
@@ -1036,13 +1051,22 @@ La bouteille à la mer (Augustin) : trois bouteilles par compagnie, jetées de n
 |---|---|---|
 | `DUCKS` | the subject of the file, just above | `id`, `open`, `rows` |
 
+### `sim/trident/elsewhere.js`
+
+La cargaison confidentielle du Conseil maritime, portée ailleurs (l'idée du propriétaire, 2026-12-30 : « when you are Mafia level 2, you could ship it elsewhere »)
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `LETTER` (inside this file only) | du fil des personnages : elle ne reproche rien |  |
+| `BOOM` (inside this file only) | les mots du propriétaire |  |
+
 ### `sim/trident/grainplan.js`
 
 Ce que l'ordinateur fait du grenier vide (choix du propriétaire, 2026-12-28 : « please teach the players to fill the granary as well »)
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `PLAN` (inside this file only) | care : ce qu'elle accepte de perdre pour que le grenier ne reste pas vide (un an de pirates autour de trois ports, et pas de trident), en part de ce qu'elle vaut | `care`, `over`, `trip`, `work`, `empty`, `far`, `lure`, `crew` |
+| `PLAN` (inside this file only) | care : ce qu'elle accepte de perdre pour que le grenier ne reste pas vide (un an de pirates autour de trois ports, et pas de trident), en part de ce qu'elle vaut | `care`, `over`, `trip`, `work`, `empty`, `far`, `lure`, `crew`, `keep`, `least` |
 
 ### `sim/trident/granary.js`
 
@@ -1095,6 +1119,14 @@ La seconde jeunesse (Augustin) : chacun achète un navire fatigué avant le 1er 
 |---|---|---|
 | `CHEAP` (inside this file only) | toujours là : à la portée de toutes les caisses |  |
 | `MAKEOVER` | the subject of the file, just above | `id`, `rows` |
+
+### `sim/trident/mandate.js`
+
+La parole de Grace : pendant un an après sa nuit du Trident, le Conseil maritime confie ses contrats à la compagnie gagnante (choix du propriétaire, 2026-12-30 : « What if it allowed you to unlock Sea council contracts […] only reachable for 1 year, that are…
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `AFTER_NEWS` (inside this file only) | La nouvelle qui suit, dans la ville d'arrivée ({p}) |  |
 
 ### `sim/trident/minds.js`
 
@@ -1259,6 +1291,16 @@ Passer par un point en mer : le navire quitte sa route, passe par le point, puis
 |---|---|---|
 | `MARGIN` (inside this file only) | carburant : la marge gardée sur ce qu'il reste à faire |  |
 
+### `sim/wheels.js`
+
+Les petites roues (demande du propriétaire, 2026-12-30 : « ideally, we should ask every year if the player wants more simple tips about the game after year 1 », « the advisor should ask in his own style if the player still need training wheels »)
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `LESSONS` | Les sujets des conseils simples, dans l'ordre où ils servent |  |
+| `STEPS` (inside this file only) | Les étapes de débutant (sim/advisors.js basicsOf) |  |
+| `ASK_FROM` | Le 1er janvier a déjà le salon naval et la lettre de l'année : la question vient à partir de ce jour de janvier |  |
+
 ### `sim/yarddeal.js`
 
 Commande annulée (choix du propriétaire, 2026-12-12) : de temps en temps, un chantier met en vente un navire dont l'acheteur s'est retiré
@@ -1339,6 +1381,7 @@ Chargeurs (clients des contrats de fret)
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
 | `CLIENTS` | Chargeurs (clients des contrats de fret) | `beauce`, `pampa`, `prairie`, `nil`, `pilbara`, `ferro`, `huanghai`, `hunterbank`, `kalahari`, `agrifert`, `potasse`, `gulfcrest`, `bonny`, `petromar`… (30) |
+| `ASSOCIATIONS` | Les associations de l'aide d'urgence (sim/dark.js charityContract) : de vrais chargeurs, qui ne paient rien (choix du propriétaire, 2026-12-30 : « a real contract that doesnt pay with a company that is… | `bouee`, `amarres`, `escales`, `corail` |
 | `STYLE_LABEL` | — | `ponctuel`, `lent`, `pinailleur`, `fragile` |
 | `STYLE_SAY` | Son tempérament en une phrase, son nom compris (la raison d'une tuile de contrat, ui/panel-ship-contracts.js) | `ponctuel`, `lent`, `pinailleur`, `fragile` |
 
@@ -1432,6 +1475,14 @@ Les dirigeants de l'ordinateur (choix du propriétaire, 2026-12-18 : « des pers
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
 | `LEADER_ROSTER` | Les dirigeants de l'ordinateur (choix du propriétaire, 2026-12-18 : « des personnalités, comme les dirigeants de Civilization ») : chacun a sa compagnie, son port d'attache, sa devise et ses plans | `zafir`, `akinyi`, `lucia`, `hector` |
+
+### `data/leadertrident.js`
+
+La phrase du dirigeant de l'ordinateur qui gagne le Trident des Sept Mers, sur la carte du soir (choix du propriétaire, 2026-12-30 : « Other rivals should brag about winning the trident »)
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `TRIDENT_BRAGS` | La phrase du dirigeant de l'ordinateur qui gagne le Trident des Sept Mers, sur la carte du soir (choix du propriétaire, 2026-12-30 : « Other rivals should brag about winning the trident ») | `zafir`, `akinyi`, `lucia`, `hector` |
 
 ### `data/names.js`
 
@@ -1544,7 +1595,7 @@ Le Trident des Sept Mers (choix du propriétaire, 2026-12-26) : chaque été, un
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `TRIDENT` | the subject of the file, just above | `name`, `opens`, `signBy`, `closes`, `gala`, `load`, `share`, `record`, `flags`, `streak`, `dance`, `bottle`, `cities`, `light`… (31) |
+| `TRIDENT` | the subject of the file, just above | `name`, `opens`, `signBy`, `closes`, `gala`, `load`, `share`, `record`, `flags`, `streak`, `dance`, `bottle`, `cities`, `light`… (32) |
 | `TRIDENT_HOSTS` | Les hôtes, dans l'ordre des mâts : leur jeu ou leurs jeux (un par an, aucun ne revient avant que tous aient servi) | `leo`, `petruta`, `grace`, `max`, `viktor`, `augustin` |
 | `TRIDENT_GAMES` | Les jeux : nom, ce que dit l'hôte, comment on gagne (une phrase), la limite, ce qui départage | `ninety`, `ten`, `granary`, `promise`, `crate`, `makeover`, `streak`, `cities`, `light`, `cargo`, `pairs`, `bottle`, `dance`, `race`… (19) |
 | `ODD_CARGO` | Ce que Max fait porter à tout le monde (« La même cargaison pour tous ») : une cargaison différente chaque fois |  |
@@ -1552,7 +1603,7 @@ Le Trident des Sept Mers (choix du propriétaire, 2026-12-26) : chaque été, un
 
 ### `data/tridentpress.js`
 
-L'édition spéciale du « Perroquet bourré », le jour où le défi de l'été est joué (ui/specialedition.js) : pour chaque jeu (data/trident.js), le titre, ce que dit l'hôte et la brève du bas de page ; `won` avec un vainqueur, `none` sans
+L'édition spéciale du « Perroquet bourré », le jour où le défi de l'été est joué (ui/specialedition.js) : pour chaque jeu (data/trident.js), le titre, ce que dit l'hôte et la brève du bas de page ; `won` avec un vainqueur, `none` sans (bare : le titre si pas…
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|

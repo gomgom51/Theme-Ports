@@ -26,7 +26,7 @@ function captainCard(app, ship) {
       h('button.icon-btn.small', { title: 'Renommer le capitaine', 'aria-label': 'Renommer le capitaine', onclick: rename }, '✎')]);
   }
   if ((ship.xp || 0) < crew.XP_STEPS[0]) return null; // pas encore de premier point : rien à proposer
-  const used = new Set(state.ships.map((s) => s.captainName).filter(Boolean));
+  const used = new Set([...state.ships.map((s) => s.captainName), ...state.companies.flatMap((c) => c.ashore.map((a) => a.captain))].filter(Boolean));
   const free = CAPTAIN_NAMES.filter((n) => !used.has(n));
   const input = h('input.input', { maxlength: 30, placeholder: 'Nom du capitaine', 'aria-label': 'Nom du capitaine' });
   const save = () => {
@@ -64,7 +64,7 @@ export function crewSkillsTab(app, ship) {
     ship.crew ? `Mieux formé, l'équipage apprend plus vite (${CREW_LEVELS[ship.crew].name}).` : null,
     seaLearnK(state.companies[ship.owner]) > 1 ? `Nation de marins : vos équipages apprennent ${Math.round((seaLearnK(state.companies[ship.owner]) - 1) * 100)} % plus vite.` : null,
     `La première affaire de votre compagnie dans un port donne ${crew.PORT_XP} jours d'expérience à l'équipage.`,
-    `${crew.MAX_RANK} niveaux au plus par spécialité, ${steps.length} points en tout. L'équipage reste avec le navire.`,
+    `${crew.MAX_RANK} niveaux au plus par spécialité, ${steps.length} points en tout. Navire vendu : l'équipage attend votre prochain navire.`,
     steps.length > crew.XP_STEPS.length ? `L'IA de bord en permet ${steps.length - crew.XP_STEPS.length} de plus, à gagner en mer.` : null,
   ]) }, [
     h('span', next ? `${Math.floor(xp)} / ${next} jours d'expérience` : `${Math.floor(xp)} jours d'expérience · tous les points sont gagnés`),

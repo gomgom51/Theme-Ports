@@ -29,7 +29,7 @@ import { orderK, orderOf, orderBand, ORDER } from './order.js';
 import { isPolluting } from './pollution.js';
 import { shipperK } from './clients.js';
 import { foulK } from './payments.js';
-import { contractK } from './perks.js';
+import { contractK, farePay } from './perks.js';
 import { winterPayK } from './home.js';
 import { quoteSellAt, buyableStock } from './trade.js';
 import { jobOptions, bestOutlet, carryCargo, tripCost } from './ai.js';
@@ -270,12 +270,12 @@ function lineStep(state, ctx, ship, o, call) {
   // Ce que paie la ligne : contrats pour l'autre bout, ou la marchandise de la ligne.
   const options = [];
   for (const c of state.contracts) {
-    if (c.from !== here || c.to !== other || c.takenBy !== null || c.special) continue; // une mission spéciale (sim/seajobs.js) : au patron de choisir
+    if (c.from !== here || c.to !== other || c.takenBy !== null || c.special || c.sealed) continue; // une mission spéciale (sim/seajobs.js), la cargaison confidentielle : au patron de choisir
     if (act.checkContract(state, ctx, ship, c)) continue;
     const loadH = eco.handlingHours(here, c.hold, c.qty, ship.type) + eco.handlingHours(other, c.hold, c.qty, ship.type);
     const trip = tripCost(state, ctx, ship, other, loadH);
     if (!trip || state.t + (trip.days + 1) * D > c.deadline) continue;
-    const pay = c.pay * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c) * foulK(state, company, c); // records et haut fait (sim/perks.js)
+    const pay = farePay(state, company.id, c) * shipperK(company, c) * winterPayK(company, c) * contractK(state, company.id, c) * foulK(state, company, c); // records et haut fait (sim/perks.js)
     options.push({ kind: 'contract', c, profit: pay - trip.cost });
   }
   if (o.trade && o.trade.at === here) {
@@ -288,7 +288,7 @@ function lineStep(state, ctx, ship, o, call) {
       const trip = tripCost(state, ctx, ship, other, loadH);
       if (trip) {
         const buy = act.quoteBuy(state, ship, g, qty).total;
-        const sell = quoteSellAt(state, other, g, qty, trip.days, ship.id).total - qty * eco.HANDLING_COST[hold];
+        const sell = quoteSellAt(state, other, g, qty, trip.days, ship.id, undefined, act.grainDeal(state, ctx, ship, other, { good: g, qty, hold, cost: buy })).total - qty * eco.HANDLING_COST[hold];
         options.push({ kind: 'trade', qty, profit: sell - buy - trip.cost - (back ? back.cost : 0) - partnerCut(state, company, other, sell - buy) }); // la part du gang (sim/mafia.js PARTNER)
       }
     }
@@ -312,7 +312,7 @@ function lineStep(state, ctx, ship, o, call) {
   }
   if (best && best.kind === 'trade') { call(`la marge de la ligne passe sous zéro (${money(best.profit)} par aller-retour)`); return; }
   // Rien à charger ici : repartir à vide si l'autre bout a de quoi charger (la marchandise de la ligne, ou un contrat pour ici).
-  const waiting = (o.trade && o.trade.at === other) || state.contracts.some((c) => c.from === other && c.to === here && c.takenBy === null && !c.special
+  const waiting = (o.trade && o.trade.at === other) || state.contracts.some((c) => c.from === other && c.to === here && c.takenBy === null && !c.special && !c.sealed
     && !act.checkContract(state, ctx, { ...ship, port: other, cargo: null }, c));
   if (waiting) { o.idleSince = null; sail(state, ctx, ship, other, o.speed, call); return; }
   o.idleSince ??= state.t;
