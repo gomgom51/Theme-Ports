@@ -36,7 +36,7 @@ past ships, `summer` each company's profit last summer, `mark` its books on 1 Ju
 A game is one object: `open` (its `now.data`), `rows` (the ranking, best first: `{ cid, v, t, ok }`), and what it needs among `fits`,
 `arrived`, `unload`, `late`, `passed` (a point at sea), `hour`, `daily`, `last` (the last evening, before the ranking freezes), `close`, `build`. What `arrived`, `daily` and
 the others return can carry `news`: the sentence for the newspaper, never `true` (checked by `tests/qa-bugs.test.mjs`).
-Ships carry `errand` (`{ k: 'flag' | 'search' | 'vote' | 'piece' | 'sell', port }`, chosen with the destination, dropped if the destination changes) and `gift` (the
+Ships carry `errand` (`{ k: 'keep' | 'search' | 'piece' | 'sell', port }`, chosen with the destination, dropped if the destination changes; `keep`: deliver there without planting a flag) and `gift` (the
 host who gave the ship). A company carries `harbours` (the ports won from Petruța), `favour` (Viktor's friend) and `mandate` (Grace's word: the council's year).
 
 On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` in `tools/icons/more.mjs`).
@@ -46,7 +46,7 @@ On screen the Trident's sign is 🔱, drawn in the game's icon font (`trident` i
 | Game (host) | How to win | Limits | File |
 |---|---|---|---|
 | **Ninety days around the world** (Leo) | One ship per company; each new **country** where it unloads counts for one | Cargo of at least a quarter of the hold (`load` 0.25). Changing ship before 1 July restarts the count | `ninety.js` |
-| **Ten flags** (Petruța) | Tick « plant a flag » on a delivery; most flags standing on 31 August | Ten flags for the summer (`flags`); a rival who plants there takes yours down, and it is lost; at least a quarter of the hold | `ten.js` |
+| **Ten flags** (Petruța) | Every delivery plants a flag; most flags standing on 31 August | Ten flags for the summer (`flags`): untick the box at departure to save one; a rival who plants there takes yours down, and it is lost; at least a quarter of the hold | `ten.js` |
 | **The empty granary** (Grace) | Buy grain and sell it in three ports of one continent (Africa, Asia or the Americas); most tonnes wins | They pay a fixed price that covers the grain and the trip, nothing more. Only grain the company bought counts; a contract's grain belongs to the client. No smallest load. Goal for everybody: half of what every grain ship in the world carries in one trip (`granary.goal` 0.5) | `granary.js`, `grainprice.js` |
 | **The sealed promise** (Max) | Seal, in %, how much better than last summer you will do; the highest promise **kept** wins | Bar: last summer's profit, or 5 % of net worth if higher (`promise.floor`); 0 to 500 % by steps of 5. What counts: every line of the books except buyouts and Trident prizes; buying or selling a ship is not in them | `promise.js` |
 | **The missing crate** (Viktor) | First ship to search the right port | Three searches per company for the summer (`crate.tries`), each keeps the ship one day; each port is searched once, everyone sees which. A clue on 1 June then every 14 days, each splitting the possible ports about in two; the sixth (10 August) names the port. Never a seasonal or embargoed port | `crate.js` |
@@ -86,7 +86,7 @@ changing her restarts her count; a ship sold or lost can be replaced until 1 Jul
 |---|---|---|---|
 | **The great race** (Leo) | The same sailing ship lent to everybody: four legs, an ocean and back; first home wins and **keeps her** | Three roads a leg, each with its length, current, storms and odds of fair wind shown to all; the shortest has the worst odds. Each captain also knows the true wind of one road. Choose in the last `think` 5 days of the leg before; no answer: the road with the best odds. Fair wind 10 knots, foul 6, a storm 2 days. Tie: the captain who took the least time to choose | `race.js` |
 | **The perfect streak** (Leo) | One ship; every cargo delivered on time, three quarters of the hold full or more, adds its miles; the longest streak of the summer | Late, too light or empty: back to zero; the best streak stays | `streak.js` |
-| **Two cities, one harbour** (Petruța) | Delivering in one of two small towns can be a vote for it; on 31 August the town with more votes grows for good, and whoever helped it most wins, and wins that port | Ten votes per company, a quarter of the hold; both towns order twice as much all summer (`orders`) | `cities.js` |
+| **Two cities, one harbour** (Petruța) | Every delivery in one of two small towns is a vote for it; on 31 August the town with more votes grows for good, and whoever helped it most wins, and wins that port | Ten votes per company, a quarter of the hold; both towns order twice as much all summer (`orders`) | `cities.js` |
 | **The great work** (Petruța) | Nine pieces in nine ports, 1, 2 or 3 points by distance, to bring to one small port | One piece a ship, on deck beside her cargo, two at sea per company, half a day to load. All nine there: the winner chooses what the port becomes; otherwise nothing is built, and who helped most still wins the port | `light.js` |
 | **The call** (Grace) | One rescue ship; nine calls near real storms; most people saved | First there chooses: the crew (points) or the cargo (0.25 % of all companies' worth at once; the coastguard brings the crew home) within 3 days. Nobody in time: the coastguard, no one drowns | `call.js` |
 | **The whale road** (Grace) | Two ships; passing within 100 miles of a pod is a sighting; most sightings | One a week per ship and per pod. Five pods follow a current each, 30 to 60 miles a day; every Monday the map shows where each was just seen | `whales.js` |
@@ -206,6 +206,9 @@ year starts afresh). **Not balance-tested.**
 - **All summer**: an opportunity card (`challengeCard`; *The granary*, *Two cities* and *The great work* name their ports on it as buttons that open
   the port, `GOAL`; the granary's window has the same buttons, a name in the text would only flash the city behind the window), what is left to do in the important notifications (`challengeAlerts`), a line on the
   ship's page and the tick next to the destination (`shipChallenge`, `errandTick`), « Fouille du port » on the map.
+- **Petruța's two delivery games ask for nothing** (2026-12-31): *Two cities*, a line says that delivering there is a vote (`voteLine`) and a trident stands beside
+  the two cities in Set sail (`voteCity`). *Ten flags*, a big framed box with the company's pennant, already ticked (`flagBox`, `.tri-plant`): unticked, it goes grey and
+  says the flag is saved. It is on the departure card, on the ship's page at sea or in port with goods to sell there, and in the challenge window.
 - **Where the granary is played** (2026-12-30): in the trade tab, like any other grain. Its card names the three ports before buying, and « 🔱 grenier »
   (`grainTag`) marks them wherever one chooses where to sell. The three names on the buy card open the purchase with that port already chosen. In Set
   sail, a trident stands beside the three cities for every ship (`grainCity`; not when a contract takes her there), and the departure card says how many
@@ -249,7 +252,7 @@ Same rules, same clues, no date or sum that triggers anything by itself: each mo
 against the prize's worth × its odds (one in as many companies as are left).
 
 - `tridentDay` (daily): choose the ship for the tour (fast, shallow, versatile holds), seal a promise read from last month's result with some
-  daring or caution (a keen leader: closer to what it believes it can keep), tick flags and searches for ships at sea (three flags kept until
+  daring or caution (a keen leader: closer to what it believes it can keep), tick searches and save flags for ships at sea (three flags kept until
   August unless a rival's stands there; a keen leader keeps more, the younger the summer, since a flag planted early has all summer to fall).
 - `tridentWreck` (the makeover): a find of June if there is one, else one of Augustin's five, drawn among those whose price **plus repair to
   the required condition** fits what the company allows itself for any used ship (`shipBudget`; a leader: `Expert.wreckMoney`), on a loan if
@@ -349,6 +352,8 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
   from the ship: « he can wait on the quai but he cannot meet the player ». On which phone: « They literally give me a burner phone on the 1st star. »
   (the ✮2 film). The ring is his file, « cut properly to get the ring ».
 
+- *Ten flags* and *Two cities* (2026-12-31): until v0.115 a delivery counted only if a box was ticked. « Why would this be needed to be ticked? » Picked: every
+  delivery counts, the box of *Ten flags* only serves to save a flag. « Yes, that works, make the box to untick obvious ».
 - Grace's words in the granary game (2026-12-30): « it doesnt make sense », « there's no coherent speech ». He wrote the lines himself, June, full, won and
   partly filled, French and English: keep his wording.
 - Leo's and Max's big money (2026-12-28), after the twenty games of v0.109 (Leo's first ship worth about a whole company, and the games not

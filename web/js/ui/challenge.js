@@ -99,6 +99,11 @@ export function shipChallenge(app, ship) {
     if (!load) return null;
     return line('🔱 ', h('span', load.feeds && ship.status !== 'sea' && !ship.plan ? `Vendu ici, ce grain compte pour le grenier : ${tonnes(load.qty)}` : `Ce grain comptera pour le grenier à ${(load.feeds ? [load.to] : now.data.ports).map(portName).join(', ')}.`));
   }
+  if (now.game === 'ten' || now.game === 'cities') {
+    // Avant le départ, la carte d'Appareiller le dit : ici, une fois parti, ou à quai avec de quoi vendre sur place.
+    const C = ship.cargo, at = ship.status === 'sea' || ship.plan ? to : C && !C.contractId && isIdle(ship) && C.boughtAt !== ship.port ? ship.port : null, el = at ? errandTick(app, ship, at) : null;
+    return el && (el.matches('.tri-tick') ? line(el) : el);
+  }
   const tick = to ? errandTick(app, ship, to) : null;
   if (now.game === 'crate' && isIdle(ship) && !to) {
     const why = searchWhy(state, cid, ship.port);
@@ -126,7 +131,7 @@ const ACTIONS = {
     return [h('h3', 'Vos drapeaux'),
       h('div.tri-pins', { title: `${n} debout, ${left} en réserve, ${TRIDENT.flags - n - left} tombés` }, [...Array.from({ length: n }, () => pin('up')), ...Array.from({ length: left }, () => pin('left')), ...Array.from({ length: Math.max(0, TRIDENT.flags - n - left) }, () => pin('down'))]),
       h('p.muted.small', 'Les drapeaux de toutes les compagnies sont plantés sur la carte.'),
-      up.length ? h('p.small', [h('b', 'Debout :'), ' ', h('span', up.map(portName).join(', '))]) : h('p.muted.small', 'Aucun drapeau debout. Cochez la case d\'un navire qui va livrer : le drapeau se plante au déchargement.'),
+      up.length ? h('p.small', [h('b', 'Debout :'), ' ', h('span', up.map(portName).join(', '))]) : h('p.muted.small', 'Aucun drapeau debout. Chaque livraison en plante un, au déchargement.'),
       going.length ? h('h3', 'Vos navires en route') : null, ...going.map(({ s, to }) => row(state, s, whereIs(state, s), errandTick(app, s, to)))];
   },
   // Rien à commander ici : le grain s'achète et se vend comme toujours, sur la page du navire (choix du propriétaire, 2026-12-30).

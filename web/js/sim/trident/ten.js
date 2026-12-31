@@ -1,5 +1,6 @@
-// Dix drapeaux (Petruța) : dix drapeaux par compagnie pour l'été ; on en plante un en livrant dans un port (case cochée en
-// choisissant la destination, ship.errand). Un concurrent qui plante au même port fait tomber le vôtre, perdu.
+// Dix drapeaux (Petruța) : dix drapeaux par compagnie pour l'été ; chaque livraison dans un port en plante un. Pour en garder un,
+// on décoche la case du départ (ship.errand 'keep'). Un concurrent qui plante au même port fait tomber le vôtre, perdu.
+// Jusqu'à la v0.115 il fallait cocher la case, et une livraison sans case ne comptait pas (choix du propriétaire, 2026-12-31).
 import { PORTS } from '../../data/ports.js';
 import { TRIDENT } from '../../data/trident.js';
 import { alive, byCount, live } from './kit.js';
@@ -8,8 +9,9 @@ export const TEN = {
   id: 'ten',
   open: () => ({ used: {}, at: {} }), // used : drapeaux sortis par compagnie ; at : { port: { cid, t } }
   unload(state, now, { company, ship, port, share }) {
-    if (ship.errand?.k !== 'flag' || ship.errand.port !== port) return null;
-    ship.errand = null;
+    const kept = flagKept(ship, port);
+    if (ship.errand?.port === port) ship.errand = null;
+    if (kept || flagWhy(state, company.id, port)) return null;
     if (share < TRIDENT.load) return { k: 'flagLight', port };
     const r = plant(state, now, company.id, port);
     return r ? { k: 'flag', port, over: r.over, n: standing(now, company.id) } : null;
@@ -22,6 +24,8 @@ export const TEN = {
 };
 export const standing = (now, cid) => Object.values(now.data.at).filter((f) => f.cid === cid).length;
 export const flagsLeft = (now, cid) => TRIDENT.flags - (now.data.used[cid] || 0);
+// La case décochée : ce navire livrera dans ce port sans y planter de drapeau.
+export const flagKept = (ship, port) => ship.errand?.k === 'keep' && ship.errand.port === port;
 export const flagAt = (state, port) => live(state, 'ten')?.data.at[port] || null;
 // Peut-on planter ici ? (null : oui)
 export function flagWhy(state, cid, port) {

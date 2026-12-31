@@ -13,7 +13,7 @@ import { allWorth, dayOf, draw, matesOf, summerProfit } from './kit.js';
 import { waiting } from './wait.js';
 import { isEntered } from './enter.js';
 import { daysTo, enterBest, loadOf, roamer, usable } from './plankit.js';
-import { leadingCity, votesLeft, voteWhy } from './cities.js';
+import { leadingCity, votesLeft } from './cities.js';
 import { pieceOf, pieceWhy } from './light.js';
 import { loadOdd, oddLoad, oddPrice } from './cargo.js';
 import { loadPiece, passContract, passWhy, sellOddHere, setErrand } from './acts.js';
@@ -42,12 +42,9 @@ const dance = {
 const SUMMER = 1.5e6; // $ : un bel été pour lui
 const bottle = { lure: (state, now, c, ship, o, W) => (ship.lent ? W.prizeWorth(state, c, now.host) * W.odds(state, c, now.host) * Math.min(1, Math.max(0, o.profit || 0) / SUMMER) : 0) };
 const VOTES = 4; // voix d'un bel été : ces petites villes commandent peu
-// Les deux villes : elle vote pour celle qu'elle a déjà choisie, sinon pour celle qui mène.
+// Les deux villes : elle cherche à livrer dans celle qu'elle a déjà aidée, sinon dans celle qui mène.
 const votesHere = (now, c, port) => { const mine = now.data.ports.filter((p) => now.data.votes[p][c.id]); return !mine.length || mine.includes(port); };
 const cities = {
-  day(state, ctx, now, c) {
-    for (const s of shipsOf(state, c.id)) if (s.status === 'sea' && !s.errand && s.cargo && now.data.ports.includes(s.voyage.to) && !voteWhy(state, c.id, s.voyage.to) && votesHere(now, c, s.voyage.to)) setErrand(state, s.id, s.voyage.to);
-  },
   lure: (state, now, c, ship, o, W) => (now.data.ports.includes(o.to) && loadOf(ship, o) >= TRIDENT.load && votesLeft(now, c.id) > 0 && votesHere(now, c, o.to) ? W.stepWorth(state, now, c, 0, 1, VOTES) * (leadingCity(now) === o.to ? 1.2 : 1) : 0),
 };
 // Le grand ouvrage : prendre une pièce là où un navire passe, si la ramener vaut le temps perdu ; ce qu'il porte l'attire au chantier.

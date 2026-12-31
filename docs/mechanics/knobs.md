@@ -965,7 +965,7 @@ Ce qu'une compagnie fait pour le défi de l'été (joueur ou ordinateur) : fouil
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `ERRANDS` (inside this file only) | ship.errand : { k, port } ; null : rien | `ten`, `crate`, `cities`, `light`, `cargo` |
+| `ERRANDS` (inside this file only) | ship.errand : { k, port } ; null : rien | `ten`, `crate`, `light`, `cargo` |
 
 ### `sim/trident/aims.js`
 
@@ -1223,7 +1223,7 @@ Le sans-faute (Leo) : chaque compagnie choisit un navire avant le 1er juillet
 
 ### `sim/trident/ten.js`
 
-Dix drapeaux (Petruța) : dix drapeaux par compagnie pour l'été ; on en plante un en livrant dans un port (case cochée en choisissant la destination, ship.errand)
+Dix drapeaux (Petruța) : dix drapeaux par compagnie pour l'été ; chaque livraison dans un port en plante un
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
