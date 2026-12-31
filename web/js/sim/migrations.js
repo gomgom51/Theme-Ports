@@ -222,6 +222,7 @@ function fillDefaults(state) {
   state.settings.hardcore ??= false; // issues définitives (ui/save.js)
   state.saveSeq ??= 0;
   state.reefs ??= {}; // récifs blanchis (sim/reefs.js)
+  for (const s of state.ships) if (s.orders?.kind === 'captain') s.orders.empties ??= 0; // trajets à vide de suite, sans rien trouver (sim/worklead.js, 0.116)
   state.aidCalls ??= []; // appels d'aide : livraisons par compagnie et marchandise, bonus dégressif (sim/dark.js)
   for (const a of state.aidCalls) a.n ??= 0; // contrats de l'appel (servi en entier : « Main tendue » compte double) ; 0 : appel d'avant la 0.051, sans ce compte
   for (const t of state.tenders || []) { t.why ??= null; t.thanks ??= null; t.need ??= false; t.thanked ??= []; t.by ??= {}; t.credited ??= false; t.pub ??= t.t0; t.announced ??= !(t.pub > state.t); t.told ??= null; t.served ??= {}; } // raison et remerciement ; livraisons par compagnie (record « L'ami des villes ») ; date publique (l'oreille des villes) ; livraisons par compagnie (bonus dégressif)

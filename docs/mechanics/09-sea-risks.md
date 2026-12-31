@@ -194,7 +194,7 @@ in the departure risk and the hourly roll, [15](15-victories-honours.md)).
 - `piracyNow(state)` = `{ v, k, woke, ports, off }` (order, zone multipliers, zones woken by an event, ports ringed by pirates, `off`: zones without any
   pirate, or spared for that ship; `zonesNow` lists the zones on); a voyage keeps the one of its
   departure day (`voyage.pirates`, rule 1), and a standing order calls rather than sail into a boosted or newly woken
-  zone, or a port ringed by pirates (`routeOk`, `routeFlags` `:boost` in `sim/orders.js`).
+  zone, or a port ringed by pirates (`routeOk` in `sim/orders.js`, `routeFlags` `:boost` in `sim/routeflags.js`).
 - Reputation fights back: from `PIRACY.repFrom` 60, reputation adds up to `repDef` 0.5 defence (at 100) to the boarding
   and the fight on board (`repDefence`, inside `crew` in `phaseValues`), a small bonus that replaces the old cut of the rate.
 
