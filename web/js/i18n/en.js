@@ -8890,7 +8890,7 @@ export default {
   "De nouveau le {0}.": "Available again on {0}.",
   "{0} a perdu ✮4 : ses coups de la famille durent {1} mois de moins.": "{0} has lost ✮4: its family moves last {1} months less.",
   "Vous avez perdu ✮4 : vos coups de la famille en cours durent {0} mois de moins.": "You have lost ✮4: your running family moves last {0} months less.",
-  "La douane est à la solde de {0} jusqu'au {1} : la prévenir ne servirait à rien.": "Customs are on {0}'s payroll until {1}: tipping them off would do nothing.",
+  "{0} a acheté la douane jusqu'au {1} : la prévenir ne servirait à rien.": "Customs are on {0}'s payroll until {1}: tipping them off would do nothing.",
   "Fin de « {0} » de {1}.": "End of {1}'s “{0}”.",
   "Personne ne peut siéger au conseil maritime pour l'instant : ce coup ne servirait à rien.": "Nobody can sit on the maritime council for now: this move would do nothing.",
   "{0} ?": "{0}?",

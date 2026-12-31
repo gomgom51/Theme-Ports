@@ -107,8 +107,8 @@ export function tipDarkCheck(state, cid, ship) {
   if (ship.dark.kind === 'supply') return 'La marine s\'occupe des pirates, pas la douane.'; // on paie la marine pour l'attendre (sim/supplies.js)
   const rival = state.companies[ship.owner];
   if (shipsOf(state, rival.id).some((s) => tippedDark(state, s))) return `La douane surveille déjà un navire de ${rival.name}.`;
-  // Douane à la solde (sim/family.js) : le tuyau ne servirait à rien, il ne se vend pas.
-  if (familyOn(state, 'douane', rival.id)) return `La douane est à la solde de ${rival.name} jusqu'au ${formatDate(familyEnd(state, 'douane', rival.id))} : la prévenir ne servirait à rien.`;
+  // Douane achetée (sim/family.js) : le tuyau ne servirait à rien, il ne se vend pas.
+  if (familyOn(state, 'douane', rival.id)) return `${rival.name} a acheté la douane jusqu'au ${formatDate(familyEnd(state, 'douane', rival.id))} : la prévenir ne servirait à rien.`;
   const next = by.tipT?.[rival.id] ?? -Infinity;
   if (state.t < next) return `Vous avez déjà dénoncé ${rival.name} cette année (de nouveau le ${formatDate(next)}).`;
   if (by.cash < TIP_DARK.price) return `Il faut ${money(TIP_DARK.price)} en caisse.`;
