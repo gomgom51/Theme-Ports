@@ -11,7 +11,7 @@ import { BRISCARD_LEVEL, checkBriscards, crewGoal, loseRank, newCrewXp, pointsEa
 // courtier, data/ships.js SHIP_CATEGORIES) ils gardent tout ; sur un autre, cette part de leur expérience et `level` niveaux de formation en moins.
 export const CREW_MOVE = { keep: 0.5, level: 1 };
 // Les départs qui laissent l'équipage à la compagnie (`why` de core.removeShip). Pas les autres : enlevé, disparu, abandonné ou rendu avec son navire.
-export const CREW_STAYS = ['vendu', 'vendu par le conseil', 'saisi par la banque', 'naufrage', 'iceberg', 'explosion'];
+export const CREW_STAYS = ['vendu', 'démoli', 'vendu par le conseil', 'saisi par la banque', 'naufrage', 'iceberg', 'explosion'];
 
 export const sameKind = (a, b) => SHIP_TYPES[a].category === SHIP_TYPES[b].category;
 // Les points d'un équipage tout neuf : 0, ou ceux du haut fait « École de la mer ». Un équipage qui n'en a pas plus n'a rien à garder.

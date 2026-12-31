@@ -1,7 +1,7 @@
 // Passer par un point en mer : le navire quitte sa route, passe par le point, puis reprend le chemin de son port. Le détour se
 // choisit au port, avec la destination (ship.via, lu par actions.planVoyage : distance, fuel et arrivée le comptent), ou en
 // pleine mer (passBy). voyage.spots : les points à venir, { id, k, lon, lat, nm, slow? } ; nm : où il est sur la route ; slow :
-// { nm, kn }, l'allure la plus haute autour du point. Au passage, sim/game.js appelle tridentPassed (sim/trident.js). Un détour ne passe jamais par
+// { nm, kn }, l'allure la plus haute autour du point ; stay : les heures qu'il y reste arrêté (une épave, sim/deadship.js). Au passage, sim/game.js appelle tridentPassed (sim/trident.js). Un détour ne passe jamais par
 // un canal qui n'était pas déjà sur la route (aucun péage de plus). En mer, un navire n'a que de quoi finir sa route : le carburant qui
 // manque lui est livré sur place, au cours du monde, payé en disant oui ; refusé s'il ne tiendrait pas dans ses soutes (règle n° 1).
 // Un point sans détour (`on`) est sur la route elle-même, à `nm` milles du départ.
@@ -36,8 +36,8 @@ function traceBy(ctx, from, spot, to, closed) {
   return { points, canals: [...new Set([...a.canals, ...b.canals])], nm: route.nm, at: route.cum[first.length - 1] };
 }
 
-// Les heures perdues à ralentir autour d'un point (il ne ralentit pas un navire déjà plus lent).
-export const slowHours = (spot, kn) => (spot.slow && spot.slow.kn < kn ? (2 * spot.slow.nm) / spot.slow.kn - (2 * spot.slow.nm) / kn : 0);
+// Les heures perdues autour d'un point : à ralentir (il ne ralentit pas un navire déjà plus lent), et à l'arrêt.
+export const slowHours = (spot, kn) => (spot.slow && spot.slow.kn < kn ? (2 * spot.slow.nm) / spot.slow.kn - (2 * spot.slow.nm) / kn : 0) + (spot.stay || 0);
 
 // Ce que coûte le passage par `spot` pour ce navire en mer : { nm, hours, fuelT, fuel (son prix), add (tonnes à lui livrer
 // en mer), pay (leur prix, payé en disant oui), short (elles ne tiendraient pas dans ses soutes), reach (heures jusqu'au point),

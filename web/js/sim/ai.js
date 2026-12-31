@@ -18,6 +18,7 @@ import { ENFORCING } from '../data/sanctions.js';
 import { NAVY, navyStep } from './navy.js';
 import { hasEquip, installEquipment, canEquip } from './equipment.js';
 import { piracyRisk, piracyNow } from './piracy.js';
+import { aiWeld } from './deadship.js';
 import { acceptOffer, firstCatch, seizureFine, FINE_SHARE, detectionChance, cargoSteps, cargoCustomsK, sanctionFine, taintActive, markedValue, papersQuote, buyPapers, taintEnd } from './shady.js';
 import { patrolRisk } from './patrols.js';
 import { isSeasonal } from './ice.js';
@@ -211,8 +212,8 @@ export function aiShipIdle(state, ctx, rng, ship) {
   if (!ship.cargo && surveyOpen(state, ship) && aiSurvey(state, ctx, ship, company)) return;
 
   // 2 ter. L'ombre fait réécrire les papiers d'un navire marqué par l'embargo, dans un port louche, s'il reste
-  //        longtemps à courir et que la caisse le permet (sim/shady.js : PAPERS).
-  if (company.ai?.leaning === 'ombre' && aiPapers(state, rng, ship, company)) return;
+  //        longtemps à courir et que la caisse le permet (sim/shady.js : PAPERS) ; avec le numéro d'un navire mort, il efface l'embargo (sim/deadship.js).
+  if (company.ai?.leaning === 'ombre' && (aiWeld(state, ctx, ship, company) || aiPapers(state, rng, ship, company))) return;
 
   // 2 quater. L'ombre active ses contacts dans la ville d'un gang (✮2 et plus, sim/mafia.js), tant qu'elle n'est pas « de la
   //           famille » dans ce pays : un service ou une affaire, avant de chercher du fret.

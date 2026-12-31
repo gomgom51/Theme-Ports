@@ -31,7 +31,7 @@ import { paintOf } from '../data/paints.js';
 import { isSeasonal, iceOpen, iceRisk, escortFee, escortText, iceClass, forecastText, polarFree } from './ice.js';
 import { onTradeSale, onDirty, onVoyageProfit, onStain, onTripPaid, onPortDeal } from './honours.js';
 import { surveyOpen, surveyLate, surveyQuote, fakeQuote, refitDue, nextSurveyDue } from './survey.js';
-import { SHADY_PORTS, gangName } from '../data/sanctions.js';
+import { DEADSHIP, SHADY_PORTS, gangName } from '../data/sanctions.js';
 import { closedPort } from './shadow.js';
 import { money, num, num1 } from './format.js';
 import { orderOf } from './order.js';
@@ -1031,7 +1031,7 @@ export function orderNewShip(state, companyId, typeId, yard, name, { loan = fals
   return { ok: true, due, price };
 }
 
-export function sellShip(state, ctx, shipId, { fire = false } = {}) { // fire : l'équipage s'en va avec le navire
+export function sellShip(state, ctx, shipId, { fire = false, scrap = false } = {}) { // fire : l'équipage s'en va avec le navire ; scrap : démoli sur la plage, son numéro reste (sim/deadship.js)
   const ship = shipById(state, shipId);
   if (ship?.lent) return fail(LENT.sale);
   if (boardHeld(state, ship)) return fail('Le conseil a mis ce navire en vente : il le vend lui-même, et garde le prix.');
@@ -1050,10 +1050,12 @@ export function sellShip(state, ctx, shipId, { fire = false } = {}) { // fire : 
     refund = Math.round(ship.detentionCost * left);
     book(state, company, refund, 'reparations', ship);
   }
-  const price = eco.salePrice(state, ship), stays = !fire && !!crewNext(state, ship);
+  if (scrap && !DEADSHIP.ports.includes(ship.port)) return fail('Impossible ici.');
+  const price = scrap ? Math.round(eco.scrapValue(state, ship)) : eco.salePrice(state, ship), stays = !fire && !!crewNext(state, ship);
   company.cash += price;
-  removeShip(state, ctx, ship, 'vendu', price, { fire });
-  news(state, `${company.name} vend le ${ship.name} pour ${money(price)}.`, { company: company.id, kind: 'fleet' });
+  removeShip(state, ctx, ship, scrap ? 'démoli' : 'vendu', price, { fire });
+  if (scrap) (company.deadNumbers ??= []).push({ name: ship.name, type: ship.type, port: ship.port, t: state.t });
+  news(state, scrap ? `${company.name} fait démolir le ${ship.name} à ${portName(ship.port)}.` : `${company.name} vend le ${ship.name} pour ${money(price)}.`, { company: company.id, kind: 'fleet' });
   return { ok: true, price, stays }; // stays : l'équipage reste à la compagnie (sim/crewmove.js)
 }
 

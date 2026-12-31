@@ -142,14 +142,18 @@ export function papersRate(state, port) {
   }
   return k;
 }
+// Le prix des papiers, dans ce port et ce jour-là ; celui du numéro d'un navire mort aussi (sim/deadship.js).
+export function papersCost(state, ship, port, company) {
+  const cost = Math.max(PAPERS.min, PAPERS.share * shipValue(state, ship)) * papersRate(state, port) * mafiaFriend(state, company).k * (mafiaPapers(company, port) ?? 1);
+  return Math.max(10000, Math.round(cost / 10000) * 10000);
+}
 // Le prix des papiers dans ce port, pour ce navire (null si ce port n'en vend pas ou si le navire n'est pas marqué).
 // La Mafia (port d'attache, home.js) : chez soi, jamais de trace (home), et moitié prix en version forte.
 export function papersQuote(state, ship, port = ship.port) {
   const t = taintActive(state, ship);
   if (!t || !gangHere(state, port)) return null;
   const company = companyOf(state, ship), fine = sanctionFine(company, t), k = mafiaPapers(company, port), friend = mafiaFriend(state, company);
-  const cost = Math.max(PAPERS.min, PAPERS.share * shipValue(state, ship)) * papersRate(state, port) * friend.k * (k ?? 1);
-  return { cost: Math.max(10000, Math.round(cost / 10000) * 10000), fine, hours: PAPERS.hours, until: taintEnd(t), gang: gangName(port), home: k != null, friend: friend.lv };
+  return { cost: papersCost(state, ship, port, company), fine, hours: PAPERS.hours, until: taintEnd(t), gang: gangName(port), home: k != null, friend: friend.lv };
 }
 // Le risque qu'on remonte la piste à l'arrivée dans un port (affiché avant le départ, null s'il n'y en a pas).
 export function papersRisk(state, ship, port) {

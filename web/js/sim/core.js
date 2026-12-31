@@ -94,7 +94,7 @@ export function lastTrip(state, ship) {
 // autre (choix du propriétaire, 2026-12-22) : ni vente ni désarmement du navire avec elle à bord, il navigue chargé.
 export const hasCargo = (ship) => !!(ship.cargo || ship.dark);
 // Emploi du temps, heure par heure.
-const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement', 'inspection', 'refonte', 'papiers réécrits', 'convalescence', 'mission']);
+const STOPPED = new Set(['réparation', 'installation', 'détention', 'retenue', 'saisie', 'confisqué', 'otages', 'recrutement', 'réarmement', 'inspection', 'refonte', 'papiers réécrits', 'soudure', 'convalescence', 'mission']);
 export function activityOf(ship) {
   if (ship.status === 'laidup') return 'desarme';
   if (ship.hijacked || ship.seized) return 'immobile';
@@ -573,7 +573,7 @@ function crewLeaves(state, company, ship, why) {
     boards(crew, to);
     shipLog(state, to, `L'équipage du ${ship.name} monte à bord`);
   } else (company.ashore ??= []).push(crew);
-  if (why === 'vendu') return;
+  if (why === 'vendu' || why === 'démoli') return;
   queueNote(state, company, 'info', to ? crew.captain ? `Le capitaine ${crew.captain} et son équipage passent sur le ${to.name}.` : `L'équipage du ${ship.name} passe sur le ${to.name}.`
     : crew.captain ? `Le capitaine ${crew.captain} et son équipage attendent votre prochain navire.` : `L'équipage du ${ship.name} attend votre prochain navire.`);
 }

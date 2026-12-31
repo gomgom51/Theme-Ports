@@ -147,6 +147,9 @@ const SAMPLES = {
   // Le papier sans reçu d'un colis brûle (ui/parcelpay.js) : l'allumette et la flamme qui prend (« lighting a fire »,
   // freesound_community, Pixabay, fourni par Clement, 2026-12-10). La caisse suit, quand le papier a fini de brûler.
   burn: 'sons/papier-brule.mp3',
+  // Le tampon Embargo découpé (ui/torchcut.js) : l'arc qui crépite, deux fois (« welding torch multiple », fourni par Clement,
+  // 2026-12-31), puis la plaque qui tombe (ElevenLabs, gardée à sa demande).
+  torch: 'sons/chalumeau.mp3',
   // L'enveloppe d'une cargaison noire (ui/parcelpay.js) : la compteuse de billets (« 100 bank notes counted on loose
   // note counter », arunangshubanerjee, Pixabay, fourni par Clement, 2026-12-10), puis la caisse.
   count: 'sons/billets-comptes.mp3',
@@ -549,6 +552,8 @@ export class AudioManager {
   }
   // Un bruit va suivre dans `ms` (la caisse après la flamme ou le comptage, l'adjudication) : ce n'est pas encore le silence.
   expect(ms) { if (this.ctx) this.due = this.ctx.currentTime + ms / 1000 + ATTACK; }
+  // Un long geste d'abord (le chalumeau, ui/torchcut.js) : la cloche, la confiance et la vertu attendent `s` secondes.
+  holdSeq(s) { if (this.ctx) this.seq.end = Math.max(this.seq.end, this.ctx.currentTime + s); }
   // Un bruit part (pas un simple déclic de bouton) : ce n'est plus le silence, même s'il commence en douceur (la corne), et le
   // grand brassage des plaques lui laisse la place.
   stir(name) {
@@ -671,6 +676,8 @@ export class AudioManager {
     } else if (name === 'nofuel') {
       // Pas de quoi payer le plein : la tasse vide.
       this.playSample('nofuel', { gain: 0.85, fadeOut: 0.3 });
+    } else if (name === 'torch') {
+      this.playSample('torch', { gain: 0.7, fadeOut: 0.1, kept: arg }); // arg : la poignée, pour l'arrêter (cutCues)
     } else if (name === 'burn') {
       this.playSample('burn', { gain: 0.7, fadeOut: 0.1 });
     } else if (name === 'count') {

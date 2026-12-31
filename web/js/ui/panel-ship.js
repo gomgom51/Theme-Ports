@@ -26,6 +26,7 @@ import { departTab, voyageTab } from './panel-ship-sail.js';
 import { tradeTab } from './panel-ship-trade.js';
 import { busyTab, laidUpTab, shipDetails, shipPage, yardTab } from './panel-ship-yard.js';
 import { embargoStamp, hasOffersTab, offersTab } from './shady.js';
+import { stampBeingCut } from './torchcut.js';
 
 // Navire suivant de la même flotte (Maj : le précédent), dans l'ordre de la flotte : le bouton après le nom et Tab
 // sur une fiche de navire (demande du propriétaire 2026-12-19). Ailleurs, Tab garde le navire qui attend vos ordres.
@@ -71,7 +72,7 @@ export function shipPanel(app, id, tab) {
   const mine = ship.owner === app.ui.activeCompany;
 
   const header = shipHead(app, ship, tab);
-  const titleStamp = embargoStamp(state, ship); // navire marqué par un embargo : tampon à côté du nom
+  const titleStamp = stampBeingCut(ship) || embargoStamp(state, ship); // navire marqué par un embargo : tampon à côté du nom
   const { titlePrev, titleNext } = shipFlipBtns(app, ship); // ❮ avant le nom, ❯ après le nom (et le tampon)
   if (!mine) {
     return {

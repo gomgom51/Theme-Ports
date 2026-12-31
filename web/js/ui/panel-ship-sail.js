@@ -30,6 +30,7 @@ import { MAP_IDS, PORTS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { ELECTRIC } from '../data/tech.js';
 import { departSpots } from './aim.js';
+import { wreckTick } from './deadship.js';
 import { darkLines, vendettaAsk } from './dark.js';
 import { bar, date, days, dialog, duration, h, money, num, num1, pct, pctOf, searchBox, tips, tonnes } from './dom.js';
 import { sailAsk } from './eggs.js';
@@ -167,6 +168,7 @@ export function departTab(app, ship) {
         est.error || ship.plan ? null : errandTick(app, ship, dest), // un drapeau, une fouille à l'arrivée (ui/challenge.js)
         est.error ? null : grainCityLine(app, ship, dest, est.eta), // du grain acheté, vers un port du grenier vide
         ship.plan ? null : departSpots(app, ship, dest, speed), // un appel au secours, des baleines : un point en mer sur le chemin (ui/aim.js)
+        ship.plan ? null : wreckTick(app, ship, dest, speed), // plonger sur une épave choisie sur la carte (ui/deadship.js)
         est.error ? null : briefWarning(state, ship, dest, est.seaDays), // la mallette à bord : ce qui la ferait perdre à l'arrivée
         est.error || PORTS[dest].far ? null : lineTick(app, ship, dest), // ↻ ligne régulière (équipage à l'expérience maximale)
         contract ? abandonRow(app, ship, contract) : null, // abandon d'urgence, même quand le port d'arrivée est fermé
