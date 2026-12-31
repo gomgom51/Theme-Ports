@@ -202,27 +202,19 @@ const wood = () => keep('sw-wood', () => sheet(GW, GH, (q) => { // la clairière
   q.drawImage(grad(['#5aa8dc', '#a4d8ec', '#f0f4dc'], GW, 220), 0, 0); q.drawImage(bank(88, 380, 52, DAYCLOUD), 180, 18); R(q, 0, 208, GW, 20, '#3f7a62'); for (const [n, y, h, c, st] of [[30, 214, 92, '#8cb8b0', 22], [20, 236, 136, '#5c9a80', 33]]) for (let i = 0; i < n; i++) { const H = h + hash(i, n) % 34, T = pine(i % 3, H, c); q.drawImage(T, i * st - 20 + hash(i, n + 1) % 12, y - H); }
   q.drawImage(grad(['#8aa85a', '#6a8a48', '#4a6838'], GW, 120), 0, 224); R(q, 0, 224, GW, 2, '#b4cc78'); for (let i = 0; i < 170; i++) { const x = hash(i, 21) % GW, y = 232 + hash(i, 22) % 100; R(q, x, y, 1, 3, i % 3 ? '#4a6838' : '#b4cc78'); R(q, x + 2, y + 1, 1, 2, i % 3 ? '#4a6838' : '#b4cc78'); } for (const [x, y, w] of [[60, 262, 24], [176, 246, 16], [404, 250, 18]]) { R(q, x - w / 2 - 1, y - 12, w + 2, 14, '#14161c'); R(q, x - w / 2, y - 11, w, 12, '#7a4e32'); oval(q, x, y - 12, w / 2, 3, '#f0cc94'); oval(q, x, y - 12, w / 4, 1, '#c89458'); }
 }));
-// La course autour de la clairière : un grand ovale qui sort de l'image de chaque côté, devant vers la droite, derrière vers la gauche.
-// lag : le retard, en radians. Rend [x, y, taille, sens] ; sens 1 : devant tout le monde, -1 : derrière.
-const RUN = 7.7, laps = (t, lag) => { const u = Math.max(0, t - RUN), a = 1.474 + lag - 1.1 * (u - 0.2 * (1 - Math.exp(-u * 5))), y = Math.sin(a); return [300 + Math.cos(a) * 325, 305 + y * 25 + 4 * Math.exp(-u * 6), 0.9 + y * 0.1, y > 0 ? 1 : -1]; };
-const dust = (g, t, x, y, d) => { for (let i = 0; i < 6; i++) { const q = (t * 2.6 + i / 6) % 1, r = 2 + q * 5; g.globalAlpha = 0.8 * (1 - q); oval(g, x - d * (10 + q * 34), y - 2 - q * 7 - (hash(i, 51) % 5), r, r * 0.7, '#e8dcb0'); } g.globalAlpha = 1; };
+// La poursuite : à RUN, tout le monde file vers la droite et sort de l'image ; le film s'arrête là (son choix, 2026-12-31).
+const RUN = 7.7, dash = (t, x, v) => { const u = Math.max(0, t - RUN); return x + v * (u - 0.2 * (1 - Math.exp(-u * 5))); };
+const dust = (g, t, x, y) => { for (let i = 0; i < 6; i++) { const q = (t * 2.6 + i / 6) % 1, r = 2 + q * 5; g.globalAlpha = 0.8 * (1 - q); oval(g, x - 10 - q * 34, y - 2 - q * 7 - (hash(i, 51) % 5), r, r * 0.7, '#e8dcb0'); } g.globalAlpha = 1; };
 // Le capitaine détale : les bras en l'air, les jambes en ciseaux, penché vers l'avant.
-function flee(g, t, x, y, s, d) {
-  const w = t * 17, hop = Math.abs(Math.sin(w)) * 7; dust(g, t, x, y, d); tilted(g, d * 0.17, x, y, (q) => { captain(q, x, y - hop, s, { arms: [2.5 + Math.sin(w) * 0.35, 2.5 - Math.sin(w) * 0.35], kick: [Math.sin(w) * 1.05 || 0.01, Math.sin(w) * 1.05 || 0.01], sing: 0.9 }); eyes(q, x, y - hop, s, -d, 0); }); sweat(g, t, x, y - hop, s);
+function flee(g, t, x, y, s) {
+  const w = t * 17, hop = Math.abs(Math.sin(w)) * 7; dust(g, t, x, y); tilted(g, 0.17, x, y, (q) => { captain(q, x, y - hop, s, { arms: [2.5 + Math.sin(w) * 0.35, 2.5 - Math.sin(w) * 0.35], kick: [Math.sin(w) * 1.05 || 0.01, Math.sin(w) * 1.05 || 0.01], sing: 0.9 }); eyes(q, x, y - hop, s, -1, 0); }); sweat(g, t, x, y - hop, s);
 }
 // Coupez, ne coupez pas, coupez : les castors s'arrêtent, reprennent, se fâchent, et courent après le capitaine (idées du propriétaire,
 // 2026-12-31). L'arbre, lui, tient toujours à un fil.
 export const paintBigWoodWar = bigFilm((g, t, o) => {
   const T = [2, 3.3, 4.5, 5.6, 6.6], st = duty(t, [10, 60, 0, 60, 10, 45], T), BX = 150, BY = 296, k = 4, work = (u) => (u < 0.5 ? 0 : u < T[0] ? u - 0.5 : u < T[1] ? T[0] - 0.5 : u < T[2] ? T[0] - 0.5 + u - T[1] : u < T[3] ? T[0] - 0.5 + T[2] - T[1] : Math.min(u, T[4]) - T[3] + T[0] - 0.5 + T[2] - T[1]);
   const chase = t > RUN, cut = work(t) / work(99), n = Math.round(25 - 21 * cut), a = Math.sin(t * 1.7) * 0.055 * cut ** 2 + Math.sin(t * 31) * (chase ? 0.007 : 0.003) * cut, gnaw = !st.last && st.n <= 10 && t > 0.4 && (st.i === 0 || st.since > 0.3), red = st.last ? 2 : st.i >= 3 ? (st.i >= 4 ? 2 : 1) : st.i === 2 ? 1 : 0;
-  // les coureurs : d'abord ceux qui passent derrière l'arbre et le panneau, à la fin ceux qui passent devant
-  const cap = laps(t, 0), runners = [], pass = (d) => { for (const r of runners) if (r.d === d) r.draw(); };
-  if (chase) {
-    runners.push({ d: cap[3], y: cap[1], draw: () => flee(g, t, cap[0], cap[1], 4.4 * cap[2], cap[3]) });
-    for (const e of [-1, 1]) { const u = t - RUN, m = smooth(span(u, 0, 0.45)), lag = e > 0 ? 0.35 - 0.06 * span(u, 0, 5) : 0.75 - 0.2 * span(u, 0, 5), [x, y, z, d] = laps(t, lag), Y = BY + 36 + (y - BY - 36) * m, hop = Math.abs(Math.sin(t * 15 + e)) * 6; runners.push({ d, y: Y, draw: () => { dust(g, t + e, x, Y, d); beaver(g, x, Y - hop, k * z, { d, pose: 'run', red: 2, slap: Math.max(0, Math.sin(t * 15 + e)), chew: Math.floor(t * 9 + e) & 1, step: Math.floor(t * 13 + (e > 0 ? 2 : 0)) % 4 }); steam(g, t + e, x - d * 4, Y - hop - 19 * k * z, { n: 6, life: 0.6, r0: 2, r1: 7, rise: 20, drift: -d * 46, c: '#ffffff' }); } }); }
-    runners.sort((p, q) => p.y - q.y);
-  }
-  g.drawImage(wood(), 0, 0); pass(-1); oval(g, BX + 20, BY + 28, 70, 7, 'rgba(30,50,30,0.35)');
+  g.drawImage(wood(), 0, 0); oval(g, BX + 20, BY + 28, 70, 7, 'rgba(30,50,30,0.35)');
   tilted(g, a, BX, BY, (q) => { q.drawImage(giant(), BX - 140, BY - 312); cutCone(q, BX, BY, n, -1); perched(q, BX + 1, BY - 266, 1.4, { d: a > 0 ? 1 : -1, wide: cut > 0.5 ? 1 : 0, flap: cut > 0.9 ? 0.4 + Math.sin(t * 14) * 0.4 : 0 }); });
   cutCone(g, BX, BY, n, 1); rows(g, BX, BY, 1, [[17, -32, 32], [34, -38, 38]], '#14161c'); rows(g, BX, BY, 1, [[17, -31, 31], [33, -36, 36]], '#8a5a38'); rows(g, BX, BY, 1, [[17, -31, -16], [33, -36, -19]], '#b07c50'); rows(g, BX, BY, 1, [[17, 16, 31], [33, 19, 36]], '#5e3a26');
   // les copeaux : en tas, et en l'air tant qu'ils rongent
@@ -232,7 +224,12 @@ export const paintBigWoodWar = bigFilm((g, t, o) => {
     const X = BX + e * (gnaw ? n + 32 : 62), Y = BY + 36 + (e > 0 ? 1 : 0), mood = red ? 'mad' : 'stop', beat = Math.max(0, Math.sin(t * (st.last ? 9 : 7) + e)); if (gnaw) beaver(g, X, Y, k, { d: -e, pose: 'gnaw', red, chew: Math.floor(t * (red ? 16 : 10) + (e > 0 ? 0.5 : 0)) % 2 }); else { const s = red ? beat : 0; beaver(g, X, Y, k, { d: -e, pose: mood, red, slap: s, look: 1 }); if (red && beat < 0.12) for (let i = 0; i < 4; i++) R(g, X + e * (28 + i * 8), Y - 2 - (i % 2) * 4, 5, 2, '#f4ecc8'); if (red === 2) for (const f of [-1, 1]) steam(g, t + f, X + f * 4.6 * k, Y - 19 * k, { n: 9, life: 0.8, r0: 2, r1: 8, rise: 34, drift: f * 20, c: '#ffffff' }); }
   }
   const go = [1.5 + Math.sin(t * 8) * 0.15, 0.3], no = [2.5 + Math.sin(t * 9) * 0.15, 2.5 + Math.sin(t * 9 + 1) * 0.15], fright = span(t, RUN - 0.45, RUN - 0.05), jump = fright > 0 ? Math.sin(fright * Math.PI) * 16 : 0; if (!chase) { captain(g, 334, 334 - jump, 4.4, { arms: fright > 0 ? [2.6, 2.6] : st.last ? [1.15, 1.15] : st.n <= 10 ? go : no, sing: fright > 0 ? 0.9 : 0 }); eyes(g, 334, 334 - jump, 4.4, -1, 0); }
-  customs(g, t, T, st, { x: 468, y: 328, s: 3.3, p: 430, b: 538, look: [chase ? Math.max(-1, Math.min(1, (cap[0] - 468) / 90)) : -1, 0] }); pass(1); frame(g, 0.4);
+  customs(g, t, T, st, { x: 468, y: 328, s: 3.3, p: 430, b: 538, look: [chase ? Math.max(-1, Math.min(1, (dash(t, 334, 340) - 468) / 90)) : -1, 0] });
+  if (chase) {
+    for (const e of [-1, 1]) { const x = dash(t, BX + e * 62, e > 0 ? 365 : 385), y = BY + 36, hop = Math.abs(Math.sin(t * 15 + e)) * 6; if (x > GW + 60) continue; dust(g, t + e, x, y); beaver(g, x, y - hop, k, { pose: 'run', red: 2, slap: Math.max(0, Math.sin(t * 15 + e)), chew: Math.floor(t * 9 + e) & 1, step: Math.floor(t * 13 + (e > 0 ? 2 : 0)) % 4 }); steam(g, t + e, x - 4, y - hop - 19 * k, { n: 6, life: 0.6, r0: 2, r1: 7, rise: 20, drift: -46, c: '#ffffff' }); }
+    const x = dash(t, 334, 340); if (x < GW + 60) flee(g, t, x, 331, 4.4);
+  }
+  frame(g, 0.4);
 });
 
 // ---------- L'hiver incertain : le temps hésite ----------
