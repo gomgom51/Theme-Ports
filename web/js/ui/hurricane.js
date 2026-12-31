@@ -1,10 +1,10 @@
 // Ouragan droit devant (sim/hurricanes.js, choix du propriétaire 2026-12-14) : la fenêtre du choix, contourner ou
-// traverser, au milieu de l'écran (choix du propriétaire, 2026-12-31 ; à gauche avant). La carte montre à côté d'elle le navire,
-// l'ouragan et le détour (en pointillés, comme une route en préparation ; ui/beside.js). Les deux boutons sont neutres : aucun choix
-// par défaut. La case garde le choix pour ce navire (fiche → Équipage).
+// traverser, en bas à droite de l'écran (choix du propriétaire, 2026-12-31 ; en haut à gauche avant). La carte montre à côté d'elle
+// l'ouragan, la route entière et le détour (en pointillés, comme une route en préparation ; ui/beside.js). Les deux boutons sont
+// neutres : aucun choix par défaut. La case garde le choix pour ce navire (fiche → Équipage).
 import { shipById, portName } from '../sim/core.js';
 import { stormAhead, hurricaneOptions, decideHurricane, setHurricaneChoice, HURRICANE, stormThe, portStormOf } from '../sim/hurricanes.js';
-import { haversineNm, pointAlong } from '../sim/routing.js';
+import { pointAlong } from '../sim/routing.js';
 import { realKnots } from '../sim/tech.js';
 import { STORM_SINK_BELOW } from '../sim/incidents.js';
 import { frameBeside } from './beside.js';
@@ -61,10 +61,10 @@ function body(app, ship, o, keep) {
   ]);
 }
 
-// Ce que la carte doit montrer : le navire, l'ouragan et le bout du détour qui en fait le tour (le reste de la route n'aide pas à choisir).
-function around(app, ship, s, path) {
+// Ce qui doit se voir sur la carte avant le reste de la route : le navire et les quatre bords de l'ouragan.
+function facing(app, ship, s) {
   const at = pointAlong(app.ctx.shipRoute(ship), ship.voyage.progress), r = s.radius / 60, rx = r / Math.max(0.3, Math.cos((s.lat * Math.PI) / 180));
-  return [[at.lon, at.lat], [s.lon - rx, s.lat], [s.lon + rx, s.lat], [s.lon, s.lat - r], [s.lon, s.lat + r], ...path.filter(([lon, lat]) => haversineNm(lon, lat, s.lon, s.lat) < s.radius * 2)];
+  return [[at.lon, at.lat], [s.lon - rx, s.lat], [s.lon + rx, s.lat], [s.lon, s.lat - r], [s.lon, s.lat + r]];
 }
 // La fenêtre, pour le navire qui attend (voyage.askHurr). Rend true une fois le choix fait.
 export async function hurricaneWindow(app, shipId) {
@@ -81,7 +81,7 @@ export async function hurricaneWindow(app, shipId) {
     body: body(app, ship, o, keep),
     buttons: [{ label: '↪ Contourner', value: 'avoid', attrs: o.avoid ? {} : { disabled: true } }, { label: 'Traverser', value: 'cross' }],
   });
-  frameBeside(app.map, '.dialog.hur', around(app, ship, a.s, o.avoid?.path || []));
+  frameBeside(app.map, '.dialog.hur', o.avoid?.path || app.ctx.shipRoute(ship).points, facing(app, ship, a.s));
   const pick = await asked;
   app.setPreview(before || null);
   if (!pick) { app.toast(`Le ${ship.name} attend votre décision devant ${stormThe(a.s)} (fiche du navire → Voyage).`, { kind: 'warn', timeout: 9000 }); return false; }

@@ -3513,9 +3513,11 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .mafia-board .hint { color: var(--shady-ink); }
 
 /* ---------- Ouragan droit devant (ui/hurricane.js, choix du propriétaire 2026-12-14) ----------
-   Fenêtre au milieu (2026-12-31), sans voile sur la carte : l'ouragan et le détour (pointillés sarcelle) se voient à côté (ui/beside.js).
+   Fenêtre en bas à droite (2026-12-31), sur la page ouverte s'il y en a une, sans voile sur la carte : l'ouragan, la route et le détour
+   (pointillés sarcelle) se voient à côté (ui/beside.js).
    Deux options côte à côte, deux boutons neutres (aucun choix par défaut), la case à bord plein. */
 .dialog-wrap:has(> :is(.dialog.hur, .dialog.aimed)) { background: transparent; pointer-events: none; }
+.dialog-wrap:has(> .dialog.hur) { justify-content: flex-end; align-items: flex-end; padding-right: calc(var(--rail-w) + var(--safe-r) + 16px); }
 .dialog.hur { pointer-events: auto; width: min(640px, 100%); border-top-color: #d63a32; }
 .hur-sub { color: var(--ink-2); font-size: 14px; margin: 0 0 12px; }
 .storm-pill { display: inline-block; padding: 1px 7px; border-radius: 4px; border: 1.5px solid currentColor; background: rgba(251, 248, 241, 0.92); font-weight: 700; font-size: 13px; }
