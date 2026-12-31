@@ -156,9 +156,10 @@ export function marketTrend(state, p, g, days = 30) {
 // Ampleur habituelle du hasard sur le cours d'une marchandise en `days` jours (un écart type, en part du
 // prix) : le pas quotidien du cours mondial et celui du cours local, qui revient vers la normale en ~20 jours
 // (dailyMarketUpdate dans economy.js). Environ 9 % en un mois pour le brut ou le café, 2 % pour les machines.
-export function priceSwing(g, days) {
-  const v = GOODS[g].vol;
-  return v * Math.sqrt(Math.max(0, days) + 3.7 * (1 - Math.exp(-Math.max(0, days) / 10)));
+// Un prix instable (economy.js SHAKEN) bouge k fois plus fort les jours du voyage qui tombent avant la fin de sa crise.
+export function priceSwing(state, g, days) {
+  const v = GOODS[g].vol, n = Math.max(0, days), s = eco.shakenOf(state, g), wild = s ? Math.min(n, (s.until - state.t) / D) : 0;
+  return v * Math.sqrt(n + (eco.SHAKEN.k ** 2 - 1) * wild + 3.7 * (1 - Math.exp(-n / 10)));
 }
 
 // ---------- Bilan d'un négoce : le cours visé au départ, le verdict à la vente ----------

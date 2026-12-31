@@ -169,13 +169,20 @@ export const SCENES = {
 // La durée d'un film (secondes), et son image à l'instant t : la même pour la fenêtre et pour le petit écran.
 const WAIT = 10;
 export const filmLength = (kind, variant = null) => { const w = SCENES[kind]?.wait; return (typeof w === 'function' ? w(variant) : w) || WAIT; };
-// Le bruit d'un film, à sa seconde : `sound`, un son enregistré ; `horn`, la corne du navire (o.ship). Rend vrai une fois joué.
-export function filmSound(app, kind, t, ship) {
-  const { sound, horn } = SCENES[kind];
+// Le bruit d'un film, à sa seconde : `sound`, un son enregistré ; `horn`, la corne du navire (o.ship) ; `cue`, un long bruit [nom du
+// fichier, seconde, volume], gardé dans kept et coupé avec le film (hushFilm). Rend vrai une fois joué.
+export function filmSound(app, kind, t, ship, kept) {
+  const { sound, horn, cue } = SCENES[kind];
+  if (cue) {
+    if (!kept.asked) { kept.asked = true; app.audio?.loadCues?.([cue[0]]); }
+    if (t < cue[1] || !app.audio?.buffers?.[cue[0]]) return false;
+    app.audio.playCue(cue[0], cue[2], cue[1] - t, kept); return true;
+  }
   if (!(t >= (horn ?? sound?.[1]))) return false;
   if (horn) app.audio?.hoot?.(ship); else app.audio?.playEgg?.({ id: kind }, 0, { file: sound[0] });
   return true;
 }
+export const hushFilm = (app, kept) => app.audio?.cutCues?.(kept, 0.4);
 export function filmCanvas() {
   const canvas = h('canvas.scene-canvas', { width: W * RES, height: H * RES, 'aria-hidden': 'true' }), g = canvas.getContext('2d');
   g.imageSmoothingEnabled = false;
@@ -202,12 +209,13 @@ export function showScene(app, kind, { title, text = '', content = null, color =
   const S = SCENES[kind];
   if (!S) return Promise.resolve(null);
   return new Promise((resolve) => {
-    const { canvas, g } = filmCanvas();
+    const { canvas, g } = filmCanvas(), kept = [];
     let done = false;
     const close = (v) => {
       if (done) return;
       done = true;
       document.removeEventListener('keydown', onKey, true);
+      hushFilm(app, kept);
       wrap.remove();
       resolve(v);
     };
@@ -261,7 +269,7 @@ export function showScene(app, kind, { title, text = '', content = null, color =
       if (at && at !== last) { last = at; if (Math.abs((now - t0) / 1000 - at) > 0.08) t0 = now - at * 1000; }
       const t = Math.max(0, now - t0) / 1000;
       if (next && t >= wait) { close(null); return; } // le film est fini : place à la fenêtre qui suit
-      heard ||= filmSound(app, kind, t, ship);
+      heard ||= filmSound(app, kind, t, ship, kept);
       paint(t);
       nextFrame(frame);
     };

@@ -181,7 +181,7 @@ function dealOf(x, E, M, L, money, unit, Q) {
   const margin = sell - buy - interest;
   if (margin <= 0) return null;
   const tainted = (E.emb[L.i] ? buy : 0) + (E.emb[L.j] ? sell : 0);
-  const spread = buy * GOODS[L.g].vol, danger = (spread * spread * leg.days) / (2 * money.worth); // le risque du cours pèse selon la taille de la compagnie
+  const spread = buy * eco.volOf(st, L.g), danger = (spread * spread * leg.days) / (2 * money.worth); // le risque du cours pèse selon la taille de la compagnie
   const profit = margin * (1 - E.gang[L.j]) - leg.cost - danger - (tainted ? x.taxOf(E.ship, tainted) : 0);
   return { kind: 'trade', i: L.i, j: L.j, good: L.g, to, qty: Q.qty, finance: Q.fin, own, buy, days: leg.days, profit, net: profit - money.lambda * own * leg.days };
 }

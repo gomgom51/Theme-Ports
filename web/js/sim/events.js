@@ -4,7 +4,7 @@ import { HOURS_PER_DAY, monthOf, clamp, formatDate } from './util.js';
 import { OIL_GOODS } from '../data/goods.js';
 import { news, portName } from './core.js';
 import { haversineNm } from './routing.js';
-import { HOLD_TYPES, FREIGHT_MIN, FREIGHT_MAX, FREIGHT_REVERT } from './economy.js';
+import { HOLD_TYPES, FREIGHT_MIN, FREIGHT_MAX, FREIGHT_REVERT, SHAKEN, shake } from './economy.js';
 import { isFragile } from './pollution.js';
 import { REEFS, REEF } from '../data/reefs.js';
 import { hurtReef } from './reefs.js';
@@ -21,6 +21,54 @@ const D = HOURS_PER_DAY;
 export const OIL_CRISIS = { days: [14, 28] };
 // Sécheresse : le cours mondial de chaque marchandise × un tirage (choix du propriétaire 2026-12-29 : le café et la viande aussi).
 export const DROUGHT = { cereales: [1.15, 1.35], cafe_cacao: [1.1, 1.2], fruits: [1.05, 1.15] };
+
+// Un événement du monde tiré par jour, environ (sans la marée noire ni le récif, tirés à part). 1/35 jusqu'en v0.115 : passé à 1/29 avec
+// les crises des prix instables (2026-12-31), pour que les autres événements restent aussi fréquents qu'avant.
+export const WORLD_EVENT = { perDay: 1 / 29 };
+// Crises qui rendent des prix instables (choix du propriétaire 2026-12-31 : « some events should increase the volatility of some
+// products, instead of moving it up or down », pour les marchandises qu'aucun événement ne touchait ; « i can see volatility coming
+// from trade wars, from unpredictable winter » ; une guerre commerciale par marchandise, chacune son film). Personne ne sait de quel
+// côté iront les prix : ils bougent SHAKEN.k fois plus (sim/economy.js), sans pencher. Les bois brûlés, un hiver glacial : refusés,
+// ils ne feraient que monter les prix.
+//  goods : les marchandises ; what : les mêmes, dans la phrase « Pour vous » (changer les deux) ; extra : ce qui les suit (le prix des
+//  réparations suit l'acier et les machines, sim/defects.js) ; days : durée ; months : les mois où elle peut commencer (0 = janvier ;
+//  null : toute l'année) ; weight : son poids dans EVENTS ; title, icon : son nom et son signe à l'écran (le dessin d'une de ses marchandises ; l'hiver, la flamme du gaz) ; text : la nouvelle ; end : sa fin.
+export const CRISES = {
+  guerre_automobile: { title: 'Guerre commerciale de l\'automobile', icon: '🚗', goods: ['vehicules', 'camions'], what: 'les voitures et les camions', days: [60, 120], months: null, weight: 1,
+    text: 'Taxes sur les voitures importées annoncées, suspendues, relevées : personne ne sait ce que vaudra demain une voiture ou un camion.',
+    end: 'Les droits de douane sur l\'automobile ne bougent plus : le prix des voitures et des camions se calme.' },
+  guerre_machines: { title: 'Guerre commerciale des machines', icon: '⚙️', goods: ['machines'], what: 'les machines', days: [60, 120], months: null, weight: 1,
+    extra: 'Les réparations des moteurs le suivent.',
+    text: 'Contrôles à l\'exportation, sanctions, dérogations : les grandes puissances se disputent les machines-outils, et leur prix change chaque semaine.',
+    end: 'Les règles sur les machines-outils se stabilisent : leur prix se calme.' },
+  guerre_manufactures: { title: 'Guerre commerciale des biens manufacturés', icon: '📦', goods: ['manufactures'], what: 'les biens manufacturés', days: [60, 120], months: null, weight: 1,
+    text: 'Droits de douane sur les produits d\'usine annoncés un lundi, suspendus le vendredi : les importateurs ne savent plus à quel prix vendre.',
+    end: 'Trêve sur les produits d\'usine : le prix des biens manufacturés se calme.' },
+  guerre_acier: { title: 'Guerre commerciale de l\'acier', icon: '🔩', goods: ['acier'], what: 'l\'acier', days: [60, 120], months: null, weight: 1,
+    extra: 'Les réparations des coques le suivent.',
+    text: 'Taxes sur l\'acier importé, ripostes, exemptions : personne ne sait ce que vaudra une tonne d\'acier le mois prochain.',
+    end: 'Les taxes sur l\'acier ne bougent plus : son prix se calme.' },
+  guerre_bois: { title: 'Guerre commerciale du bois', icon: '🪵', goods: ['bois'], what: 'le bois', days: [60, 120], months: null, weight: 1,
+    text: 'Droits sur le bois de construction relevés, contestés, réduits : le prix de la planche fait le yo-yo.',
+    end: 'Accord sur le bois de construction : son prix se calme.' },
+  hiver_incertain: { title: 'Hiver incertain', icon: '🔥', goods: ['gnl', 'gpl', 'engrais', 'chimie'], what: 'le gaz naturel liquéfié, le GPL, les engrais et les produits chimiques', days: [45, 75], months: [10, 11, 0, 1], weight: 4,
+    text: 'Doux ou glacial ? Les prévisions changent chaque semaine, et avec elles le prix du gaz et de ce qu\'on en tire : engrais et produits chimiques.',
+    end: 'Le printemps arrive : le gaz, les engrais et les produits chimiques retrouvent des prix plus calmes.' },
+};
+export const crisisTitle = (why) => CRISES[why]?.title ?? why; // le nom d'une crise (market.shaken[g].why)
+// L'événement d'une crise : ses prix instables jusqu'à une date tirée, la fin annoncée ce jour-là.
+const crisisEvent = (id) => ({
+  id, weight: CRISES[id].weight,
+  possible: (state) => !CRISES[id].months || CRISES[id].months.includes(monthOf(state.t)),
+  run(state, rng) {
+    const C = CRISES[id], until = Math.round(state.t + rng.int(C.days[0], C.days[1]) * D);
+    shake(state, C.goods, until, id);
+    (state.followUps ??= []).push({ t: until, text: C.end, ev: id });
+    return { title: C.title, text: C.text,
+      you: C.extra ? `prix instable pour ${C.what} jusqu'au ${formatDate(until, true)} : il bouge ${SHAKEN.k} fois plus que d'habitude, vers le haut comme vers le bas. ${C.extra} Un contrat paie un prix fixe.`
+        : `prix instable pour ${C.what} jusqu'au ${formatDate(until, true)} : il bouge ${SHAKEN.k} fois plus que d'habitude, vers le haut comme vers le bas. Un contrat paie un prix fixe.` };
+  },
+});
 
 // Mémoire du monde : un événement ne revient pas avant `repeat` jours, et son contraire n'arrive pas
 // moins de `opposite` jours après lui (« le pétrole flambe » trois fois de suite, ou « trop de navires,
@@ -225,6 +273,7 @@ export const EVENTS = [
       return { title: 'Sécheresse à Panama', text: `Le lac Gatún est trop bas : le canal de Panama n'accepte plus que les navires de moins de ${String(limit).replace('.', ',')} m de tirant d'eau pendant environ ${days} jours.`, you: deep ? `vos navires de plus de ${String(limit).replace('.', ',')} m de tirant d'eau font le détour par le cap Horn ou par Suez.` : 'rien ne change pour vos navires d\'aujourd\'hui, assez légers pour passer.' };
     },
   },
+  ...Object.keys(CRISES).map(crisisEvent), // prix instables : cinq guerres commerciales et l'hiver incertain
   {
     id: 'greve', weight: 2,
     run(state, rng) {
@@ -322,11 +371,11 @@ export function dailyEvents(state, rng, spawn = null) {
     state.oilCrisis.ended = true;
     news(state, 'Fin de la crise du raffinage : les raffineries redémarrent, les contrats de pétrole reviennent.', { kind: 'event', topic: 'end' });
   }
-  // Un nouvel événement environ toutes les cinq semaines, et à part la marée noire d'un pétrolier étranger et le récif qui blanchit.
+  // Un nouvel événement environ tous les mois (WORLD_EVENT), et à part la marée noire d'un pétrolier étranger et le récif qui blanchit.
   let ev = null, cause = null, drawn = false;
   if (!recentlyBlocked(state, OUTSIDE_SPILL_EVENT) && OUTSIDE_SPILL_EVENT.possible(state) && rng.chance(OUTSIDE_SPILL.perDay)) ev = OUTSIDE_SPILL_EVENT;
   else if (!recentlyBlocked(state, REEF_EVENT) && REEF_EVENT.possible(state) && rng.chance(REEF.perDay)) ev = REEF_EVENT;
-  else drawn = rng.chance(1 / 35);
+  else drawn = rng.chance(WORLD_EVENT.perDay);
   if (drawn) {
     // Une activité fermée (sim/sequels.js) : le manque se sent dans le monde entier, à la place du prochain événement tiré.
     const owed = state.sequels.world.find((w) => !recentlyBlocked(state, { id: w.ev }));

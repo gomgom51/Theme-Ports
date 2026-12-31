@@ -11,7 +11,7 @@
 // qui ne vous coûtent ni ne vous rapportent rien, puis celles qui rapportent, celles qui coûtent en dernier.
 import { h, date } from './dom.js';
 import { animationsOn } from './motion.js';
-import { EVENTS } from '../sim/events.js';
+import { CRISES, EVENTS, crisisTitle } from '../sim/events.js';
 import { GOODS, OIL_GOODS } from '../data/goods.js';
 import { PORTS } from '../data/ports.js';
 import { shipsOf, portName } from '../sim/core.js';
@@ -139,6 +139,14 @@ export function worldNow(state, ctx, cid) {
     const n = storyOf(state, 'brut_vole');
     out.push({ key: 'brut_vole', t: n?.t ?? state.t, parts: [[GOODS.brut.icon, 'Fret pétrolier', -1, list.length ? 'bad' : 'ink']], until: state.oilGlut.until, ships: list.length,
       tip: tipOf(n ? storyLines(n) : 'Du brut volé inonde le marché.', `Jusqu'au ${date(state.oilGlut.until)}.`, shipsLines(list)) });
+  }
+  // Prix instables (une crise du monde, sim/events.js CRISES) : un tambour par crise jusqu'à sa fin ; vos navires qui en portent.
+  const crises = new Map();
+  for (const [g, s] of Object.entries(state.market.shaken || {})) if (s.until > state.t) (crises.get(s.why) ?? crises.set(s.why, { ...s, goods: [] }).get(s.why)).goods.push(g);
+  for (const [why, c] of crises) {
+    const list = mine.filter((s) => c.goods.includes(s.cargo?.good)), n = storyOf(state, why);
+    out.push({ key: `shaken:${why}`, t: n?.t ?? state.t, parts: [[CRISES[why]?.icon ?? GOODS[c.goods[0]].icon, crisisTitle(why), 0, null]], until: c.until, ships: list.length,
+      tip: tipOf(n ? storyLines(n) : [`${crisisTitle(why)} : prix instables.`, `Jusqu'au ${date(c.until)}.`], shipsLines(list)) }); // son « Pour vous » dit déjà la date
   }
   // Rumeurs de grosses affaires : la région et la date, jusqu'au jour dit (règle n° 1 pour tout le monde)
   for (const j of state.bigJobs || []) {

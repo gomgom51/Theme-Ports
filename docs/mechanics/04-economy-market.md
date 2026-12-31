@@ -26,6 +26,17 @@ future goods still get a world price and port entries so cargo values work.
 
 - `market.world[g]`: log-mean-reverting (half-life ~180 d), shock `vol × z`, clamp 0.45–2.6;
   brut/raffines share a common oil shock.
+- **Unstable prices** (owner's ask 2026-12-31: « some events should increase the volatility of some products, instead of moving
+  it up or down »): `shake(state, goods, until, why)` marks goods in `market.shaken[g] = { until, why }` (`why`: the crisis's
+  id; `crisisTitle(why)` gives its name on screen). The crises that call it: five trade wars and the uncertain winter ([10](10-world-events.md)). Until then the world step is `SHAKEN.k` (3) times bigger (`volOf`), minus `(v² − vol²)/2`
+  so the average price stays what it would have been: no lean up or down, waiting at the quay earns nothing. Each port's own
+  swing (`ou`) is unchanged. `shakenOf(state, g)` reads it (null once `until` is past). Who reads it: the trade card and the
+  buy window ([06](06-trade-tenders-finance.md)), regular lines and the captain ([08](08-voyages-routing-ice.md)), the rivals'
+  risk margins ([16](16-ai.md)).
+- **Days drawn ahead** (`market.ahead`, saved): a call to Max Mako ([06](06-trade-tenders-finance.md), `sim/maxcall.js`) draws the
+  coming daily `z` of one good (and the shared oil shock for crude and refined) for the days of the trip. `dailyMarketUpdate`
+  takes the first one of each list before drawing its own, so the world really follows what he read; a list is deleted once
+  empty. Nothing else changes in the step: no lean, the same law.
 - `market.cycle`: global freight cycle, `cycle −= cycle/400; += CYCLE.sd × z`, clamp ±`CYCLE.max`
   (0.3; events can push to ±0.45).
 - `market.freight[hold]` for the 10 `HOLD_TYPES`: mean-reverts (90 d) toward `FREIGHT_NORMAL × e^cycle`,

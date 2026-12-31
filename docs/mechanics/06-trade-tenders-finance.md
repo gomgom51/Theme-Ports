@@ -40,11 +40,43 @@ the slider and the outlets for cargo on board price the sale at **today's** pric
 The screens say so, with the usual random swing over the trip (`priceSwing(good, days)`: one standard deviation of the
 daily world and local steps, about ±9 % in a month for crude or coffee, ±2 % for machines; the buy dialog uses the
 chosen destination's days, the outlets list one month). A sale fully covered by a tender says « 📣 Prix fixe ».
+`priceSwing(state, good, days)` counts the days of the trip that fall inside an unstable period ([04](04-economy-market.md),
+`SHAKEN`) at `k`² times the variance.
+**Unstable price warning** (owner's ask 2026-12-31: « we need on trade to give some warning pop up before buying highly
+volatile goods like we do for embargo »): while a good is unstable, its trade card says « Prix instable : ±N % d'ici
+l'arrivée » (`shakenRisk`, a written risk that is never dropped, cause and end date on hover) in place of « Le prix peut bouger
+pendant ces N jours ». Pressing Acheter then asks, after the embargo question and before paying (`shakenOk` in
+`ui/panel-ship-kit.js`, the embargo window's look): « Si le prix monte » / « Si le prix baisse » (today's result ± one
+standard deviation of the sale not covered by a tender), the share of trips that end at a loss (normal law), today's result,
+then the crisis and its end date, « this price moves 3 times more than usual; a contract or a tender pays a fixed price ».
+Asked at every purchase of an unstable good, never when a tender or the granary's fixed price covers the whole sale. Calm
+goods never ask, so the window stays rare enough to be read (proposal approved by the owner 2026-12-31). The warehouse's « Acheter pour le
+stock » rows carry a « prix instable » tag with the same hover (`ui/depot.js`).
 Only a crew with Vieux briscards at rank 3 sees the trend (`sellTrend`: expected arrival price from `quoteTradeAt`
 vs today's, beyond `TREND_STEP` 1.5 % → ▲ probably higher / ■ probably steady / ▼ probably lower; nothing for a
 tender-covered sale), as an arrow on every destination row and outlet (▲ / ▼ only; steady shows nothing there) and in
 words on the buy dialog's swing line
 (`trendTag` in `ui/intel.js`). Rival AIs and the captain at the helm still decide on `quoteSellAt` (arrival prices).
+**Max Mako's price call** (owner's ask 2026-12-31: « buy a goods trader advice that would be able to estimate the trend at
+arrival », « The mechanic already doing this is old hands. But having an option to get a clearer picture could be good »; the
+trader is Max, « Indeed it's max »): `sim/maxcall.js`, `ui/maxcall.js`. In the buy dialog, under the « ±N % » line, and in the
+unstable price window, whoever the player's advisor is: his face, « Max Mako voit venir les prix : ±a % au lieu de ±b % »
+and a pay key « 📞 Appeler Max Mako · fee » (greyed when the cash is short). Not shown when a tender or the granary's fixed price
+covers the whole sale. The fee: `MAX_CALL.fee` (10 %) of what is at stake, the sale not covered by a tender × `priceSwing`, at
+least `MAX_CALL.min` ($10k), rounded to $1k, booked as « divers »: worth it on a big or shaky sale, not on a small calm one.
+His answer replaces the « ±N % » line: one line in his voice (« Le prix à Yokohama : de −0,6 % à +5,4 %, capitaine ! Deux fois
+sur trois. » then one of three tails, in turn, on what he cannot see: « Une guerre, je ne la vois pas venir ! », « Le journal de
+demain ? Pas lu ! », « Une crise, c'est un crochet surprise ! »; lines checked by the lore keeper), then « Résultat selon Max Mako :
+X, entre A et B ». In the unstable window the two columns and the risk of loss follow his range.
+How he knows (`ringMax`): the good's coming world steps are drawn early (`market.ahead`, [04](04-economy-market.md)) and the world
+then follows them, so what he says is true, not a separate draw. His estimate = the usual drift to arrival (`quoteTradeAt` vs
+`quoteTrade`) + the world move he read (with the unstable period already announced) + his own error. His range is `clear` (0.5)
+× `priceSwing`, one standard deviation each side: the port's own swing, which he does not read, plus his error make up the rest,
+so two trips in three end inside it (checked: 68 % to 75 % on 300 draws per good, no event). His error is kept per company and
+good for `keep` (30) days, so a second call does not average it away. A call holds for the day (company, good, departure,
+destination): opening the window again shows it free. He cannot see a world event that starts after the call: it still moves
+the price. Rivals and the captain at the helm never ring him (they count the risk in their margin, [16](16-ai.md)); the
+Vieux briscards keep their free arrow. NOT balance-tested.
 After a purchase the panel jumps to the Appareiller tab with the destination chosen in the buy dialog
 already set (still editable), scrolled to that city's row with its « Cap sur … » card under it (owner's ask
 2026-12-21; until v0.060 the tab opened at its top or where it was last left, the card out of sight; see

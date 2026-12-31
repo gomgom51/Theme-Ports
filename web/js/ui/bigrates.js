@@ -8,8 +8,8 @@ import { captain, looseCap } from './bigcaptain.js';
 import { notes, can, wateringCan } from './bigitems.js';
 
 // Des chiffres à la craie ou au pinceau (3 × 5), ▲ et ▼.
-const ROWS = { 0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 3, 1, 7], 4: [5, 5, 7, 1, 1], 5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 2, 2, 2], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7] };
-const num = (g, x, y, s, n, c) => { for (const ch of String(n)) { ROWS[ch].forEach((b, j) => { for (let i = 0; i < 3; i++) if (b & (4 >> i)) R(g, x + i * s, y + j * s, s, s, c); }); x += 4 * s; } };
+const ROWS = { 0: [7, 5, 5, 5, 7], 1: [2, 6, 2, 2, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 3, 1, 7], 4: [5, 5, 7, 1, 1], 5: [7, 4, 7, 1, 7], 6: [7, 4, 7, 5, 7], 7: [7, 1, 2, 2, 2], 8: [7, 5, 7, 5, 7], 9: [7, 5, 7, 1, 7], '%': [5, 1, 2, 4, 5] };
+export const num = (g, x, y, s, n, c) => { for (const ch of String(n)) { ROWS[ch].forEach((b, j) => { for (let i = 0; i < 3; i++) if (b & (4 >> i)) R(g, x + i * s, y + j * s, s, s, c); }); x += 4 * s; } };
 const tri = (g, x, y, s, up, c) => { for (let j = 0; j < s; j++) { const w = up ? j + 1 : s - j; R(g, x - w, y + j, w * 2, 1, c); } };
 // Un prix sur une ardoise : les valeurs l'une après l'autre (at : les instants), l'ancienne essuyée d'un coup d'éponge.
 const slate = (g, t, x, y, w, h, vals, at, { up, s = 9, c = '#f4f0e0', ink = up ? '#ff8a6a' : '#8ce08a' } = {}) => {

@@ -16,6 +16,10 @@ telephone-gang.mp3  le téléphone que le gang vous a donné sonne (« mobile ph
             Pixabay n° 7128, d'après le nom du fichier), fourni par l'auteur du jeu (2026-12-31). Sa double sonnerie de 22,15 à
             23,52 s, 1,4 s, -21 LUFS, joué au gain 0,7. Le téléphone à l'écran vibre sur ses deux coups (0,01 à 0,58 s, 0,77 à
             1,34 s ; RINGS, web/js/ui/elsewhere.js) : un autre fichier demande d'autres temps
+embouteillage.mp3  la file de voitures s'arrête dans le film de la guerre commerciale de l'automobile (« india street traffic horns voices
+            calcutta 10 », freesound_community, Pixabay n° 61970, d'après le nom du fichier), fourni par l'auteur du jeu (2026-12-31).
+            Trois passages où l'on klaxonne sans que personne ne parle (86,95 à 90,35 s, 46,6 à 48,1 s, 97,8 à 101,4 s ; choix de
+            Clement : personne ne parle à l'image), mis bout à bout, 8 s, écarts de volume réduits, -21 LUFS, joué au gain 0,7 à 2,6 s du film (cue, web/js/ui/scenes-world.js) et coupé avec lui
 cloche.mp3  trois coups de cloche quand le temps s'arrête (« opening bell », u_7xr5ffk4oq, Pixabay :
             utilisation libre), fourni par l'auteur du jeu
             Son premier coup seul, joué un peu plus aigu, quand un conseiller surgit (en attendant son son à lui)

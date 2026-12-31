@@ -24,7 +24,7 @@ const TURN = Math.PI / 60;
 const leaning = (c, ox, oy, a) => { const m = Math.ceil(Math.hypot(Math.max(ox, c.width - ox), Math.max(oy, c.height - oy))) + 1; return sheet(2 * m, 2 * m, (q) => { q.translate(m, m); q.rotate(a); q.drawImage(c, -ox, -oy); }); };
 // Pose un objet. box : ce qu'il occupe autour de son point d'attache [gauche, haut, droite, bas] ; a : penché de tant de radians.
 // paint reçoit P(x, y, largeur, hauteur, couleur), B (une forme galbée, rangée par rangée) et u, la taille d'une unité en pixels.
-function put(g, name, x, y, s, box, paint, a = 0) {
+export function put(g, name, x, y, s, box, paint, a = 0) {
   const k = s < FINE ? 1 : 2, u = Math.max(0.5, Math.round(s / k * 4) / 4), n = Math.round(a / TURN) % 120; let ox = Math.ceil(-box[0] * u) + 2, oy = Math.ceil(-box[1] * u) + 2;
   const flat = () => sheet(ox + Math.ceil(box[2] * u) + 2, oy + Math.ceil(box[3] * u) + 2, (q) => {
     const at = (v) => Math.round(v * u), P = (px, py, w, h, col) => R(q, ox + at(px), oy + at(py), Math.max(1, at(px + w) - at(px)), Math.max(1, at(py + h) - at(py)), col);

@@ -12,7 +12,7 @@
 // dès qu'un risque nouveau apparaît, ou qu'une décision lui revient, il appelle le joueur et attend.
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
-import { GOODS, OIL_GOODS } from '../data/goods.js';
+import { GOODS, OIL_GOODS, goodName } from '../data/goods.js';
 import * as eco from './economy.js';
 import * as act from './actions.js';
 import { shipLog, portName, contractById, book } from './core.js';
@@ -31,7 +31,7 @@ import { shipperK } from './clients.js';
 import { foulK } from './payments.js';
 import { contractK, farePay } from './perks.js';
 import { winterPayK } from './home.js';
-import { quoteSellAt, buyableStock } from './trade.js';
+import { quoteSellAt, buyableStock, priceSwing } from './trade.js';
 import { jobOptions, bestOutlet, carryCargo, tripCost } from './ai.js';
 import { shipDwt, tankOf, goodOpen } from './tech.js';
 
@@ -121,7 +121,7 @@ export function setLine(state, ctx, shipId, { from, to, speed, trade = null }) {
   if (!canLine(ship)) return { ok: false, msg: lineWhy(ship) };
   if (!from || !to || from === to) return { ok: false, msg: 'Une ligne relie deux ports différents.' };
   const accepted = [...new Set([...routeFlags(state, ctx, ship, from, to), ...routeFlags(state, ctx, ship, to, from)])];
-  ship.orders = { kind: 'line', a: from, b: to, speed, trade: trade ? { at: from, good: trade.good, qty: trade.qty } : null, accepted, calling: null, asks: null, since: state.t, seaOrder: orderOf(state), seen: null };
+  ship.orders = { kind: 'line', a: from, b: to, speed, trade: trade ? { at: from, good: trade.good, qty: trade.qty } : null, accepted, calling: null, asks: null, since: state.t, seaOrder: orderOf(state), seen: null, steady: 0 };
   shipLog(state, ship, `Ligne régulière ${portName(from)} ⇄ ${portName(to)}`);
   return { ok: true };
 }
@@ -145,6 +145,7 @@ export function resumeOrders(state, shipId) {
   const o = ship.orders;
   if (o.asks === 'compass') { const v = orderOf(state), [low, high] = seaSeen(o); o.seen = [Math.min(low, v), Math.max(high, v)]; }
   if (o.asks === 'papers') o.since = state.t;
+  if (o.asks === 'shaken') o.steady = eco.shakenOf(state, o.trade?.good)?.until ?? 0; // la marchandise de la ligne, jusqu'à la fin de sa crise
   o.asks = null;
   o.calling = null;
   o.idleSince = null;
@@ -289,7 +290,7 @@ function lineStep(state, ctx, ship, o, call) {
       if (trip) {
         const buy = act.quoteBuy(state, ship, g, qty).total;
         const sell = quoteSellAt(state, other, g, qty, trip.days, ship.id, undefined, act.grainDeal(state, ctx, ship, other, { good: g, qty, hold, cost: buy })).total - qty * eco.HANDLING_COST[hold];
-        options.push({ kind: 'trade', qty, profit: sell - buy - trip.cost - (back ? back.cost : 0) - partnerCut(state, company, other, sell - buy) }); // la part du gang (sim/mafia.js PARTNER)
+        options.push({ kind: 'trade', qty, days: trip.days, profit: sell - buy - trip.cost - (back ? back.cost : 0) - partnerCut(state, company, other, sell - buy) }); // la part du gang (sim/mafia.js PARTNER)
       }
     }
   }
@@ -304,7 +305,14 @@ function lineStep(state, ctx, ship, o, call) {
       const r = act.acceptContract(state, ctx, ship.id, best.c.id, { speed: o.speed, autoRefuel: true });
       if (!r.ok) call(r.msg.replace(/\.$/, '').toLowerCase());
     } else {
-      const r = act.buyCargo(state, ctx, ship.id, o.trade.good, best.qty, null);
+      // Un prix devenu instable (une crise du monde, sim/economy.js SHAKEN) : il n'achète pas sans votre accord (règle n° 1).
+      const g = o.trade.good, wild = eco.shakenOf(state, g);
+      if (wild && !(o.steady >= wild.until)) {
+        o.asks = 'shaken';
+        call(`${goodName(g)} à prix instable jusqu'au ${formatDate(wild.until, true)} (±${pctOf(priceSwing(state, g, best.days))} d'ici ${portName(other)}) ; la ligne ne l'achète pas sans votre accord`);
+        return;
+      }
+      const r = act.buyCargo(state, ctx, ship.id, g, best.qty, null);
       if (!r.ok) { call(r.msg.replace(/\.$/, '').toLowerCase()); return; }
       sail(state, ctx, ship, other, o.speed, call);
     }
@@ -326,6 +334,7 @@ function lineStep(state, ctx, ship, o, call) {
 const WHY = {
   embargo: 'le pays est sous embargo', pirates: 'il faut passer par les pirates', wave: 'une vague de pirates frappe la route', vendetta: 'la Mafia l\'y attend',
   worn: 'ce port exigeant retiendrait un navire aussi usé', oil: 'c\'est du pétrole', polluting: 'c\'est une cargaison polluante',
+  shaken: 'son prix est instable', // une crise du monde (sim/economy.js SHAKEN) : il n'achète jamais seul une marchandise à prix instable
 };
 const ASKS = { papers: 'papers', compassPirates: 'compass', compassFine: 'compass' };
 function captainStep(state, ctx, ship, o, call) {
@@ -405,7 +414,7 @@ function captainStep(state, ctx, ship, o, call) {
   // loose : sans ses limites, pour dire au joueur ce qu'il laisse à quai (refused).
   const look = (at, goods = null, tradeBudget = budget, loose = false) => jobOptions(state, ctx, at, {
     costNoise: (v) => v, saleNoise: () => 1, avoidEmbargo: !L.embargo && !loose, virtuous: false, finance: false, tradeBudget, goods, noJobs: true,
-    skip: loose ? null : (kind, g, to, trip) => !goodOk(g) || !routeOk(to, trip),
+    skip: loose ? null : (kind, g, to, trip) => !goodOk(g) || !routeOk(to, trip) || (kind === 'trade' && !!eco.shakenOf(state, g)),
   });
   // Chercher du travail autour (choix du propriétaire, 2026-12-21) : chaque port à portée à vide (L.search jours de mer,
   // dans les limites) pèse par son meilleur chargement, le trajet à vide compté en coût et en jours. Un contrat compte
@@ -435,7 +444,7 @@ function captainStep(state, ctx, ship, o, call) {
     const stop = (from, x) => {
       const g = goodOf(x), route = act.planVoyage(state, ctx, { ...ship, port: from, cargo: null }, x.to, T.speed).route;
       if (!goodOk(g)) return OIL_GOODS.includes(g) && !L.oil ? 'oil' : 'polluting';
-      return refuse(x.to, x.days, route) || (x.kind === 'trade' ? 'trade' : null); // rien d'autre ne l'arrête : l'achat dépasse sa limite
+      return refuse(x.to, x.days, route) || (x.kind === 'trade' && eco.shakenOf(state, g) ? 'shaken' : null) || (x.kind === 'trade' ? 'trade' : null); // rien d'autre ne l'arrête : l'achat dépasse sa limite
     };
     const list = look(ship, null, (company.cash - reserve) * 0.8, true).filter((x) => x.profit > 0)
       .map((x) => ({ from: here, job: x, profit: x.profit, at: x.to, why: stop(here, x) }));
@@ -452,6 +461,7 @@ function captainStep(state, ctx, ship, o, call) {
   const whyText = ({ job, why }) => {
     if (why === 'long') return `le voyage dure ${Math.ceil(job.days)} jours, ${L.maxDays} au plus`;
     if (why === 'trade') return L.trade ? `l'achat dépasse ${money(L.trade)}` : 'vous lui interdisez d\'acheter';
+    if (why === 'shaken') { const w = eco.shakenOf(state, goodOf(job)); return w ? `son prix est instable jusqu'au ${formatDate(w.until, true)}` : WHY.shaken; }
     return WHY[why];
   };
   // Un risque apparu depuis l'ordre : la chance, le prix, la cause (règle 1).
