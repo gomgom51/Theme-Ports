@@ -319,8 +319,8 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
   city] experiences a new economic boom. A city where $ cash is now king again. » He picked « It really grows » over a line in the newspaper only. Grace takes the blame, and her
   letter is the lore keeper's. Refused there: any hint of it on Grace's prize; medicine or people as the hidden cargo.
   The words on the phone are his too: « The boss knows... I thought you'd wanna know... », in French « J'appelle pour ce que tu sais... parce
-  que le patron sait... » (2026-12-31). The phone rings, and nobody waits on the quay:
-  « He cannot wait on the quay on his own city while this contract pops ».
+  que le patron sait... » (2026-12-31). He phones because he is in his own city, far
+  from the ship: « he can wait on the quai but he cannot meet the player ».
 
 - Grace's words in the granary game (2026-12-30): « it doesnt make sense », « there's no coherent speech ». He wrote the lines himself, June, full, won and
   partly filled, French and English: keep his wording.
