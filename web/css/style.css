@@ -3886,18 +3886,38 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .passing-all { position: fixed; inset: 0; z-index: 62; background: #05060c; opacity: 0; transition: opacity 1.2s ease; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(3 * var(--vh)); cursor: pointer; }
 .passing-all.on { opacity: 1; }
 .passing-all canvas { width: calc(58 * var(--vh)); height: calc(58 * var(--vh)); }
-.passing canvas, .passing-all canvas { /* ses bords se perdent dans le noir */
+.passing-all canvas { /* ses bords se perdent dans le noir */
   mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent), linear-gradient(transparent, #000 14%, #000 82%, transparent); mask-composite: intersect;
 }
-.passing-all p { max-width: min(1100px, calc(80 * var(--vw))); min-height: 2.6em; margin: 0; text-align: center; font-size: clamp(22px, calc(2.4 * var(--vh)), 38px); line-height: 1.3; font-style: italic; color: #dfe6f2; }
-.passing p, .passing-all p { opacity: 0; transition: opacity 0.9s ease; text-wrap: balance; }
-.passing p.on, .passing-all p.on { opacity: 1; }
-.passing { position: fixed; z-index: 11; right: calc(var(--rail-w) + 18px + var(--safe-r)); bottom: calc(27 * var(--vh)); width: 400px; padding: 14px 20px 20px; border-radius: 18px; background: #05060c; display: flex; flex-direction: column; align-items: center; animation: passing-in 1.4s ease both; transition: opacity 2.6s ease 0.4s; }
-.panel-open .passing { right: calc(var(--rail-w) + 18px + var(--panel-cur) + var(--safe-r)); }
-.passing.off { opacity: 0; }
-.passing canvas { width: 230px; height: 230px; }
-.passing p { min-height: 4em; margin: 6px 0 0; text-align: center; font-size: 17px; line-height: 1.35; font-style: italic; color: #dfe6f2; }
-@keyframes passing-in { from { opacity: 0; } }
+.passing-all p { max-width: min(1100px, calc(80 * var(--vw))); min-height: 2.6em; margin: 0; text-align: center; font-size: clamp(22px, calc(2.4 * var(--vh)), 38px); line-height: 1.3; font-style: italic; color: #dfe6f2; opacity: 0; transition: opacity 0.9s ease; text-wrap: balance; }
+.passing-all p.on { opacity: 1; }
+/* Sa carte : la place et la taille de .adv-box (--x, --y, --w : ui/toastplace.js talkPlace), faite de nuit ; la page s'assombrit autour,
+   sous les fenêtres, au-dessus du reste, et laisse passer les clics. Un trait d'aube traverse le haut de la carte. */
+.passing { position: fixed; inset: 0; z-index: 32; overflow: hidden; pointer-events: none; }
+.passing-veil, .passing-halo, .passing-card { position: absolute; opacity: 0; }
+.passing-veil { inset: 0; background: radial-gradient(ellipse 1130px 790px at calc(var(--x) + 380px) calc(var(--y) + 148px), rgba(4, 6, 14, 0.9) 0, rgba(4, 6, 15, 0.84) 48%, rgba(5, 8, 19, 0.68) 100%); transition: opacity 1.6s ease; }
+.passing-halo { left: calc(var(--x) + 146px - 830px); top: calc(var(--y) + 150px - 830px); width: 1660px; height: 1660px; background: radial-gradient(closest-side, rgba(116, 186, 208, 0.38), rgba(104, 150, 190, 0.18) 32%, rgba(190, 120, 110, 0.07) 62%, transparent); transition: opacity 3.5s ease 3s; }
+.passing-card {
+  left: var(--x); top: var(--y); width: var(--w); min-height: 296px; box-sizing: border-box; padding: 18px 14px 14px; display: flex; overflow: hidden; border-radius: 12px; pointer-events: auto; cursor: var(--cursor-click);
+  background: linear-gradient(100deg, #0a0e1a, #070a13 45%, #05070e); box-shadow: inset 0 0 0 1px rgba(168, 190, 224, 0.2), 0 16px 45px rgba(0, 0, 0, 0.6); transition: opacity 1.3s ease 0.35s;
+}
+.passing-card::before { content: ''; position: absolute; left: 0; top: 0; width: 300%; height: 4px; background: linear-gradient(90deg, #16243f 30%, #7a3a5c 40%, #e29a5c 46%, #ffe2ae 50%, #7cc3cf 58%, #2f7f97 70%, #16243f 86%); transform: translateX(-66.6%); animation: passing-dawn 14s linear 0.6s forwards; }
+@keyframes passing-dawn { to { transform: none; } }
+.passing-frame { flex: none; align-self: flex-start; box-sizing: border-box; width: 264px; height: 264px; padding: 8px; background: linear-gradient(135deg, #56627f, #232a3d 38%, #171c2a 62%, #3a4460); box-shadow: inset 0 0 0 1.5px #05060b; }
+.passing-frame canvas { display: block; width: 248px; height: 248px; box-shadow: 0 0 0 2px #04050a; }
+.passing-card p { flex: 1; min-width: 0; align-self: center; margin: 0; padding: 0 22px 0 32px; font-size: 35px; line-height: 1.3; font-weight: 500; font-style: italic; color: #f3f6fc; text-wrap: pretty; opacity: 0; transition: opacity 0.8s ease; }
+.passing-card p span { opacity: 0; transition: opacity 0.55s ease; }
+.passing.on > *, .passing-card p.on, .passing-card p span.on { opacity: 1; }
+.passing.off > * { opacity: 0; }
+.passing.off .passing-veil { transition: opacity 2.1s ease 0.8s; }
+.passing.off .passing-halo { transition: opacity 1.8s ease; }
+.passing.off .passing-card { transition: opacity 1.5s ease 1.4s; }
+.passing.compact .passing-card { min-height: 204px; }
+.passing.compact .passing-frame { width: 176px; height: 176px; padding: 6px; }
+.passing.compact .passing-frame canvas { width: 164px; height: 164px; }
+.passing.compact .passing-card p { padding: 0 12px 0 20px; font-size: 25px; }
+.no-motion :is(.passing-veil, .passing-halo, .passing-card, .passing-card p) { transition: none; }
+.no-motion .passing-card::before { animation: none; transform: translateX(-33%); }
 .tri-row.tri-still { grid-template-columns: 30px minmax(0, 1fr); }
 .tri-still .tri-row-main { display: flex; align-items: center; gap: 12px; }
 .tri-dark { margin: 0; padding: 26px 24px; border-radius: 12px; background: #05060c; color: #dfe6f2; text-align: center; font-size: 24px; line-height: 1.3; font-style: italic; }

@@ -5,6 +5,7 @@
 // ships (facultatif) : [{ lon, lat, trail }] ou une fonction qui le rend ; trail : [[lon, lat], …] derrière le navire, du plus près au plus loin.
 // t : secondes depuis son arrivée (il lui faut ARRIVE secondes pour être là) ; side : côté de la toile en vrais pixels (taille à
 // l'écran × pixelRatio()) ; bye : l'instant où il commence à partir (il met LEAVE secondes). La toile rendue est réutilisée.
+// sunrise (facultatif) : la seconde où le jour commence à traverser la forme ; bright : ce qu'on ajoute de lumière au dedans (0 : rien).
 // loadGuest(side) la prépare d'avance (un quart de seconde sans carte graphique).
 import { LAND_DETAILED } from '../data/world.js';
 import { PORTS } from '../data/ports.js';
@@ -76,7 +77,7 @@ function parts(side) {
 export const loadGuest = (side = 320) => { parts(side); };
 
 const FIRST = 9, EVERY = 21; // l'onde : la première, puis une toutes les EVERY secondes
-export function guest({ at = null, ships = [] } = {}) {
+export function guest({ at = null, ships = [], sunrise = 17, bright = 0 } = {}) {
   const spot = (lat) => { const y = mapY(lat); return y < 70 ? 92 : y < 90 ? 83 : 96; }; // où poser le lieu demandé, selon sa hauteur dans la forme
   const start = at ? wrap(mapX(at.lon) - spot(at.lat)) / WORLD - (FIRST + 1) / TURN : START;
   const view = (lon, t) => { const x = wrap(mapX(lon) - (start + t / TURN) * WORLD); return x > WORLD - 24 ? x - WORLD : x; };
@@ -108,7 +109,7 @@ export function guest({ at = null, ships = [] } = {}) {
     const push = hit && hit.u > 0 && hit.u < 9 ? { x: hx, y: hy, r: wave(0), force: 2.4 * (1 - ease((hit.u - 1) / 7)) * clamp(hit.u * 2) } : null;
     const spread = (sh, c, more = 0) => { const x = wrap(shift + more); for (const dx of [0, WORLD]) c.drawImage(sh, (dx - x) * k, 0); };
     // le jour : une large bande de lumière, penchée comme la Terre, qui traverse la forme
-    const cycle = 42, T = (t - 17) % cycle, sun = t < 17 ? -1 : T / 19, cx = 232 - sun * 312, half = 36, tilt = (y) => (y - 80) * 0.38, lit = (x, y) => (sun < 0 || sun > 1 ? 0 : bump(x + tilt(y), cx - half - 22, cx - half + 14, cx + half - 14, cx + half + 22)), dawn = sun > 0 && sun < 1 ? bump(80, cx - half - 60, cx - half + 20, cx + half - 20, cx + half + 60) : 0;
+    const cycle = 42, T = (t - sunrise) % cycle, sun = t < sunrise ? -1 : T / 19, cx = 232 - sun * 312, half = 36, tilt = (y) => (y - 80) * 0.38, lit = (x, y) => (sun < 0 || sun > 1 ? 0 : bump(x + tilt(y), cx - half - 22, cx - half + 14, cx + half - 14, cx + half + 22)), dawn = sun > 0 && sun < 1 ? bump(80, cx - half - 60, cx - half + 20, cx + half - 20, cx + half + 60) : 0;
     // le noir autour, et sa brume, qui prend un peu de l'aube
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#080b14'; g.fillRect(0, 0, side, side);
     for (const [x, y, rx, ry, a, v] of [[40, 62, 90, 34, 0.5, 1], [128, 88, 100, 30, 0.42, -1], [70, 26, 80, 22, 0.25, 2]]) {
@@ -149,7 +150,9 @@ export function guest({ at = null, ships = [] } = {}) {
       q.globalAlpha = 1; q.fillStyle = '#f4f8ff'; q.beginPath(); q.arc(x * k, mapY(ship.lat) * k, 0.42 * k, 0, TAU); q.fill();
     }
     veil(mask, t, turn, push); q.globalAlpha = 1; q.globalCompositeOperation = 'destination-in'; q.drawImage(mask, 0, 0, side, side);
-    g.globalAlpha = here; g.drawImage(inside, 0, 0); g.globalAlpha = 1;
+    g.globalAlpha = here; g.drawImage(inside, 0, 0);
+    if (bright) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = here * bright; g.drawImage(inside, 0, 0); g.globalCompositeOperation = 'source-over'; }
+    g.globalAlpha = 1;
     // les lueurs qui viennent, et qui repartent
     const move = (f, now, back) => { g.globalCompositeOperation = 'lighter'; for (const o of f) {
       const v = back ? 1 - ease((now - o.wait * 0.9) / 2) : ease((now - o.wait * 1.1) / 2.3), a = back ? bump(now, 0, 0.25, 0.9 + o.wait, 2.1 + o.wait * 0.8) : bump(now, o.wait * 0.9, 0.5 + o.wait * 0.9, 2.6, 3.9); if (a <= 0) continue;

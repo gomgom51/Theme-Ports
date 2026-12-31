@@ -119,6 +119,12 @@ For whoever repairs the code: `guestYear` and `openGuest` in `sim/trident.js`; g
 windows), `ui/guest.js` and `ui/guestvisit.js` (its picture, its sounds `sons/passage-*`), `ui/guestwords.js` (when it says something:
 `state.passage`, and a few notes of the last games in `KEYS.passage`), `END` in `ui/wartridents.js`. Numbers: `TRIDENT.guest`. A loop over ports must keep using `PORT_IDS`.
 
+Its card (owner's pick 2026-12-31: « appear in the same space as the advisors, within the same proportions of the card »; before, a small picture in a
+corner that the mouse sent away) takes the place and size of the advisor's (`talkPlace` in `ui/toastplace.js`, shared by both), the page darkens around
+it and stays playable. While `visiting()`, `filmOn()` is true: advisor, letters, small films and news wait, and time runs at `SLOW`. Music and ambience go
+down to `LOW` (`audio.lower`). A click on the card or Escape sends it away, never the mouse. A big film that opens cuts it: its sentence is not counted as
+said and comes back. The first time on a computer (`met` in `KEYS.passage`), the sentence is one of those with a voice (`voiced`).
+
 ## The prizes
 
 `tenth(state)` = 10 % of what all living companies are worth together (`share`, at least 1 M$).

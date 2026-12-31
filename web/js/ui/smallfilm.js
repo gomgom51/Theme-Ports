@@ -12,6 +12,7 @@
 import { h, keyText, toast, windowOpen } from './dom.js';
 import { SCENES, drawFilm, filmCanvas, filmLength, filmSound, hushFilm, setCenterFilmsOn } from './scenes.js';
 import { rehearse, skipperOf } from './bigfilm.js';
+import { visiting } from './guestvisit.js';
 import { animationsOn } from './motion.js';
 import { localRect, viewport } from './scale.js';
 
@@ -20,11 +21,12 @@ const FREE = { left: 12, bottom: 46, width: 410 }; // sans classement (première
 const TALL = 400; // la hauteur qu'il lui faut sous une lettre ou un conseiller (px)
 let queue = [], cur = null, back = 0, kept = false;
 
-export const filmOn = () => !!cur;
+// Un petit film joue, ou l'hôte de passage est là (ui/guestvisit.js) : les cartes et les paroles attendent leur tour, le temps passe à la vitesse 1.
+export const filmOn = () => !!cur || visiting();
 // La hauteur prise au-dessus du classement (px de l'interface) : la colonne des opportunités s'arrête plus haut (ui/opps.js).
 export const filmRoom = () => (cur ? cur.box.offsetHeight + GAP : 0);
 // Le joueur vient de choisir une vitesse : ce film-ci ne la change plus.
-export function keepSpeed() { if (cur || queue.length) { kept = true; back = 0; } }
+export function keepSpeed() { if (filmOn() || queue.length) { kept = true; back = 0; } }
 
 // o : les options d'une scène (showScene). after(valeur) : la suite d'un bouton ; elle rend true pour garder le temps arrêté.
 export function smallFilm(app, kind, o, after = null) {
@@ -99,7 +101,7 @@ export function filmTick(app, dt) {
   if (cur && cur.game !== app.state) shut();
   if (cur || queue.length) {
     const held = waits(app);
-    if (!cur && !held && !covered() && ready(queue[0])) open(app, queue.shift());
+    if (!filmOn() && !held && !covered() && ready(queue[0])) open(app, queue.shift());
     if (cur && (!held || cur.gone)) step(app, Math.min(dt, 0.1));
   }
   pace(app);
@@ -122,9 +124,9 @@ function step(app, dt) {
   const slid = (1 - c.in) ** 3 + c.out ** 2;
   c.box.style.transform = slid ? `translateX(${-slid * 110}%)` : '';
 }
-// La vitesse 1 le temps du film (et de ceux qui le suivent), puis celle d'avant. En silence : le projecteur le dit déjà.
+// La vitesse 1 le temps du film (et de ceux qui le suivent, et d'une visite), puis celle d'avant. En silence : le projecteur le dit déjà.
 function pace(app) {
-  const playing = cur ? cur.t < cur.long || (cur.gone && queue.length > 0) : queue.length > 0 && !covered();
+  const playing = visiting() || (cur ? cur.t < cur.long || (cur.gone && queue.length > 0) : queue.length > 0 && !covered());
   if (!playing) {
     if (back && app.speed === SLOW) turn(app, back);
     back = 0; kept = false;

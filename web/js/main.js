@@ -761,7 +761,7 @@ function loop(now) {
   guard('opportunities', () => oppsTick(app)); // les opportunités se replient pendant « Là où vous en étiez »
   if (app.mode === 'game') guard('guide', () => guideTick(app));
   guard('look card', () => lookTick(app)); // une fois : l'apparence du jeu se choisit (ui/lookcard.js)
-  guard('guest', () => passingTick(app)); // l'hôte de passage, dans un coin de la carte (ui/guestwords.js)
+  guard('guest', () => passingTick(app)); // l'hôte de passage (ui/guestwords.js)
   guard('advisor', () => advisorTick(app)); // paroles du conseiller, fenêtre « Quelle victoire visez-vous ? » après le premier contrat encaissé
 }
 // Le temps qui passe : la démonstration derrière le choix du port, ou la partie heure par heure, arrêtée par ce qui demande le joueur.
