@@ -88,7 +88,8 @@ export function tridentDay(state, ctx, rng, c) {
     const mine = shipById(state, now.data.pick[c.id]?.ship);
     if (mine?.owner === c.id && mine.condition < TRIDENT.makeover.need) c.ai.nextFleet = Math.max(c.ai.nextFleet || 0, state.t + 2 * D);
   }
-  if (now.game === 'ten' || now.game === 'crate') for (const s of shipsOf(state, c.id)) if (s.status === 'sea' && !s.errand && wants(state, now, c, s, s.voyage.to)) setErrand(state, s.id, s.voyage.to);
+  if (now.game === 'ten') for (const s of shipsOf(state, c.id)) if (s.status === 'sea') setErrand(state, s.id, s.voyage.to, wants(state, now, c, s, s.voyage.to)); // planter, ou garder le drapeau
+  if (now.game === 'crate') for (const s of shipsOf(state, c.id)) if (s.status === 'sea' && !s.errand && wants(state, now, c, s, s.voyage.to)) setErrand(state, s.id, s.voyage.to);
 }
 // La promesse : ce que le dernier mois annonce pour trois mois, face à la barre, avec un peu d'audace ou de prudence. Un dirigeant
 // que le prix sert promet au plus près de ce qu'il croit pouvoir tenir.

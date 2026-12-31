@@ -210,6 +210,25 @@ const CHECKS = {
     same(q.fixed && Math.abs(q.avg - unit) < 0.01, true, 'vendu au prix convenu');
     if (left < 0 || left > days * 30) throw new Error(`le voyage coûte ${Math.round(sea)}, la vente rend ${Math.round(q.profit)}`); // l'écart : les jours à quai
   },
+  // Dix drapeaux ; Deux villes, un port : une livraison dont on avait oublié de cocher la case ne plantait rien, ne votait pas. Elle compte
+  // d'elle-même ; la case décochée garde le drapeau, moins d'un quart de cale ne compte pas.
+  async 'livrer plante un drapeau ou donne une voix, sans rien cocher'() {
+    const { TEN } = await js('sim/trident/ten.js'), { CITIES } = await js('sim/trident/cities.js'), { setErrand } = await js('sim/trident/acts.js');
+    const st = inMay(); summer(st, 'ten'); until(st, ctx, 6, 3);
+    const now = st.trident.now, company = st.companies[0], ship = Object.assign(st.ships[0], { owner: 0, errand: null }), [a, b, c] = PORT_IDS;
+    now.data = TEN.open();
+    const brings = (game, port, share = 1) => game.unload(st, st.trident.now, { company, ship, port, share })?.k ?? null;
+    same(brings(TEN, a), 'flag', 'livraison sans rien toucher');
+    setErrand(st, ship.id, b, false);
+    same(brings(TEN, b), null, 'case décochée');
+    same(brings(TEN, b), 'flag', 'livraison suivante au même port');
+    same(brings(TEN, c, 0.2), 'flagLight', 'cargaison trop petite');
+    same(now.data.used[0], 2, 'drapeaux sortis');
+    const st2 = inMay(); summer(st2, 'cities'); until(st2, ctx, 6, 3);
+    const X = st2.trident.now, [town] = X.data.ports; X.data.votes[town] = {};
+    same(CITIES.unload(st2, X, { company: st2.companies[0], ship: st2.ships[0], port: town, share: 1 })?.k, 'vote', 'livraison dans une des deux villes');
+    same(X.data.votes[town][0].n, 1, 'voix');
+  },
   // En anglais, « Avantage : Contrats : +3 % » restait en français (pris pour un nom propre), comme le nom d'un gang.
   async 'un record et un contact perdu s\'annoncent en anglais'() {
     Object.defineProperty(globalThis, 'navigator', { value: { language: 'en' }, configurable: true });

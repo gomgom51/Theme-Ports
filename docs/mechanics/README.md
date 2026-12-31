@@ -218,7 +218,7 @@ Key cross-links (each is explained in the target file):
 | `partner[port]` | the gang's partnership in an embargoed city: profitable sales it saw `deals`, loads `owed` before `until`, a load's minimum `min`, pay-off price per load `unit`, last racket `last` and its loads `n` (`sim/mafia.js PARTNER`) |
 | `cover` | the one catch the Mafia hushed up for this company: null while unused, then the job owed (`until`, `bill`, `virtue`) and how it ended `end` (`sim/cover.js`) |
 | `trident` | the yearly challenge: next host, this summer's game, last evening, every win (`sim/trident.js`, [19](19-trident.md)); also its line in the books |
-| `errand` | what a ship will do on arrival for the summer's challenge: `{k: 'flag' \| 'search', port}` |
+| `errand` | what a ship will do on arrival for the summer's challenge: `{k: 'keep' \| 'search' \| 'piece' \| 'sell', port}` (`keep`: no flag planted) |
 | `gift` | the host who gave this ship as a prize: the shareholders do not count it |
 | `harbours` | the ports a company won from Petruța: no fee there, rivals' fees, the port's home bonus (`isHome` in `sim/home.js`) |
 | `mandate` | Grace's word: the year of contracts from the maritime council, { until, done, pay, signed } (pay: what the confidential cargo pays; signed: taken) or null (`sim/trident/mandate.js`, [19](19-trident.md)) |

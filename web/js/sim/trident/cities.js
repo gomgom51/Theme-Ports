@@ -1,5 +1,5 @@
-// Deux villes, un port (Petruța) : deux petites villes du même continent veulent le même port. Livrer dans l'une peut être une
-// voix pour elle (case cochée en choisissant la destination, ship.errand), dix voix par compagnie. Les deux commandent deux fois
+// Deux villes, un port (Petruța) : deux petites villes du même continent veulent le même port. Livrer dans l'une est une
+// voix pour elle, sans rien cocher (choix du propriétaire, 2026-12-31), dix voix par compagnie. Les deux commandent deux fois
 // plus que d'habitude cet été (now.orders, lu par economy.makeContract). Le 31 août, la ville élue grandit pour de bon
 // (state.trident.built, works.js syncWorks) et la compagnie qui l'a le plus aidée gagne ce port.
 import { PORTS, PORT_IDS, PORT_REGIONS } from '../../data/ports.js';
@@ -26,10 +26,8 @@ export const CITIES = {
     return { ports, votes: { [ports[0]]: {}, [ports[1]]: {} }, city: null }; // votes : { ville: { compagnie: { n, t } } } ; city : l'élue, fin août
   },
   unload(state, now, { company, ship, port, share }) {
-    if (ship.errand?.k !== 'vote' || ship.errand.port !== port) return null;
-    ship.errand = null;
-    if (share < TRIDENT.load) return { k: 'voteLight', text: `Pas de voix pour ${portName(port)} : la cargaison du ${ship.name} remplissait moins d'un quart de sa cale.`, warn: true };
     if (voteWhy(state, company.id, port)) return null;
+    if (share < TRIDENT.load) return { k: 'voteLight', text: `Pas de voix pour ${portName(port)} : la cargaison du ${ship.name} remplissait moins d'un quart de sa cale.`, warn: true };
     const V = (now.data.votes[port][company.id] ??= { n: 0, t: null });
     V.n += 1; V.t = state.t;
     return { k: 'vote', text: `Une voix de plus pour ${portName(port)} : ${V.n} de vous, ${votesFor(now, port)} en tout.`, good: true };

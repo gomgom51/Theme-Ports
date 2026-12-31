@@ -15,7 +15,6 @@ import { HOURS_PER_DAY } from '../util.js';
 import { live, allWorth, matesOf, rounded, NOT_HERE } from './kit.js';
 import { crateBack, crateFound, SEARCH, searched, searchWhy } from './crate.js';
 import { flagWhy } from './ten.js';
-import { voteWhy } from './cities.js';
 import { PIECE, pieceWhy, takePiece } from './light.js';
 import { oddLoad, sellOdd, sellOddWhy } from './cargo.js';
 import { makeoverOpen } from './makeover.js';
@@ -24,22 +23,22 @@ import { giftPort } from './prizes.js';
 const fail = (msg) => ({ ok: false, msg });
 
 // ---------- Une course pour le défi, choisie avec la destination ----------
-// ship.errand : { k, port } ; null : rien. Coché au choix de la destination, ou pendant le voyage. k, par jeu : planter un
-// drapeau, fouiller, voter, charger une pièce, vendre la cargaison de Max.
-const ERRANDS = { ten: 'flag', crate: 'search', cities: 'vote', light: 'piece', cargo: 'sell' };
+// ship.errand : { k, port } ; null : rien. Coché au choix de la destination, ou pendant le voyage. k, par jeu : fouiller, charger
+// une pièce, vendre la cargaison de Max. Un drapeau se plante sans rien cocher : c'est « keep », la case décochée, qui le garde.
+const ERRANDS = { ten: 'flag', crate: 'search', light: 'piece', cargo: 'sell' };
 export const errandOf = (state) => ERRANDS[live(state)?.game] || null;
 // Ce navire peut-il y faire quelque chose pour le défi ? (null : oui)
 export function errandWhy(state, ship, port) {
   const k = errandOf(state), cid = ship.owner;
   if (k === 'flag') return flagWhy(state, cid, port);
   if (k === 'search') return searchWhy(state, cid, port);
-  if (k === 'vote') return voteWhy(state, cid, port);
   if (k === 'piece') return pieceWhy(state, cid, port, ship);
   if (k === 'sell') return oddLoad(live(state), cid)?.ship === ship.id ? sellOddWhy(state, cid, port) : NOT_HERE;
   return NOT_HERE;
 }
-// Ce que ce navire débarquera dans ce port compte-t-il (un drapeau, un pays) ? null : oui.
+// Ce que ce navire débarquera dans ce port compte-t-il (un drapeau, une voix, un pays) ? null : oui.
 export function loadWhy(state, ship, port) {
+  if (ship.dark) return ship.dark.to !== port ? `Sa cargaison va à ${portName(ship.dark.to)}.` : ship.dark.drop ? 'Un largage en mer ne compte pas.' : null; // vaut une cale pleine
   const c = ship.cargo, to = c?.contractId ? contractById(state, c.contractId)?.to : port;
   if (!c) return 'Cale vide : il faut livrer quelque chose.';
   if (to && to !== port) return `Sa cargaison va à ${portName(to)}.`;
@@ -48,6 +47,7 @@ export function loadWhy(state, ship, port) {
 export function setErrand(state, shipId, port, on = true) {
   const ship = shipById(state, shipId), k = errandOf(state);
   if (!ship) return fail('Navire introuvable.');
+  if (k === 'flag') { ship.errand = on || !port ? null : { k: 'keep', port }; return { ok: true }; }
   if (!on || !port) { ship.errand = null; return { ok: true }; }
   const why = errandWhy(state, ship, port);
   if (why) return fail(why);
@@ -73,7 +73,7 @@ export function searchPort(state, shipId) {
   return { ok: true };
 }
 // Le navire vient de se libérer dans le port de sa course : la fouille, ou la pièce à charger, commence avant tout départ
-// programmé. (Voter, planter, vendre : au déchargement ou à l'arrivée, dans le fichier du jeu.)
+// programmé. (Planter, voter, vendre : au déchargement ou à l'arrivée, dans le fichier du jeu.)
 export function errandOnArrival(state, ship) {
   const k = ship.errand?.k;
   if ((k !== 'search' && k !== 'piece') || ship.errand.port !== ship.port || ship.status !== 'port' || ship.busyWhat) return false;

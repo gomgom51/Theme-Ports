@@ -5,9 +5,9 @@ import { SHIP_TYPES } from '../data/ships.js';
 import { TRIDENT, TRIDENT_GAMES } from '../data/trident.js';
 import { errandOf, errandWhy, freeShips, loadWhy, setErrand } from '../sim/trident/acts.js';
 import { enterCount, enteredShips, enterOpen, enterShip, enterWhy } from '../sim/trident/enter.js';
-import { flagAt, flagsLeft } from '../sim/trident/ten.js';
+import { flagAt, flagKept, flagsLeft } from '../sim/trident/ten.js';
 import { searchesLeft } from '../sim/trident/crate.js';
-import { votesLeft } from '../sim/trident/cities.js';
+import { votesLeft, voteWhy } from '../sim/trident/cities.js';
 import { oddPrice } from '../sim/trident/cargo.js';
 import { dayOf, live, NOT_HERE } from '../sim/trident/kit.js';
 import { feedsGranary } from '../sim/trident/grainprice.js';
@@ -34,23 +34,34 @@ export const portButton = (app, port, text = portName(port)) => h('button.tri-po
 
 // Ce que la case fera à l'arrivée, par jeu (sim/trident/acts.js errandOf) : la phrase, puis ce qu'il faut savoir.
 const TICKS = {
-  flag: (state, now, cid, port) => {
-    const left = flagsLeft(now, cid), at = flagAt(state, port), rival = at && state.companies[at.cid];
-    return [`🔱 Planter un drapeau à ${portName(port)} en livrant`, left > 1 ? ` · ${left} en réserve` : ' · votre dernier', rival ? ` · celui de ${rival.name} tombera` : null];
-  },
   search: (state, now, cid, port) => { const left = searchesLeft(now, cid); return [`🔱 Fouiller ${portName(port)} à l'arrivée : un jour à quai`, left > 1 ? ` · ${left} en réserve` : ' · votre dernière']; },
-  vote: (state, now, cid, port) => { const left = votesLeft(now, cid); return [`🔱 Voter pour ${portName(port)} en livrant`, left > 1 ? ` · ${left} voix en réserve` : ' · votre dernière voix']; },
   piece: (state, now, cid, port) => { const p = now.data.pieces.find((x) => x.port === port); return [`🔱 Charger la pièce de ${portName(port)} : une demi-journée à quai`, p.pts > 1 ? ` · ${p.pts} points au chantier` : ' · 1 point au chantier']; },
   sell: (state, now, cid, port) => [`🔱 Vendre la cargaison de Max à ${portName(port)}`, ` · ${money(oddPrice(state, now, port))} au cours d'aujourd'hui`],
 };
-// La case de cette destination, ou la raison pour laquelle non ; rien si ce port n'a rien à voir avec le défi. Ce que l'on fait
-// tomber est dit avant (règle n° 1).
+// Dix drapeaux : livrer en plante un, la case (cochée d'avance) sert à en garder un pour plus tard. Grande et encadrée : le
+// propriétaire la veut évidente (2026-12-31). Ce que l'on fait tomber est dit avant (règle n° 1).
+function flagBox(app, ship, port) {
+  const { state } = app, left = flagsLeft(live(state), ship.owner), at = flagAt(state, port), rival = at && state.companies[at.cid], on = !flagKept(ship, port);
+  const el = h('label.tri-plant', { class: on ? 'on' : '', title: TRIDENT_GAMES.ten.limit }, [
+    h('input', { type: 'checkbox', checked: on, onchange: (e) => { app.act(() => setErrand(state, ship.id, port, e.target.checked)); el.replaceWith(flagBox(app, ship, port)); } }),
+    h('span.tri-pin', { class: on ? 'up' : 'left', style: { '--c': state.companies[ship.owner].color } }),
+    h('span.tri-plant-text', [h('b', on ? `Planter un drapeau à ${portName(port)}` : 'Drapeau gardé pour plus tard'),
+      h('span', [h('span', on ? 'Décochez pour le garder' : `Cochez pour le planter à ${portName(port)}`), h('span', left > 1 ? ` · ${left} en réserve` : ' · votre dernier')]),
+      on && rival ? h('span', `Celui de ${rival.name} tombera.`) : null]),
+  ]);
+  return el;
+}
+// Deux villes, un port : livrer là, c'est voter, sans rien cocher.
+const voteLine = (state, ship, port) => { const left = votesLeft(live(state), ship.owner); return line(h('span', `🔱 Livrer à ${portName(port)}, c'est voter pour elle`), h('span.muted', left > 1 ? `· ${left} voix en réserve` : '· votre dernière voix')); };
+// La case de cette destination, ou la raison pour laquelle non ; rien si ce port n'a rien à voir avec le défi.
 export function errandTick(app, ship, port) {
-  const { state } = app, k = errandOf(state);
+  const { state } = app, vote = !!live(state, 'cities'), k = vote ? 'vote' : errandOf(state);
   if (!k || !port) return null;
-  const why = errandWhy(state, ship, port) || (k === 'flag' || k === 'vote' ? loadWhy(state, ship, port) : null), on = ship.errand?.port === port;
+  const why = (vote ? voteWhy(state, ship.owner, port) : errandWhy(state, ship, port)) || (k === 'flag' || vote ? loadWhy(state, ship, port) : null), on = ship.errand?.port === port;
   if (why === NOT_HERE) return null;
   if (why) return h('div.tri-tick.off', `🔱 ${why}`);
+  if (vote) return voteLine(state, ship, port);
+  if (k === 'flag') return flagBox(app, ship, port);
   const now = live(state), [text, ...more] = TICKS[k](state, now, ship.owner, port);
   return h('label.check.tri-tick', { title: TRIDENT_GAMES[now.game].limit }, [
     h('input', { type: 'checkbox', checked: on, onchange: (e) => app.act(() => setErrand(state, ship.id, port, e.target.checked)) }),
@@ -60,6 +71,8 @@ export function errandTick(app, ship, port) {
 // Appareiller vers un port du grenier vide (demande du propriétaire, 2026-12-30 : « a trident icon when you set sail to one of the
 // affected cities ») : l'icône à côté de la ville, pour tout navire, sauf si un contrat le mène là (le grain du client ne compte pas).
 export const grainCity = (state, ship, port) => (feedsGranary(state, port, 'cereales') && !ship.cargo?.contractId ? h('span.tri-mark', { title: 'Le grenier vide : cette ville manque de grain. Celui que vous y vendez compte pour le trident.' }, '🔱') : null);
+// La même icône pour les deux villes de Petruța, tant qu'il reste une voix à donner : un contrat compte aussi.
+export const voteCity = (state, ship, port) => (live(state, 'cities') && !voteWhy(state, ship.owner, port) ? h('span.tri-mark', { title: 'Deux villes, un port : livrer dans cette ville, c\'est voter pour elle.' }, '🔱') : null);
 // Dans les listes de prix (ports, marchés) : le prix de vente de ces ports n'est pas un cours, il dépend du chargement.
 export const fixedGrain = (state, port, good, tag = 'b') => (feedsGranary(state, port, good) ? h(tag, { title: 'Le grenier vide : jusqu\'au 31 août, ce port paie votre grain ce qu\'il vous a coûté, voyage compris.' }, '🔱 prix fixe') : null);
 // Et sur la carte du départ, ce que le grain à bord y fera : son prix, ou qu'il arrivera trop tard (règle n° 1).

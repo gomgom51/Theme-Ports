@@ -118,12 +118,12 @@ export const SUMMER = {
         const n = votesFor(now, p), mine = now.data.votes[p][cid]?.n || 0, P = PORTS[p];
         return h('div.tri-city', { class: p === lead ? 'lead' : '' }, [h('div.tri-city-head', [flag(p), h('b', portName(p)), portButton(app, p, 'Le port')]),
           h('div.tri-big', cityVotes(n)), h('div.tri-fill', [bar(all ? n / all : 0, { good: 0, warn: 0 })]), h('div.small', mine ? `dont ${mine} de vous` : 'aucune de vous'),
-          h('div.small.muted', [h('span', 'Elle achète :'), ' ', h('span', Object.keys(P.imp).filter((g) => GOODS[g]).map(goodName).join(', '))])]);
+          h('div.small.muted', [h('span', 'Elle achète :'), ' ', ...Object.keys(P.imp).filter((g) => GOODS[g]).flatMap((g, i) => [i ? ', ' : null, h('span', goodName(g))])])]);
       };
       const going = goingTo(app, shipsOf(state, cid), (to) => now.data.ports.includes(to));
       return [h('h3', 'Quelle ville aura son port ?'), h('div.tri-two', [city(a), city(b)]),
         h('p.small', `La ville élue y gagne pour de bon : un port plus grand d'une taille, et ${C.draft} mètres d'eau en plus.`),
-        h('h3', 'Vos navires en route'), ...(going.length ? going : [h('p.muted.small', 'Aucun de vos navires n\'y va. En partant y livrer, cochez la case : la voix se donne au déchargement.')])];
+        h('h3', 'Vos navires en route'), ...(going.length ? going : [h('p.muted.small', 'Aucun de vos navires n\'y va. Chaque livraison donne une voix, au déchargement.')])];
     },
   },
   light: {
