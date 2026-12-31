@@ -588,7 +588,7 @@ customs catches):
 
 | Move | Price | Effect, for `FAMILY.lasts` (182) days | Read in |
 |---|---|---|---|
-| Loi du silence 🗯 | 30 M$ | reporting a dishonest shipper no longer raises the order (`ORDER.moves.denounce`); the report dialog says so before the choice | `reportClient` in `sim/clients.js`, `ui/payment.js` |
+| Loi du silence 🗯 | 30 M$ | nobody hears of the good companies do: deeds, emergency aid, reported shippers and the monthly lift of respected companies no longer raise the order, whoever does them (`ORDER.hush`; reports only before 2026-12-31). They still count for all the rest (virtue, victories). The navy, the council, a customs catch, a contact brought down, the world's news and the drift still raise it. Said on the compass (hover, month's window), in the report dialog, on the reputation page, in the two countdown warnings; Grace stops asking for aid and reports | `moveOrder` in `sim/order.js`, `ui/seaorder.js`, `ui/payment.js` |
 | Conseil acheté 🎩 | 40 M$ | the maritime council rejects every measure: an announced measure that has not begun falls; a session (yearly turn or emergency) is held and voted down (it counts as the turn, or as the fall's session); a running measure goes on | `councilSession` / `councilDaily` / `pickMeasure` in `sim/council.js` |
 | Douane achetée 💰 (« Douane à la solde » before 2026-12-31) | 20 M$ | tipping off customs about a parcel (`tipOffCheck`) or a dark cargo (`tipDarkCheck`) on its ships is refused, with the reason on the greyed button; tips already given are dropped, on parcels too (since 2026-12-31). A rival can still pay customs to watch the yearly big job (`watchBig`) | `customsBought` in `sim/plots.js`, `buyFamily` |
 
@@ -681,6 +681,10 @@ above say how the code does it). Keep them up to date with the code like the res
 - Bought customs cover parcels too (owner 2026-12-31): « douane a la solde should do both, cargo and parcels ». Until then a parcel's
   tip went through. A « Loi du silence » that would hide the ships from informants was dropped the same day, since customs already
   ignore the tips: « what's the point of silencing informants if you already make the customs ignore it? » Not measured.
+- « Loi du silence » smothers every good deed (owner's pick 2026-12-31, « No good news gets out », after « having a capacity reworked for loi du
+  silence is needed indeed »): before, it stopped reports only, under 2 points a year per rival. In the 20 games on v0.109 respected companies
+  and deeds gave the compass back about 1.8 of the 3 points a month that the shadow fights, so about 10 points in six months, as
+  much as one council measure. The three moves share nothing: public opinion, the council, customs. An estimate, not measured in play.
 - Discreet offers and the embargo fine (owner 2026-12-24, on the full-game playtest): « at the same level as the informant, just do a
   second line saying: discreet offers available here (there's no need for informant to take a full line) when there are discreet
   offers available. this would open a newly designed tab. (still the same style, but it would be cool to have custom buttons,

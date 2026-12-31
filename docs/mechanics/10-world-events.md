@@ -193,11 +193,13 @@ event adds what its dark job did not move (`j.darkMoved`); a misdeed signed or t
 grey trade by a company not on the blacklist, full weight from the first time (owner's pick 2026-12-18, « just make it flat
 for the gauge. We want this to move »): a ship taking the embargo stamp −0.5 (`stamp`, `taintShip`; a ship already
 stamped moves nothing more), rewritten papers bought −1 (`papers`, `buyPapers`);
-an emergency aid delivered on time +1, a dishonest shipper denounced +1 (half of the one before for each repeat by the same company within a year, `denounceK` in `sim/clients.js`, owner's pick 2026-12-24; nothing under a shadow company's « Loi du silence », [11](11-grey-black-trade.md)), a deed earned +5, and **respected companies** each month (`orderMonthly`, 1st of the month; owner's pick 2026-12-25): while the
+an emergency aid delivered on time +1, a dishonest shipper denounced +1 (half of the one before for each repeat by the same company within a year, `denounceK` in `sim/clients.js`, owner's pick 2026-12-24), a deed earned +5, and **respected companies** each month (`orderMonthly`, 1st of the month; owner's pick 2026-12-25): while the
 gauge is under 60 (`ORDER.rest`, wherever the neutral point is), every company off the blacklist lifts it by its reputation, nothing at `ORDER.lift.from` 50, up to
 `ORDER.lift.max` 1 point at 100, in a straight line (`liftOf`), and never past 60 by this; at 60 and above, as before, +0.5 per
 company at reputation 90 or more (`ORDER.renown`). Both show as « Compagnies respectées » in the month's causes; the gauge's
-« what lifts it » list says what your own reputation does (`ui/seaorder.js`). A lock sabotage that blocks the Salon naval winners' parade −8 (`fireship`,
+« what lifts it » list says what your own reputation does (`ui/seaorder.js`). **While a shadow company's « Loi du silence » runs
+([11](11-grey-black-trade.md)), these four, `ORDER.hush` (aid, reports, deeds, respected companies), move nothing, for anyone**: `moveOrder` drops them;
+the list greys their lines, and the card's hover and the month's window say until when. A lock sabotage that blocks the Salon naval winners' parade −8 (`fireship`,
 counted in its sender's pull), one foiled before it +3 (`foiled`; [15](15-victories-honours.md)). Grace's prize at the night of the
 Trident: 20 points at once, towards order or chaos (`trident`, `TRIDENT.compass`, [19](19-trident.md)). Pirates supplied −8 (`supply`) and a
 navy operation completed +8 (`navy`): « Pirates against the navy » below. A blacklisted company's big job ([11](11-grey-black-trade.md))

@@ -7,8 +7,9 @@
 // une fois tous les FAMILY.every jours, est annoncé à tous le jour même (règle n° 1). Un pays où la compagnie perd ✮4
 // (la réponse des autres : faire saisir une de ses cargaisons noires, faire tomber un contact) raccourcit de FAMILY.starLoss
 // jours tous ses coups en cours, sans les arrêter (choix du propriétaire 2026-12-31 : « It should shorten the shield
-// however », « like 2 months less » ; avant, tous cessaient le jour même). Les effets se lisent là où chaque règle se calcule, par familyOn (sim/order.js) : sim/clients.js (la
-// dénonciation), sim/council.js (les mesures rejetées), sim/plots.js (prévenir la douane).
+// however », « like 2 months less » ; avant, tous cessaient le jour même). Les effets se lisent là où chaque règle se calcule,
+// par familyOn (sim/order.js) : sim/order.js moveOrder (les bonnes actions étouffées, ORDER.hush ; les dénonciations seules avant le
+// 2026-12-31), sim/council.js (les mesures rejetées), sim/plots.js (prévenir la douane d'un colis ou d'une cargaison noire).
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { news, book } from './core.js';
 import { money, monthsOf30 } from './format.js';
@@ -26,9 +27,9 @@ export const FAMILY = {
 export const FAMILY_MOVES = {
   silence: {
     price: 30e6, name: 'Loi du silence', icon: '🗯',
-    line: 'Dénoncer un chargeur ne relève plus le cap moral.',
-    text: 'Dénoncer un chargeur malhonnête ne fait plus remonter le cap moral.',
-    told: (c, d) => `${c.name} impose la loi du silence aux chargeurs jusqu'au ${d} : les dénoncer ne fera plus remonter le cap moral.`,
+    line: 'Plus aucune bonne action ne relève le cap moral.',
+    text: 'Personne n\'apprend plus le bien que font les compagnies : hauts faits, aides d\'urgence, dénonciations et réputation ne relèvent plus le cap moral.',
+    told: (c, d) => `${c.name} impose la loi du silence : jusqu'au ${d}, hauts faits, aides d'urgence, dénonciations et réputation ne relèvent plus le cap moral.`,
   },
   conseil: {
     price: 40e6, name: 'Conseil acheté', icon: '🎩',

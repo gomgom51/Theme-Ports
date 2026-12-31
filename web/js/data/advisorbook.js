@@ -793,6 +793,7 @@ export const SUBJECTS = {
     facts: [
       (x) => `De 0, sans loi, à 100, sous contrôle. Aujourd'hui : ${x.compass}. Il revient vers ${x.rest}, d'un point par mois.`,
       'Il baisse : affaires noires, colis, commerce sous embargo, liste noire. Il monte : aide, dénonciations, hauts faits, marine, compagnies respectées.',
+      (x) => (x.hush ? `Loi du silence jusqu'au ${x.hush} : aide, dénonciations, hauts faits et réputation ne le font plus monter.` : null),
       (x) => `Sous ${x.wake}, deux zones de pirates de plus se réveillent. Bas : assurance plus chère, douane plus souple.`,
     ],
     take: {

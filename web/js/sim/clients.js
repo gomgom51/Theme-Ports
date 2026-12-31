@@ -15,7 +15,7 @@ import { onDenounce } from './honours.js';
 import { news, changeVirtue, standing, book } from './core.js';
 import { money } from './format.js';
 import { reserveK } from './perks.js';
-import { moveOrder, familyOn, ORDER } from './order.js';
+import { moveOrder, ORDER } from './order.js';
 
 const D = HOURS_PER_DAY;
 export const LOYAL = 4; // fidélité à partir de laquelle on est « partenaire fidèle »
@@ -184,7 +184,7 @@ export function reportClient(state, rng, company, incident, choice) {
     company.denounceT = [...(company.denounceT || []).filter((t) => thisYear(state, t)), state.t];
     changeVirtue(company, DENOUNCE_REP * k, 'dénonciations');
     onDenounce(company);
-    if (!familyOn(state, 'silence')) moveOrder(state, 'denounce', company.id, ORDER.moves.denounce * k); // l'ordre des mers remonte (sim/order.js), sauf sous la loi du silence (sim/family.js)
+    moveOrder(state, 'denounce', company.id, ORDER.moves.denounce * k); // l'ordre des mers remonte (sim/order.js)
     news(state, `${company.name} dénonce publiquement ${C.name} : ${incident.talked ? 'une tentative de retenue injustifiée sur le fret' : WHAT[incident.kind]}.`, { company: company.id, kind: 'event' });
     return { denounced: true };
   }

@@ -561,6 +561,7 @@ html.no-motion .sea-order.open { animation: none; }
 .so-pop-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; }
 .so-pop-l { display: flex; flex-direction: column; line-height: 1.2; }
 .so-pop-l em { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+.so-pop-row.hushed { opacity: .5; }
 .so-pop.knife .so-pop-w { color: #5b3a8c; }
 .so-pop.star .so-pop-w { color: #9a6b10; }
 .so-pop-w { flex: none; line-height: 0; }
