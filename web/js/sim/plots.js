@@ -88,10 +88,18 @@ export function buyIntel(state, cid, port) {
   company.intel = { t: state.t, port, moves: moves.map((m) => m.id), traffickers };
   return { ok: true, price, moves, traffickers };
 }
+// Douane achetée (sim/family.js) : la prévenir d'un colis ou d'une cargaison noire de cette compagnie ne sert à rien (null : elle écoute).
+const customsBought = (state, rival) => (familyOn(state, 'douane', rival.id)
+  ? `${rival.name} a acheté la douane jusqu'au ${formatDate(familyEnd(state, 'douane', rival.id))} : la prévenir ne servirait à rien.` : null);
+// Peut-on dénoncer le colis de ce navire ? (raison sinon)
+export function tipOffCheck(state, cid, ship) {
+  if (!ship?.contraband || ship.owner === cid) return 'Ce navire ne transporte plus rien de suspect.';
+  return customsBought(state, state.companies[ship.owner]);
+}
 // Dénoncer un navire rival à la douane : fouille quasi certaine à ses prochaines escales.
 export function tipOff(state, cid, shipId) {
-  const ship = state.ships.find((s) => s.id === shipId);
-  if (!ship?.contraband || ship.owner === cid) return { ok: false, msg: 'Ce navire ne transporte plus rien de suspect.' };
+  const ship = state.ships.find((s) => s.id === shipId), why = tipOffCheck(state, cid, ship);
+  if (why) return { ok: false, msg: why };
   ship.tip = { by: cid, until: state.t + TIP_DAYS * D };
   queueNote(state, state.companies[ship.owner], 'threat', `Rumeurs : quelqu'un aurait parlé à la douane du colis caché à bord du ${ship.name}. Il sera presque sûrement fouillé à sa prochaine escale (environ ${Math.round(TIP_DETECT * 100)} %). Vous pouvez jeter le colis par-dessus bord.`, { shipId: ship.id });
   return { ok: true };
@@ -107,8 +115,8 @@ export function tipDarkCheck(state, cid, ship) {
   if (ship.dark.kind === 'supply') return 'La marine s\'occupe des pirates, pas la douane.'; // on paie la marine pour l'attendre (sim/supplies.js)
   const rival = state.companies[ship.owner];
   if (shipsOf(state, rival.id).some((s) => tippedDark(state, s))) return `La douane surveille déjà un navire de ${rival.name}.`;
-  // Douane achetée (sim/family.js) : le tuyau ne servirait à rien, il ne se vend pas.
-  if (familyOn(state, 'douane', rival.id)) return `${rival.name} a acheté la douane jusqu'au ${formatDate(familyEnd(state, 'douane', rival.id))} : la prévenir ne servirait à rien.`;
+  const bought = customsBought(state, rival); // le tuyau ne servirait à rien, il ne se vend pas
+  if (bought) return bought;
   const next = by.tipT?.[rival.id] ?? -Infinity;
   if (state.t < next) return `Vous avez déjà dénoncé ${rival.name} cette année (de nouveau le ${formatDate(next)}).`;
   if (by.cash < TIP_DARK.price) return `Il faut ${money(TIP_DARK.price)} en caisse.`;

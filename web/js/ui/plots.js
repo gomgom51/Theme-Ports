@@ -69,7 +69,8 @@ export async function showIntel(app, r) {
     : h('p.muted', 'Personne ne joue de coup contre vous en ce moment.');
   const rows = r.traffickers.map((t) => {
     if (t.dark) return darkRow(app, t);
-    const btn = h('button.btn.small.ghost', { disabled: t.tipped, onclick: async () => {
+    const why = P.tipOffCheck(state, me, state.ships.find((s) => s.id === t.shipId));
+    const btn = h('button.btn.small.ghost', { disabled: t.tipped || !!why, title: why || null, onclick: async () => {
       if (!(await confirmBox(`Dénoncer le ${t.name} ?`, `La douane de ${portName(t.next)} le fouillera presque à coup sûr (environ ${pctOf(P.TIP_DETECT)}). Si elle trouve le colis, vous touchez ${pctOf(P.TIP_REWARD)} de l'amende. Son armateur entendra une rumeur, sans votre nom, et pourra jeter le colis.`, 'Dénoncer'))) return;
       const res = app.act(() => P.tipOff(state, me, t.shipId));
       if (res?.ok) { btn.disabled = true; btn.textContent = 'Dénoncé'; toast(`La douane est prévenue pour le ${t.name}.`, { timeout: 3000 }); }

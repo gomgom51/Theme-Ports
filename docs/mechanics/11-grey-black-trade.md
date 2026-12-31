@@ -590,7 +590,7 @@ customs catches):
 |---|---|---|---|
 | Loi du silence 🗯 | 30 M$ | reporting a dishonest shipper no longer raises the order (`ORDER.moves.denounce`); the report dialog says so before the choice | `reportClient` in `sim/clients.js`, `ui/payment.js` |
 | Conseil acheté 🎩 | 40 M$ | the maritime council rejects every measure: an announced measure that has not begun falls; a session (yearly turn or emergency) is held and voted down (it counts as the turn, or as the fall's session); a running measure goes on | `councilSession` / `councilDaily` / `pickMeasure` in `sim/council.js` |
-| Douane achetée 💰 (« Douane à la solde » before 2026-12-31) | 20 M$ | tipping off customs about a dark cargo on its ships is refused (`tipDarkCheck`), tips already given on one are dropped; a tip on a parcel (`tipOff`) still goes through, so its texts name « affaires noires » only | `sim/plots.js` |
+| Douane achetée 💰 (« Douane à la solde » before 2026-12-31) | 20 M$ | tipping off customs about a parcel (`tipOffCheck`) or a dark cargo (`tipDarkCheck`) on its ships is refused, with the reason on the greyed button; tips already given are dropped, on parcels too (since 2026-12-31). A rival can still pay customs to watch the yearly big job (`watchBig`) | `customsBought` in `sim/plots.js`, `buyFamily` |
 
 - Each move can be bought once every `FAMILY.every` (365) days, with cash (`familyCheck`, `buyFamily`), from « Appeler
   la famille » in the second row of the war room since 2026-12-26 (`familyOrder` in `ui/owntools.js`, [14](14-rivalry-takeovers.md):
@@ -678,6 +678,9 @@ above say how the code does it). Keep them up to date with the code like the res
   French, picked with its picture: the button is « Appeler la famille » beside « Appeler la marine », customs « Douane achetée ». Then, on
   the star rule: « the rule for losing a star should be removed for your actions », « It should shorten the shield however », « like 2
   months less ». Not measured.
+- Bought customs cover parcels too (owner 2026-12-31): « douane a la solde should do both, cargo and parcels ». Until then a parcel's
+  tip went through. A « Loi du silence » that would hide the ships from informants was dropped the same day, since customs already
+  ignore the tips: « what's the point of silencing informants if you already make the customs ignore it? » Not measured.
 - Discreet offers and the embargo fine (owner 2026-12-24, on the full-game playtest): « at the same level as the informant, just do a
   second line saying: discreet offers available here (there's no need for informant to take a full line) when there are discreet
   offers available. this would open a newly designed tab. (still the same style, but it would be cool to have custom buttons,

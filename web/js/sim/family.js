@@ -38,9 +38,9 @@ export const FAMILY_MOVES = {
   },
   douane: {
     price: 20e6, name: 'Douane achetée', icon: '💰',
-    line: 'La douane ignore qui dénonce vos affaires noires.',
-    text: 'La douane ignore les dénonciations de vos affaires noires, même celles qu\'elle a déjà reçues.',
-    told: (c, d) => `${c.name} a acheté la douane : jusqu'au ${d}, dénoncer ses affaires noires ne sert plus à rien.`,
+    line: 'La douane ignore toute dénonciation contre vous.',
+    text: 'La douane ignore les dénonciations de vos colis et de vos affaires noires, même celles qu\'elle a déjà reçues.',
+    told: (c, d) => `${c.name} a acheté la douane : jusqu'au ${d}, dénoncer ses colis ou ses affaires noires ne sert plus à rien.`,
   },
 };
 export const FAMILY_IDS = Object.keys(FAMILY_MOVES);
@@ -65,7 +65,7 @@ export function buyFamily(state, cid, id) {
   book(state, c, -M.price, 'divers');
   F.until[id] = state.t + FAMILY.lasts * D;
   F.next[id] = state.t + FAMILY.every * D;
-  if (id === 'douane') for (const s of state.ships) if (s.owner === cid && s.tip?.dark) s.tip = null; // les tuyaux déjà donnés tombent
+  if (id === 'douane') for (const s of state.ships) if (s.owner === cid) s.tip = null; // les tuyaux déjà donnés tombent, colis compris
   const text = M.told(c, formatDate(F.until[id]));
   news(state, text, { company: cid, kind: 'event' });
   // Chaque autre joueur est prévenu (règle n° 1) ; le conseil maritime s'en charge lui-même pour une mesure qui tombe.
