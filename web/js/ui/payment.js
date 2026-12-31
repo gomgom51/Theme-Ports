@@ -1,12 +1,14 @@
 // Fenêtre d'encaissement d'un contrat livré.
 import { ASSOCIATIONS, associationId, CLIENTS, STYLE_LABEL, STYLE_SAY, stars } from '../data/clients.js';
 import { GOODS } from '../data/goods.js';
+import { gangName } from '../data/sanctions.js';
+import { loadText } from '../sim/trident/mandate.js';
 import { portName } from '../sim/core.js';
 import { resolution, collect, paymentBase, arbitrationOdds, foulPlay } from '../sim/payments.js';
 import { seesFoulPlay } from '../sim/perks.js';
 import { rank, talkMaster } from '../sim/crew.js';
 import { oddsWords, crewHint } from './risk.js';
-import { h, money, num1, numMax2, tonnes, date, dialog, dropToasts, chance, tips } from './dom.js';
+import { h, money, num1, numMax2, date, dialog, dropToasts, chance, tips } from './dom.js';
 import { artForShip } from './shipart.js';
 import { gradeEl } from './grade.js';
 import { logoBadge } from './logos.js';
@@ -85,6 +87,9 @@ export function associationChip(name) {
   return h('span.shipper.aid', { title: ASSOCIATIONS[id].reef ? `${name}, association qui soigne les récifs : elle donne les coraux, elle ne paie pas le voyage.` : `${name}, association humanitaire : elle donne l'aide, elle ne paie pas le voyage.` }, [shipperLogo(id), name]);
 }
 
+// Le chargeur d'un contrat du Conseil maritime (sim/trident/mandate.js) : il paie toujours.
+export const councilChip = () => h('span.shipper', { class: 'ok loyal', title: 'Grace s\'est portée garante de vous : le Conseil maritime vous confie ses contrats, et paie toujours.' }, [shipperLogo('conseil'), 'Conseil maritime']);
+
 // Après un mauvais procédé : dénoncer ou rester discret. Les deux issues sont détaillées.
 async function incidentDialog(app, company, incident) {
   const C = CLIENTS[incident.client];
@@ -122,7 +127,7 @@ async function incidentDialog(app, company, incident) {
 function trustBlock(app, co, p) {
   if (p.trust == null || p.charity) return null;
   const late = p.penalty > 0, now = Math.floor(co.confidence), full = firstGame(app) && co.delivered <= 3;
-  const said = late ? 'Livré en retard : la confiance baisse' : p.trust <= -0.05 ? 'Livré à l\'heure, mais abîmé : la confiance baisse' : p.trust < 0.05 ? 'Livré à l\'heure : la confiance tient bon' : 'Livré à l\'heure : la confiance monte';
+  const said = p.gang ? 'Le Conseil n\'a jamais reçu sa cargaison : la confiance baisse' : late ? 'Livré en retard : la confiance baisse' : p.trust <= -0.05 ? 'Livré à l\'heure, mais abîmé : la confiance baisse' : p.trust < 0.05 ? 'Livré à l\'heure : la confiance tient bon' : 'Livré à l\'heure : la confiance monte';
   const delta = Math.abs(p.trust) >= 0.05 ? h('small', { class: p.trust >= 0 ? 'pos' : 'neg' }, ` (${p.trust >= 0 ? '+' : '−'}${num1(Math.abs(p.trust))})`) : null;
   return h('div.standing-block', { class: full ? 'full' : 'line', title: 'La confiance : peut-on compter sur vous ? Elle ouvre les meilleurs contrats et baisse le prix du crédit.' }, [
     h('span.sb-icon', { 'aria-hidden': 'true' }, '🤝'),
@@ -166,9 +171,9 @@ export async function openPayment(app, paymentId) {
     // Le navire qui a livré, bien en vue (son portrait s'il est toujours dans la flotte).
     h('div.pay-ship', [
       shipNow ? h('span.pay-ship-art', { html: artForShip(state, shipNow, { sky: false, slot: 'thumb' }) }) : null,
-      h('div', [h('div.pay-ship-name', { 'data-no-tr': '' }, p.shipName), h('div.pay-ship-sub', [h('span', `vient de livrer à ${portName(p.to)}`), ` · ${GOODS[p.good].icon} `, h('span', GOODS[p.good].name), ` · ${tonnes(p.qty)}`])]),
+      h('div', [h('div.pay-ship-name', { 'data-no-tr': '' }, p.shipName), h('div.pay-ship-sub', [h('span', `vient de livrer à ${portName(p.to)}`), ` · ${GOODS[p.good].icon} `, h('span', GOODS[p.good].name), ` · ${loadText(p)}`])]),
     ]),
-    C ? h('p', ['Chargeur : ', clientLine(state, co, p.client)]) : null,
+    C ? h('p', ['Chargeur : ', clientLine(state, co, p.client)]) : p.council ? h('p', ['Chargeur : ', councilChip()]) : p.gang ? h('p', ['Payé par ', h('b', gangName(p.gang))]) : null, // la cargaison du Conseil portée ailleurs (ui/elsewhere.js)
     lines, total,
     trustBlock(app, co, p),
     ev?.kind === 'contestation' ? h('p.hint', [
@@ -211,7 +216,7 @@ export function pendingList(app) {
   return h('div', [
     pays.length ? h('h3', `Paiements à encaisser (${pays.length})`) : null,
     pays.length ? h('div.list.compact', pays.map((p) => h('div.row', [
-      h('span.grow', [h('b', `${GOODS[p.good].icon} ${p.shipName}`), h('div.small.muted', [`${tonnes(p.qty)} livrées à ${portName(p.to)} · `, CLIENTS[p.client]?.name || p.charity || 'chargeur'])]),
+      h('span.grow', [h('b', `${GOODS[p.good].icon} ${p.shipName}`), h('div.small.muted', [`${loadText(p)} livrées à ${portName(p.to)} · `, CLIENTS[p.client]?.name || (p.council ? 'Conseil maritime' : p.gang ? gangName(p.gang) : p.charity || 'chargeur')])]),
       h('b', money(paymentBase(p))),
       h('button.btn.primary.small', { onclick: () => openPayment(app, p.id) }, 'Encaisser'),
     ]))) : null,

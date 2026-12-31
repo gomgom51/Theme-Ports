@@ -169,6 +169,9 @@ const SAMPLES = {
   // Appareiller s'ouvre sur une ville choisie ailleurs (app.sailTo, main.js) : une voile qui claque, le premier des trois
   // mouvements de « saildeploy » (freesound_community, Pixabay, fourni par Clement, 2026-12-23).
   sail: 'sons/voile.mp3',
+  // Le téléphone que le gang vous a donné sonne (ui/elsewhere.js) : la double sonnerie d'un vieux portable, 1,4 s (« mobile phone nokia
+  // 8210 three ringtones », freesound_community, Pixabay, fourni par Clement, 2026-12-31).
+  burner: 'sons/telephone-gang.mp3',
   // On clique sur le père Noël de la carte (ui/mapsanta.js) : « Ho ho ho, Merry Christmas! » (Cloud-10, Freesound n° 536245,
   // CC0, fourni par Clement, 2026-12-23), des grelots dessous (ElevenLabs).
   santa: 'sons/pere-noel.mp3',
@@ -694,6 +697,11 @@ export class AudioManager {
     } else if (name === 'sail') {
       // Appareiller s'ouvre sur la ville choisie ailleurs (app.sailTo) ; rien si le fichier manque.
       this.playSample('sail', { gain: 0.7, fadeOut: 0.05, at: Math.max(t, this.payEnd || 0) });
+    } else if (name === 'burner') {
+      // Le gang appelle ; arg : s avant la sonnerie, null : on décroche, elle se tait. Un personnage attend sa fin pour parler (busy).
+      const kept = this.burnerKept ??= [];
+      this.cutCues(kept, 0.03);
+      if (arg != null) this.tail = Math.max(this.tail, t + arg + (this.playSample('burner', { gain: 0.7, fadeOut: 0.02, at: t + arg, kept }) || 0));
     } else if (name === 'skill') {
       // Un point d'équipage attribué ; arg : la spécialité. Deux points de suite : le second son coupe le premier.
       const kept = this.skillKept ??= [];

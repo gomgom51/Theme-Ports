@@ -399,7 +399,7 @@ export function jobOptions(state, ctx, ship, o) {
   if (surveyLate(state, ship)) return options; // visite du chantier en retard : ni contrat ni négoce
   for (const c of state.contracts) {
     if (c.from !== here || c.takenBy !== null) continue;
-    if (c.special && o.noJobs) continue; // le capitaine à la barre laisse les missions spéciales au patron (sim/seajobs.js)
+    if ((c.special || c.sealed) && o.noJobs) continue; // le capitaine à la barre laisse les missions spéciales (sim/seajobs.js) et la cargaison confidentielle au patron
     if (o.goods && !o.goods.includes(c.good)) continue;
     if (c.embargo && o.avoidEmbargo) continue; // pavillon qui applique les sanctions, ou déjà sanctionnée : on s'abstient
     if (shuns(c.good)) continue;

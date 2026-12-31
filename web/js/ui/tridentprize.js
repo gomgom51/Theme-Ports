@@ -18,13 +18,13 @@ export const PRIZE_WORDS = {
   en: {
     leo: ['Here', 'she comes!'], petruta: ['The harbour', 'is yours.'], grace: ['The world', 'is listening.'], max: ['Go on.', 'Count it.'], viktor: ['I made', 'a call.'], augustin: ['She was waiting', 'for you.'],
     ship: (n) => `“${n}” is yours`, shipTo: (n, who) => `${who} gets “${n}”`, year: 'Leo\'s ship of the year', cash: (s) => `and ${s} with her`, wear: 'She will never wear out',
-    port: (p) => `${p} is yours`, portTo: (p, who) => `${p} goes to ${who}`, fees: 'Every rival who docks pays you the fees', feesTo: (who) => `Everyone who docks pays ${who}`, order: 'The world turns to order', chaos: 'The world turns to chaos', moral: 'Moral compass',
+    port: (p) => `${p} is yours`, portTo: (p, who) => `${p} goes to ${who}`, fees: 'Every rival who docks pays you the fees', feesTo: (who) => `Everyone who docks pays ${who}`, order: 'The world turns to order', chaos: 'The world turns to chaos', council: 'And the council has work for you', councilTo: (who) => `And the council has work for ${who}`, moral: 'Moral compass',
     tenth: 'A tenth of what all the companies own', chain: 'Viktor knows a guy who knows a guy…', trustOf: (n) => `${n}'s trust`, trust: 'Your trust', never: 'It never happened', customs: 'CUSTOMS',
   },
   fr: {
     leo: ['Et voilà', 'le navire !'], petruta: ['Le port', 'est à vous.'], grace: ['Le monde', 'vous écoute.'], max: ['Allez-y.', 'Recomptez.'], viktor: ['J\'ai passé', 'un coup de fil.'], augustin: ['Il vous', 'attendait.'],
     ship: (n) => `« ${n} » est à vous`, shipTo: (n, who) => `« ${n} » va ${to(who)}`, year: 'Le navire de l\'année de Leo', cash: (s) => `et ${s} avec lui`, wear: 'Il ne s\'usera jamais',
-    port: (p) => `${p} est à vous`, portTo: (p, who) => `${p} va ${to(who)}`, fees: 'Chaque concurrent qui accoste vous paie', feesTo: (who) => `Tous ceux qui accostent paient ${who}`, order: 'Le monde penche vers l\'ordre', chaos: 'Le monde penche vers le chaos', moral: 'Cap moral',
+    port: (p) => `${p} est à vous`, portTo: (p, who) => `${p} va ${to(who)}`, fees: 'Chaque concurrent qui accoste vous paie', feesTo: (who) => `Tous ceux qui accostent paient ${who}`, order: 'Le monde penche vers l\'ordre', chaos: 'Le monde penche vers le chaos', council: 'Et le Conseil a du travail pour vous', councilTo: (who) => `Et le Conseil a du travail pour ${who}`, moral: 'Cap moral',
     tenth: 'Un dixième de ce que possèdent toutes les compagnies', chain: 'Viktor connaît un type qui connaît un type…', trustOf: (n) => `La confiance ${of(n)}`, trust: 'Votre confiance', never: 'Ça n\'a jamais existé', customs: 'DOUANE',
   },
 };
@@ -98,7 +98,7 @@ function grace(g, t, W, say, o) {
   if (side === 'order' && k > 0.2) for (let i = 0; i < 9; i++) { const u = ((t - 1.4) * 0.16 + i * 0.11), x = -40 + u * 760, y = 60 + (hash(i, 5) % 90) + Math.sin(t * 2 + i) * 6, f = Math.sin(t * 9 + i) * 4; if (t > 1.4) { R(g, x - 2, y, 4, 2, '#fff'); for (const s of [-1, 1]) for (let j = 1; j < 7; j++) R(g, x + s * j, y - f * j / 6, 1, 2, '#ffffff'); } }
   if (side === 'chaos' && k > 0.3) for (let i = 0; i < 5; i++) { const x = [60, 128, 508, 566, 612][i], y = 236 + (i % 2) * 16 + Math.sin(t * 1.4 + i) * 2, a = out3(span(t, 1.8 + i * 0.25, 2.7 + i * 0.25)), Y = y + (1 - a) * 0, X = x + (x < 320 ? -1 : 1) * (1 - a) * 160; R(g, X - 18, Y, 36, 6, '#0a0612'); R(g, X - 14, Y + 6, 28, 3, '#0a0612'); R(g, X - 1, Y - 34, 2, 34, '#0a0612'); cloth(g, X + 1, Y - 34, 22, 14, '#16101e', t + i, { logo: null }); R(g, X + 8, Y - 30, 5, 4, '#f0e8f8'); R(g, X + 9, Y - 26, 3, 2, '#f0e8f8'); } // les pavillons noirs reviennent
   crowd(g, t, 396, side === 'order' ? k * 0.9 : 0, T.glow); if (side === 'chaos') flash(g, bolt >= 0 ? 0.16 : 0, '#e8c8ff'); if (push > 0) star(g, gx - r + 6, gy + 14, Math.sin(span(push, 0, 0.6) * Math.PI) * 66); // la tape
-  const b = 1; compass(g, 170, mix(-60, 18, b), 330, 34, v, say); say(String(Math.round(v)), 548, mix(-50, 36, b), { size: 34, c: side === 'order' ? '#ffe28a' : '#d8a0ff' }); say(W.moral, 84, mix(-50, 36, b), { size: small(W.moral, 17, 136, 'bold'), font: 'bold', c: CREAM }); flash(g, 1 - cutIn / 0.2); told(g, push - 0.35, say, 'grace', W[side], null);
+  const b = 1; compass(g, 170, mix(-60, 18, b), 330, 34, v, say); say(String(Math.round(v)), 548, mix(-50, 36, b), { size: 34, c: side === 'order' ? '#ffe28a' : '#d8a0ff' }); say(W.moral, 84, mix(-50, 36, b), { size: small(W.moral, 17, 136, 'bold'), font: 'bold', c: CREAM }); flash(g, 1 - cutIn / 0.2); told(g, push - 0.35, say, 'grace', W[side], you(o.winner) ? W.council : W.councilTo(o.winner.name));
 }
 
 // ---------- Max : le sac ----------

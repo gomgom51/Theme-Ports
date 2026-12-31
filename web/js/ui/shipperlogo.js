@@ -6,6 +6,13 @@ import { h } from './dom.js';
 
 const INK = '#22303c', CREAM = '#fdf6e3', SHADE = '#e9d9b4';
 const LOGOS = {
+  // Le Conseil maritime : la rose des vents du sol de sa salle (ui/councilscene.js rostrum), marine et laiton (choix du propriétaire, 2026-12-30).
+  conseil: ['#1b2d59',
+    ['#e0b14a', 'M7 32a25 25 0 1 0 50 0a25 25 0 1 0 -50 0ZM11.5 32a20.5 20.5 0 1 1 41 0a20.5 20.5 0 1 1 -41 0Z'],
+    ['s', 'M32 32L32 39L45.4 45.4ZM32 32L39 32L45.4 45.4ZM32 32L25 32L18.6 45.4ZM32 32L32 39L18.6 45.4ZM32 32L32 25L18.6 18.6ZM32 32L25 32L18.6 18.6ZM32 32L39 32L45.4 18.6ZM32 32L32 25L45.4 18.6Z'],
+    ['m', 'M32 32L25.6 25.6L32 -1ZM32 32L38.4 25.6L65 32ZM32 32L38.4 38.4L32 65ZM32 32L25.6 38.4L-1 32Z'],
+    ['#e0b14a', 'M32 32L38.4 25.6L32 -1ZM32 32L38.4 38.4L65 32ZM32 32L25.6 38.4L32 65ZM32 32L25.6 25.6L-1 32Z'],
+  ],
   // Soufflé Grains : un soufflé qui a levé.
   beauce: ['#c98a1b',
     ['m', 'M12 33C5 27 9 15 19 17C22 7 42 7 45 17C55 15 59 27 52 33Z'],

@@ -24,7 +24,7 @@ import { canCharge, isElectric, realKnots, tankOf, techBurn } from '../sim/tech.
 import { buysHere, lotRoom, lotSeen } from '../sim/trade.js';
 import { feedsGranary } from '../sim/trident/grainprice.js';
 import { CLIENTS } from '../data/clients.js';
-import { GOODS } from '../data/goods.js';
+import { GOODS, isSealed } from '../data/goods.js';
 import { say } from '../data/guest.js';
 import { MAP_IDS, PORTS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
@@ -420,7 +420,7 @@ export function voyageTab(app, ship) {
     const late = eta > contract.deadline;
     // Deux phrases entières : un morceau recollé en fin de phrase échapperait à la traduction anglaise.
     const qty = tonnes(contract.qty), good = GOODS[contract.good].name.toLowerCase(), by = date(contract.deadline, true);
-    box.append(h('p', { class: late ? 'neg' : 'pos' }, late
+    box.append(h('p', { class: late ? 'neg' : 'pos' }, isSealed(contract.good) ? (late ? `Cargaison confidentielle à livrer avant le ${by} : retard probable (pénalité de 3 % par jour).` : `Cargaison confidentielle à livrer avant le ${by}.`) : late
       ? `${qty} de ${good} à livrer avant le ${by} : retard probable (pénalité de 3 % par jour).`
       : `${qty} de ${good} à livrer avant le ${by}.`));
   } else if (ship.cargo?.aim) box.append(tradeAtSea(state, ship));

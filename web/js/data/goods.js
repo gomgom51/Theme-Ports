@@ -89,6 +89,12 @@ export const HOLD_NEEDS = {
   frigo: 'Il faut un navire frigorifique.', lourd: 'Il faut un navire colis lourds.',
 };
 
+// La cargaison confidentielle du Conseil maritime (sim/trident/mandate.js) : ni son nom ni son poids ne sont connus de personne, pas
+// même du code. Elle voyage en colis, sur n'importe quel navire (sim/economy.js holdFor). Hors des listes (non énumérable) : aucun marché,
+// aucun port ni aucun record ne la voit ; GOODS.scelle répond pourtant partout où l'on demande le nom d'une cargaison.
+Object.defineProperty(GOODS, 'scelle', { enumerable: false, value: { name: 'Cargaison confidentielle', icon: '🔒', price: 0, holds: ['divers'], spread: 0, vol: 0, depth: 1, lot: 0, sealed: true } });
+export const isSealed = (g) => !!GOODS[g]?.sealed;
+
 export const GOOD_IDS = Object.keys(GOODS);
 export const goodName = (g) => GOODS[g].name.toLowerCase(); // au milieu d'une phrase
 // Marchandises des marchés (sans celles d'avenir, qui ne voyagent que sous contrat).

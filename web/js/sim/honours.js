@@ -16,7 +16,7 @@
 //    un record ou un méfait le perd avec son détenteur (sauf « Le grand capitaine » : keeps).
 // Les compteurs sont tenus ici (crochets appelés par la simulation) et vérifiés chaque jour.
 import { PORT_IDS, PORTS } from '../data/ports.js';
-import { GOODS, HOLDS, MARKET_GOODS, FUTURE_GOODS } from '../data/goods.js';
+import { GOODS, HOLDS, isSealed, MARKET_GOODS, FUTURE_GOODS } from '../data/goods.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { HOURS_PER_DAY } from './util.js';
 import { news, chron, shipLog, changeReputation, changeVirtue, changeTrust, standing, shipsOf, ownShips, levelOf, infamyTotal, STANDING, SHADOW_BANK, FLEET } from './core.js';
@@ -133,7 +133,7 @@ export const openProof = (company, id) => [company?.contests?.[id], company?.due
 export function onDelivered(state, company, { qty, good, late }) {
   const H = hon(company);
   H.tons += qty;
-  H.goods[good] = true;
+  if (!isSealed(good)) H.goods[good] = true;
   if (late) { H.streak = 0; onStain(state, company); } else H.streak++;
   const k = openProof(company, 'ponctuel');
   if (k) k.got = late ? 0 : k.got + 1; // un retard remet la preuve à zéro, comme la série

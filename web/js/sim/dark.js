@@ -32,8 +32,8 @@ import { ENFORCING, gangName } from '../data/sanctions.js';
 import { GOODS } from '../data/goods.js';
 import { ASSOCIATIONS } from '../data/clients.js';
 import { sequelWarn } from '../data/sequels.js';
-import { book, news, changeReputation, changeVirtue, portName, shipLog, shipById, companyOf, costStat, removeShip, repCap, lastTrip, repeatShare, infamyTotal } from './core.js';
-import { HOURS_PER_DAY, formatDate } from './util.js';
+import { book, news, changeReputation, changeVirtue, portName, shipLog, shipById, companyOf, costStat, removeShip, repCap, lastTrip, repeatShare, infamyTotal, tellPlayer } from './core.js';
+import { HOURS_PER_DAY, formatDate, yearOf } from './util.js';
 import * as eco from './economy.js';
 import { isEmbargoed, detectionChance, cargoSteps, cargoCustomsK, gangPay } from './shady.js';
 import { onDarkDone, onStain, onDirty, onAid, HONOURS } from './honours.js';
@@ -711,11 +711,13 @@ function aftermathDaily(state, notes) {
   if (!due.length) return;
   state.aftermath = state.aftermath.filter((a) => a.due > state.t);
   for (const a of due) {
+    if (a.letter) { tellPlayer(state, state.companies[a.company], 'graceLetter', a.text, notes); continue; } // la lettre de Grace (sim/trident/elsewhere.js)
+    if (a.grow) (state.trident.built ??= []).push({ port: a.port, by: a.company, year: yearOf(state.t), size: a.grow }); // la ville grandit pour de bon (sim/works.js syncWorks)
     const text = a.text.replace('{p}', portName(a.port));
-    news(state, text, { kind: 'disaster' });
+    news(state, text, { kind: a.calm ? 'event' : 'disaster' }); // calm : la cargaison confidentielle du Conseil maritime (sim/trident/mandate.js)
     if (state.companies[a.company]?.human) {
       // La nouvelle seule, sans lien explicite : le joueur sait ce qu'il a livré (choix du propriétaire, 2026-12-07).
-      notes.push({ kind: 'aftermath', company: a.company, port: a.port, dark: a.dark, key: a.key, text });
+      notes.push({ kind: 'aftermath', company: a.company, port: a.port, dark: a.dark, calm: !!a.calm, key: a.key, text });
     }
   }
 }

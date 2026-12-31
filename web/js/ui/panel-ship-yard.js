@@ -12,6 +12,7 @@ import { fakeQuote, refitDue, surveyEstimate, surveyLate, surveyOpen, surveyQuot
 import { isElectric, isSail, realKnots, shipDraft, shipDwt, tankOf, techKnots, underWarranty } from '../sim/tech.js';
 import { DEFECT } from '../data/defects.js';
 import { EQUIPMENT } from '../data/equipment.js';
+import { loadText } from '../sim/trident/mandate.js';
 import { GOODS, HOLDS } from '../data/goods.js';
 import { MAP_IDS, PORTS } from '../data/ports.js';
 import { SHIP_TYPES, SURVEY } from '../data/ships.js';
@@ -47,7 +48,7 @@ export function shipDetails(state, ship) {
     h('div.ship-caption', [typePick(state, 'b', T.name, ship.type, { gen: ship.gen || 0, key: `s${ship.id}` }), ` · ${SHIP_ART[ship.type].L} m · ${tonnes(shipDwt(ship))} · ${num1(T.speed + techKnots(ship))} nœuds`]),
     rolesEl(ship.type, { ship, age }),
     fold('fiche-carac', 'Caractéristiques', h('div.ship-sheet-top', [radarEl(shipStats(ship.type, { condition: ship.condition, age }), { color: company.color, size: 220 }), h('div.ship-sheet-side', h('div.ship-stats', [
-      stat('Cargaison', ship.cargo ? [`${GOODS[ship.cargo.good].icon} ${tonnes(ship.cargo.qty)}`, ship.cargo.damage > 0.005 ? ' · ' : null, ship.cargo.damage > 0.005 ? h('span', `avariée ${pct(ship.cargo.damage * 100)}`) : null] : 'Cales vides'),
+      stat('Cargaison', ship.cargo ? [`${GOODS[ship.cargo.good].icon} ${loadText(ship.cargo)}`, ship.cargo.damage > 0.005 ? ' · ' : null, ship.cargo.damage > 0.005 ? h('span', `avariée ${pct(ship.cargo.damage * 100)}`) : null] : 'Cales vides'),
       stat('Capacité', tonnes(shipDwt(ship)), h('div.stat-sub', T.holds.map((x) => HOLDS[x]).join(', '))),
       stat('Tirant d\'eau', `${num1(shipDraft(ship))} m`),
       stat('Âge', `${num1(age)} ans`, h('div.stat-sub', { title: 'Inspection au chantier : tous les cinq ans, dans un port à chantier (onglet Chantier).' }, refitDue(ship) ? `refonte le ${date(ship.surveyDue, true)}` : `inspection le ${date(ship.surveyDue, true)}`)),

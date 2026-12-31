@@ -1315,6 +1315,10 @@ html.no-motion .sal-reveal { animation: none; }
 .out-row:hover { background: var(--paper-2); }
 .out-what .good-icon { margin-right: 6px; }
 .out-pay { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.card.contract.council { border-color: var(--navy); box-shadow: 0 0 0 2px rgba(36, 72, 110, 0.28); }
+/* La cargaison confidentielle du Conseil : son nom et son poids passés au noir, un tampon à côté (ui/panel-ship-kit.js goodsTitle). */
+.blackout { display: inline-block; height: .92em; border-radius: 1px; background: #15181c; vertical-align: -.12em; }
+.sealed-stamp { display: inline-block; margin-left: 10px; padding: 0 8px; border: 2px solid var(--navy); color: var(--navy); font-size: .8em; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; transform: rotate(-3deg); }
 .card.contract.golden { border-color: #e0b84a; box-shadow: 0 0 0 2px rgba(224, 184, 74, 0.35); background: linear-gradient(180deg, #fffaf0, var(--paper)); }
 /* Première apparition d'une affaire en or sur la fiche du navire : quatre pulsations dorées (2,4 s). */
 .card.contract.golden.blink { animation: gold-blink 0.6s ease-in-out 4; }
@@ -3806,7 +3810,16 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .dialog.tri-crate { width: min(680px, 100%); }
 .tri-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .tri-two .card { align-items: flex-start; }
+.dialog.dark .tri-two { margin-top: 14px; }
+.dialog.dark .tri-two .card { color: var(--ink); }
 .tri-town { display: block; margin-top: 8px; font-size: 14px; }
+.call { display: flex; align-items: center; gap: 20px; }
+.call-phone { flex: none; width: 142px; height: 180px; border-radius: 8px; image-rendering: pixelated; }
+.call-word { margin: 12px 0 4px; font-family: var(--serif); font-style: italic; font-size: 19px; line-height: 1.35; }
+.dialog.grace-letter { width: min(560px, 100%); }
+.grace-note { display: flex; align-items: center; gap: 22px; font-family: var(--serif); font-size: 20px; line-height: 1.5; }
+.grace-note p { margin: 0; }
+.grace-note .grace-sign { margin-top: 14px; font-style: italic; text-align: right; }
 .opp.trident .opp-icon { color: #b07a14; }
 :is(.opp, .opps-toggle).trident { --kind: #c89a2e; }
 /* Les films, plein écran, et les cartes de la nuit posées sur leur dernière image. */
@@ -3857,6 +3870,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-brag p { margin: 6px 0 0; font-size: 19px; font-weight: 500; line-height: 1.45; color: var(--ink); }
 .tri-ranks + .tri-won { margin-top: 18px; }
 .tri-won.pos, .tri-won.neg { font-weight: 600; }
+.tri-more { display: block; margin-top: 4px; }
 .tri-next { display: flex; align-items: center; gap: 12px; }
 /* L'édition spéciale du journal, le jour où le défi est joué (ui/specialedition.js) : la feuille arrive en tournant. */
 .dialog.np-dialog { width: min(1040px, 100%); padding: 0; border: 0; border-radius: 3px; background: none; box-shadow: none; overflow: visible; }

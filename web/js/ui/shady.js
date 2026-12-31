@@ -1,6 +1,7 @@
 // Interface du commerce gris et noir : offres discrètes, risques affichés
 // avant de s'engager (douane, sanctions), décision après une saisie.
 import { PORTS, FLAGS } from '../data/ports.js';
+import { isSealed } from '../data/goods.js';
 import { EMBARGOED, embargoOn, LIFTABLE, ENFORCING, SHADY_PORTS, customsLevel, corruption, gangName } from '../data/sanctions.js';
 import { BRIBE, bribeOffers, bribeParts, canBribe, customsMemory, officerKnows } from '../sim/bribe.js';
 import { darkPort } from '../sim/dark.js';
@@ -106,13 +107,14 @@ export function shadyLines(state, ship, to, { general = true, short = false } = 
   if (pr) out.push(h('div.risk-line.warn-text', [h('span', `🕴 Papiers réécrits : ${FLAGS[PORTS[to].flag].name} applique les sanctions.`), ' ', h('span', papersText(state, ship))]));
   else if (general && papersActive(state, ship)) out.push(h('div.risk-line', ['🕴 ', h('span', papersText(state, ship))]));
   if (to) {
-    if (isEmbargoed(to) && !carriesAid(state, ship)) out.push(h('div.risk-line.warn-text', `⚖ ${FLAGS[PORTS[to].flag].name} est sous embargo : y commercer marquera le navire pendant ${Math.round(markDays(state, ship) / 30)} mois. Pendant ce temps, chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie peut coûter une amende.`));
+    if (isEmbargoed(to) && !isSealed(ship.cargo?.good) && !carriesAid(state, ship)) out.push(h('div.risk-line.warn-text', `⚖ ${FLAGS[PORTS[to].flag].name} est sous embargo : y commercer marquera le navire pendant ${Math.round(markDays(state, ship) / 30)} mois. Pendant ce temps, chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie peut coûter une amende.`));
   }
   return out;
 }
 
 // Une aide d'urgence à bord : permise dans un pays sous embargo, le navire n'y est pas marqué.
 const carriesAid = (state, ship) => !!contractById(state, ship.cargo?.contractId)?.charity;
+// (La cargaison confidentielle du Conseil portée chez un gang n'est écrite nulle part : pas de tampon, sim/trident/elsewhere.js.)
 // Les mêmes risques en lignes courtes (en-tête de la fiche) ; le détail au survol.
 function shadyShort(state, ship, to) {
   const out = [];
@@ -130,7 +132,7 @@ function shadyShort(state, ship, to) {
   const P = papersActive(state, ship), pr = P && to ? papersRisk(state, ship, to) : null;
   if (P) out.push(h(`div.risk-line.${pr ? 'warn-text' : 'x'}`, { title: papersText(state, ship) },
     pr ? `🕴 Papiers réécrits : piste ${dec(pr.odds * 100)} % à ${portName(to)} (${money(pr.fine)})` : `🕴 Papiers réécrits jusqu'au ${date(P.until, true)}`));
-  if (to && isEmbargoed(to) && !carriesAid(state, ship)) out.push(h('div.risk-line.warn-text', { title: 'Pendant ce temps, chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie peut coûter une amende.' }, `⚖ ${FLAGS[PORTS[to].flag].name} est sous embargo : le navire y sera marqué ${Math.round(markDays(state, ship) / 30)} mois`));
+  if (to && isEmbargoed(to) && !isSealed(ship.cargo?.good) && !carriesAid(state, ship)) out.push(h('div.risk-line.warn-text', { title: 'Pendant ce temps, chaque escale en Europe, en Amérique du Nord, au Japon, en Corée ou en Océanie peut coûter une amende.' }, `⚖ ${FLAGS[PORTS[to].flag].name} est sous embargo : le navire y sera marqué ${Math.round(markDays(state, ship) / 30)} mois`));
   return out;
 }
 

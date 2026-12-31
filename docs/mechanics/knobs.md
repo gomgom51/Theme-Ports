@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-552 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+554 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -1051,6 +1051,15 @@ La bouteille à la mer (Augustin) : trois bouteilles par compagnie, jetées de n
 |---|---|---|
 | `DUCKS` | the subject of the file, just above | `id`, `open`, `rows` |
 
+### `sim/trident/elsewhere.js`
+
+La cargaison confidentielle du Conseil maritime, portée ailleurs (l'idée du propriétaire, 2026-12-30 : « when you are Mafia level 2, you could ship it elsewhere »)
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `LETTER` (inside this file only) | du fil des personnages : elle ne reproche rien |  |
+| `BOOM` (inside this file only) | les mots du propriétaire |  |
+
 ### `sim/trident/grainplan.js`
 
 Ce que l'ordinateur fait du grenier vide (choix du propriétaire, 2026-12-28 : « please teach the players to fill the granary as well »)
@@ -1110,6 +1119,14 @@ La seconde jeunesse (Augustin) : chacun achète un navire fatigué avant le 1er 
 |---|---|---|
 | `CHEAP` (inside this file only) | toujours là : à la portée de toutes les caisses |  |
 | `MAKEOVER` | the subject of the file, just above | `id`, `rows` |
+
+### `sim/trident/mandate.js`
+
+La parole de Grace : pendant un an après sa nuit du Trident, le Conseil maritime confie ses contrats à la compagnie gagnante (choix du propriétaire, 2026-12-30 : « What if it allowed you to unlock Sea council contracts […] only reachable for 1 year, that are…
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `AFTER_NEWS` (inside this file only) | La nouvelle qui suit, dans la ville d'arrivée ({p}) |  |
 
 ### `sim/trident/minds.js`
 
@@ -1578,7 +1595,7 @@ Le Trident des Sept Mers (choix du propriétaire, 2026-12-26) : chaque été, un
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `TRIDENT` | the subject of the file, just above | `name`, `opens`, `signBy`, `closes`, `gala`, `load`, `share`, `record`, `flags`, `streak`, `dance`, `bottle`, `cities`, `light`… (31) |
+| `TRIDENT` | the subject of the file, just above | `name`, `opens`, `signBy`, `closes`, `gala`, `load`, `share`, `record`, `flags`, `streak`, `dance`, `bottle`, `cities`, `light`… (32) |
 | `TRIDENT_HOSTS` | Les hôtes, dans l'ordre des mâts : leur jeu ou leurs jeux (un par an, aucun ne revient avant que tous aient servi) | `leo`, `petruta`, `grace`, `max`, `viktor`, `augustin` |
 | `TRIDENT_GAMES` | Les jeux : nom, ce que dit l'hôte, comment on gagne (une phrase), la limite, ce qui départage | `ninety`, `ten`, `granary`, `promise`, `crate`, `makeover`, `streak`, `cities`, `light`, `cargo`, `pairs`, `bottle`, `dance`, `race`… (19) |
 | `ODD_CARGO` | Ce que Max fait porter à tout le monde (« La même cargaison pour tous ») : une cargaison différente chaque fois |  |

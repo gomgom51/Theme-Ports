@@ -2,7 +2,7 @@
 // vertu ou votre lien avec le chargeur, et d'où vient un contrat réservé.
 import * as eco from '../sim/economy.js';
 import { IMAGE_PAY, imageFactor, RESERVE_BONUS, trustedK, trustedNext } from '../sim/clients.js';
-import { virtueCap } from '../sim/core.js';
+import { VIRTUE_SOURCES, virtueCap } from '../sim/core.js';
 import { aidVirtue } from '../sim/dark.js';
 import { greenVirtueK, winterPayK } from '../sim/home.js';
 import { NAVY, navyDone, navyName, navyOp } from '../sim/navy.js';
@@ -12,6 +12,8 @@ import { reefName } from '../sim/reefs.js';
 import { isEmbargoed } from '../sim/shady.js';
 import { CLIENTS } from '../data/clients.js';
 import { dirtyGood, isCleanGood, OIL_GOODS, USEFUL_GOODS } from '../data/goods.js';
+import { TRIDENT } from '../data/trident.js';
+import { councilGain } from '../sim/trident/mandate.js';
 import { date, h, numMax1, pctOf, tips, tonnes } from './dom.js';
 import { sign, signBad } from './tile.js';
 
@@ -25,6 +27,13 @@ export function reservedTip(c) {
 export function navyTip(state, company) {
   const op = navyOp(state, company.id);
   return op ? `Opération de la marine (${navyName(op)}), cargaisons arrivées : ${navyDone(op)} sur ${op.cargoes.length}. Toutes à livrer avant le ${date(op.until, true)} : ${NAVY.order} points de cap moral à la dernière.` : null;
+}
+
+// Un contrat du Conseil maritime (la parole de Grace, sim/trident/mandate.js) : son fret, et ce que l'arrivée à l'heure ajoute.
+export const councilTag = (c) => (c.sealed ? null : h('span.tag.good', { title: `Le Conseil maritime vous le garde jusqu'au ${date(c.reservedUntil, true)}, sans exigence de confiance. Un seul à la fois.` }, `payé ${pctOf(TRIDENT.council.pay - 1)} de plus`));
+export function councilSigns(company, c) {
+  const g = councilGain(company, USEFUL_GOODS.includes(c.good) ? VIRTUE_SOURCES.useful * greenVirtueK(company, c) : 0, c.sealed), up = (v) => `+${numMax1(v)}`;
+  return [g.trust >= 0.05 ? sign('🤝', up(g.trust), 'Livré à l\'heure : cette confiance en plus.') : null, g.virtue >= 0.05 ? sign('💚', up(g.virtue), 'Livré à l\'heure : cette vertu en plus.') : null];
 }
 
 // Livrée à l'heure, cette cargaison fait monter la vertu (sim/game.js deliverContract).

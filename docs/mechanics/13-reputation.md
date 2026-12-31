@@ -224,7 +224,7 @@ above say how the code does it). Keep them up to date with the code like the res
   keeps everyone under ~90: new-ship and "future" contract bonuses (`techTrustBonuses`, `TECH_TRUST` in `sim/tech.js`) feed it through `trustTargetBonuses` in `sim/trust.js`, and so does each of the first five deeds (+3 on the target, `TRUST.deed`, owner's pick 2026-12-07: without it an all-in honest company never won, 0 of 28). Virtue 💚 (`virtue`): the
   greater good, or at least the press image ("you cannot win just by being efficient") — emergency aid, reporting
   dishonest shippers, useful goods (cereals, coffee and cacao, fruit and meat, wood), golden deals and tenders on cargo
-  neither fossil nor polluting, slow steaming (bonus shown under the speed slider), a slow monthly gain for clean
+  neither fossil nor polluting, the maritime council's contracts (trust too, [19](19-trident.md)), slow steaming (bonus shown under the speed slider), a slow monthly gain for clean
   conduct and, below 50, forgetting; oil spills, smuggling, embargo fines, bribes, dark jobs, dirty tricks and scandals
   lower it. Reputation = the lower of the two; it judges the reputation victory and, from 60, the trusted carrier pay (and shows as ★ next to the cash,
   the limiting score in red). Infamy caps both scores (the price of dark jobs). « Semer le doute » (war room, [14](14-rivalry-takeovers.md)) hits one: trust officially, virtue under the table; the trust comes back in ten on-time deliveries.

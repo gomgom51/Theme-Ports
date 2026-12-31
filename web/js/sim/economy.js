@@ -1,6 +1,6 @@
 // Moteur économique : cours mondiaux, marchés locaux (offre et demande),
 // carburant, réparations, valeur des navires, contrats de fret.
-import { GOODS, GOOD_IDS, OIL_GOODS, FUTURE_GOODS, FUTURE_ROUTES, ROLL_ON_GOODS } from '../data/goods.js';
+import { GOODS, GOOD_IDS, isSealed, OIL_GOODS, FUTURE_GOODS, FUTURE_ROUTES, ROLL_ON_GOODS } from '../data/goods.js';
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
 import { SHIP_TYPES, CREW_DAY_COST, CREW_LEVELS } from '../data/ships.js';
 import { CLIENTS } from '../data/clients.js';
@@ -309,6 +309,7 @@ export const servesType = (p, typeId) => fitsPort(p, typeId) && SHIP_TYPES[typeI
 // Cale utilisée par un navire pour une marchandise (null si impossible).
 export function holdFor(typeId, good) {
   const T = SHIP_TYPES[typeId];
+  if (isSealed(good)) return GOODS[good].holds[0]; // la cargaison confidentielle du Conseil maritime : des colis, sur n'importe quel navire
   return GOODS[good].holds.find((h) => T.holds.includes(h)) || null;
 }
 export function portHandles(p, hold) { return PORTS[p].terminals.includes(hold); }
@@ -538,7 +539,7 @@ export function makeContract(state, ctx, rng, from, forType = null, { regional =
 }
 
 // Une cargaison promise à la marine (navy, sim/navy.js) ne se voit et ne se prend que par la compagnie qui l'a promise.
-export const cargoOpen = (c, cid) => c.navy == null || c.reservedFor === cid;
+export const cargoOpen = (c, cid) => (c.navy == null && !c.council) || c.reservedFor === cid;
 
 export const GOLDEN_CHANCE = 0.03; // part des contrats qui sont une affaire en or
 // Affaire en or express (un tiers environ) : le chargeur exige un navire plus rapide que celui de référence
@@ -571,7 +572,7 @@ function refPerDay(state, ctx, id, o) {
 // ni une aide d'urgence, ni une mission spéciale. Le fret ne fait que monter.
 // Délai de livraison compté depuis la signature (heures) : aide d'urgence (sim/dark.js) et missions spéciales (sim/seajobs.js) ;
 // 0 : date fixe, comme tout autre contrat.
-export const legOf = (c) => c.charity?.leg || c.special?.leg || 0;
+export const legOf = (c) => c.charity?.leg || c.special?.leg || c.leg || 0; // c.leg : la cargaison confidentielle (sim/trident/mandate.js)
 export function keepGoldenAhead(state, ctx, c) {
   if (!c.golden || c.takenBy !== null) return;
   const ref = refVoyage(state, ctx, c.from, c.to, c.good, c.qty);
@@ -589,7 +590,7 @@ export function keepGoldenAhead(state, ctx, c) {
 // peut prendre, avec son bénéfice par jour. Rend l'ensemble des id de celles qui battent d'au moins GOLDEN_LEAD.shown
 // chaque contrat ordinaire de la liste (deux affaires en or peuvent l'être toutes les deux).
 export function goldenShown(rows) {
-  const plain = Math.max(0, ...rows.filter((r) => !r.c.golden && !r.c.special).map((r) => r.perDay));
+  const plain = Math.max(0, ...rows.filter((r) => !r.c.golden && !r.c.special && !r.c.council).map((r) => r.perDay));
   return new Set(rows.filter((r) => r.c.golden && r.perDay > 0 && r.perDay >= (1 + GOLDEN_LEAD.shown) * plain).map((r) => r.c.id));
 }
 export function refreshContracts(state, ctx, rng, fill = false) {

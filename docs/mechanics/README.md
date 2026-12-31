@@ -180,6 +180,7 @@ Key cross-links (each is explained in the target file):
 | What a crew keeps on another kind of ship when theirs is sold or lost; the departures that leave the crew to the company | `CREW_MOVE`, `CREW_STAYS` in `sim/crewmove.js` |
 | Days of crew training (Advanced, Elite) | `TRAINING.days` in `sim/crew.js`; price in `crewChangeFee` (`sim/actions.js`); wages and effects in `CREW_LEVELS` (`data/ships.js`) |
 | The sound of each crew skill when a point is placed | `skill-<id>` in `SAMPLES` (`web/sons/equipage-*.mp3`) and the gain of `skill` in `ui/audio.js`; played by « Former » (`ui/panel-ship-crew.js`) |
+| The gang's phone call about the council's confidential cargo: its ring and the phone that buzzes with it | `burner` in `SAMPLES` (`web/sons/telephone-gang.mp3`) and its gain in `ui/audio.js`; `RINGS` and `LAG` in `ui/elsewhere.js` |
 | Seagulls: the cries, how far apart they come (at sea, on the title screen, when a ship arrives), how much higher one may come back | `FILES`, `GULLS` in `ui/gulls.js` (`web/sons/mouettes/`); how near and how loud: `gull` there, called by `SCENES` in `ui/sounds.js` and by `play('arrive')` in `ui/audio.js` |
 | The sail heard when Set sail opens on a city chosen elsewhere | `sail` in `SAMPLES` (`web/sons/voile.mp3`) and its gain in `ui/audio.js`; played by `app.sailTo` (`main.js`) |
 | Computer players in the war room (monthly odds, cap, « rich » for a second resource; what each leader's path never pays; when a move stops something; when only the end of a victory is left) | `AI_WAR`, `AI_PAYS`, `moveBites`, `nearWins` in `sim/warroom.js`; a leader's gap `WAR.aiEvery` through `Expert.warMove` in `sim/brains/base.js` |
@@ -215,6 +216,8 @@ Key cross-links (each is explained in the target file):
 | `errand` | what a ship will do on arrival for the summer's challenge: `{k: 'flag' \| 'search', port}` |
 | `gift` | the host who gave this ship as a prize: the shareholders do not count it |
 | `harbours` | the ports a company won from Petruța: no fee there, rivals' fees, the port's home bonus (`isHome` in `sim/home.js`) |
+| `mandate` | Grace's word: the year of contracts from the maritime council, { until, done, pay, signed } (pay: what the confidential cargo pays; signed: taken) or null (`sim/trident/mandate.js`, [19](19-trident.md)) |
+| `sealBroken` | the council's confidential cargo was sailed to a gang: never another one (`sim/trident/elsewhere.js`, [19](19-trident.md)) |
 | `favour` | Viktor's friend: wipes the next fine, detention or seizure, once (`sim/trident/favour.js`) |
 | `trust[port]` | old gangs' trust, read once by `mafiaFromTrust` to convert a save |
 | `darkBoard[port]`, `darkOfferAt[slot]` | the jobs on each gang's board for this company; when a job was last taken from a slot (`port` or `port:sanction`) |

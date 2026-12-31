@@ -2,13 +2,14 @@
 // la case « ligne régulière » de la carte d'appareillage, la fenêtre du capitaine à la barre, et la reprise
 // en main (son prix est dit avant de confirmer : règle 1).
 import { SHIP_TYPES, CREW_LEVELS } from '../data/ships.js';
-import { GOODS } from '../data/goods.js';
+import { GOODS, isSealed } from '../data/goods.js';
 import { portName } from '../sim/core.js';
 import * as O from '../sim/orders.js';
 import { jobKind } from '../sim/dark.js';
 import { BIG_KINDS } from '../sim/bigjob.js';
 import * as crew from '../sim/crew.js';
 import { seaLearnK } from '../sim/home.js';
+import { loadText } from '../sim/trident/mandate.js';
 import { shipDwt } from '../sim/tech.js';
 import { h, money, tonnes, pctOf, dialog } from './dom.js';
 import { scenesOn, helmScenesOn, setHelmScenesOn } from './scenes.js';
@@ -40,6 +41,7 @@ function holdTag(ship) {
   }
   if (!c) return h('span.tag.orders-hold.vide', { title: `Cales vides : ${tonnes(cap)} de capacité.` }, [label, h('span', 'vide')]);
   const G = GOODS[c.good];
+  if (isSealed(c.good)) return h('span.tag.orders-hold', { title: G.name }, [label, h('span', G.icon), h('b', loadText(c))]);
   return h('span.tag.orders-hold', { title: `${G.name} · cales remplies à ${pctOf(c.qty / cap)} : ${tonnes(c.qty)} sur ${tonnes(cap)}.` },
     [label, h('span', G.icon), h('b', tonnes(c.qty))]);
 }
