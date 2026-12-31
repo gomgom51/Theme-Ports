@@ -9,7 +9,7 @@
 // - Une fenêtre s'ouvre par-dessus : le film l'attend. Une longue lettre ou un conseiller qui descend jusqu'à sa place : le film
 //   suivant attend qu'elle soit rangée (et le temps garde sa vitesse).
 import { h, keyText, toast, windowOpen } from './dom.js';
-import { SCENES, drawFilm, filmCanvas, filmLength, filmSound } from './scenes.js';
+import { SCENES, drawFilm, filmCanvas, filmLength, filmSound, hushFilm } from './scenes.js';
 import { rehearse, skipperOf } from './bigfilm.js';
 import { animationsOn } from './motion.js';
 import { localRect, viewport } from './scale.js';
@@ -66,12 +66,12 @@ function open(app, film) {
     ]),
   ]);
   document.body.append(box);
-  cur = { ...film, box, g, t: 0, in: animationsOn() ? 0 : 1, out: 0, long: filmLength(kind, o.variant), stopped: false, go: 0, over: false, heard: false, gone: false };
+  cur = { ...film, box, g, t: 0, in: animationsOn() ? 0 : 1, out: 0, long: filmLength(kind, o.variant), stopped: false, go: 0, over: false, heard: false, kept: [], hush: () => hushFilm(app, cur.kept), gone: false };
   app.audio.playScene(kind, o.variant);
 }
 // La vitesse du joueur, sans le ralenti du film (0 : le temps est arrêté).
 const normal = (app) => app.speed && (back || app.speed);
-function shut() { cur?.box.remove(); cur = null; }
+function shut() { cur?.hush(); cur?.box.remove(); cur = null; }
 // Un clic sur le film : le temps s'arrête et le film reste ; un autre, et il repart s'il était en marche.
 function stopOrGo(app) {
   if (!cur) return;
@@ -106,7 +106,7 @@ function step(app, dt) {
   if (app.speed) c.stopped = false; // le temps est reparti
   c.box.classList.toggle('stopped', c.stopped);
   if (c.t >= c.long && !c.stopped && !c.over) c.gone = true;
-  c.heard ||= filmSound(app, c.kind, c.t, c.o.ship);
+  c.heard ||= filmSound(app, c.kind, c.t, c.o.ship, c.kept);
   c.in = Math.min(1, c.in + dt / SLIDE);
   if (c.gone) c.out = animationsOn() ? c.out + dt / SLIDE : 1;
   if (c.out >= 1) { shut(); return; }

@@ -631,5 +631,6 @@ above say how the code does it). Keep them up to date with the code like the res
   volatility coming from trade wars, from unpredictable winter (rather than freezing, that would only make demand explode) but forest fires...
   it would only pump it up, no? »; 14:10 UTC: « more than that one scene for each traded good war »): one trade war per good family, each with
   its own film, and an uncertain winter; no forest fires and no freezing winter, which would only push prices up. Not balance-tested.
-  The films: his beavers in the timber one (14:21 UTC: « that become angry when we tell them to cut not cut cut again? ») and his polar bear in the
+  The films: his beavers in the timber one (14:21 UTC: « that become angry when we tell them to cut not cut cut again? », then 14:33 UTC: « could the beavers start
+  pursuing the captain? »), his street horns in the car one (14:36 UTC) and his polar bear in the
   winter one (14:23 UTC: « switching on a button that is making the captain freezeing then sweating then freezing etc »).

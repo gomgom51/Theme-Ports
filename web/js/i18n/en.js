@@ -13007,6 +13007,8 @@ export default {
   "Téléphone du gang": "The gang's phone",
   "« mobile phone nokia 8210 three ringtones », freesound_community": "“mobile phone nokia 8210 three ringtones”, freesound_community",
   "« signature », oxidvideos": "“signature”, oxidvideos",
+  "Embouteillage": "Traffic jam",
+  "« india street traffic horns voices calcutta 10 », freesound_community": "“india street traffic horns voices calcutta 10”, freesound_community",
   // L'équipage d'un navire vendu ou perdu (sim/crewmove.js)
   "Le capitaine {0} et son équipage passent sur le {1}.": "Captain {0} and the crew move to the {1}.",
   "L'équipage passe sur le {0}.": "The crew moves to the {0}.",

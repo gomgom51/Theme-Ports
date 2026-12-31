@@ -39,11 +39,12 @@ export const WORLD_SCENES = {
   // Grève : portiques à l'arrêt, piquet de dockers et pancartes, baril qui brûle.
   strike: { title: 'Grève sur les quais', mood: 'bad', still: 6, draw: paintBigStrike },
   // Prix instables (CRISES, sim/events.js) : cinq guerres commerciales, un film par marchandise ; le douanier change son chiffre, tout repart dans l'autre sens.
-  autoWar: { title: 'Guerre commerciale de l\'automobile', mood: 'info', wait: 11, still: 8, draw: paintBigAutoWar },
+  // La file s'arrête, et tout le monde klaxonne (son du propriétaire, 2026-12-31).
+  autoWar: { title: 'Guerre commerciale de l\'automobile', mood: 'info', wait: 11, still: 8, cue: ['embouteillage', 2.6, 0.7], draw: paintBigAutoWar },
   machineWar: { title: 'Guerre commerciale des machines', mood: 'info', wait: 11, still: 9, draw: paintBigMachineWar },
   goodsWar: { title: 'Guerre commerciale des biens manufacturés', mood: 'info', wait: 11, still: 9, draw: paintBigGoodsWar },
   steelWar: { title: 'Guerre commerciale de l\'acier', mood: 'info', wait: 11.5, still: 9, draw: paintBigSteelWar },
-  woodWar: { title: 'Guerre commerciale du bois', mood: 'info', wait: 12, still: 9, draw: paintBigWoodWar },
+  woodWar: { title: 'Guerre commerciale du bois', mood: 'info', wait: 13.6, still: 13.5, draw: paintBigWoodWar },
   // Hiver incertain : l'ours blanc et son bouton, le froid, le chaud, le froid.
   winterSwing: { title: 'Hiver incertain', mood: 'info', wait: 13, still: 10.2, draw: paintBigWinterSwing },
   // Sanctions levées : le contrôleur remet sa casquette et rouvre la barrière ; retour des sanctions : tout se referme.

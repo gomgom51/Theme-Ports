@@ -70,7 +70,7 @@ Going up a level is a lift ride to the new room; falling on the blacklist turns 
 | **The company** | A ship bought or delivered, a warehouse, crew points, the pact, a vote, a trophy, a takeover, a campaign | People you answer to, people you train |
 | **Good deeds** | Emergency aid, port works, the council | A port remembers who came |
 | **The economy** | Oil, steel, grain, containers, recession, strikes, canals, embargoes | The world does not turn around you, but it reaches your quay |
-| **Unstable prices** (`ui/bigswing.js`) | Five trade wars, an uncertain winter | Nobody knows, not even the one who changes the number: the customs officer takes his orders by phone, and the beavers lose patience before you do. The weather is a polar bear with a button [O] |
+| **Unstable prices** (`ui/bigswing.js`) | Five trade wars, an uncertain winter | Nobody knows, not even the one who changes the number: the customs officer takes his orders by phone, and the beavers lose patience before you do, and run after you [O]. The weather is a polar bear with a button [O] |
 
 The offers and hand-overs of the shadow never come twice the same in a row: the go-between under his street lamp, a newspaper with two holes, a diver at the end of your fishing line, a granny's pram, a hand
 through the porthole; then a bench at night, a café terrace, a scooter, a taxi, the go-between of the bar.

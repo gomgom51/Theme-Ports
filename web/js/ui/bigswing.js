@@ -175,17 +175,19 @@ const giant = () => keep('sw-giant', () => sheet(280, 300, (q) => { // le géant
 }));
 // L'entaille des castors, en sablier : n, la demi-largeur du bois qui reste. d : -1 le cône du haut, 1 celui de la souche.
 const cutCone = (g, x, y, n, d) => { const H = d < 0 ? 30 : 17, W = d < 0 ? 27 : 31, half = (i) => n + (W - n) * (i / H) ** 0.8; for (let i = 0; i < H; i++) { const w = Math.round(half(i)), Y = y + (d < 0 ? -1 - i : i); R(g, x - w - 1, Y, w * 2 + 3, 1, '#14161c'); R(g, x - w, Y, w * 2 + 1, 1, i % 4 === 1 ? '#d8a868' : '#f0cc94'); R(g, x + w * 0.4, Y, w * 0.6 + 1, 1, i % 4 === 1 ? '#b88848' : '#d0a468'); } };
-// Un castor. pose : 'gnaw' de profil, les dents dans le bois ; 'stop' de face, les bras ballants ; 'mad' de face, les bras croisés.
+// Un castor. pose : 'gnaw' de profil, les dents dans le bois ; 'run' debout, il court, les pattes en avant (step : la foulée, 0 à 3) ; 'stop' de face, les bras ballants ; 'mad' de face, les bras croisés.
 // red : de 0 à 2, la colère ; slap : la queue levée (0 à 1) ; look : où il regarde ; d : tourné vers la droite (1) ou la gauche (-1).
 const FLAT = { sh: 0, li: 0 };
-function beaver(g, x, y, s, { d = 1, pose = 'gnaw', red = 0, slap = 0, look = 0, chew = 0 } = {}) {
-  const F = ['#8a5a34', '#9c5230', '#b8482c'][red], D = dark(F, 0.7), C = '#dcb482', side = pose === 'gnaw'; g.save(); if (d < 0) { g.translate(2 * Math.round(x), 0); g.scale(-1, 1); }
-  put(g, 'bv-tail', x - 3.6 * s, y - 1.6 * s, s, [-12, -2.6, 1, 2.6], (P, B, u) => { B([[-1.6, -9, -4], [-1, -10.6, -1], [0, -11.2, 0.6], [1, -10.6, -1], [1.6, -9, -4]], '#5a4844', FLAT); for (let i = 0; i < 6; i++) P(-10 + i * 1.6, -1.1 + (i % 2) * 1.1, 0.6, 0.6, '#3a2c2c'); P(-9, -1.6, 5, 1 / u, '#8a7470'); }, slap * 0.8);
-  if (side) put(g, `bv-gnaw${red}${chew}`, x, y, s, [-6, -20, 11, 0.4], (P, B, u) => {
-    B([[-14, -2.4, 3.4], [-11, -4, 4], [-6, -5.2, 4.4], [-2, -5.2, 4.2], [-0.6, -4, 3.4]], F); B([[-11, 1.6, 4], [-6, 1, 4.4], [-2, 1.2, 4]], C, { sh: 0.1, li: 0.1 }); P(-3.4, -1, 7.4, 1.2, '#4a3430'); P(2.6, -0.8, 2.4, 1, '#4a3430'); const c = chew * 0.7;
+function beaver(g, x, y, s, { d = 1, pose = 'gnaw', red = 0, slap = 0, look = 0, chew = 0, step = 0 } = {}) {
+  const F = ['#8a5a34', '#9c5230', '#b8482c'][red], D = dark(F, 0.7), C = '#dcb482', run = pose === 'run', side = pose === 'gnaw' || run; g.save(); if (d < 0) { g.translate(2 * Math.round(x), 0); g.scale(-1, 1); }
+  put(g, 'bv-tail', x - 3.6 * s, y - (run ? 4.4 : 1.6) * s, s, [-12, -2.6, 1, 2.6], (P, B, u) => { B([[-1.6, -9, -4], [-1, -10.6, -1], [0, -11.2, 0.6], [1, -10.6, -1], [1.6, -9, -4]], '#5a4844', FLAT); for (let i = 0; i < 6; i++) P(-10 + i * 1.6, -1.1 + (i % 2) * 1.1, 0.6, 0.6, '#3a2c2c'); P(-9, -1.6, 5, 1 / u, '#8a7470'); }, slap * 0.8);
+  if (run) put(g, `bv-legs${red}${step}`, x, y, s, [-8, -7, 9, 0.4], (P, B) => { const k = [4.4, 1, -4.4, -1][step]; for (const [a, h, c, f] of [[-k, step === 3 ? 1.6 : 0, '#3a2622', dark(D, 0.8)], [k, step === 1 ? 1.6 : 0, '#5a403a', D]]) { B([[-6, -1.6, 2.4], [-3.6 - h, -1.6 + a * 0.6, 1.8 + a * 0.6], [-1 - h, -1 + a, 1.4 + a]], f, FLAT); P(-1.4 + a, -1.4 - h, 4.8, 1.4, c); } });
+  if (side) put(g, `bv-${pose}${red}${chew}${step % 2}`, x, y, s, run ? [-8, -23, 14, 0.4] : [-6, -20, 11, 0.4], (P, B, u) => {
+    if (run) { const p = P, b = B; P = (v, w, ...q) => p(v, w - 2.6, ...q); B = (v, ...q) => b(v.map(([w, l, r]) => [w - 2.6, l, r]), ...q); }
+    B([[-14, -2.4, 3.4], [-11, -4, 4], [-6, -5.2, 4.4], [-2, -5.2, 4.2], [-0.6, -4, 3.4]], F); B([[-11, 1.6, 4], [-6, 1, 4.4], [-2, 1.2, 4]], C, { sh: 0.1, li: 0.1 }); if (!run) { P(-3.4, -1, 7.4, 1.2, '#4a3430'); P(2.6, -0.8, 2.4, 1, '#4a3430'); } const c = chew * 0.7;
     B([[-19 + c, 0.4, 4.4], [-17.8 + c, -1.4, 6], [-15 + c, -2, 8], [-13 + c, -1.6, 8.4], [-11.6 + c, 0, 7]], F); B([[-19.6 + c, -1, 1], [-18.6 + c, -1.6, 1.6], [-17.2 + c, -1.2, 1.2]], D, FLAT); B([[-14.8 + c, 5, 8.2], [-12.4 + c, 4.6, 8.4], [-11.6 + c, 5, 7]], C, { sh: 0, li: 0.1 }); P(7.4, -15.8 + c, 1.7, 1.4, '#22181a');
-    P(3.2, -17 + c, 1.6, 1.8, '#ffffff'); P(4, -16.8 + c, 0.8, 1.4, '#14161c'); P(2.8, -18 + c, 2.4, 0.6, red ? '#3a1c14' : D); if (red) P(4.6, -17.6 + c, 0.8, 0.7, '#3a1c14'); P(7.6, -12.4 + c, 1.5, 2, '#ff9a2e'); P(7.6, -12.4 + c, 0.5, 2, '#ffd08a'); B([[-9.6, 2, 8.4], [-7.8, 2, 8.8]], D, FLAT); P(8, -9.8, 1.4, 1.8, '#4a3430');
-  }); else {
+    P(3.2, -17 + c, 1.6, 1.8, '#ffffff'); P(4, -16.8 + c, 0.8, 1.4, '#14161c'); P(2.8, -18 + c, 2.4, 0.6, red ? '#3a1c14' : D); if (red) P(4.6, -17.6 + c, 0.8, 0.7, '#3a1c14'); P(7.6, -12.4 + c, 1.5, 2, '#ff9a2e'); P(7.6, -12.4 + c, 0.5, 2, '#ffd08a'); if (run) { const w = step % 2; B([[-11 + w, 3, 11], [-9.2 + w, 3, 11.4]], D, FLAT); P(10.8, -11.4 + w, 2.2, 1, '#4a3430'); P(10.8, -9.8 + w, 2.2, 1, '#4a3430'); P(4.6, -12.2 + c, 2.8, 1.4, '#3a1c14'); } else { B([[-9.6, 2, 8.4], [-7.8, 2, 8.8]], D, FLAT); P(8, -9.8, 1.4, 1.8, '#4a3430'); }
+  }, run ? 0.3 : 0); else {
     put(g, `bv-${pose}${red}`, x, y, s, [-7.4, -20.4, 7.4, 0.4], (P, B, u) => {
       B([[-12, -4, 4], [-9, -5.2, 5.2], [-4, -5.8, 5.8], [-1, -5, 5]], F); B([[-10.6, -2.6, 2.6], [-6, -3.6, 3.6], [-1.6, -3, 3]], C, { sh: 0.12, li: 0.12 }); for (const e of [-5, 1]) P(e, -1.2, 4, 1.4, '#4a3430');
       for (const e of [-1, 1]) B([[-20, e * 3.8 - 1, e * 3.8 + 1], [-19, e * 3.8 - 1.6, e * 3.8 + 1.6], [-17.6, e * 3.8 - 1.2, e * 3.8 + 1.2]], D, FLAT); B([[-19.4, -3, 3], [-18, -4.6, 4.6], [-14.4, -5.2, 5.2], [-12.2, -4.6, 4.6], [-11.2, -3, 3]], F); B([[-15, -2, 2], [-13.8, -3, 3], [-12.4, -2.8, 2.8], [-11.6, -1.8, 1.8]], C, { sh: 0.1, li: 0.1 }); P(-1, -15.6, 2, 1.4, '#22181a'); P(-0.8, -15.6, 0.8, 0.5, '#7a6a6c');
@@ -200,21 +202,37 @@ const wood = () => keep('sw-wood', () => sheet(GW, GH, (q) => { // la clairière
   q.drawImage(grad(['#5aa8dc', '#a4d8ec', '#f0f4dc'], GW, 220), 0, 0); q.drawImage(bank(88, 380, 52, DAYCLOUD), 180, 18); R(q, 0, 208, GW, 20, '#3f7a62'); for (const [n, y, h, c, st] of [[30, 214, 92, '#8cb8b0', 22], [20, 236, 136, '#5c9a80', 33]]) for (let i = 0; i < n; i++) { const H = h + hash(i, n) % 34, T = pine(i % 3, H, c); q.drawImage(T, i * st - 20 + hash(i, n + 1) % 12, y - H); }
   q.drawImage(grad(['#8aa85a', '#6a8a48', '#4a6838'], GW, 120), 0, 224); R(q, 0, 224, GW, 2, '#b4cc78'); for (let i = 0; i < 170; i++) { const x = hash(i, 21) % GW, y = 232 + hash(i, 22) % 100; R(q, x, y, 1, 3, i % 3 ? '#4a6838' : '#b4cc78'); R(q, x + 2, y + 1, 1, 2, i % 3 ? '#4a6838' : '#b4cc78'); } for (const [x, y, w] of [[60, 262, 24], [176, 246, 16], [404, 250, 18]]) { R(q, x - w / 2 - 1, y - 12, w + 2, 14, '#14161c'); R(q, x - w / 2, y - 11, w, 12, '#7a4e32'); oval(q, x, y - 12, w / 2, 3, '#f0cc94'); oval(q, x, y - 12, w / 4, 1, '#c89458'); }
 }));
-// Coupez, ne coupez pas, coupez : les castors s'arrêtent, reprennent, et finissent par se fâcher (idée du propriétaire, 2026-12-31).
+// La course autour de la clairière : un grand ovale qui sort de l'image de chaque côté, devant vers la droite, derrière vers la gauche.
+// lag : le retard, en radians. Rend [x, y, taille, sens] ; sens 1 : devant tout le monde, -1 : derrière.
+const RUN = 7.7, laps = (t, lag) => { const u = Math.max(0, t - RUN), a = 1.474 + lag - 1.1 * (u - 0.2 * (1 - Math.exp(-u * 5))), y = Math.sin(a); return [300 + Math.cos(a) * 325, 305 + y * 25 + 4 * Math.exp(-u * 6), 0.9 + y * 0.1, y > 0 ? 1 : -1]; };
+const dust = (g, t, x, y, d) => { for (let i = 0; i < 6; i++) { const q = (t * 2.6 + i / 6) % 1, r = 2 + q * 5; g.globalAlpha = 0.8 * (1 - q); oval(g, x - d * (10 + q * 34), y - 2 - q * 7 - (hash(i, 51) % 5), r, r * 0.7, '#e8dcb0'); } g.globalAlpha = 1; };
+// Le capitaine détale : les bras en l'air, les jambes en ciseaux, penché vers l'avant.
+function flee(g, t, x, y, s, d) {
+  const w = t * 17, hop = Math.abs(Math.sin(w)) * 7; dust(g, t, x, y, d); tilted(g, d * 0.17, x, y, (q) => { captain(q, x, y - hop, s, { arms: [2.5 + Math.sin(w) * 0.35, 2.5 - Math.sin(w) * 0.35], kick: [Math.sin(w) * 1.05 || 0.01, Math.sin(w) * 1.05 || 0.01], sing: 0.9 }); eyes(q, x, y - hop, s, -d, 0); }); sweat(g, t, x, y - hop, s);
+}
+// Coupez, ne coupez pas, coupez : les castors s'arrêtent, reprennent, se fâchent, et courent après le capitaine (idées du propriétaire,
+// 2026-12-31). L'arbre, lui, tient toujours à un fil.
 export const paintBigWoodWar = bigFilm((g, t, o) => {
-  const T = [2.2, 3.7, 5, 6.3, 7.5], st = duty(t, [10, 60, 0, 60, 10, 45], T), BX = 150, BY = 296, k = 4, work = (u) => (u < 0.5 ? 0 : u < T[0] ? u - 0.5 : u < T[1] ? T[0] - 0.5 : u < T[2] ? T[0] - 0.5 + u - T[1] : u < T[3] ? T[0] - 0.5 + T[2] - T[1] : Math.min(u, T[4]) - T[3] + T[0] - 0.5 + T[2] - T[1]);
-  const cut = work(t) / work(99), n = Math.round(25 - 21 * cut), a = Math.sin(t * 1.7) * 0.055 * cut ** 2 + Math.sin(t * 31) * 0.003 * cut, gnaw = !st.last && st.n <= 10 && t > 0.4 && (st.i === 0 || st.since > 0.3), red = st.last ? 2 : st.i >= 3 ? (st.i >= 4 ? 2 : 1) : st.i === 2 ? 1 : 0;
-  g.drawImage(wood(), 0, 0); oval(g, BX + 20, BY + 28, 70, 7, 'rgba(30,50,30,0.35)');
+  const T = [2, 3.3, 4.5, 5.6, 6.6], st = duty(t, [10, 60, 0, 60, 10, 45], T), BX = 150, BY = 296, k = 4, work = (u) => (u < 0.5 ? 0 : u < T[0] ? u - 0.5 : u < T[1] ? T[0] - 0.5 : u < T[2] ? T[0] - 0.5 + u - T[1] : u < T[3] ? T[0] - 0.5 + T[2] - T[1] : Math.min(u, T[4]) - T[3] + T[0] - 0.5 + T[2] - T[1]);
+  const chase = t > RUN, cut = work(t) / work(99), n = Math.round(25 - 21 * cut), a = Math.sin(t * 1.7) * 0.055 * cut ** 2 + Math.sin(t * 31) * (chase ? 0.007 : 0.003) * cut, gnaw = !st.last && st.n <= 10 && t > 0.4 && (st.i === 0 || st.since > 0.3), red = st.last ? 2 : st.i >= 3 ? (st.i >= 4 ? 2 : 1) : st.i === 2 ? 1 : 0;
+  // les coureurs : d'abord ceux qui passent derrière l'arbre et le panneau, à la fin ceux qui passent devant
+  const cap = laps(t, 0), runners = [], pass = (d) => { for (const r of runners) if (r.d === d) r.draw(); };
+  if (chase) {
+    runners.push({ d: cap[3], y: cap[1], draw: () => flee(g, t, cap[0], cap[1], 4.4 * cap[2], cap[3]) });
+    for (const e of [-1, 1]) { const u = t - RUN, m = smooth(span(u, 0, 0.45)), lag = e > 0 ? 0.35 - 0.06 * span(u, 0, 5) : 0.75 - 0.2 * span(u, 0, 5), [x, y, z, d] = laps(t, lag), Y = BY + 36 + (y - BY - 36) * m, hop = Math.abs(Math.sin(t * 15 + e)) * 6; runners.push({ d, y: Y, draw: () => { dust(g, t + e, x, Y, d); beaver(g, x, Y - hop, k * z, { d, pose: 'run', red: 2, slap: Math.max(0, Math.sin(t * 15 + e)), chew: Math.floor(t * 9 + e) & 1, step: Math.floor(t * 13 + (e > 0 ? 2 : 0)) % 4 }); steam(g, t + e, x - d * 4, Y - hop - 19 * k * z, { n: 6, life: 0.6, r0: 2, r1: 7, rise: 20, drift: -d * 46, c: '#ffffff' }); } }); }
+    runners.sort((p, q) => p.y - q.y);
+  }
+  g.drawImage(wood(), 0, 0); pass(-1); oval(g, BX + 20, BY + 28, 70, 7, 'rgba(30,50,30,0.35)');
   tilted(g, a, BX, BY, (q) => { q.drawImage(giant(), BX - 140, BY - 312); cutCone(q, BX, BY, n, -1); perched(q, BX + 1, BY - 266, 1.4, { d: a > 0 ? 1 : -1, wide: cut > 0.5 ? 1 : 0, flap: cut > 0.9 ? 0.4 + Math.sin(t * 14) * 0.4 : 0 }); });
   cutCone(g, BX, BY, n, 1); rows(g, BX, BY, 1, [[17, -32, 32], [34, -38, 38]], '#14161c'); rows(g, BX, BY, 1, [[17, -31, 31], [33, -36, 36]], '#8a5a38'); rows(g, BX, BY, 1, [[17, -31, -16], [33, -36, -19]], '#b07c50'); rows(g, BX, BY, 1, [[17, 16, 31], [33, 19, 36]], '#5e3a26');
   // les copeaux : en tas, et en l'air tant qu'ils rongent
   for (let i = 0; i < 90 * cut; i++) { const e = i % 2 ? 1 : -1, d = 34 + hash(i, 31) % 40; R(g, BX + e * d, BY + 35 - (hash(i, 32) % 9) * (1 - (d - 34) / 44), 3, 2, i % 3 ? '#f0cc94' : '#c89458'); }
-  for (const e of [-1, 1]) {
+  if (!chase) for (const e of [-1, 1]) {
     if (gnaw) for (let i = 0; i < 9; i++) { const q = (t * 2.2 + i / 9) % 1, v = 14 + hash(i, 41) % 26; R(g, BX + e * (n + 4 + v * q), BY - 6 - Math.sin(q * 2.4) * (12 + hash(i, 42) % 16) + q * q * 30, 3, 2, i % 3 ? '#f8dca4' : '#d8a868'); }
     const X = BX + e * (gnaw ? n + 32 : 62), Y = BY + 36 + (e > 0 ? 1 : 0), mood = red ? 'mad' : 'stop', beat = Math.max(0, Math.sin(t * (st.last ? 9 : 7) + e)); if (gnaw) beaver(g, X, Y, k, { d: -e, pose: 'gnaw', red, chew: Math.floor(t * (red ? 16 : 10) + (e > 0 ? 0.5 : 0)) % 2 }); else { const s = red ? beat : 0; beaver(g, X, Y, k, { d: -e, pose: mood, red, slap: s, look: 1 }); if (red && beat < 0.12) for (let i = 0; i < 4; i++) R(g, X + e * (28 + i * 8), Y - 2 - (i % 2) * 4, 5, 2, '#f4ecc8'); if (red === 2) for (const f of [-1, 1]) steam(g, t + f, X + f * 4.6 * k, Y - 19 * k, { n: 9, life: 0.8, r0: 2, r1: 8, rise: 34, drift: f * 20, c: '#ffffff' }); }
   }
-  const go = [1.5 + Math.sin(t * 8) * 0.15, 0.3], no = [2.5 + Math.sin(t * 9) * 0.15, 2.5 + Math.sin(t * 9 + 1) * 0.15]; captain(g, 334, 334, 4.4, { arms: st.last ? [1.15, 1.15] : st.n <= 10 ? go : no }); eyes(g, 334, 334, 4.4, st.last && t % 3 > 1.8 ? 1 : -1, 0);
-  customs(g, t, T, st, { x: 468, y: 328, s: 3.3, p: 430, b: 538, look: [-1, 0] }); frame(g, 0.4);
+  const go = [1.5 + Math.sin(t * 8) * 0.15, 0.3], no = [2.5 + Math.sin(t * 9) * 0.15, 2.5 + Math.sin(t * 9 + 1) * 0.15], fright = span(t, RUN - 0.45, RUN - 0.05), jump = fright > 0 ? Math.sin(fright * Math.PI) * 16 : 0; if (!chase) { captain(g, 334, 334 - jump, 4.4, { arms: fright > 0 ? [2.6, 2.6] : st.last ? [1.15, 1.15] : st.n <= 10 ? go : no, sing: fright > 0 ? 0.9 : 0 }); eyes(g, 334, 334 - jump, 4.4, -1, 0); }
+  customs(g, t, T, st, { x: 468, y: 328, s: 3.3, p: 430, b: 538, look: [chase ? Math.max(-1, Math.min(1, (cap[0] - 468) / 90)) : -1, 0] }); pass(1); frame(g, 0.4);
 });
 
 // ---------- L'hiver incertain : le temps hésite ----------
