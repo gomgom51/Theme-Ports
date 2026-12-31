@@ -23,6 +23,7 @@ import { bannedUntil, hullBanned } from '../pollution.js';
 import { isSeasonal, iceOpen } from '../ice.js';
 import { shipDwt, realKnots } from '../tech.js';
 import { burnMod } from '../equipment.js';
+import { feedsGranary } from '../trident/grainprice.js';
 
 const D = HOURS_PER_DAY, N = PORT_IDS.length;
 export const IX = Object.fromEntries(PORT_IDS.map((p, i) => [p, i]));
@@ -90,6 +91,7 @@ function buyAt(st, M, i, g) {
 function sellAt(st, M, j, g, days) {
   const L = AHEAD.days, k = (j * GN + GX[g]) * L.length;
   if (M.sell[k] < 0) {
+    if (feedsGranary(st, PORT_IDS[j], g)) return 0; // prix fixe du grenier vide : rien à y gagner, sim/trident/grainplan.js décide d'y aller
     L.forEach((d, n) => { M.sell[k + n] = eco.quoteTradeAt(st, PORT_IDS[j], g, 1, 'sell', d).avg; });
     M.slope[j * GN + GX[g]] = Math.max(0, (M.sell[k + 1] - eco.quoteTradeAt(st, PORT_IDS[j], g, 1001, 'sell', L[1]).avg) / 1000);
   }

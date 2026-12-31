@@ -23,6 +23,7 @@ import { closedPort } from './shadow.js';
 import { burnMod } from './equipment.js';
 import { realKnots, shipDwt } from './tech.js';
 import { checkContract } from './actions.js';
+import { feedsGranary } from './trident/grainprice.js';
 
 const D = HOURS_PER_DAY;
 
@@ -155,7 +156,7 @@ export function bestOutlets(state, ctx, ship, good, qty, n = 3) {
   const cost = buyUnit(state, company, at.port, good, qty, hold, at.wait, ship.id) * qty;
   const out = [];
   for (const p of PORT_IDS) {
-    if (p === at.port || !buysHere(state, p, good) || !eco.portHandles(p, hold)) continue;
+    if (p === at.port || !buysHere(state, p, good) || !eco.portHandles(p, hold) || feedsGranary(state, p, good)) continue; // grenier vide : prix fixe, rien à y gagner
     const leg = legEstimate(state, ctx, ship, at.port, p, { qty, hold });
     if (!leg) continue;
     const days = at.wait + leg.days;

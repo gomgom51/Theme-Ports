@@ -10,11 +10,13 @@ import { searchesLeft } from '../sim/trident/crate.js';
 import { votesLeft } from '../sim/trident/cities.js';
 import { oddPrice } from '../sim/trident/cargo.js';
 import { dayOf, live, NOT_HERE } from '../sim/trident/kit.js';
+import { feedsGranary } from '../sim/trident/grainprice.js';
+import { grainDeal } from '../sim/actions.js';
 import { contractById, portName } from '../sim/core.js';
 import { artForShip } from './shipart.js';
 import { logoBadge } from './logos.js';
 import { lockEl } from './tile.js';
-import { h, days, money, num1 } from './dom.js';
+import { h, days, money, num1, tonnes } from './dom.js';
 
 export const signed = (v) => (v >= 0 ? `+${num1(v)} %` : `−${num1(-v)} %`);
 export const badge = (c, size = 22) => h('span.opp-logo', { html: logoBadge(c.logo, c.color, size) });
@@ -54,6 +56,17 @@ export function errandTick(app, ship, port) {
     h('input', { type: 'checkbox', checked: on, onchange: (e) => app.act(() => setErrand(state, ship.id, port, e.target.checked)) }),
     ' ', h('span', text), ...more.filter(Boolean).map((m) => h('span.muted', m)),
   ]);
+}
+// Appareiller vers un port du grenier vide (demande du propriétaire, 2026-12-30 : « a trident icon when you set sail to one of the
+// affected cities ») : l'icône à côté de la ville, pour tout navire, sauf si un contrat le mène là (le grain du client ne compte pas).
+export const grainCity = (state, ship, port) => (feedsGranary(state, port, 'cereales') && !ship.cargo?.contractId ? h('span.tri-mark', { title: 'Le grenier vide : cette ville manque de grain. Celui que vous y vendez compte pour le trident.' }, '🔱') : null);
+// Dans les listes de prix (ports, marchés) : le prix de vente de ces ports n'est pas un cours, il dépend du chargement.
+export const fixedGrain = (state, port, good, tag = 'b') => (feedsGranary(state, port, good) ? h(tag, { title: 'Le grenier vide : jusqu\'au 31 août, ce port paie votre grain ce qu\'il vous a coûté, voyage compris.' }, '🔱 prix fixe') : null);
+// Et sur la carte du départ, ce que le grain à bord y fera : son prix, ou qu'il arrivera trop tard (règle n° 1).
+export function grainCityLine(app, ship, port, eta) {
+  const { state, ctx } = app, C = ship.cargo, unit = C && !C.contractId ? grainDeal(state, ctx, ship, port, C) : null;
+  if (unit == null) return null;
+  return eta > live(state).end ? line(h('span.neg', '🔱 Arrivée après le 31 août : ce grain ne comptera pas pour le grenier.')) : line('🔱 ', h('span', `${tonnes(C.qty)} pour le grenier, à ${money(unit)}/t`), h('span.muted', '· prix fixe : l\'achat et le voyage, rien de plus'));
 }
 // Les navires de cette compagnie en route vers un port du défi, avec leur case.
 export const goingTo = (app, ships, ok) => ships.map((s) => ({ s, to: headed(app.state, s) })).filter((x) => x.to && !x.s.seized && !x.s.hijacked && ok(x.to)).map(({ s, to }) => row(app.state, s, whereIs(app.state, s), errandTick(app, s, to)));

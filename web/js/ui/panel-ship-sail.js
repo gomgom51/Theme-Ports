@@ -22,6 +22,7 @@ import { pointAlong } from '../sim/routing.js';
 import { isEmbargoed } from '../sim/shady.js';
 import { canCharge, isElectric, realKnots, tankOf, techBurn } from '../sim/tech.js';
 import { buysHere, lotRoom, lotSeen } from '../sim/trade.js';
+import { feedsGranary } from '../sim/trident/grainprice.js';
 import { CLIENTS } from '../data/clients.js';
 import { GOODS } from '../data/goods.js';
 import { say } from '../data/guest.js';
@@ -47,7 +48,7 @@ import { reefDetour } from './reefs.js';
 import { isStrict, riskLines } from './risk.js';
 import { routeChip } from './route.js';
 import { shadyLines } from './shady.js';
-import { errandTick } from './summerkit.js';
+import { errandTick, grainCity, grainCityLine } from './summerkit.js';
 import { briefWarning } from './summersea.js';
 import { watersLabel } from './waters.js';
 
@@ -139,7 +140,7 @@ export function departTab(app, ship) {
     const charge = (t) => pctOf(t / tankOf(ship)); // batterie d'un navire électrique
     sailCard = h('div.card.highlight.sail-card', { 'data-search': inList ? searchText(dest) : null }, [
       h('div.card-main', [
-        h('div.card-title', `Cap sur ${portName(dest)}`),
+        h('div.card-title', [h('span', `Cap sur ${portName(dest)}`), grainCity(state, ship, dest)]),
         est.error ? null : routeChip(dest, { eta: est.eta, deadline: contract?.deadline ?? null, late: !!contract && est.eta > contract.deadline }),
         inList ? speedRow : null,
         est.error ? h('div.card-why', est.error) : h('div.card-sub', [
@@ -164,6 +165,7 @@ export function departTab(app, ship) {
         ]),
         est.error ? null : lotTick(app, ship, dest, est.eta),
         est.error || ship.plan ? null : errandTick(app, ship, dest), // un drapeau, une fouille à l'arrivée (ui/challenge.js)
+        est.error ? null : grainCityLine(app, ship, dest, est.eta), // du grain acheté, vers un port du grenier vide
         ship.plan ? null : departSpots(app, ship, dest, speed), // un appel au secours, des baleines : un point en mer sur le chemin (ui/aim.js)
         est.error ? null : briefWarning(state, ship, dest, est.seaDays), // la mallette à bord : ce qui la ferait perdre à l'arrivée
         est.error || PORTS[dest].far ? null : lineTick(app, ship, dest), // ↻ ligne régulière (équipage à l'expérience maximale)
@@ -228,7 +230,7 @@ export function departTab(app, ship) {
   keep(rows.filter((r) => r.p === dest || r.p === ship.dark?.to || lead(r.p)));
   keep(open.filter((r) => r.fit), DEST_SHORT.fit);
   if (!open.some((r) => r.fit)) keep(open.filter((r) => r.contracts), 1);
-  if (ship.cargo && !contract) keep(open.filter((r) => buysHere(state, r.p, ship.cargo.good)), DEST_SHORT.buys);
+  if (ship.cargo && !contract) { keep(open.filter((r) => buysHere(state, r.p, ship.cargo.good)), DEST_SHORT.buys); keep(open.filter((r) => feedsGranary(state, r.p, ship.cargo.good))); }
   keep(open, DEST_SHORT.near);
   // Survol : la route vers ce port se dessine sur la carte, comme pour les contrats (tracé calculé
   // au premier survol seulement).
@@ -260,7 +262,7 @@ export function departTab(app, ship) {
     // Colonnes alignées (choix de Clement, 2026-12-04) : drapeau, port (et son embargo), distance, coût du trajet ;
     // les autres étiquettes sur une seconde ligne, sous les chiffres.
     flagEl(PORTS[r.p].flag),
-    h('span.sail-name', [h('span', portName(r.p)), isEmbargoed(r.p) ? EMBARGO_TAG() : null]),
+    h('span.sail-name', [h('span', portName(r.p)), grainCity(state, ship, r.p), isEmbargoed(r.p) ? EMBARGO_TAG() : null]),
     r.why ? h('span.muted.small.sail-why', r.why) : h('span.muted.small.dest-dist', `${num(r.nm)} milles · ${days(r.seaDays)}`),
     r.why || !r.move ? null : h('span.small.move-cost', { title: hasCargo(ship) ? 'Coût du trajet : carburant, péages, frais de port et usure. L\'équipage et les frais fixes se paient même à quai.' : 'Coût du trajet à vide : carburant, péages, frais de port et usure. L\'équipage et les frais fixes se paient même à quai.' }, `≈ ${money(r.move)}`),
     sailTags([

@@ -27,6 +27,7 @@ import { gradeBonus, tenderLead } from './home.js';
 import { respectCut } from './lowrespect.js';
 import { reefOpen } from './reefs.js';
 import { freedAt, gangHere } from './gangstars.js';
+import { agreedPrice, feedsGranary } from './trident/grainprice.js';
 
 const D = HOURS_PER_DAY;
 
@@ -113,24 +114,25 @@ export function tenderRoom(tender, shipId = null) {
 // promis, le reste au cours attendu). from : port d'achat de la marchandise (premier choix du port d'attache) ;
 // sans lui, la cargaison à bord si c'est cette marchandise, sinon un achat au port où est le navire.
 // Pour les décisions des rivaux et du capitaine à la barre ; les écrans du joueur montrent quoteSellNow.
-export const quoteSellAt = (state, p, g, qty, days, shipId = null, from = undefined) => sellQuote(state, p, g, qty, days, shipId, from, false);
+// fixed : le prix convenu avec un port du grenier vide ($/t, actions.grainDeal), à la place du cours ; null partout ailleurs.
+export const quoteSellAt = (state, p, g, qty, days, shipId = null, from = undefined, fixed = null) => sellQuote(state, p, g, qty, days, shipId, from, false, fixed);
 // La même vente au cours d'aujourd'hui (l'appel d'offres compte s'il est encore ouvert à l'arrivée) : ce que
 // voit tout équipage. Seuls les vieux briscards (niveau 3) sentent dans quel sens il bougera (sellTrend).
-export const quoteSellNow = (state, p, g, qty, days, shipId = null, from = undefined) => sellQuote(state, p, g, qty, days, shipId, from, true);
-function sellQuote(state, p, g, qty, days, shipId, from, today) {
+export const quoteSellNow = (state, p, g, qty, days, shipId = null, from = undefined, fixed = null) => sellQuote(state, p, g, qty, days, shipId, from, true, fixed);
+function sellQuote(state, p, g, qty, days, shipId, from, today, fixed) {
   const ship = shipId != null ? state.ships.find((s) => s.id === shipId) : null;
   const company = ship ? state.companies[ship.owner] : null;
   const tender = tenderAt(state, p, g, company);
   const arrive = state.t + days * D;
   const part = tender && arrive <= tender.until ? Math.min(qty, tenderRoom(tender, shipId)) : 0;
   const rest = qty - part;
-  const market = rest <= 0 ? { total: 0, avg: 0 } : today ? eco.quoteTrade(state, p, g, rest, 'sell') : eco.quoteTradeAt(state, p, g, rest, 'sell', days);
+  const market = rest <= 0 ? { total: 0, avg: 0 } : fixed != null ? { total: fixed * rest, avg: fixed } : today ? eco.quoteTrade(state, p, g, rest, 'sell') : eco.quoteTradeAt(state, p, g, rest, 'sell', days);
   const onboard = from === undefined && ship?.cargo && !ship.cargo.contractId && ship.cargo.good === g;
-  const grade = !ship ? 0 : onboard ? ship.cargo.grade || 0 : gradeBonus(company, from ?? ship.port, g);
+  const grade = !ship || fixed != null ? 0 : onboard ? ship.cargo.grade || 0 : gradeBonus(company, from ?? ship.port, g);
   // Mauvaise réputation (sim/lowrespect.js), au niveau d'aujourd'hui ; un lot louche à bord n'y perd rien.
-  const cut = onboard && ship.cargo.dubious ? 0 : respectCut(company, onboard ? ship.cargo.boughtAt : from ?? ship?.port, p);
+  const cut = (onboard && ship.cargo.dubious) || fixed != null ? 0 : respectCut(company, onboard ? ship.cargo.boughtAt : from ?? ship?.port, p);
   const total = (part * (tender?.unit || 0) + market.total) * (1 + grade) * (1 - cut);
-  return { total, avg: qty ? total / qty : 0, tenderQty: part, tender: part ? tender : null, grade, cut };
+  return { total, avg: qty ? total / qty : 0, tenderQty: part, tender: part ? tender : null, grade, cut, fixed };
 }
 
 // Tendance du cours d'ici l'arrivée, sentie par les vieux briscards (spécialité au niveau 3) : 'fixed' si
@@ -141,7 +143,7 @@ export const TREND_STEP = 0.015;
 export function sellTrend(state, p, g, qty, days, shipId = null) {
   const now = quoteSellNow(state, p, g, qty, days, shipId);
   const rest = qty - now.tenderQty;
-  if (rest <= 0) return 'fixed';
+  if (rest <= 0 || feedsGranary(state, p, g)) return 'fixed';
   const d = eco.quoteTradeAt(state, p, g, rest, 'sell', days).avg / eco.quoteTrade(state, p, g, rest, 'sell').avg - 1;
   return d > TREND_STEP ? 'up' : d < -TREND_STEP ? 'down' : 'flat';
 }
@@ -170,8 +172,8 @@ export const VERDICT = { cuts: [-0.08, -0.03, 0.03, 0.08], names: ['Nez bouché'
 // Cours par tonne saine de la cargaison à bord si elle se vendait au port p aujourd'hui (days : d'ici
 // l'arrivée, pour savoir si l'appel d'offres de ce port sera encore ouvert).
 export function cargoUnitNow(state, ship, p, days = 0) {
-  const c = ship.cargo;
-  return courseOf(quoteSellNow(state, p, c.good, c.qty * (1 - (c.damage || 0)), days, ship.id));
+  const c = ship.cargo, unit = courseOf(quoteSellNow(state, p, c.good, c.qty * (1 - (c.damage || 0)), days, ship.id));
+  return agreedPrice(state, c, p, unit) ?? unit;
 }
 // Le prix du marché derrière une vente, sans ce que coûte une mauvaise réputation (sim/lowrespect.js, dit à part) : le pari et
 // son verdict jugent le flair, pas la réputation.
@@ -188,7 +190,7 @@ export function tradeVerdict(state, ship, q) {
   const c = ship.cargo, aim = c?.aim;
   if (!aim || !q || q.buyBack || !(aim.unit > 0) || !(q.avg > 0)) return null;
   const sound = c.qty * (1 - (c.damage || 0));
-  const fixed = !!q.tender && q.tender.qty >= sound - 1;
+  const fixed = !!q.fixed || (!!q.tender && q.tender.qty >= sound - 1);
   const unit = courseOf(q), ratio = unit / aim.unit - 1;
   const elsewhere = ship.port !== aim.port;
   return {
@@ -207,7 +209,7 @@ function newTender(state, rng, forced = null) {
     const port = rng.pick(PORT_IDS);
     const P = PORTS[port];
     if (embargoOn(P.flag) || isSeasonal(port)) continue; // sous embargo : le négoce y paie déjà cher
-    const goods = Object.entries(P.imp).filter(([g, w]) => w > 0 && (!forced || g === forced.good) && !closing(state, port, g) && !open.some((t) => t.port === port && t.good === g) && !(OIL_GOODS.includes(g) && eco.oilCrisis(state))
+    const goods = Object.entries(P.imp).filter(([g, w]) => w > 0 && (!forced || g === forced.good) && !closing(state, port, g) && !feedsGranary(state, port, g) && !open.some((t) => t.port === port && t.good === g) && !(OIL_GOODS.includes(g) && eco.oilCrisis(state))
       && PORT_IDS.some((q) => q !== port && eco.exportsGood(q, g) && !embargoOn(PORTS[q].flag)));
     if (!goods.length) continue;
     const good = rng.weighted(goods);

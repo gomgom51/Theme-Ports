@@ -31,7 +31,7 @@ export const TRIDENT = {
   paint: { ships: 24, least: 12, guesses: 3, back: 120, left: [0.62, 0.38, 0.22, 0.14], clues: [{ month: 5, day: 15 }, { month: 5, day: 29 }, { month: 6, day: 13 }, { month: 6, day: 27 }, { month: 7, day: 10 }] }, // navires de la liste (moins de `least` : pas de jeu) ; noms par compagnie ; jours dont un indice parle ; ce que chaque indice laisse, en part de la liste (le dernier : deux) ; leurs dates
   ducks: { each: 3, apart: 500, weak: 0.5, strong: 1.5 }, // bouteilles par compagnie ; milles au moins d'une autre qui flotte ; la force de chaque courant cet été, × celle d'habitude
   guest: { odds: 1 / 3, years: [2, 6], load: 0.25, months: 12, least: 5, open: { month: 6, day: 10 }, nights: 31, share: 0.05, fuel: 0.7, size: 2 }, // un hôte de passage : la chance qu'il vienne dans une partie, et dans quel été (0 : le premier) ; part de cale ; mois regardés ; livraisons au moins ; première nuit possible et combien ; part de ce que valent toutes les compagnies ; carburant, × le port le moins cher ; taille au plus du port
-  granary: { goal: 0.5, pay: 0.45, best: 3, ports: 3, virtue: 5, xp: 30, rating: 70, pirates: 365 }, // objectif : × ce que portent tous les navires à grain en un voyage ; pay : part du coût payée ; best : navires qui comptent pour le prix ; virtue : pour chaque compagnie qui a aidé, xp : jours d'expérience par voyage, si le grenier se remplit ; pirates : jours si le grenier reste vide
+  granary: { goal: 0.5, ports: 3, virtue: 5, xp: 30, rating: 70, pirates: 365 }, // objectif : × ce que portent tous les navires à grain en un voyage ; virtue : pour chaque compagnie qui a aidé, xp : jours d'expérience par voyage, si le grenier se remplit ; pirates : jours si le grenier reste vide
   promise: { until: { month: 5, day: 10 }, floor: 0.05, step: 5, max: 500 }, // sceller avant le 10 juin ; floor : barre au moins à cette part de la valeur ; pas et plafond du pourcentage
   crate: { tries: 3, search: 24, every: 14, clues: 6, back: { virtue: 8, share: 0.01 }, sell: { share: 0.02 } }, // fouilles par compagnie pour l'été ; heures de fouille ; un indice le 1er juin puis tous les 14 jours, le 6e ne laisse qu'un port
   makeover: { lots: 5, under: 60, need: 85, age: [0.55, 0.8], condition: [36, 56] }, // cinq épaves, les mêmes pour tous ; état de départ sous `under`, état exigé fin août ; age : part de la vie du modèle
@@ -74,8 +74,8 @@ export const TRIDENT_GAMES = {
     host: 'grace', name: 'Le grenier vide',
     say: 'Trois ports ont perdu leur récolte. Notre devoir est de les aider afin d\'éviter une catastrophe encore pire.',
     full: 'Le grenier est plein, merci ! Continuez à livrer : le trident n\'ira qu\'au plus persévérant.', // à la place de `say`, une fois plein
-    win: 'Portez du grain à l\'un des trois ports. Vos trois meilleurs navires comptent : le plus de voyages à cale pleine l\'emporte.',
-    limit: 'Chaque voyage est payé moins de la moitié de son coût.',
+    win: 'Achetez du grain et vendez-le dans les trois ports. La compagnie qui en apporte le plus l\'emporte.',
+    limit: 'Ils le paient un prix fixe : l\'achat et le voyage, rien de plus. Le grain d\'un contrat ne compte pas, il est au client.',
     tie: 'À égalité, le premier arrivé à ce nombre l\'emporte.',
   },
   promise: {

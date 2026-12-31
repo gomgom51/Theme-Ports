@@ -2,7 +2,7 @@
 // la cargaison de Max, passer un contrat à une associée, acheter une épave d'Augustin, décider du sort de la caisse. À part de sim/trident.js, que sim/actions.js appelle : ce module-ci
 // importe les actions (sim/actions.js, sim/mafia.js), jamais l'inverse.
 import { TRIDENT } from '../../data/trident.js';
-import { notReady, startBusy, acceptContract, borrowFor } from '../actions.js';
+import { notReady, startBusy, borrowFor } from '../actions.js';
 import { book, contractById, createShip, news, portName, shipById, shipLog, shipsOf, takeCrew } from '../core.js';
 import { SHIP_TYPES } from '../../data/ships.js';
 import { darkPorts, starAt } from '../gangstars.js';
@@ -18,7 +18,6 @@ import { flagWhy } from './ten.js';
 import { voteWhy } from './cities.js';
 import { PIECE, pieceWhy, takePiece } from './light.js';
 import { oddLoad, sellOdd, sellOddWhy } from './cargo.js';
-import { grainOffers } from './granary.js';
 import { makeoverOpen } from './makeover.js';
 import { giftPort } from './prizes.js';
 
@@ -157,21 +156,6 @@ export function passContract(state, cid, contractId, to = null) {
   live(state, 'pairs').data.passed[cid] = c.id;
   if (mate.human) (state.queuedNotes ??= []).push({ kind: 'trident', step: 'passed', company: mate.id, port: c.from, good: true, text: `${state.companies[cid].name} vous passe un contrat : de ${portName(c.from)} à ${portName(c.to)}, gardé pour vous pendant ${TRIDENT.pairs.pass} jours.` });
   return { ok: true, mate: mate.id };
-}
-
-// ---------- Le grenier vide ----------
-// Charger du grain pour l'un des trois ports : le contrat n'existe qu'à partir d'ici, à la cale du navire.
-export function takeGrain(state, ctx, shipId, to, opts = {}) {
-  const ship = shipById(state, shipId), err = notReady(ship);
-  if (err) return fail(err);
-  const o = grainOffers(state, ctx, ship).find((x) => x.to === to);
-  if (!o) return fail('Pas de grain à charger ici pour ce port.');
-  const { eta, late, speed, ...c } = o;
-  c.id = state.nextId++;
-  state.contracts.push(c);
-  const r = acceptContract(state, ctx, shipId, c.id, opts);
-  if (!r.ok) state.contracts = state.contracts.filter((x) => x !== c);
-  return r;
 }
 
 // ---------- La seconde jeunesse ----------

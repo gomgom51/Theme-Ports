@@ -288,7 +288,7 @@ function lineStep(state, ctx, ship, o, call) {
       const trip = tripCost(state, ctx, ship, other, loadH);
       if (trip) {
         const buy = act.quoteBuy(state, ship, g, qty).total;
-        const sell = quoteSellAt(state, other, g, qty, trip.days, ship.id).total - qty * eco.HANDLING_COST[hold];
+        const sell = quoteSellAt(state, other, g, qty, trip.days, ship.id, undefined, act.grainDeal(state, ctx, ship, other, { good: g, qty, hold, cost: buy })).total - qty * eco.HANDLING_COST[hold];
         options.push({ kind: 'trade', qty, profit: sell - buy - trip.cost - (back ? back.cost : 0) - partnerCut(state, company, other, sell - buy) }); // la part du gang (sim/mafia.js PARTNER)
       }
     }

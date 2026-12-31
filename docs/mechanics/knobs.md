@@ -1059,7 +1059,7 @@ Ce que l'ordinateur fait du grenier vide (choix du propriÃ©taire, 2026-12-28 : Â
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `PLAN` (inside this file only) | care : ce qu'elle accepte de perdre pour que le grenier ne reste pas vide (un an de pirates autour de trois ports, et pas de trident), en part de ce qu'elle vaut | `care`, `over`, `trip`, `work`, `empty`, `far`, `lure`, `crew` |
+| `PLAN` (inside this file only) | care : ce qu'elle accepte de perdre pour que le grenier ne reste pas vide (un an de pirates autour de trois ports, et pas de trident), en part de ce qu'elle vaut | `care`, `over`, `trip`, `work`, `empty`, `far`, `lure`, `crew`, `keep`, `least` |
 
 ### `sim/trident/granary.js`
 
