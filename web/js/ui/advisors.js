@@ -24,7 +24,7 @@ import { boatShowDialog } from './boatshow.js';
 import { calmOpen } from './calm.js';
 import { filmOn } from './smallfilm.js';
 import { firstGame, isOpen } from './firstgame.js';
-import { ADVISOR_IDS, ADVISOR_PATH, chooseAdvisor, canChange, advisorRoute } from '../sim/advisors.js';
+import { ADVISOR_IDS, ADVISOR_PATH, answerWheels, chooseAdvisor, canChange, advisorRoute } from '../sim/advisors.js';
 import { monthsOf } from '../sim/format.js';
 
 // ---------- Qui ils sont ----------
@@ -203,6 +203,7 @@ export function showMe(app, go) {
 // ---------- La boîte qui parle ----------
 let box = null, queue = [], cur = null, timer = 0, closeAt = 0, hover = false, hiddenAt = -1e9;
 // Le conseiller qui surgit sonne ; une parole qui suit la précédente (boîte fermée depuis moins que ça) ne ressonne pas.
+const ASK_MS = 30000; // une question attend sa réponse au moins ça, puis se range : la réponse reste au bas de sa page
 const POP_QUIET_MS = 1500, GREET_FRAMES = 10; // les deux notes, puis une demi-seconde, avant le premier mot (images)
 const greets = () => performance.now() - hiddenAt > POP_QUIET_MS;
 const leadIn = () => (greets() ? GREET_FRAMES : 4);
@@ -243,6 +244,7 @@ export function hideBox() {
 function skip(app) {
   if (!cur) return;
   if (cur.i < cur.tl.length - 1) { cur.i = cur.tl.length - 1; drawStep(app); return; }
+  if (cur.line?.ask) return; // une question : ses boutons, ou la croix
   onward(app);
 }
 function onward(app) {
@@ -252,8 +254,16 @@ function onward(app) {
 // Les réponses sous une parole (sim/advisors.js : go, book, way, glad, then) : l'écran, et le sujet dans la bibliothèque (ui/advisorbook.js),
 // sur sa méthode à lui quand la question est « Comment faire ? ». Un bravo n'en a qu'une.
 export const openBook = (app, key, way = false) => app.open('advisor', key, null, way ? { focus: 'adv-way' } : {});
+// Les conseils de débutant (sim/wheels.js) : la réponse, et ce que le conseiller dit aussitôt. Le bas de sa page (ui/advisorpage.js) répond aussi.
+export function answer(app, companyId, yes) {
+  hideBox();
+  const id = app.state.companies[companyId].advisor.id;
+  queue.unshift(...answerWheels(app.state, companyId, yes).map((x) => ({ company: companyId, advisor: id, ...x }))); // avant ce qui attendait déjà
+  app.refresh();
+}
 function asks(app, line) {
   const leave = (then) => (e) => { e.stopPropagation(); hideBox(); then(); };
+  if (line.ask === 'wheels') return [['Oui, encore un an', true], ['Non, j\'ai compris', false]].map(([label, yes]) => h('button.btn.small', { type: 'button', onclick: leave(() => answer(app, line.company, yes)) }, label));
   const show = line.go && !line.glad ? ['Montrez-moi', leave(() => showMe(app, line.go))] : null;
   const next = !line.glad ? null : ['Et maintenant ?', line.then ? (e) => { e.stopPropagation(); onward(app); } : leave(() => (line.book ? openBook(app, line.book, true) : app.open('advisor', null, 'route')))];
   const why = !line.book || line.glad ? null : [line.book === 'win' ? 'Comment gagner ?' : line.way ? 'Comment faire ?' : 'Pourquoi ?', leave(() => openBook(app, line.book, !!line.way))];
@@ -321,9 +331,9 @@ function drawStep(app) {
   box.querySelector('.adv-text').replaceChildren(...(done && cur.line ? linkWords(app, cur.line.text, { onOpen: hideBox }) : [cur.text.slice(0, f.chars)]));
   const letter = done ? null : letterAt(cur.text, cur.tl[cur.i - 1]?.chars || 0, f.chars);
   if (letter) app.audio.play('telegraph', letter);
-  box.querySelector('.adv-next').textContent = done ? '▼' : '';
+  box.querySelector('.adv-next').textContent = done && !cur.line?.ask ? '▼' : ''; // une question attend un bouton, pas un clic
   box.classList.toggle('done', done);
-  if (done) { closeAt = performance.now() + 5000 + cur.text.length * 45; return; } // le temps de lire
+  if (done) { closeAt = performance.now() + (cur.line?.ask ? ASK_MS : 5000) + cur.text.length * 45; return; } // le temps de lire, et de répondre à une question
   cur.i++;
   timer = setTimeout(() => drawStep(app), FRAME_MS);
 }

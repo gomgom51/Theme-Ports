@@ -21,7 +21,8 @@ export const SUBJECTS = {
     },
     take: {
       max: 'Gagner ? C\'est être le dernier à table, capitaine ! Personne n\'a racheté plus de compagnies que moi. Écoutez bien, et c\'est à vous !',
-      petruta: 'Gagner, c\'est être la plus riche quand l\'horloge s\'arrête. … Et que personne ne l\'arrête avant. Je n\'ai jamais perdu le compte.',
+      petruta: (x) => (x.endless ? 'Ici, aucune horloge. … L\'argent ouvre les quatre victoires, mais n\'en gagne aucune. Choisissez la vôtre tôt.'
+        : 'Gagner, c\'est valoir le plus quand l\'horloge s\'arrête. … Et que personne ne l\'arrête avant. Je n\'ai jamais perdu le compte.'),
       grace: (x) => `Gagner, c'est avoir le respect de toute la mer, et en rester digne ${x.hold} mois. Je sais qui en est capable. Vous !`,
       leo: (x) => `Gagner, c'est ${x.recs} records en même temps, pendant ${x.hold} mois. Je l'ai fait. Maintenant, je veux voir quelqu'un le faire mieux.`,
       viktor: 'Gagner, c\'est quand les capitaines honnêtes restent au port, et que tout le monde sait pourquoi. J\'ai écrit la méthode. Vous l\'appliquerez.',
@@ -153,7 +154,7 @@ export const SUBJECTS = {
     ],
     take: {
       max: 'Des avantages pour rien, capitaine ! Prenez ceux qui sont sur votre route !',
-      petruta: (x) => `« ${x.spotless} » relève votre crédit de ${x.creditUp} de votre flotte. … Bine.`,
+      petruta: (x) => `Avec « ${x.spotless} », la banque prête ${x.creditUp} de plus. … C'est un début.`, // mots du propriétaire (2026-12-30)
       grace: (x) => `${x.deeds} de ceux-là, et plus rien ne vous retient sous 100 ! J'ai attendu des années quelqu'un comme vous !`,
       leo: (x) => `${x.per} hauts faits comptent pour un record. Bonne affaire.`,
       viktor: 'Des hauts faits. Comme c\'est mignon.',
@@ -184,7 +185,7 @@ export const SUBJECTS = {
       max: [['parcels', 'Un colis quand la caisse est courte, vers un port à la douane facile. Puis stop !']],
       petruta: [['parcels', (x) => `Si l'amende dépasse ${x.tenth} de ce que vous possédez, refusez.`]],
       grace: [['compass', (x) => `Aidez plutôt le cap moral à remonter : après ${x.liftM} mois à ${x.lift}, l'Iran et le Venezuela s'ouvrent légalement.`]],
-      leo: [['records', 'Rien ici ne compte pour un record.']],
+      leo: [['records', (x) => `${x.darkN} affaires noires pour un demi-record. Il y a plus court.`]],
       viktor: [['gangs', 'Un gang à la fois. Quatre demi-amis n\'ouvrent rien.'], ['gangship', 'Venez avec un navire vide, et activez vos contacts.'], ['broker', 'Amenez de vieux cargos : la douane y trouve moins de choses.']],
     },
   },
@@ -386,7 +387,7 @@ export const SUBJECTS = {
       petruta: [['insure', 'Comparez la prime à un navire perdu. … Puis signez.'], ['finance', 'Mettez l\'impôt de côté la dernière semaine du mois.']],
       grace: [['insure', 'Ne portez du pétrole qu\'avec la formule complète.']],
       leo: [['insure', 'Vérifiez la formule avant un long exploit.']],
-      viktor: [['compass', 'Une mer calme fait baisser la prime. Vous paierez plus. Ça les vaut.']],
+      viktor: [['compass', 'Plus la mer est en désordre, plus la prime monte. C\'est nous qui la dérangeons. Payez.']],
     },
   },
   board: {
@@ -512,7 +513,7 @@ export const SUBJECTS = {
       max: (x) => `Le niveau ${x.buyLv} ouvre les rachats, capitaine. C'est ${x.buySum} !`,
       petruta: 'Moins de navires, plus gros, pleins. … Dans cet ordre.',
       grace: (x) => `Le niveau ${x.repLv} est une de nos quatre conditions.`,
-      leo: (x) => `${x.armadaN} navires qui travaillent ensemble six mois : un record.`,
+      leo: (x) => `${x.armadaN} navires gardés ${x.armadaM} mois, dont ${x.armadaD} jours tous au travail ensemble : un record. Quelle photo de famille.`,
       viktor: 'Petite flotte, petit dossier.',
     },
     way: {
@@ -642,7 +643,7 @@ export const SUBJECTS = {
     ],
     take: {
       max: 'En retard, c\'est de la confiance en moins, capitaine, et la confiance, c\'est du crédit pas cher !',
-      petruta: 'Un jour de marge coûte peu. … Un jour de retard coûte trois fois.',
+      petruta: (x) => `Un jour de marge coûte peu. … Un jour de retard coûte ${x.lateDay} de la paie, et la confiance avec.`,
       grace: 'Ça arrive ! Les prochaines livraisons à l\'heure le réparent.',
       leo: 'Un retard, et la série repart de zéro. La mienne a fini en mer, dans un ouragan.',
       viktor: 'Les navires en retard se font remarquer.',
@@ -715,8 +716,8 @@ export const SUBJECTS = {
     },
     way: {
       max: [['rep', (x) => `Ne soignez que la plus basse : ${x.lowNote}. Touchez le mot, je vous montre comment sans perdre d'argent !`], ['rank', (x) => `Gardez-la au-dessus de ${x.clean} pour le vote : chaque point de plus aide à racheter un concurrent !`]],
-      petruta: [['rep', 'Ne remontez que la note basse. … L\'autre va bien.'], ['load', (x) => `Arrêtez-vous à ${x.over60} : c'est là que les chargeurs se mettent à payer plus.`]],
-      grace: [['aid', 'La vertu est la note basse ? Un appel à l\'aide vaut dix voyages ordinaires.'], ['load', 'Gardez la confiance où elle est : chaque livraison à l\'heure.']],
+      petruta: [['rep', 'Ne remontez que la note basse. … L\'autre va bien.'], ['load', (x) => `Visez ${x.over60} d'abord. … Les chargeurs paient plus à partir de là, et jusqu'à ${x.topPay} de plus à ${x.topAt}.`]],
+      grace: [['aid', (x) => `La vertu est la note basse ? Un appel à l'aide apporte ${x.aidV} points, une cargaison utile moins d'un.`], ['load', 'Gardez la confiance où elle est : chaque livraison à l\'heure.']],
       leo: [['rep', (x) => `Au-dessus de ${x.low40}, c'est assez pour les records. N'en faites pas trop.`]],
       viktor: [['load', 'Gardez la confiance jusqu\'à la liste noire. Les contrats et le crédit pas cher en viennent.'], ['gangs', (x) => `Sous ${x.low40}, chaque étoile d'argent compte pour ${x.silver} points auprès des acheteurs.`]],
     },
@@ -761,7 +762,7 @@ export const SUBJECTS = {
       max: [['war', (x) => `Payez les coups du QG officiellement ! Sous la table : ${x.underV} de vertu, ${x.leakV} de plus si ça fuit !`], ['load', 'Même paie pour du grain ou du pétrole ? Du grain, capitaine : même argent, nom propre !'], ['war', 'Ne frappez que si cela vous rapporte : chaque sale coup arrête les mois propres !']],
       petruta: [['load', 'Café, fruits, céréales, bois : même bénéfice, meilleur nom.'], ['sail', 'Naviguez plus lentement sur les longs voyages : moins de carburant, et de la vertu à l\'arrivée.']],
       grace: [['aid', 'Prenez le prochain appel à l\'aide qu\'un de vos navires peut atteindre.'], ['clients', 'Dénoncez le prochain chargeur qui vous triche.'], ['rep', 'Six mois propres : ensuite, elle monte toute seule chaque mois.']],
-      leo: [['tenders', 'Gagnez un appel d\'offres sur une marchandise propre : de la vertu, et un pas vers le record.'], ['load', 'Une cargaison utile que vous n\'avez jamais portée compte double pour vous.']],
+      leo: [['tenders', 'Gagnez un appel d\'offres sur une marchandise propre : de la vertu, et un pas vers le record.'], ['load', 'Une cargaison utile que vous n\'avez jamais portée sert deux fois : votre vertu, et votre liste de marchandises.']],
       viktor: [['misdeeds', 'Laissez-la tomber après la liste noire, pas avant.'], ['load', 'D\'ici là, une cargaison de céréales couvre un petit colis.']],
     },
   },
@@ -820,7 +821,7 @@ export const SUBJECTS = {
       max: 'De temps en temps, capitaine, quand la caisse est vide !',
       petruta: 'La paie fois la chance, moins l\'amende. … Souvent négatif.',
       grace: (x) => `Non. Quoi qu'ils paient, cela nous coûte ${x.handsY} ans de conduite propre.`,
-      leo: 'Ni un record, ni un exploit. Non.',
+      leo: (x) => `${x.parcels} colis font un méfait, la moitié d'un record. Un haut fait vaut autant, et personne ne fouille la cale.`,
       viktor: 'Petit, terne, à l\'heure. Voilà tout l\'art.',
     },
     way: {

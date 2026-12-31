@@ -12,6 +12,8 @@ const { ADVISOR_LINES, SHARED, WORDS } = await import('../web/js/data/advisorlin
 const { WARN, PRAISE, PRAISE_WORDS } = await import('../web/js/data/advisorwatch.js');
 const { SUBJECTS } = await import('../web/js/data/advisorbook.js');
 const { bookNumbers } = await import('../web/js/sim/advisorbook.js');
+const { NOTE_NAMES } = await import('../web/js/sim/advisorwatch.js');
+const { EMBARGOED } = await import('../web/js/data/sanctions.js');
 // Une compagnie d'exemple, pour les chiffres du moment que la bibliothèque demande en plus des règles.
 const BOOK = {
   ...bookNumbers(), endless: false, place: 3, of: 5, behind: '12 M$', cash: '1,2 M$', costs: '450 k$', seize: '1,5 M$', debt: '4 M$', limit: '9 M$', rate: '7,2 %', slots: 8, ships: 7, pledge: 'bénéfice', pace: '80 %',
@@ -22,14 +24,25 @@ const BOOK = {
 const NAMES = { r: 'Thalassa', o: 'Boréalis', s: 'Mistral', p: 'Zanzibar', who: 'Petruța' };
 registerNames(Object.values(NAMES));
 const X = { ...NAMES, n: 12, k: 5, m: 6, lv: 3, need: '2,5', have: '1,8', sum: '12 M$', share: '10 %', rate: '20 %', date: '3 mars 2031', why: 'retards', ship: 'Mistral', kind: 'legend',
-  v: 38, low40: 40, over60: 60, d: 12, pct: '72 %', strict: '55 %', soon: 'juillet 2028', late: 'juillet 2029', when: 'juillet 2029', cost: '1,2 M$', day: '9 000 $', cut: '6 %', step: '250 k$', free: 12, black: 80, cap: 55, wake: 40, order: 75, hold: 6, up: 5, was: '1,9', w: 'La trésorerie' };
+  v: 38, low40: 40, over60: 60, d: 12, pct: '72 %', strict: '55 %', soon: 'juillet 2028', late: 'juillet 2029', when: 'juillet 2029', cost: '1,2 M$', day: '9 000 $', cut: '6 %', step: '250 k$', free: 12, black: 80, cap: 55, wake: 40, order: 75, hold: 6, up: 5, was: '1,9', w: 'La trésorerie', left: '12 M$', gap: '12 M$' };
+// Des noms du jeu à la place des noms d'exemple, là où la parole en dit un, et ses autres formes (un chiffre qui manque, un seul au lieu de plusieurs).
+const HONOUR = 'L\'ami des villes', STEP = 'Échanger pour plus gros', LANDS = Object.values(EMBARGOED).map((E) => E.at);
+const WITH = { image: { p: HONOUR, sum: '3,2 M$' }, gap: { p: HONOUR }, threeLast: { p: LANDS[3] }, threeTwo: { p: LANDS[1], o: LANDS[2] } };
+const ALSO = { cash: { cheaper: true }, image: { p: null }, gap: { p: null }, level: { left: null }, offerLevel: { left: null }, grow: { left: null } };
+const LAGS = {
+  '': [{ p: HONOUR, sum: '3,2 M$' }], 'Concurrents éliminés': [{ need: '2', have: '1,6' }], 'Réputation': [{ p: NOTE_NAMES.virtue }, { p: NOTE_NAMES.confidence }],
+  'Hauts faits': [3, 1].flatMap((k) => [{ k, p: 'Main tendue', done: '4', of: '10' }, { k, p: 'Mers propres' }]), 'Niveau': [{}],
+  'Records détenus': [{ k: 4, n: 1, p: HONOUR }, { k: 1, n: 0, p: HONOUR }], 'Sur la liste noire': [{ left: 28, k: 4 }, { left: 6, k: 1 }], 'De la famille (✮4)': LANDS.map((p) => ({ p })),
+};
+// Les paroles que le propriétaire a écrites lui-même (2026-12-30) : ses mots passent avant la limite, au nombre de mots qu'elles ont.
+const HIS = { 'max loin Concurrents éliminés': 19, 'petruta oneWay': 22, 'petruta garde weak (première fois)': 20 };
 const say = (v, x = {}) => (typeof v === 'function' ? v({ ...X, ...x }) : v);
 
 // Toutes les paroles d'un conseiller : [clé, texte].
 function linesOf(id) {
   const L = ADVISOR_LINES[id], out = [];
-  const TAILS = new Set(['fall', 'block', 'lead', 'lossTrust', 'lossVirtue', 'hit', 'far', 'road']); // dits après ou avec un autre morceau
-  for (const [key, v] of Object.entries(L)) if (!TAILS.has(key)) out.push([key, say(v), ...(key.startsWith('win') ? [PRAISE_WORDS] : [])], ...(key === 'cash' ? [['cash (navires aussi)', say(v, { cheaper: true })]] : []));
+  const TAILS = new Set(['fall', 'block', 'lead', 'lossTrust', 'lossVirtue', 'hit', 'far', 'road', 'lag']); // dits après ou avec un autre morceau
+  for (const [key, v] of Object.entries(L)) if (!TAILS.has(key)) out.push([key, say(v, WITH[key]), ...(key.startsWith('win') ? [PRAISE_WORDS] : [])], ...(ALSO[key] ? [[`${key} (autre forme)`, say(v, ALSO[key])]] : []));
   const join = (key, ...parts) => out.push([key, parts.join(' ')]);
   for (const kind of Object.keys(SHARED.block)) {
     const now = say(L.block?.[kind] || SHARED.block[kind]), early = say(SHARED.blockEarly[kind], { n: 5 });
@@ -38,17 +51,19 @@ function linesOf(id) {
   }
   if (L.lossTrust) for (const [why, v] of [...Object.entries(SHARED.fall), ...Object.entries(L.fall || {}), ...Object.entries(SHARED.fallUp)]) {
     if (typeof v === 'function') { join(`fall ${why}`, say(v)); continue; }
-    for (const loss of ['lossTrust', 'lossVirtue']) join(`fall ${why} (${loss})`, v, say(L[loss], { why: SHARED.fallUp[why] ? 'retards' : why === 'retour vers votre cible' ? 'fiabilité face aux autres' : why }));
+    for (const loss of ['lossTrust', 'lossVirtue']) join(`fall ${why} (${loss})`, v, say(L[loss], { why: SHARED.fallUp[why] ? 'retards' : why === 'retour vers votre cible' ? 'fiabilité face aux autres' : why === 'bonus' ? 'un bonus s\'efface' : why }));
   }
   for (const [key, v] of Object.entries(SHARED.hit)) join(`hit ${key}`, say(v), say(L.hit));
-  join('far (autre chemin)', say(L.road), say(L.far));
+  join('far (autre chemin)', say(L.road), say(L.far, { here: true }));
+  for (const [part, v] of Object.entries(L.lag || {})) for (const x of LAGS[part]) out.push([`loin ${part}`, say(v, x)]);
   for (const [path, moves] of Object.entries(SHARED.lag)) for (const [part, v] of Object.entries(moves)) join(`far ${path} ${part}`, say(v), say(L.far));
-  join('far (étape en cours)', say(SHARED.lagStep), say(L.far));
+  join('far (étape en cours)', say(SHARED.lagStep, { p: STEP }), say(L.far));
   // Les mises en garde, les bravos, et la bibliothèque : ce qu'il pense de chaque sujet, sa méthode.
-  for (const [k, by] of Object.entries(WARN)) (by[id] || []).forEach((v, i) => out.push([`garde ${k} (${i ? 'seconde' : 'première'} fois)`, say(v)]));
+  for (const [k, by] of Object.entries(WARN)) (by[id] || []).forEach((v, i) => out.push([`garde ${k} (${i ? 'seconde' : 'première'} fois)`, say(v, k === 'goal' ? { p: STEP } : k === 'rival' ? { p: 'Compagnie légendaire' } : {})]));
   for (const [k, by] of Object.entries(PRAISE)) if (by[id]) out.push([`bravo ${k}`, say(by[id]), PRAISE_WORDS]);
   for (const [k, S] of Object.entries(SUBJECTS)) {
     out.push([`livre ${k}`, say(S.take[id], BOOK), PRAISE_WORDS]);
+    if (k === 'win') out.push(['livre win (sans date de fin)', say(S.take[id], { ...BOOK, endless: true }), PRAISE_WORDS]);
     for (const [, v] of S.way[id]) out.push([`méthode ${k}`, say(v, BOOK)]);
   }
   return out;
@@ -58,7 +73,8 @@ const count = (t) => t.replace(/[$]?\d[\d.,]*(?:\s?(?:Md\$|[MkB]\$?|%)(?![\p{L}]
 const want = process.argv[2], bad = [];
 let total = 0, all = 0, said = 0;
 for (const id of Object.keys(ADVISOR_LINES)) {
-  for (const [key, fr, most = WORDS] of linesOf(id)) {
+  for (const [key, fr, limit = WORDS] of linesOf(id)) {
+    const most = HIS[`${id} ${key}`] ?? limit;
     const en = tr(fr), a = count(fr), b = count(en), left = frenchWords(en);
     total += a; all++; said++;
     if (want === id || want === 'tous') console.log(`${id} · ${key} · ${a} / ${b}\n   ${fr}\n   ${en}`);

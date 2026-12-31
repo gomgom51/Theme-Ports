@@ -3394,6 +3394,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .adv-foot .fold[open] { flex: 1 0 100%; }
 .adv-foot .btn { margin-left: auto; }
 .adv-free { font-size: 13.5px; color: var(--ink-2); }
+.adv-wheels { display: flex; flex: 1 0 100%; align-items: center; gap: 10px; font-size: 13.5px; color: var(--ink-2); }
 /* La carte marine (ui/seachart.js) : un dessin, le même de jour et de nuit (OBJECTS, ui/darkmode.js). Les places sont en pour cent :
    la carte suit la largeur du panneau ; trop étroite pour ses noms, elle ne garde que ceux de l'étape en cours et de l'étape montrée. */
 .sea-chart { position: relative; aspect-ratio: 732 / 322; border: 3px solid #5a4024; border-radius: 6px; overflow: hidden; container-type: inline-size; background: #83b7ca; box-shadow: 0 0 0 1px #c9a25a inset, 0 3px 0 rgba(20, 16, 10, 0.18); }

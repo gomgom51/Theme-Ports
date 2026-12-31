@@ -16,6 +16,11 @@
 // - un risque se dit avant la décision, jamais après (règle n° 1) ;
 // - jamais un prêt quand la caisse est vide ou que le fret baisse (cash, noBuy) ; jamais un geste impossible aujourd'hui sans
 //   dire ce qui manque ; jamais « achetez N navires » ; jamais une couleur ou un écran qui a changé depuis ;
+// - chaque phrase ajoute quelque chose (le propriétaire, 2026-12-30 : « Add something by being said ») : elle nomme la chose (le record, le
+//   pays, l'étape) et dit la somme ou l'écart du jour (sim/advisorfacts.js), jamais « le plus proche » tout court. Refuser d'en dire
+//   plus compte aussi (« Je n'ai rien à ajouter ») ;
+// - jamais le nom du navire à vendre, ni « votre plus petit navire » : « un petit navire », le joueur choisit (le propriétaire, 2026-12-30 :
+//   le plus petit a peut-être son travail, ou un équipage formé) ;
 // - jamais deux fois : une clé se dit une seule fois par partie (le propriétaire, 2026-12-28 ; sim/advisors.js « Jamais deux
 //   fois »). Deux clés qui donnent le même conseil sont déclarées dans SAME ; un nouveau conseil dit autre chose.
 //
@@ -28,25 +33,30 @@ export const ADVISOR_LINES = {
   // navires. Peu de mots, un seul silence « … », aucun point d'exclamation. « Bine » est son plus grand compliment, gardé pour
   // les grands moments. Jamais : « empruntez » quand le fret baisse, une plaisanterie, un compliment gratuit.
   petruta: {
-    win: 'Tous les ports de cette mer connaissent mon nom. … Bientôt, le vôtre. On gagne en étant la plus riche à la fin. On commence.',
+    win: 'Tous les ports de cette mer connaissent mon nom. … Bientôt, le vôtre. On gagne si votre compagnie vaut le plus à la fin. On commence.',
     winEndless: 'Tous les ports de cette mer connaissent mon nom. … Bientôt, le vôtre. Grossissez d\'abord : toutes les victoires commencent là. La fortune seule ne gagne pas.',
     timeLate: 'Prenez des délais plus larges. … Un retard fait baisser la confiance 🤝. Dans mon port, on n\'attend personne.',
     timeOk: 'Continuez à livrer à l\'heure. … La confiance 🤝 ouvre les bons contrats. Je remarque les retards. Eux aussi.',
     loaded: 'Regardez ce qui attend à l\'arrivée avant de signer. … Mes capitaines ne naviguent pas à vide.',
     places: (x) => `Remplissez vos ${x.n} places, même à crédit. … Gardez de quoi payer carburant et réparations. La mer facture tout.`,
     june: 'Fin juin, promettez ce que vous tenez déjà dans la main. … Puis tenez parole. C\'est tout.',
+    // Les petites roues, chaque janvier après la première année (sim/wheels.js) : la question, trois fois au plus, puis ce qu'il répond à un non
+    wheels1: 'Une année de faite. … Les conseils de débutant, on continue, ou vous sortez du port sans remorqueur ?',
+    wheels2: (x) => `${x.n} ans en mer. … Le remorqueur attend toujours. Vous en avez encore besoin ?`,
+    wheels3: 'Janvier. … Vous savez déjà ce que je vais demander.',
+    wheelsOff: 'Noté. … Si vous changez d\'avis, c\'est au bas de ma page.',
     cash: (x) => (x.cheaper ? 'Achetez comptant, pas à crédit. … Le fret baisse, le prix des navires aussi. Les intérêts, jamais.' : 'Achetez comptant, pas à crédit. … Le fret baisse. Les intérêts, jamais.'),
     noBuy: 'N\'achetez rien tant que la caisse est vide. … Remplissez d\'abord vos navires. J\'attendrai.',
-    trade: 'Vendez votre plus petit navire, achetez plus gros. … Même place, plus de cale. Cela change tout.',
+    trade: 'Choisissez un petit navire à vendre, et achetez plus gros. … Même place, plus de cale. Cela change tout.',
     bigger: (x) => `Échangez encore pour plus gros. … Après ${x.n} navires, chacun de plus coûte cher. La taille, pas le nombre.`,
-    image: 'Visez la médaille la plus proche. … Chacune fait valoir la compagnie plus cher. Le monde paie les noms.',
+    image: (x) => (x.p ? `Visez « ${x.p} », votre honneur le plus proche. … La compagnie vaudra ${x.sum} de plus.` : 'Visez la médaille la plus proche. … Chacune fait valoir la compagnie plus cher. Le monde paie les noms.'),
     block: 'Freinez celui qui mène, au QG stratégique. … S\'il gagne avant vous, votre fortune ne compte plus.',
     // Moments
     endBehind: (x) => `Prenez les gros contrats, vendez vos moins bons navires. … ${x.r} vaut ${x.sum} de plus, il reste ${x.n} mois.`,
     // Conseils du mois
     idleFull: (x) => `Échangez un petit navire contre un plus gros. … ${x.sum} dorment en caisse. Réveillez-les.`,
     idleSlot: (x) => `Remplissez votre place de navire vide. … ${x.sum} dorment en caisse. Un quai vide m'agace.`,
-    oneWay: 'Rien à corriger. … Ce navire rentre à vide, et son contrat a déjà payé le retour.',
+    oneWay: 'Au cas où : certains navires spécialisés ne trouvent pas de contrat à l\'arrivée. Leur paie en tient compte. Vous vous y ferez.', // mots du propriétaire (2026-12-30)
     lossTrust: (x) => `… ${x.n} points de confiance en moins (${x.why}).`,
     lossVirtue: (x) => `… ${x.n} points de vertu en moins (${x.why}).`,
     // Caisse vide : un navire vide à quai, un navire chargé à quai, tous en mer
@@ -58,8 +68,9 @@ export const ADVISOR_LINES = {
     // Face aux autres
     lead: (x) => `… Elle mène vers « ${x.p} ».`,
     hit: '… Restez calme.',
+    lag: { '': (x) => `Il vous manque ${x.gap}. « ${x.p} » : ${x.sum} de plus. … Commencez par là. ${x.r} est loin devant.` },
     road: (x) => `Voyez ${x.who} pour « ${x.p} » : vous y êtes dans la course.`,
-    far: (x) => `… Ici, ${x.r} est loin devant.`,
+    far: (x) => (x.here ? `… Ici, ${x.r} est loin devant.` : `… ${x.r} est loin devant.`),
   },
 
   // MAX, courtier des années 80, « Seul maître à bord ». Regarde d'abord qui est faible, et ce qu'il coûte. Court, bruyant,
@@ -71,10 +82,15 @@ export const ADVISOR_LINES = {
     timeOk: 'À l\'heure, à chaque fois, capitaine ! La confiance 🤝, c\'est du crédit pas cher. Les champions sont payés d\'abord !',
     loaded: 'Regardez ce qui attend à l\'arrivée avant de signer, capitaine ! Mes capitaines ne transportent jamais du vent !',
     places: (x) => `Remplissez vos ${x.n} places, capitaine, un banc vide ne gagne rien ! Mais gardez de quoi réparer et naviguer !`,
-    june: (x) => `Choisissez en juin : des navires, ou des rachats dès ${x.soon} ! Les navires les repoussent à ${x.late} !`,
+    june: (x) => `Choisissez en juin, capitaine : des rachats, offres dès ${x.soon}, ou des navires, offres dès ${x.late} !`,
+    wheels1: 'Premier round terminé, capitaine ! On garde les petites roues, ou vous roulez sans les mains ?',
+    wheels2: 'Encore un round, capitaine ! Les petites roues grincent, et les concurrents ricanent ! On les garde quand même ?',
+    wheels3: 'Janvier, capitaine ! Même question, même ring ! Les petites roues, on les garde ?',
+    wheelsOff: 'Les petites roues à la poubelle, capitaine ! Un regret ? Elles sont au bas de ma page !',
     cash: 'Achetez comptant, capitaine, pas à crédit ! Le fret baisse, le prêt, lui, frappe toujours aussi fort !',
     noBuy: 'On n\'achète rien, capitaine, la caisse est vide ! Remplissez vos navires, et on remonte sur le ring !',
-    level: (x) => `De plus gros navires, capitaine ! À ${x.sum} d'actifs et une promesse de rachats tenue, les offres s'ouvrent !`,
+    level: (x) => (x.left ? `Échangez un petit navire contre un gros ! Encore ${x.left} d'actifs, une promesse de rachats tenue, et on achète !`
+      : `De plus gros navires, capitaine ! À ${x.sum} d'actifs et une promesse de rachats tenue, les offres s'ouvrent !`),
     prey: (x) => `${x.r} d'abord ! Il faut peser ${x.need} fois sa valeur, vous êtes à ${x.have}. Prenez du poids, capitaine !`,
     noPrey: 'Grossissez encore, capitaine : personne n\'est à votre portée ! On ne monte pas sur le ring trop léger !',
     voteNever: (x) => `Semez le doute sur ${x.r}, capitaine ! Trop respectée, ses actionnaires refuseraient. On abîme d'abord, on achète après !`,
@@ -84,9 +100,10 @@ export const ADVISOR_LINES = {
     voteCash: (x) => `Mettez ${x.sum} de côté pour ${x.r}, capitaine ! Un rachat se paie comptant. Pas un centime pour autre chose !`,
     promise: 'En juin, promettez des rachats, capitaine ! Promesse tenue, vos offres s\'ouvrent l\'année suivante. Le combat qu\'on attendait !',
     promiseShips: (x) => `En juin, promettez des navires, capitaine : personne n'est encore à portée ! Les rachats attendront ${x.when} !`,
-    chest: 'Guettez la compagnie en difficulté de l\'année, capitaine ! Moitié prix, et notre trésor de guerre est plein !',
+    chest: 'Guettez la compagnie en difficulté, capitaine ! Moitié prix, et toute sa valeur paiera nos prochains rachats !',
     distress: (x) => `Achetez la compagnie en difficulté, capitaine ! ${x.sum}, moitié prix, au premier qui paie ! Courez, je tiens la porte !`,
-    offerLevel: (x) => `De plus gros navires, capitaine ! Votre proie est à portée, il manque juste le niveau ${x.n} du bureau !`,
+    offerLevel: (x) => (x.left ? `Votre proie est à portée, capitaine ! Échangez un petit navire contre un gros : encore ${x.left} jusqu'au niveau ${x.n} !`
+      : `De plus gros navires, capitaine ! Votre proie est à portée, il manque juste le niveau ${x.n} du bureau !`),
     offerTry: 'Promettez des rachats en juin, capitaine ! Votre proie est à portée, il manque juste une tentative !',
     offer: (x) => `Offrez au-dessus du prix, capitaine : ${x.share} de plus, environ ${x.n} points de chance au vote ! Faites-les rougir !`,
     break: 'Brisez les plus gros, capitaine : frappez leurs affaires jusqu\'à leur limite de dette, puis déposez votre créance !',
@@ -98,7 +115,7 @@ export const ADVISOR_LINES = {
     breakWait: (x) => `${x.r} doit plus que sa limite, capitaine, mais pas de créance avant ${x.when} ! Gardez vos coups !`,
     again: (x) => `Promettez encore des rachats en juin, capitaine ! Plus une tentative : la prochaine offre attendra ${x.when} !`,
     breakRace: (x) => `Frappez les affaires de ${x.r}, capitaine ! Dépensez plus que ${x.o}, et la créance est à nous !`,
-    oneWay: 'Rien de perdu, capitaine : ce navire rentre à vide, et son contrat a déjà payé le retour !',
+    oneWay: 'Ce navire rentre à vide, capitaine, et c\'est déjà payé ! Son contrat couvrait le retour !',
     lossTrust: (x) => `${x.n} points de confiance perdus, capitaine (${x.why}) !`,
     lossVirtue: (x) => `${x.n} points de vertu perdus, capitaine (${x.why}) !`,
     brokeIdle: 'Contrat court, capitaine, là où un navire attend déjà ! On encaisse, on respire, on rend les coups !',
@@ -108,7 +125,8 @@ export const ADVISOR_LINES = {
     lead: (x) => `Elle mène vers « ${x.p} », capitaine !`,
     hit: 'Tenez bon, capitaine !',
     road: (x) => `Voyez ${x.who} pour « ${x.p} », capitaine : vous y êtes dans la course !`,
-    far: (x) => `Ici, ${x.r} est loin devant !`,
+    lag: { 'Concurrents éliminés': (x) => `Vous pesez ${x.have} fois ${x.o}, à ${x.need} fois l'affaire est faite : achetez plus gros, capitaine ! ${x.r} est loin devant !` }, // mots du propriétaire (2026-12-30)
+    far: (x) => (x.here ? `Ici, ${x.r} est loin devant !` : `${x.r} est loin devant !`),
   },
 
   // GRACE, membre du Conseil maritime, « La plus respectée ». Regarde d'abord la vertu, les équipages, ceux qui ont besoin
@@ -118,9 +136,13 @@ export const ADVISOR_LINES = {
     win: (x) => `Quand j'entre au Conseil, on se lève. Un jour, pour vous ! On gagne avec 100 de réputation et ${x.n} hauts faits, tenus ${x.k} mois.`,
     timeLate: 'Choisissez des délais plus larges : chaque livraison à l\'heure ramène la confiance 🤝. Vous valez mieux qu\'un retard !',
     timeOk: 'Continuez à livrer à l\'heure : la confiance 🤝 monte, et on prononce votre nom avec le sourire !',
-    loaded: 'Regardez ce qui attend à l\'arrivée avant de signer : vous valez mieux qu\'un voyage à vide !',
+    loaded: 'Regardez ce qui attend à l\'arrivée avant de signer : un équipage aime rentrer les cales pleines !',
     places: (x) => `Remplissez vos ${x.n} places, avec de quoi payer carburant et réparations ! Je veux voir toute cette flotte briller !`,
     june: (x) => `Arrivez en juin à ${x.n} de réputation, et vos actionnaires ajoutent une place de navire. Faites-les se lever !`,
+    wheels1: 'Un an déjà, et quel chemin ! Voulez-vous encore mes conseils de débutant ? Personne ne vous jugera !',
+    wheels2: 'Une belle année de plus ! Nous continuons les petits conseils, ou vous volez de vos propres ailes ?',
+    wheels3: 'Vous connaissez ma question de janvier ! Et ma réponse : demander de l\'aide n\'a jamais coulé personne !',
+    wheelsOff: 'Quelle fierté ! Si un doute revient, mes conseils vous attendent au bas de ma page !',
     cash: 'Remplissez d\'abord vos navires, et achetez comptant : le fret baisse. Les grandes compagnies se bâtissent aussi ces années-là !',
     noBuy: 'Remplissez d\'abord vos navires, et n\'achetez rien tant que la caisse est vide. Tête haute, cela revient !',
     clean: (x) => `Dès aujourd'hui, ni colis, ni embargo, ni cargaison ☣ : ${x.n} ans ainsi font deux hauts faits. J'y crois !`,
@@ -131,10 +153,11 @@ export const ADVISOR_LINES = {
     navyCall: (x) => `Répondez à la marine avant le ${x.date}, au QG stratégique : ${x.n} cargaisons à porter, au fret d'habitude !`,
     navyNow: (x) => `Livrez les cargaisons de la marine avant le ${x.date} : il en reste ${x.n}, et toutes comptent !`,
     navyStep: (x) => `Aidez la marine quand elle appelle : ${x.n} cargaisons livrées, et le cap moral monte de ${x.k} points !`,
-    aid: (x) => `Répondez au prochain appel à l'aide : la vertu 💚 monte, ${x.n} font un haut fait, et personne n'oublie !`,
+    aid: (x) => `Répondez au prochain appel à l'aide : ${x.n} font un haut fait, et les suivants paient plein tarif !`,
     show: (x) => `Réparez votre plus beau navire et inscrivez-le au salon naval : ${x.n} Pavillons d'honneur font un haut fait !`,
-    grow: (x) => `Échangez vos petits navires contre de plus gros jusqu'au niveau ${x.n}, et gardez les équipages qui apprennent !`,
-    pirates: (x) => `Embarquez des gardes armés quand votre route croise des pirates : ${x.n} attaques repoussées font un haut fait !`,
+    grow: (x) => (x.left ? `Échangez un petit navire contre un plus gros : encore ${x.left} jusqu'au niveau ${x.n}. Gardez les équipages qui apprennent !`
+      : `Échangez vos petits navires contre de plus gros jusqu'au niveau ${x.n}, et gardez les équipages qui apprennent !`),
+    pirates: (x) => `Embarquez des gardes quand votre route croise des pirates : ${x.n} attaques repoussées, et ils viendront deux fois moins !`,
     spotless: (x) => `Réparez tôt, laissez les délais trop serrés : ${x.n} mois sans incident font un haut fait. C'est votre année !`,
     spotlessLevel: (x) => `Réparez tôt, et laissez les délais trop serrés : ${x.n} mois sans incident comptent dès le niveau ${x.lv}.`,
     deeds: (x) => `Visez « ${x.p} », votre haut fait le plus proche : ${x.k} sur ${x.n}. Le Conseil demande déjà qui vous êtes !`,
@@ -143,10 +166,10 @@ export const ADVISOR_LINES = {
     voiceHunt: (x) => `Choisissez la « Chasse aux trafics » : elle fera fouiller ${x.r}, qui fait baisser le cap moral !`,
     voiceInspect: (x) => `Choisissez les « Inspections dans tous les ports » : elles retiendront les navires usés de ${x.r}, proche d'une victoire !`,
     voiceCharter: (x) => `Choisissez la « Charte des cargaisons propres » : elle paie vos marchandises utiles ${x.share} de plus !`,
-    voiceAny: 'Choisissez la mesure qui gêne vos concurrents plus que vous : navires usés, trafics ou cargaisons polluantes.',
+    voiceAny: 'Votez pour la mer d\'abord : une mesure que vos navires respectent déjà ne vous coûte rien !',
     order: 'Livrez une aide d\'urgence, ou dénoncez un tricheur : le cap moral remonte, et les pirates reculent !',
     oil: 'Portez des céréales, du café ou des fruits plutôt que du pétrole : il coûte de la vertu 💚.',
-    oneWay: 'Tout va bien : ce navire rentre à vide, et son contrat a déjà payé le retour !',
+    oneWay: 'Ce navire rentre à vide, et c\'est normal : son contrat a payé le retour de tout l\'équipage !',
     lossTrust: (x) => `${x.n} points de confiance à regagner (${x.why}) !`,
     lossVirtue: (x) => `${x.n} points de vertu à regagner (${x.why}) !`,
     // Ce qu'elle dit autrement que les autres (SHARED.fall, SHARED.block)
@@ -166,7 +189,13 @@ export const ADVISOR_LINES = {
     lead: (x) => `Elle mène vers « ${x.p} », courage !`,
     hit: 'Courage !',
     road: (x) => `Voyez ${x.who} pour « ${x.p} » : vous y êtes dans la course !`,
-    far: (x) => `Ici, ${x.r} a une belle avance.`,
+    lag: {
+      'Réputation': (x) => `Relevons d'abord ${x.p} : à ${x.v}, c'est elle qui vous retient ! ${x.r} a une belle avance.`,
+      'Hauts faits': (x) => (x.k === 1 ? (x.of ? `Il manque un haut fait, « ${x.p} » : ${x.done} sur ${x.of} ! ${x.r} a une belle avance.` : `Il manque un haut fait, « ${x.p} » ! ${x.r} a une belle avance.`)
+        : x.of ? `Il manque ${x.k} hauts faits, d'abord « ${x.p} » : ${x.done} sur ${x.of} ! ${x.r} a une belle avance.` : `Il manque ${x.k} hauts faits, d'abord « ${x.p} » ! ${x.r} a une belle avance.`),
+      'Niveau': (x) => `Échangez un petit navire contre un plus gros : encore ${x.left} jusqu'au niveau ${x.n} ! ${x.r} a une belle avance.`,
+    },
+    far: (x) => (x.here ? `Ici, ${x.r} a une belle avance.` : `${x.r} a une belle avance.`),
   },
 
   // LEO, ancien champion, « Compagnie légendaire ». Regarde d'abord les records : qui les tient, et l'écart. Sûr de lui ; il se
@@ -183,12 +212,16 @@ export const ADVISOR_LINES = {
     cities: (x) => `Répondez aux appels d'offres des villes : ${x.n} gagnés font un record. Elles crieront votre nom.`,
     families: (x) => `Prochain navire : une famille que vous n'avez pas. ${x.n} font un record. Je polis encore le mien.`,
     june: 'En juin, promettez ce que vous tiendrez à coup sûr : des places s\'ouvrent. Promettez petit, jouez grand.',
+    wheels1: 'Une saison. J\'ai jeté mes petites roues au bout d\'une semaine. Vous gardez les vôtres ?',
+    wheels2: (x) => `${x.n} saisons. Aucun champion n'a gagné avec des petites roues. Vous gardez les vôtres ?`,
+    wheels3: 'Même question qu\'en janvier dernier. Même blouson, aussi. Toujours des petites roues ?',
+    wheelsOff: 'Enfin. Elles restent au bas de ma page, comme mon premier blouson. Personne ne le remet.',
     cash: 'Achetez comptant, pas à crédit : le fret baisse. On ne court pas avec des poids aux chevilles.',
     noBuy: 'N\'achetez rien tant que la caisse est vide : remplissez vos navires. Toute grande carrière a cette scène.',
     big: 'Échangez vos petits navires contre de plus gros : les autres records vont aux grandes flottes. Catégorie supérieure, maintenant.',
     badges: (x) => `Visez « ${x.p} », votre haut fait le plus proche : ${x.n} valent un record. Le jury compte tout.`,
     haul: (x) => `Remplissez votre plus gros navire pour une longue route : ${x.sum} en un voyage font un record. Grand spectacle.`,
-    gap: (x) => `Ouvrez la médaille 🏆 et visez le record le plus proche. Il en faut ${x.n}. Prévoyez un grand mur.`,
+    gap: (x) => (x.p ? `Visez « ${x.p} », votre record le plus proche. Il en faut ${x.n}. Prévoyez un grand mur.` : `Ouvrez la médaille 🏆 et visez le record le plus proche. Il en faut ${x.n}. Prévoyez un grand mur.`),
     stunts: (x) => `Préparez votre flotte : ${x.n} exploits vous attendent au départ du compte à rebours. J'adorais ça.`,
     stuntPhoto: (x) => `Réunissez ${x.n} navires dans le même port, le même jour. Moi, la photo était parfaite.`,
     stuntSun: (x) => `Placez un navire au port dans chacune des ${x.n} mers, le même jour. Chez moi, toujours midi.`,
@@ -199,7 +232,7 @@ export const ADVISOR_LINES = {
     reopenNow: (x) => `Refaites la preuve de « ${x.p} » avant ${x.r} : la première des deux garde le record.`,
     lostTo: (x) => `Reprenez le record « ${x.p} » : ${x.r} vous l'a pris, faites encore mieux. Les champions adorent les revanches.`,
     lost: (x) => `Refaites le record « ${x.p} » : il n'est plus à vous. Les champions adorent les revanches.`,
-    oneWay: 'Rien à corriger : ce navire rentre à vide, et son contrat a déjà payé le retour.',
+    oneWay: 'Retour à vide, mais déjà payé par son contrat. Même les champions rentrent au vestiaire.',
     lossTrust: (x) => `${x.n} points de confiance perdus (${x.why}). Moi, jamais.`,
     lossVirtue: (x) => `${x.n} points de vertu perdus (${x.why}). Moi, jamais.`,
     brokeIdle: 'N\'achetez rien, et prenez un contrat court là où un navire attend déjà. Debout, le public attend.',
@@ -208,7 +241,9 @@ export const ADVISOR_LINES = {
     lead: (x) => `Elle mène vers « ${x.p} ». Pour l'instant.`,
     hit: 'J\'ai connu ça.',
     road: (x) => `Voyez ${x.who} pour « ${x.p} » : vous y êtes dans la course.`,
-    far: (x) => `Ici, ${x.r} est loin devant. Inadmissible.`,
+    lag: { 'Records détenus': (x) => (x.k === 1 ? `${x.r} a 1 record, vous ${x.n}. Inadmissible. Allez chercher « ${x.p} », le plus proche.` // mots du propriétaire (2026-12-30)
+      : `${x.r} a ${x.k} records, vous ${x.n}. Inadmissible. Allez chercher « ${x.p} », le plus proche.`) },
+    far: (x) => (x.here ? `Ici, ${x.r} est loin devant. Inadmissible.` : `${x.r} est loin devant. Inadmissible.`),
   },
 
   // VIKTOR, « La flotte fantôme ». Regarde d'abord le risque de se faire prendre, puis les étoiles. Froid, sec, moqueur ; aucun
@@ -219,9 +254,13 @@ export const ADVISOR_LINES = {
     timeLate: 'Livrez à l\'heure. Jusqu\'à la liste noire, il nous faut la confiance 🤝. Un bon masque ne glisse pas.',
     timeOk: 'À l\'heure, toujours. La confiance 🤝 amène contrats et crédit. Un bon masque se porte longtemps.',
     parcelsHome: (x) => `Cachez ${x.n} colis avec vos cargaisons : un voyage, payé deux fois. Lisez d'abord le risque de fouille.`,
-    parcels: (x) => `Prenez ${x.n} colis dans une même ville : son gang s'en souvient. Lisez d'abord le risque. Moi, jamais pris.`,
+    parcels: (x) => `Prenez ${x.n} colis dans une même ville : son gang s'en souvient. Refusez ceux où la fouille est probable.`,
     places: (x) => `Remplissez vos ${x.n} places de vieux petits cargos : la douane bâille. Gardez de quoi réparer. Sans discuter.`,
     june: 'Fin juin, promettez le plus facile à tenir. Des places s\'ouvrent. Souriez pour la photo. Une fois.',
+    wheels1: 'Un an. Vous respirez encore. Faut-il toujours vous tenir la main ? Je porte des gants.',
+    wheels2: (x) => `${x.n} ans, et on vous tient encore la main. Les gens commencent à parler. On continue ?`,
+    wheels3: 'Janvier. Ma main est froide. La vôtre est toujours dedans. Encore un an ?',
+    wheelsOff: 'Bien. J\'efface les traces. Enfin, presque : il en reste une au bas de ma page.',
     cash: 'Achetez comptant, jamais à crédit. Le fret baisse, et une banque pose des questions.',
     noBuy: 'N\'achetez rien, la caisse est vide. Remplissez vos navires. Mes élèves font cette erreur une fois.',
     services: (x) => `Activez vos contacts à ${x.p}, navire vide à quai. Deux services et un colis, et c'est ✮3.`,
@@ -229,8 +268,8 @@ export const ADVISOR_LINES = {
     dark: (x) => `Prenez une affaire noire à ${x.p}, si le risque de fouille est bas. Refuser ne coûte rien.`,
     darkNone: 'Gagnez ✮3 avec un gang. Ensuite, une affaire noire, si le risque de fouille est bas.',
     list: (x) => `Sortez vos navires des ports qui vont fermer, et remboursez. À ${x.n} d'infamie, la liste noire, pour toujours.`,
-    threeLast: 'Recommencez dans le pays qui manque : colis, services, ✮3. Lisez le risque à chaque fois.',
-    threeTwo: 'Recommencez dans les deux pays qui manquent : colis, services, ✮3. Lisez le risque à chaque fois.',
+    threeLast: (x) => `Recommencez ${x.p}, le dernier pays : colis, services, ✮3. Un vieux cargo : la douane trouve moins.`,
+    threeTwo: (x) => `Recommencez ${x.p}, puis ${x.o} : colis, services, ✮3. Un gang à la fois, c'est plus discret.`,
     three: 'Recommencez dans les autres pays sous embargo : colis, services, ✮3. Lisez le risque à chaque fois.',
     four: 'Montez un gang à la fois : trois affaires, un service, un colis. Une prise : tout est à refaire.',
     family: 'Achetez les coups de la famille au QG stratégique : chacun retient le cap moral en bas.',
@@ -245,15 +284,15 @@ export const ADVISOR_LINES = {
     star4: (x) => `Faites passer vos affaires par ${x.p} : à ✮4, personne n'y fouille plus vos navires. Savourez.`,
     fronts: 'Vendez aussi des marchandises honnêtes : nos sociétés-écrans signent les papiers. Vos acheteurs ne liront jamais votre nom.',
     lift: (x) => `Gardez l'Iran et le Venezuela : l'embargo y finit le ${x.date}, mais la victoire les compte toujours.`,
-    big: 'Amenez cargo, porte-conteneurs ou pétrolier, cales vides, dans une ville ✮4 : gros coup. Lisez le risque d\'abord.',
-    supply: (x) => `Ravitaillez les pirates depuis ${x.p} : ${x.n} points de cap moral en moins. Lisez le risque d'abord.`,
+    big: 'Un gros coup attend, ville ✮4, cales vides. Un rival peut payer la douane pour vous guetter.',
+    supply: (x) => `Ravitaillez les pirates depuis ${x.p}, ${x.n} points de cap moral en moins. Un navire discret : la marine guette.`,
     parcelBig: (x) => `Prenez un petit colis à ${x.p}, vers une douane clémente. Le plus gros, pris, vous coûterait ${x.sum}.`,
     parcelDocked: (x) => `Regardez les colis de ${x.p} pour le ${x.s}, jusqu'à ${x.sum}. Lisez le risque de fouille, puis décidez.`,
     parcelSoon: (x) => `Prévoyez un colis pour le ${x.s} à ${x.p}, jusqu'à ${x.sum}. Lisez le risque de fouille avant.`,
     officer: (x) => `Préférez les colis pour ${x.p} : ce douanier vous connaît, et fouille ${x.share} moins souvent.`,
     officerNo: (x) => `Évitez les colis pour ${x.p} jusqu'au ${x.date} : plus personne n'y prendra votre argent.`,
     sealed: 'Pas d\'affaires noires avec ce navire : son transpondeur le trahit. Gardez un vieux cargo.',
-    oneWay: 'Rien à corriger : ce navire rentre à vide, et son contrat a payé le retour. Respirez.',
+    oneWay: 'Ce navire rentre à vide, son contrat a payé le retour. Rien à bord, rien à déclarer.',
     brokeIdle: 'N\'achetez rien. Contrat court, là où un navire attend déjà. Mes élèves font cette erreur une fois.',
     brokeLoaded: (x) => `Faites partir le ${x.s} plus lentement, mais à l'heure. Moins de carburant, et l'argent rentre. En silence.`,
     brokeSea: (x) => `N'achetez rien avant la prochaine livraison. ${x.rate} par an d'intérêts. Mes élèves font cette erreur une fois.`,
@@ -261,7 +300,12 @@ export const ADVISOR_LINES = {
     lead: (x) => (x.early ? `Elle mène vers « ${x.p} ». Dommage.` : x.kind === 'domination' ? 'Sa prochaine offre y perdra. Dommage.' : 'Son compte à rebours attendra. Dommage.'),
     hit: 'Vous comptez, enfin.',
     road: (x) => `Voyez ${x.who} pour « ${x.p} » : vous y êtes dans la course.`,
-    far: (x) => `Ici, ${x.r} est loin devant. Évidemment.`,
+    lag: {
+      'Sur la liste noire': (x) => (x.k === 1 ? `Encore ${x.left} d'infamie avant la liste noire : une affaire noire suffit. ${x.r} est loin devant. Évidemment.`
+        : `Encore ${x.left} d'infamie avant la liste noire : ${x.k} affaires noires suffisent. ${x.r} est loin devant. Évidemment.`),
+      'De la famille (✮4)': (x) => `Finissez d'abord avec le gang le plus avancé, ${x.p}. ${x.r} est loin devant. Évidemment.`,
+    },
+    far: (x) => (x.here ? `Ici, ${x.r} est loin devant. Évidemment.` : `${x.r} est loin devant. Évidemment.`),
   },
 };
 
@@ -283,7 +327,8 @@ export const SHARED = {
     'navires détournés': 'Contournez les eaux sombres au drapeau noir.',
     'saisies de la banque': 'Gardez toujours de la trésorerie en réserve.',
     'marchandise louche': 'Laissez les lots douteux des ports louches.',
-    'retour vers votre cible': 'Livrez à l\'heure à chaque voyage.',
+    'retour vers votre cible': 'Livrez à l\'heure à chaque voyage.', // les autres livrent mieux que vous
+    'bonus': 'Gagnez un haut fait : lui ne s\'efface pas.', // le même retour, quand vous livrez aussi bien qu'eux (bonusFades)
     'doute semé': 'Prenez le service de presse au QG stratégique.',
     'QG stratégique': 'Payez vos prochains coups en argent, pas en réputation.',
     'pétrole': 'Préférez les céréales, le café ou les fruits au pétrole.',
@@ -329,22 +374,14 @@ export const SHARED = {
     reopen: (x) => `Refaites la preuve de « ${x.p} » avant ${x.r} : la première garde ce record.`,
     business: (x) => `Gardez votre dette sous votre limite : on frappe vos affaires, environ ${x.sum} de pertes.`,
   },
-  // Loin derrière : quoi faire sur la part de la victoire où le meneur a le plus d'avance (libellés de victoryProgress).
+  // Loin derrière : quoi faire sur la part de la victoire où le meneur a le plus d'avance (libellés de victoryProgress), quand le conseiller
+  // n'a pas sa parole entière à lui, avec les chiffres du jour (lag, chez lui ; sim/advisorfacts.js lagFacts).
   lag: {
-    riche: { '': 'Prenez de plus gros navires, et gagnez un honneur de plus.' },
-    domination: { 'Concurrents éliminés': (x) => `Grossissez jusqu'à peser ${x.need} fois votre plus petit concurrent.` },
-    reputation: {
-      'Réputation': 'Remontez la plus basse de vos deux notes : c\'est elle, votre réputation.',
-      'Hauts faits': 'Ouvrez la médaille 🌟, et visez le haut fait le plus proche.',
-      'Niveau': 'Échangez vos petits navires contre de plus gros : le niveau suit.',
-    },
-    legend: { 'Records détenus': 'Ouvrez la médaille 🏆, et visez le record le plus proche.' },
     shadow: {
-      'Sur la liste noire': (x) => `Enchaînez les affaires noires : à ${x.n} d'infamie, c'est la liste noire.`,
       'De la famille (✮4)': 'Montez un gang à la fois : trois affaires, un service, un colis.',
       'Cap moral': 'Enchaînez les affaires noires : le cap moral remonte seul chaque mois.',
       'Traction sur 12 mois': (x) => `Enchaînez les affaires noires : qui tire le plus en ${x.k} mois gagne.`,
     },
   },
-  lagStep: (x) => `Suivez votre étape en cours : « ${x.p} ».`,
+  lagStep: (x) => `Finissez « ${x.p} » avant toute autre chose.`,
 };

@@ -53,7 +53,7 @@ const total = (parts) => Math.round(parts.reduce((a, p) => a + p.frac * p.pts, 0
 // Missions faites pour un gang, de ✮1 (0) à ✮4 (MISSIONS) : celles des étoiles franchies, plus celles de l'étoile en cours.
 const BASE = (() => { const b = { 1: 0 }; for (let lv = 1; MAFIA.ladder[lv]; lv++) b[lv + 1] = b[lv] + rungs(lv); return b; })();
 const MISSIONS = BASE[4];
-function missionsIn(c, flag) {
+export function missionsIn(c, flag) {
   let best = BASE[Math.max(1, Math.min(4, starIn(c, flag)))] ?? 0; // le port de l'ombre part de son étoile
   for (const p of Object.keys(c.mafia || {})) {
     if (PORTS[p]?.flag !== flag) continue;

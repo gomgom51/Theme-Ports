@@ -32,7 +32,7 @@ import { LOW_RESPECT } from './lowrespect.js';
 import { PERKS } from './perks.js';
 import { PACT, KIND_NAMES, track, cutShare } from './pact.js';
 import { WATCH, WAKE, NOTE_NAMES, promisePace, dayCosts, freightMove, idleDay, idleShip, isIdle, lateRuns, lowNote, rankOf, recentTrips, worstShip } from './advisorwatch.js';
-import { nearDeed } from './advisors.js';
+import { nearDeed } from './advisorfacts.js';
 import { money, pct, pctOf, numMax1, monthsOf } from './format.js';
 
 const top = TRUSTED.steps[TRUSTED.steps.length - 1];
@@ -47,7 +47,7 @@ const rules = () => ({
   stunts: STUNTS.drawn, allStunts: STUNT_IDS.length, photo: STUNTS.photo, img1: pctOf(imageFor(1)), img2: pctOf(imageFor(2)), img3: pctOf(imageFor(3)), imgCap: pctOf(IMAGE.cap),
   per: BADGES.per, trident: TRIDENT.record, gala: TRIDENT.gala.day, warPct: pctOf(WAR.share), leak: Math.round(WAR.leak * 10), underV: WAR.virtue, leakV: WAR.leakVirtue,
   // Records et hauts faits.
-  streakN: HONOURS.streak, citiesN: HONOURS.cities, goodsN: HONOURS.goods, famN: HONOURS.families, armadaN: HONOURS.armada, armadaFree: PERKS.freeShips, iceN: HONOURS.ice, darkN: HONOURS.dark,
+  streakN: HONOURS.streak, citiesN: HONOURS.cities, goodsN: HONOURS.goods, famN: HONOURS.families, armadaN: HONOURS.armada, armadaM: monthsOf(HONOURS.armadaDays), armadaD: HONOURS.armadaBusy, armadaFree: PERKS.freeShips, iceN: HONOURS.ice, darkN: HONOURS.dark, parcels: HONOURS.parcels,
   portsN: PORT_IDS.length, repelN: HONOURS.repelled, reportN: HONOURS.denounce, schoolN: HONOURS.school, loyalN: HONOURS.loyal, handsY: HONOURS.handsYears, seasY: HONOURS.seasYears, seasN: HONOURS.seasDeliveries,
   cleanM: monthsOf(HONOURS.cleanDays), cleanLv: HONOURS.cleanLevel + 1, righteous: DEEDS.mainspropres.name, cleanSeas: DEEDS.merspropres.name, spotless: DEEDS.sanstache.name, creditUp: pctOf(PERKS.credit),
   // L'argent et la flotte.

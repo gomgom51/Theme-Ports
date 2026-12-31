@@ -13,7 +13,7 @@ import { counter } from './victory.js';
 import { seaChart } from './seachart.js';
 import { chancesOf } from './chances.js';
 import { firstGame } from './firstgame.js';
-import { ADVISOR_INFO, pathName, pathIcon, pathFull, pickAdvisor, showMe, cardSays, hideBox, openBook } from './advisors.js';
+import { ADVISOR_INFO, pathName, pathIcon, pathFull, pickAdvisor, showMe, cardSays, hideBox, openBook, answer } from './advisors.js';
 import { driftRows, isSubject, libraryPage, subjectPage, takeOf } from './advisorbook.js';
 import { linkWords } from './keywords.js';
 import { getLang } from '../i18n.js';
@@ -29,7 +29,7 @@ import { STUNTS, stuntsDone } from '../sim/stunts.js';
 import { COURSE_WORDS } from '../sim/course.js';
 import { threatTo } from '../sim/closeness.js';
 import { blockBites, sparePays, MOVE_OF, RES } from '../sim/warroom.js';
-import { ADVISOR_PATH, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, blockHow, advisorRoute, leadWhy, hear } from '../sim/advisors.js';
+import { ADVISOR_PATH, canChange, nextChange, advisorGoal, rivalsToBlock, monthTip, wheelsChoice, blockHow, advisorRoute, leadWhy, hear } from '../sim/advisors.js';
 import { monthsOf30 } from '../sim/format.js';
 
 // ---------- Il parle ----------
@@ -117,6 +117,13 @@ function stepCard(app, id, route, back) {
   ]);
 }
 
+// Ses conseils de débutant (sim/wheels.js), après la première année : la réponse de janvier, à changer quand on veut.
+function wheelsRow(app, c) {
+  const W = wheelsChoice(app.state, c);
+  const key = (label, yes) => h('button', { type: 'button', class: W.on === yes ? 'active' : '', 'aria-pressed': String(W.on === yes), onclick: () => W.on !== yes && answer(app, c.id, yes) }, label);
+  return W && h('div.adv-wheels', { title: 'Oui : un conseil simple par mois, jusqu\'à la fin de l\'année. Non : plus d\'étapes de débutant sur la route.' }, [h('span', 'Conseils de débutant'), h('div.seg', [key('Oui', true), key('Non', false)])]);
+}
+
 /** Le panneau « Conseil ». L'étape dont on a touché la bouée reste montrée tant que la page est ouverte. */
 export function advisorPanel(app) {
   const { state } = app, c = app.company(), A = c.advisor, page = app.ui.panel;
@@ -144,6 +151,7 @@ export function advisorPanel(app) {
       stepCard(app, A.id, route, () => pick(route.stages[route.at].key)),
       h('div.adv-foot', [
         A.log.length ? fold('conseiller-carnet', `Conseils passés (${A.log.length})`, () => h('div.adv-log', A.log.slice().reverse().map((l) => h('div.adv-log-row', [h('span.adv-log-date', formatDate(l.t, true)), h('b', l.title || ADVISOR_INFO[l.id]?.name || ''), ...(l.prog ? [' · ', h('span', l.prog)] : []), h('p', l.text), l.book ? h('button.link-btn', { type: 'button', onclick: () => openBook(app, l.book, !!l.way) }, 'En savoir plus') : null])))) : null,
+        wheelsRow(app, c),
         h('span.adv-free', free ? 'Changement libre : maintenant' : `Changement libre : ${formatDate(nextChange(c))}`),
         h('button.btn.small', { type: 'button', disabled: free ? null : true, onclick: () => pickAdvisor(app, { change: A.picked }) }, A.picked ? 'Changer de conseiller' : 'Choisir maintenant'),
       ]),

@@ -20,6 +20,8 @@ live once, in its doc):**
   under Balance below). Read it before changing that system: a pick written there outranks your own idea of balance.
 - Balance lessons (what a measured run taught, and the guard): `docs/balance/lessons.md`; results: `docs/balance/history.md`.
 - Interface, art, text and English conventions: `docs/conventions.md`; code rules: `docs/code-health.md`.
+- Who the characters are (advisors, rivals, the Mafia, the captain) and what the films tell: `docs/lore/README.md`. Read it before writing a line
+  for a character or a film.
 
 This is a **management game**. Balance and player agency come before realism.
 Every design or balancing choice must be checked against these rules (set by the

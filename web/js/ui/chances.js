@@ -152,16 +152,18 @@ const cards = (...kinds) => (app) => openCards(app, kinds).map((x) => {
 const affordable = (app) => app.state.used.filter((l) => listingOpen(app.state, l, app.ui.activeCompany) && !buyingPower(app.state, app.company(), l.price).short);
 const toBroker = (app) => () => app.open('broker', null, 'occasion');
 const room = (app) => mine(app).length < (app.company().pact?.limit ?? PACT.charter);
-// Une place libre : ce que le courtier a à votre portée ; aucune : le plus petit navire, dont un plus gros prendrait la place.
+// Une place libre : ce que le courtier a à votre portée ; aucune : vos deux plus petits navires, dont un plus gros prendrait la place.
 function broker(app, keep = () => true) {
   const list = affordable(app).filter(keep), least = Math.min(...list.map((l) => l.price));
   if (!list.length || !room(app)) return [];
   return [{ key: 'broker', icon: '🤝', title: list.length === 1 ? 'Courtier : un navire à votre portée' : `Courtier : ${list.length} navires à votre portée`, sub: [h('span', 'Une place libre, et le crédit compris')], gain: `dès ${money(least)}`, go: toBroker(app) }];
 }
+// Les deux plus petits, pas un seul : le joueur choisit, le plus petit a peut-être son travail ou un équipage formé (choix du propriétaire, 2026-12-30).
+const SMALL = 2;
 function smallest(app) {
-  const ship = mine(app).filter((s) => !s.gift).sort((a, b) => shipDwt(a) - shipDwt(b))[0];
-  if (!ship || room(app)) return [];
-  return [{ key: `small:${ship.id}`, icon: '🔁', title: ['Le plus petit :', ' ', name(ship)], sub: [h('span', 'Un plus gros tiendrait dans la même place')], gain: `Vendu : ${money(eco.salePrice(app.state, ship))}`, go: toShip(app, ship, null) }];
+  if (room(app)) return [];
+  return mine(app).filter((s) => !s.gift).sort((a, b) => shipDwt(a) - shipDwt(b)).slice(0, SMALL)
+    .map((ship, i) => ({ key: `small:${ship.id}`, icon: '🔁', title: [i ? 'Le suivant :' : 'Le plus petit :', ' ', name(ship)], sub: i ? null : [h('span', 'Un plus gros tiendrait dans la même place')], gain: `Vendu : ${money(eco.salePrice(app.state, ship))}`, go: toShip(app, ship, null) }));
 }
 const bigger = (app) => [...cards('auction', 'yarddeal')(app), ...broker(app), ...smallest(app)];
 const families = (app) => {
