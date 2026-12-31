@@ -53,7 +53,7 @@ The only story in which the advisors appear **together**, and the place where th
 ## His first captain
 
 One of your own old sailors gets command of a ship (`ui/bighelm.js`). Two films take turns: the new cap, at night, or the wheel handed over at sunset. The old sea dog looks like the captain **on purpose**: you
-are looking at yourself, years ago. « a small peak moment » [O].
+are looking at yourself, years ago. « a small peak moment » [O]. He is then the one at the wheel in the window where you set his limits (`helmsman`).
 
 ## The office
 

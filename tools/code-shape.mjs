@@ -24,7 +24,7 @@ const BIG_FUNCS = {
   'ui/pixelship.js:buildShip': 1080, 'ui/shipbow.js:buildModel': 550, 'ui/shipbow.js:renderModel': 190, 'ui/shipbow.js:frame': 170, 'ui/shipmesh.js:shipMesh': 250,
   'ui/sunsetfilm.js:town': 290, 'ui/sunsetfilm.js:draw': 210, 'ui/salon.js:salonCeremony': 250, 'ui/map.js:drawBase': 240, 'ui/map.js:drawOverlay': 210,
   'ui/alerts.js:computeAlerts': 380, 'ui/panel-ship-sail.js:departTab': 215, 'sim/advisors.js:routeOf': 325, 'sim/game.js:sailHour': 235, 'sim/ai.js:aiShipIdle': 225,
-  'sim/orders.js:captainStep': 190, 'sim/migrations.js:fillDefaults': Infinity,
+  'sim/migrations.js:fillDefaults': Infinity,
 };
 // Lignes de plus de LONG signes, au plus, dans les fichiers de logique.
 const LOGIC = /^(sim\/|main\.js$|ui\/(panel|notes|notekit|shipbuy|pause|popups))/;

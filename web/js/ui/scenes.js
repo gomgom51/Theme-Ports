@@ -35,7 +35,7 @@ import { paintBigPrice, paintBigSabotage, paintBigSugar, paintBigHired, paintBig
 import { paintBigVote, paintBigPact } from './bigboard.js';
 import { paintStoreOpen, paintStoreTheft, paintStoreWater, paintStoreFire, paintStoreRats, paintStoreStorm, paintStoreBlaze } from './bigstore.js';
 import { paintBigBought, paintBigFound, paintBigChristening, paintBigRival, paintBigCrew, paintBigSeized } from './bigfleet.js';
-import { paintBigCap, paintBigWheel } from './bighelm.js';
+import { paintBigCap, paintBigWheel, paintHelmsman } from './bighelm.js';
 import { GOODBYE, HORN, paintBigGoodbye } from './biggoodbye.js';
 import { paintBigNewGood } from './bigwares.js';
 import { paintBigNewGear } from './biggear.js';
@@ -140,6 +140,7 @@ export const SCENES = {
   crewxp: { title: 'Un équipage gagne en expérience', mood: 'good', wait: 12, draw: paintBigCrew }, // variant : le niveau de l'équipage
   // L'équipage devient vieux briscards : le capitaine à la barre est débloqué ; le bouton ouvre ses limites (captainArrives, ui/orders.js).
   helm: { title: 'Capitaine à la barre', mood: 'good', big: true, wait: lengthOf(HELM), draw: byVariant(HELM) },
+  helmsman: { title: 'Capitaine à la barre', mood: 'good', big: true, draw: paintHelmsman }, // pas un film : l'image vivante de la fenêtre du capitaine (ui/captainwindow.js)
   warehouse: { title: 'Votre entrepôt', mood: 'info', draw: byVariant(DEPOT) },
   // Le vote des actionnaires sur une offre de rachat : variant = { style 'hands' | 'balls', yes, votes, buyer, target }.
   vote: { title: 'Le vote des actionnaires', mood: 'info', big: true, draw: paintBigVote },

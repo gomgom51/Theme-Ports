@@ -125,3 +125,18 @@ function litUp(g, T, o) { // le navire s'allume d'un bout à l'autre, les fusée
   arm(g, 80, 336 - 92, 90 + hug * 16, 336 - 60 - hug * 38, 17, lite(COAT, 0.12), SKIN); const mx = 184, my = 336 - 60 - chin * 62; arm(g, 150, 336 - 92, mx, my, 17, OLD.coat, SKIN); cup(g, mx + 4, my, 4.4); if (chin > 0.9) glints(g, t, mx + 4, my - 10, 18, 4);
 }
 export const paintBigCap = bigFilm((g, t, o) => { if (t < B.ship) crowned(g, t, o); else litUp(g, t - B.ship, o); cut(g, t, B.ship); frame(g, 0.3); });
+
+// ---------- La fenêtre du capitaine (ui/captainwindow.js) ----------
+// Le même homme, seul à sa barre après la passation : la mer qui se balance, l'étrave aux couleurs de la compagnie.
+export const paintHelmsman = bigFilm((g, t, o) => {
+  bridge(g, 5 + (t % 90), o);
+  { const T = 5 + (t % 90), bx = 300 + Math.sin(T * 0.9) * 12, by = 222; for (const d of [-1, 1]) { wire(g, bx, by - 46, bx + d * 58, by + 9, '#7a5a60'); wire(g, bx + d * 13, by - 29, bx + d * 30, by + 4, '#7a5a60'); } R(g, bx - 9, by - 17, 18, 2, '#e8d8d0'); R(g, bx - 4, by - 2, 8, 6, '#c8b0a8'); } // les haubans du mât de l'avant
+  const s = 8, y = 338, wx = 408, wy = 292, r = 44, x = wx, a0 = Math.sin(t * 0.7) * 0.16, look = Math.sin(t * 0.31) > 0.7 ? 0.8 : Math.sin(t * 0.31) < -0.8 ? -0.8 : 0;
+  shine(g, x + 4, y - 160, 190, 170, '#ffe0a0', 0.3);
+  human(g, x, y, { s, ...OLD, hat: 'officer', arms: [null, null] }); eyes(g, x, y, s, look, -0.1);
+  R(g, x - 10, y - 19 * s + 2, 28, 6, '#ffffff'); R(g, x - 13, y - 19 * s - 1, 4, 4, '#a89c90'); R(g, x + 18, y - 19 * s - 1, 4, 4, '#a89c90');
+  wheel(g, wx, wy, r, a0);
+  const [a, b] = grip(wx, wy, r, Math.PI + 0.5 + a0), [c, d] = grip(wx, wy, r, -0.5 + a0);
+  arm(g, x - 28, y - 122, a, b, 24, dark(OLD.coat, 0.8), SKIN); arm(g, x + 34, y - 122, c, d, 24, OLD.coat, SKIN);
+  frame(g, 0.3);
+});

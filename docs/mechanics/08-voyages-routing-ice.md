@@ -182,7 +182,7 @@ NSR (`ICE_PASSAGES.nsr`: open day 200, close 315, ±10).
   for that port; ships caught by ice get a choice (wait laid up, or pay an escort) — rule 2.
 - AI never gambles on ice (`tripCost` rejects `iceRisk > 0`); no used ships listed in ice ports.
 
-## Standing orders (`sim/orders.js`, `ORDERS`; UI `ui/orders.js`)
+## Standing orders (`sim/orders.js`, `ORDERS`; UI `ui/orders.js`, the captain's window `ui/captainwindow.js`)
 
 Owner's design: automation is earned and paid for, receipts stay manual ("cashing in gives dopamine"). Two modes,
 picked in the ship sheet's "Ordres" row under the header (Joueur à la barre · ↻ Ligne régulière · 🧭 Capitaine à la
@@ -211,9 +211,11 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
   is the player's decision: the ship calls `SURVEY.sail` 30 days before it. Within those 30 days or overdue with no yard
   here, the line goes to the other end (empty if overdue) or calls when neither end has a yard; the captain sails to the
   nearest yard within his limits, or calls.
-- **Captain** (`setCaptain`, dialog with limits, remembered in `ship.captainLimits`): never pirates / embargo /
-  polluting cargo / oil (each can be allowed), longest voyage (`MAX_DAYS_CHOICES`), cash trade budget without loans
-  (`TRADE_CHOICES`), repair threshold, « Chercher du travail autour » (`search`, `SEARCH_CHOICES` 0 / 3 / 7 / 15 days at
+- **Captain** (`setCaptain`, window with limits, remembered in `ship.captainLimits`): pirates / embargo /
+  polluting cargo / oil, each « jamais » or « permis », longest voyage (`MAX_DAYS_CHOICES`), cash trade budget without loans
+  (`TRADE_CHOICES`, up to « sans limite », `NO_LIMIT`: owner's pick 2026-12-31, at 10 M$ ten of the 22 models could never fill the 40 % of the hold
+  `jobOptions` asks for; whatever the limit he spends at most `tradeShare` 80 % of the cash left once a full tank, `keepDays` 30 days of
+  the ship's costs and `keepCash` 300 k$ are set aside, and never borrows), repair threshold (`REPAIR_CHOICES`), « Chercher du travail autour » (`search`, `SEARCH_CHOICES` 0 / 3 / 7 / 15 days at
   sea empty, default 7) and « Marchandise préférée » (`favour`, a good the ship can carry today, `favourChoices`; none by
   default). `captainStep` scores options with the AI's own `jobOptions` and `bestOutlet`
   (see [16](16-ai.md)) with no estimation noise and no cargo loan, filtered by the limits, hostile ports, paid pirates
@@ -230,8 +232,19 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
   rechecks every `recheckH` and calls after `callDays` 5 (search 0 = he never sails empty to look), **with his reason**
   (2026-12-29): `refused` looks again without his limits and names the best job he left, what it would earn and what
   stopped him (« laissé à quai : acier pour Alexandrie (283 k$ à gagner), mais il faut passer par les pirates »; `refuse`
-  gives the reason, `WHY` the words), or says that nothing pays « même hors de vos limites ». Limits that leave the ship nothing to carry (a tanker with oil refused:
-  `nothingAllowed`) make him call at once, and the dialog says so under the boxes.
+  gives the reason, `WHY` the words), or says that nothing pays « même hors de vos limites ». Limits that leave the ship nothing to carry
+  (`nothingAllowed`) make him call at once, and the window says so.
+- **The captain's window** (`captainDialog` in `ui/captainwindow.js`, 2026-12-31, on the owner's « can we review how the captain auto pilot menu
+  looks like? »; before, four « never » boxes, five drop-down lists and five sentences). Left: the old hand at his wheel (scene `helmsman`, `ui/bighelm.js`, still
+  when animations are off), then « Aujourd'hui, à … »: what he would take with these limits, and the job that pays more per day but
+  that one of them makes him leave, with the limit's name; redone at each click by `captainPreview`, which reads the same `captainEyes` as
+  `captainStep` (what he sees, refuses and chooses), so the window never promises what he would not do. For a ship at sea, the port she is going to, holds
+  empty. Then his fee, when he calls, what taking the helm back costs. Right: every answer visible, the chosen one navy. « Sans limite » shows what he could spend today.
+  Only the questions that mean something for this ship are asked (`captainAsks`): oil on ships that carry it and something else, the polluting good by its name
+  (fertiliser, chemicals). `captainLimits` gives the limits to start from: hers, else the game's, and a ship they would leave with nothing gets her everyday
+  cargo allowed (oil on a tanker, which costs virtue: a line says so; chemicals on a chemical tanker). A favoured good that the limits refuse is greyed.
+  The two cargo limits are apart: `oil` alone decides for oil, `polluting` for the rest (before, oil needed both).
+  On the ship's page the box under the chips says only the fee, the favoured good and what he refuses (`ordersText`), « Modifier les limites » at its end.
 - **Rule 1**: a line accepts the route flags shown when it is set (`routeFlags` both ways: pirate zone, paid pirates,
   embargo, gang grudge, bought authorities, single-hull check, fake survey certificate, rewritten papers); a new flag, ice on arrival or a worn ship bound for a
   strict port makes it call (`newRisk`). The captain never takes a risk outside the limits. A risk that grew since the
@@ -269,7 +282,8 @@ above say how the code does it). Keep them up to date with the code like the res
   crew means every order by hand. Receipts stay manual (cashing in is the fun part). The day a ship gets her captain is
   « a small peak moment » (owner, 2026-12-29): a film in the center, the cap then the wheel in turn, with the button that
   hands her over ([01](01-architecture.md), `helm`). Rule 1: a ship under orders never
-  takes a risk the player did not see when giving the order; a new one makes it call and wait.
+  takes a risk the player did not see when giving the order; a new one makes it call and wait. Trade « sans limite »: « add no limit indeed »
+  (owner, 2026-12-31); not balance-tested.
 - Ice (rule 1): freeze/thaw dates are random each year but the window is always shown,
   the exact date is announced `ICE.announce` days ahead, and every ice cost (escort in or
   out, risk at arrival) appears before the decision. Notifications (owner's call): one global freeze and one global thaw

@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-554 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+555 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -719,9 +719,10 @@ Ordres permanents des joueurs : la ligne régulière (↻) et le capitaine à la
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `ORDERS` | the subject of the file, just above | `repairBelow`, `repairTo`, `callWorn`, `lineWaitDays`, `captainFee`, `captainLevel`, `callDays`, `recheckH`, `limits` |
+| `ORDERS` | the subject of the file, just above | `repairBelow`, `repairTo`, `callWorn`, `lineWaitDays`, `captainFee`, `captainLevel`, `callDays`, `recheckH`, `tradeShare`, `keepDays`, `keepCash`, `limits` |
 | `MAX_DAYS_CHOICES` | voyage le plus long, en jours |  |
 | `TRADE_CHOICES` | négoce au comptant, jusqu'à cette somme |  |
+| `REPAIR_CHOICES` | passer au chantier sous cet état, % |  |
 | `SEARCH_CHOICES` | jours de mer à vide pour chercher du travail |  |
 | `FLAG_TEXT` (inside this file only) | — | `pirates`, `embargo`, `gang`, `vendetta`, `single-hull`, `fake-cert`, `papers`, `ice`, `worn` |
 | `WHY` (inside this file only) | Ce qui lui fait laisser un chargement, dit au joueur quand il l'appelle ; ASKS : les risques apparus depuis l'ordre, que « Accepter ce risque » règle (resumeOrders) | `embargo`, `pirates`, `wave`, `vendetta`, `worn`, `oil`, `polluting` |
