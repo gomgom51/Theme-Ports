@@ -204,6 +204,15 @@ year starts afresh). **Not balance-tested.**
 - **A port that grows for good** (`state.trident.built = [{ port, by, year, draft, size, repair, terminals }]`): applied by `works.syncWorks`
   with the great works, so one game's ports never leak into another.
 - **A point at sea**: [08](08-voyages-routing-ice.md), « Through a point at sea »; a game answers in its `passed(state, now, ship, spot)`.
+- **A stop on the way** (`sim/trident/stop.js`, owner's pick, 2026-12-31): a ship that already has somewhere to go calls at the challenge's port with her
+  cargo aboard, does the task, then sails on by herself. Four games need a port call (`stopPorts`): *The missing crate* (search, one day), *The
+  great work* (load a piece, half a day; or drop one at the site), *The same cargo for everyone* (sell), *The briefcase* (take it). Nothing is
+  abandoned and no rule is added: late at the client's, it is the usual late penalty ([05](05-contracts-clients-payments.md)), said before the yes
+  with the days, the fuel, the port fees and the tolls (`stopQuote`). How she leaves her route: [08](08-voyages-routing-ice.md), « A stop on the way ».
+  - **Refused** (`stopBlock`): dark cargo, hidden parcel, special or confidential cargo, a ship held, a hurricane decision waiting, an unlisted
+    anchorage, the sailing ship. Refused too: a port that would not take her, tanks too small, there after 31 August.
+  - **Given up** at any time before the port (« Reprendre sa route », `dropStop`). When the stop is no longer any use (crate found, piece gone,
+    briefcase away, summer over), she goes back to her route by herself and a message says so (`stopsDaily`).
 
 ## On screen
 
@@ -217,6 +226,11 @@ year starts afresh). **Not balance-tested.**
 - **Petruța's two delivery games ask for nothing** (2026-12-31): *Two cities*, a line says that delivering there is a vote (`voteLine`) and a trident stands beside
   the two cities in Set sail (`voteCity`). *Ten flags*, a big framed box with the company's pennant, already ticked (`flagBox`, `.tri-plant`): unticked, it goes grey and
   says the flag is saved. It is on the departure card, on the ship's page at sea or in port with goods to sell there, and in the challenge window.
+- **A stop on the way** (`ui/stoprow.js`): in the window of the four games, the ships that can stop, soonest there first (`MOST` 3 lines), each with what the
+  stop does to her contract in signs (on time, or days late, money and trust lost) and a button; for Max's cargo, the three ports that leave the most. Then a
+  window that says everything (`askStop`: dates, fuel, fees, tolls, the late box in red, pirates, inspections, fragile coast, gang, embargo), with the new road
+  drawn on the map. A double click on one of these ports, with a ship already under way selected, opens the same window. On the ship's page: both dates and
+  « Reprendre sa route ». Lateness everywhere (ship's page, fleet, notifications) counts from the client's port, not from the stop (`dueAt`).
 - **Where the granary is played** (2026-12-30): in the trade tab, like any other grain. Its card names the three ports before buying, and « 🔱 grenier »
   (`grainTag`) marks them wherever one chooses where to sell. The three names on the buy card open the purchase with that port already chosen. In Set
   sail, a trident stands beside the three cities for every ship (`grainCity`; not when a contract takes her there), and the departure card says how many
@@ -262,6 +276,9 @@ against the prize's worth × its odds (one in as many companies as are left).
 - `tridentDay` (daily): choose the ship for the tour (fast, shallow, versatile holds), seal a promise read from last month's result with some
   daring or caution (a keen leader: closer to what it believes it can keep), tick searches and save flags for ships at sea (three flags kept until
   August unless a rival's stands there; a keen leader keeps more, the younger the summer, since a flag planted early has all summer to fall).
+- **A stop on the way** (`stopOver` in `plankit.js`, 2026-12-31): in the same four games, every other day, the ship at sea for which a port close to her
+  road (`ASIDE` 2 500 nautical miles aside at most) is worth more than the days and money it takes. Never at the price of a late contract, never where a gang
+  or a fine waits, never two ships for one port. NOT balance-tested.
 - `tridentWreck` (the makeover): a find of June if there is one, else one of Augustin's five, drawn among those whose price **plus repair to
   the required condition** fits what the company allows itself for any used ship (`shipBudget`; a leader: `Expert.wreckMoney`), on a loan if
   needed. It is the month's ship purchase, not an extra one. Fleet full (pact or head-office costs): the least valuable ship makes room, if
@@ -338,6 +355,10 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
 
 ## Owner's design notes
 
+- A stop on the way (2026-12-31): « the player also thinks that we should also give the opportunity to let players interrupt their current mission to
+  participate to the trident mission. » Picked: « Yes, she stops and the client waits »: she stops with her cargo aboard, then sails on by herself; if that
+  makes her late, the usual late fee applies, seen before confirming. Not offered as better: dropping the contract at sea (abandoning stays the emergency
+  way out), or a client who forgives the days (free, so no choice).
 - The granary (2026-12-30), after a summer where the owner brought the most grain and lost: « It's a game where you need to bring grain in some ports. and when you
   bring grain in some ports, it doesnt count. » A smallest load to count (a quarter of the hold) was offered: « nope, it shouldnt stop doing non sense ».
   A button to load grain from Grace's window: « Who in its right mind would go on grace's card to buy grain? ». Contracts: « Why would a contract count? it's

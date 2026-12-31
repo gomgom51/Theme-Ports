@@ -453,7 +453,7 @@ export function tradeDaily(state, ctx, rng, notes) {
   for (const t of state.tenders) {
     t.commits = t.commits.filter((c) => {
       const s = state.ships.find((x) => x.id === c.shipId);
-      return s && s.cargo && !s.cargo.contractId && s.cargo.good === t.good && ((s.status === 'sea' && s.voyage.to === t.port) || (s.status === 'port' && s.plan?.to === t.port));
+      return s && s.cargo && !s.cargo.contractId && s.cargo.good === t.good && (s.stop?.to === t.port || (s.status === 'sea' && s.voyage.to === t.port) || (s.status === 'port' && s.plan?.to === t.port));
     });
   }
   // Record « L'ami des villes » : un appel d'offres complet ou échu revient à la compagnie qui y a livré le plus, si
@@ -483,7 +483,7 @@ function lotsDaily(state, rng, notes) {
   for (const l of state.lots) {
     l.commits = l.commits.filter((c) => {
       const s = state.ships.find((x) => x.id === c.shipId);
-      return s && s.lotBuy === l.id && !s.cargo && ((s.status === 'sea' && s.voyage.to === l.port) || (s.status === 'port' && (s.port === l.port || s.plan?.to === l.port)));
+      return s && s.lotBuy === l.id && !s.cargo && (s.stop?.to === l.port || (s.status === 'sea' && s.voyage.to === l.port) || (s.status === 'port' && (s.port === l.port || s.plan?.to === l.port)));
     });
   }
   state.lots = state.lots.filter((l) => state.t - l.until < 3 * D && (l.left > 0 || state.t - (l.closedAt ?? state.t) < 3 * D));

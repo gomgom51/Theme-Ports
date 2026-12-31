@@ -75,10 +75,11 @@ export function stuntsCheck(state, c, notes) {
 // Les degrés de longitude d'une route, signés (vers l'est : plus).
 export const turned = (route) => route.points.reduce((a, p, i) => (i ? a + (((p[0] - route.points[i - 1][0] + 540) % 360) + 360) % 360 - 180 : 0), 0);
 // À l'arrivée (route : celle du voyage qui finit) : une escale de plus, ou le tour qui recommence d'ici ou du port d'avant.
-export function tourArrived(state, ship, route) {
+// call : une simple escale pour le défi de l'été (sim/trident/stop.js), sa cargaison toujours à bord : elle n'interrompt pas le tour.
+export function tourArrived(state, ship, route, call = false) {
   const c = companyOf(state, ship), v = ship.voyage;
   if (!stuntOpen(c, 'tour') || !route || !v) { if (ship.tour) ship.tour = null; return; }
-  const T = ship.tour?.cid === c.id ? ship.tour.stops : [], last = T.at(-1), here = (stops, x) => [...stops, { p: v.to, x: Math.round(x * 10) / 10, ok: false }].slice(-STUNTS.stops);
+  const T = ship.tour?.cid === c.id ? ship.tour.stops : [], last = T.at(-1), here = (stops, x) => [...stops, { p: v.to, x: Math.round(x * 10) / 10, ok: call }].slice(-STUNTS.stops);
   if (v.canal || route.canals.some((k) => k !== 'nsr')) ship.tour = { cid: c.id, stops: here([], 0) };
   else {
     const on = last && last.p === v.from && (last.ok || T.length === 1), from = on ? T : [{ p: v.from, x: 0, ok: true }];

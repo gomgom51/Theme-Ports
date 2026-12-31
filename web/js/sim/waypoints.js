@@ -39,6 +39,20 @@ function traceBy(ctx, from, spot, to, closed) {
 // Les heures perdues à ralentir autour d'un point (il ne ralentit pas un navire déjà plus lent).
 export const slowHours = (spot, kn) => (spot.slow && spot.slow.kn < kn ? (2 * spot.slow.nm) / spot.slow.kn - (2 * spot.slow.nm) / kn : 0);
 
+// Un nouveau chemin depuis ici, à la suite de la route déjà faite (longitudes continues) : { points, at }, at : les milles déjà faits.
+export function joined(route, progress, points) {
+  const done = route.points.filter((_, i) => route.cum[i] < progress), shift = done.length ? 360 * Math.round((done.at(-1)[0] - points[0][0]) / 360) : 0;
+  const next = points.map(([x, y]) => [x + shift, y]);
+  return { points: [...done, ...next], at: done.length ? makeRoute([...done, next[0]]).nm : 0 };
+}
+// Le carburant de `nm` milles à cette allure, et ce qu'il faut lui livrer en mer pour les faire : { t (tonnes brûlées), add, short (elles
+// ne tiendraient pas dans ses soutes) }.
+export function seaFuel(state, ship, nm, speed = ship.voyage.speed) {
+  const t = ((burnPerDay(SHIP_TYPES[ship.type], speed, ageYears(state, ship)) * burnMod(ship)) / D) * (nm / realKnots(ship, speed)), need = t * MARGIN;
+  const add = Math.ceil(Math.max(0, need - ship.fuel));
+  return { t, add, short: add > 0 && (isElectric(ship) || need > tankOf(ship)) };
+}
+
 // Ce que coûte le passage par `spot` pour ce navire en mer : { nm, hours, fuelT, fuel (son prix), add (tonnes à lui livrer
 // en mer), pay (leur prix, payé en disant oui), short (elles ne tiendraient pas dans ses soutes), reach (heures jusqu'au point),
 // points, ahead (ce qu'il reste de route), canals, at }, ou null (pas en mer, retenu, ou aucun passage).
@@ -49,15 +63,11 @@ export function byQuote(state, ctx, ship, spot) {
   const ahead = route.canals.filter((c) => (route.canalAt?.[c] ?? 0) > v.progress);
   const way = wayBy(ctx, here, spot, v.to, [...new Set([...v.closed, ...ctx.router.canalIds.filter((c) => !ahead.includes(c))])]);
   if (!way) return null;
-  const done = route.points.filter((_, i) => route.cum[i] < v.progress), left = Math.max(0, route.nm - v.progress);
-  const nm = Math.max(0, way.nm - left), wait = slowHours(spot, kn), hours = nm / kn + wait;
-  const perHour = (burnPerDay(SHIP_TYPES[ship.type], v.speed, ageYears(state, ship)) * burnMod(ship)) / D, fuelT = (nm / kn) * perHour;
-  const shift = done.length ? 360 * Math.round((done.at(-1)[0] - way.points[0][0]) / 360) : 0;
-  const points = [...done, ...way.points.map(([x, y]) => [x + shift, y])];
-  const need = (way.nm / kn) * perHour * MARGIN, add = Math.ceil(Math.max(0, need - ship.fuel)), price = worldFuelPrice(state);
+  const left = Math.max(0, route.nm - v.progress), nm = Math.max(0, way.nm - left), wait = slowHours(spot, kn), hours = nm / kn + wait;
+  const J = joined(route, v.progress, way.points), F = seaFuel(state, ship, way.nm), fuelT = seaFuel(state, ship, nm).t, price = worldFuelPrice(state);
   return {
-    nm, hours, fuelT, fuel: fuelT * price, add, pay: add * price, reach: way.at / kn + wait / 2, short: add > 0 && (isElectric(ship) || need > tankOf(ship)),
-    ahead: way.points, points, canals: way.canals, at: makeRoute(done.length ? [...done, way.points[0]] : [way.points[0]]).nm + way.at,
+    nm, hours, fuelT, fuel: fuelT * price, add: F.add, pay: F.add * price, reach: way.at / kn + wait / 2, short: F.short,
+    ahead: way.points, points: J.points, canals: way.canals, at: J.at + way.at,
   };
 }
 // Le détour, en mer. Un seul à la fois : un nouveau point remplace celui qui n'est pas encore passé.

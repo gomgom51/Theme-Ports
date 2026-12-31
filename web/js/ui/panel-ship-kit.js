@@ -14,6 +14,7 @@ import { piracyNow, piracyRisk } from '../sim/piracy.js';
 import { isEmbargoed, markDays, papersActive, SANCTION, SANCTION_VIRTUE, sanctionK, sanctionPreview, taintActive } from '../sim/shady.js';
 import { priceSwing } from '../sim/trade.js';
 import { isElectric, isSail, realKnots, tankOf, techKnots } from '../sim/tech.js';
+import { stopTimes } from '../sim/trident/stop.js';
 import { GOODS, isSealed } from '../data/goods.js';
 import { PORTS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
@@ -145,12 +146,13 @@ function handlingSaved(ship) {
 export function shipRoute(state, ctx, ship) {
   const contract = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
   if (ship.status === 'sea') {
-    const eta = etaOf(state, ctx, ship);
-    return routeChip(ship.voyage.to, { eta, deadline: contract?.deadline ?? null, late: !!contract && eta > contract.deadline });
+    return routeChip(ship.voyage.to, { eta: etaOf(state, ctx, ship), deadline: contract?.deadline ?? null, late: !!contract && dueAt(state, ctx, ship) > contract.deadline });
   }
   if (ship.plan) return routeChip(ship.plan.to, { deadline: contract?.deadline ?? null });
   return null;
 }
+// Quand il sera chez son client : à l'arrivée, ou après l'escale qu'il fait en chemin pour le défi de l'été (sim/trident/stop.js).
+export const dueAt = (state, ctx, ship) => stopTimes(state, ctx, ship)?.eta ?? etaOf(state, ctx, ship);
 export function etaOf(state, ctx, ship) {
   const route = ctx.shipRoute(ship);
   if (!route) return state.t;

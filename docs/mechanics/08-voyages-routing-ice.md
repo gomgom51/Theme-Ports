@@ -106,6 +106,19 @@ A ship can leave her route, pass through a point at sea and carry on to her port
 - The route comes from `Router.wayFrom` (one search from the point, reused); `voyage.spots` keeps the points still ahead. `slow` =
   `{ nm, kn }`: top speed around the point. `sailHour` calls `tridentPassed` as she passes.
 
+## A stop on the way (`sim/trident/stop.js`)
+
+For the Trident only ([19](19-trident.md)): a ship with somewhere to go calls at another port first, cargo aboard, then sails on.
+
+- **State**: `ship.stop = { port, to, paid, errand, cond }`: the stop, where she sails on to, the canal tolls already paid for the rest, the errand she had for
+  `to`, her condition at the first departure (one trip, so the insurer keeps looking at that one).
+- **At sea** (`turnQuote`, `turn`): the way from here to the port (`Router.wayFrom`), tied to the part already sailed (`joined`), missing fuel delivered at
+  sea (`seaFuel`): the same sums as a detour (`sim/waypoints.js`). `voyage.to` becomes the stop. A toll already paid is never paid twice.
+- **In port**: `depart` to the stop (after loading if she is loading); `planVoyage` lets the cargo of a contract through for that port alone.
+- **On arrival** (`arrive` in `sim/game.js`): port fees, customs, inspection and gangs as at any call, but nothing is unloaded and the trip stays open. She
+  gets a planned departure to `to` (`ship.plan`), does her errand, then leaves (`sailOn`), at her speed or the fastest her tanks allow (`onward`).
+- The trip in the books and in the ship's record is one trip, longer and dearer. A tender or a bargain lot is promised at `to`, never at the stop.
+
 ## One hour at sea (`sailHour`)
 
 0. At anchor off a port closed by a hurricane (`voyage.anchor`) → idle burn; enters at reopening.

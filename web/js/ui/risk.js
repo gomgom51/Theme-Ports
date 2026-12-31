@@ -74,16 +74,8 @@ export function riskLines(state, ship, { seaDays = null, to = null, route = null
   else if (!plan.pi) out.push(h('div.risk-line', [h('span.warn-text', '◐ Coque seule'), ` — la coque est remboursée à ${Math.round(plan.hull * 100)} %, mais réclamations des chargeurs et pollution sont à vos frais (tant que l'état au départ reste d'au moins ${SEAWORTHY} %).`]));
   else out.push(h('div.risk-line', [h('span.pos', '✔ Assuré'), ` (formule complète) — coque à ${Math.round(plan.hull * 100)} %, réclamations et pollution couvertes, tant que l'état au départ reste d'au moins ${SEAWORTHY} %.`]));
   // 1 bis. Cargaison polluante : côte fragile au départ ou à l'arrivée, et pire cas (fait connu, comme l'assurance).
-  const origin = ship.status === 'sea' ? ship.voyage?.from : ship.port, dest = to ?? ship.voyage?.to ?? null;
-  if ((route || dest) && ship.cargo && isPolluting(ship.cargo.good)) {
-    const w = worstCase(ship, origin, dest, ship.status === 'sea' ? (ship.voyage?.startCond ?? ship.condition) : ship.condition, company, reefsOn(route));
-    const cost = w.insured
-      ? `En cas de marée noire, nettoyage jusqu'à ${money(w.liability)} : l'assurance paie, il vous resterait ${money(w.due)} de franchise.`
-      : `En cas de marée noire, nettoyage jusqu'à ${money(w.liability)}, à vos frais (jusqu'à ${money(w.due)})${w.seaworthy ? ', votre assurance ne couvrant pas la pollution.' : ' car le navire n\'est pas en état, et le pays touché vous fermerait ses ports un an.'}`;
-    const fragile = [w.fragile ? fragileText(w.fragile) : null, reefRisk(w.reefs)].filter(Boolean).join(' ') || null;
-    if (short) out.push(h(`div.risk-line${w.insured && !fragile ? '' : '.neg'}`, { title: fragile ? `${fragile} ${cost}` : cost }, w.fragile ? `☣ Cargaison polluante · côte fragile à ${PORTS[w.fragile].name}` : fragile ? `☣ Cargaison polluante · récif sur la route : ${reefName(w.reefs[0])}` : w.insured ? `☣ Cargaison polluante · franchise ${money(w.due)} en cas de marée noire` : `☣ Cargaison polluante · jusqu'à ${money(w.due)} à vos frais en cas de marée noire`));
-    else out.push(h(`div.risk-line${w.insured && !fragile ? '' : '.neg'}`, [h('span', '☣ Cargaison polluante.'), ' ', fragile ? h('span', fragile) : null, fragile ? ' ' : null, h('span', cost)]));
-  }
+  const spilt = spillLine(state, ship, ship.status === 'sea' ? ship.voyage?.from : ship.port, to ?? ship.voyage?.to ?? null, route, { short });
+  if (spilt) out.push(spilt);
   // 2. L'avis de l'équipage sur les dangers.
   if (short && !prof.level) { /* faible : rien à dire (choix du propriétaire, 2026-12-29) */ } else if (short) {
     const lv = { class: LEVEL_CLASS[prof.level] };
@@ -106,37 +98,54 @@ export function riskLines(state, ship, { seaDays = null, to = null, route = null
     if (crew.info === 2) out.push(h('div.risk-line', `Sur ce voyage : ${chance(vr.incident)} de risque d'incident, ${chance(vr.sink)} de risque de naufrage.`));
     else if (crew.info === 1) out.push(h('div.risk-line', `Sur ce voyage : environ ${range(vr.incident)} de risque d'incident.`));
   }
-  // 4. Les inspections : les ports exigeants sont connus de tous ; la probabilité dépend de l'équipage.
-  const age = ageYears(state, ship);
-  const threshold = inspectionThreshold(age);
+  // 4. Les inspections, et ce que ce port regarde.
   out.push(...jobLines(state, ship, to)); // mission spéciale à bord : pirates qui l'attendent, inspection certaine
-  if (to) {
-    const V = company.virtue ?? company.reputation ?? 50;
-    const odds = inspectionOdds(ship, to, age, V, inspectK(state, voyageOrder(state, ship)), holdSerious(state));
-    const name = PORTS[to].name;
-    if (odds.inspect > 0 && !(ship.cargo?.special?.kind === 'state' && ship.cargo.special.to === to)) { // cargaison d'État : sa ligne le dit déjà
-      // Carnet d'avaries (sim/defects.js) : inspecté, le navire n'est immobilisé que pour une avarie 🏛 (et, sous la mesure
-      // du conseil, une avarie grave). La probabilité d'être inspecté dépend de l'équipage pour la chiffrer.
-      const p = odds.holding.length ? odds.detain : odds.inspect;
-      const cls = !odds.holding.length ? 'muted' : p > 0.3 ? 'neg' : 'warn-text';
-      const how = crew.info === 2 ? `≈ ${chance(p)}` : crew.info === 1 ? `≈ ${dec(Math.max(10, Math.round(p * 10) * 10))} %` : p > 0.3 ? 'élevé' : 'possible';
-      const first = odds.holding.length ? defectName(odds.holding[0]) : null, n = odds.holding.length;
-      const lead = isStrict(to) ? `${name} inspecte sévèrement les navires usés` : `${name} contrôle parfois les navires usés`;
-      out.push(h(`div.risk-line.${cls}`, n > 1 ? `⚠ ${lead} : risque d'être immobilisé ${how}, pour ${n} avaries 🏛 dont « ${first} » (amende et réparation au prix fort, à vos frais). Réparez-les avant pour l'éviter.`
-        : n === 1 ? `⚠ ${lead} : risque d'être immobilisé ${how}, pour « ${first} » (amende et réparation au prix fort, à vos frais). Réparez cette avarie avant pour l'éviter.`
-          : `${lead} : inspection ${how}, sans avarie 🏛 au carnet, rien que des remarques.`));
-      // Port attentif à l'image : la vertu y change la probabilité d'être inspecté.
-      const k = inspectVirtueK(to, V);
-      if (isImagePort(to) && Math.abs(k - 1) >= 0.02) out.push(h('div.risk-line.small', k < 1 ? `💚 ${name} soigne son image : votre vertu (${Math.floor(V)}) y réduit les inspections de ${Math.round((1 - k) * 100)} %.` : `💚 ${name} soigne son image : votre vertu (${Math.floor(V)}) y attire ${Math.round((k - 1) * 100)} % d'inspections en plus.`));
-    }
-    // « Coque rouillée à vue » (carnet d'avaries) : de la vertu en moins à chaque escale dans un port soucieux de son image.
-    const rust = -virtueHit(ship);
-    if (rust > 0 && isImagePort(to)) out.push(h('div.risk-line.small.warn-text', `💚 ${name} soigne son image : la coque rouillée à vue vous y coûtera ${Math.round(rust)} de vertu.`));
-    const hl = hullLine(ship, to);
-    if (hl) out.push(hl);
-    const cl = certLine(ship, to);
-    if (cl) out.push(cl);
-  } else if (!short && held(state, ship)) out.push(h('div.risk-line.warn-text', heldText(threshold)));
+  if (to) out.push(...portRiskLines(state, ship, to));
+  else if (!short && held(state, ship)) out.push(h('div.risk-line.warn-text', heldText(inspectionThreshold(ageYears(state, ship)))));
+  return out;
+}
+// Cargaison polluante : ce que coûterait une marée noire, plus cher près d'une côte fragile ou d'un récif. onlyFragile : rien ailleurs.
+export function spillLine(state, ship, from, to, route, { short = false, onlyFragile = false } = {}) {
+  if ((!route && !to) || !ship.cargo || !isPolluting(ship.cargo.good)) return null;
+  const w = worstCase(ship, from, to, ship.status === 'sea' ? (ship.voyage?.startCond ?? ship.condition) : ship.condition, state.companies[ship.owner], reefsOn(route));
+  const fragile = [w.fragile ? fragileText(w.fragile) : null, reefRisk(w.reefs)].filter(Boolean).join(' ') || null;
+  if (onlyFragile && !fragile) return null;
+  const cost = w.insured
+    ? `En cas de marée noire, nettoyage jusqu'à ${money(w.liability)} : l'assurance paie, il vous resterait ${money(w.due)} de franchise.`
+    : `En cas de marée noire, nettoyage jusqu'à ${money(w.liability)}, à vos frais (jusqu'à ${money(w.due)})${w.seaworthy ? ', votre assurance ne couvrant pas la pollution.' : ' car le navire n\'est pas en état, et le pays touché vous fermerait ses ports un an.'}`;
+  const cls = `div.risk-line${w.insured && !fragile ? '' : '.neg'}`;
+  if (short) return h(cls, { title: fragile ? `${fragile} ${cost}` : cost }, w.fragile ? `☣ Cargaison polluante · côte fragile à ${PORTS[w.fragile].name}` : fragile ? `☣ Cargaison polluante · récif sur la route : ${reefName(w.reefs[0])}` : w.insured ? `☣ Cargaison polluante · franchise ${money(w.due)} en cas de marée noire` : `☣ Cargaison polluante · jusqu'à ${money(w.due)} à vos frais en cas de marée noire`);
+  return h(cls, [h('span', '☣ Cargaison polluante.'), ' ', fragile ? h('span', fragile) : null, fragile ? ' ' : null, h('span', cost)]);
+}
+// Ce que ce navire risque à quai dans ce port : l'inspection (les ports exigeants sont connus de tous ; la probabilité dépend de
+// l'équipage), la rouille à vue, la simple coque, un faux certificat.
+export function portRiskLines(state, ship, to) {
+  const out = [], crew = crewInfo(ship), company = state.companies[ship.owner], age = ageYears(state, ship);
+  const V = company.virtue ?? company.reputation ?? 50;
+  const odds = inspectionOdds(ship, to, age, V, inspectK(state, voyageOrder(state, ship)), holdSerious(state));
+  const name = PORTS[to].name;
+  if (odds.inspect > 0 && !(ship.cargo?.special?.kind === 'state' && ship.cargo.special.to === to)) { // cargaison d'État : sa ligne le dit déjà
+    // Carnet d'avaries (sim/defects.js) : inspecté, le navire n'est immobilisé que pour une avarie 🏛 (et, sous la mesure
+    // du conseil, une avarie grave). La probabilité d'être inspecté dépend de l'équipage pour la chiffrer.
+    const p = odds.holding.length ? odds.detain : odds.inspect;
+    const cls = !odds.holding.length ? 'muted' : p > 0.3 ? 'neg' : 'warn-text';
+    const how = crew.info === 2 ? `≈ ${chance(p)}` : crew.info === 1 ? `≈ ${dec(Math.max(10, Math.round(p * 10) * 10))} %` : p > 0.3 ? 'élevé' : 'possible';
+    const first = odds.holding.length ? defectName(odds.holding[0]) : null, n = odds.holding.length;
+    const lead = isStrict(to) ? `${name} inspecte sévèrement les navires usés` : `${name} contrôle parfois les navires usés`;
+    out.push(h(`div.risk-line.${cls}`, n > 1 ? `⚠ ${lead} : risque d'être immobilisé ${how}, pour ${n} avaries 🏛 dont « ${first} » (amende et réparation au prix fort, à vos frais). Réparez-les avant pour l'éviter.`
+      : n === 1 ? `⚠ ${lead} : risque d'être immobilisé ${how}, pour « ${first} » (amende et réparation au prix fort, à vos frais). Réparez cette avarie avant pour l'éviter.`
+        : `${lead} : inspection ${how}, sans avarie 🏛 au carnet, rien que des remarques.`));
+    // Port attentif à l'image : la vertu y change la probabilité d'être inspecté.
+    const k = inspectVirtueK(to, V);
+    if (isImagePort(to) && Math.abs(k - 1) >= 0.02) out.push(h('div.risk-line.small', k < 1 ? `💚 ${name} soigne son image : votre vertu (${Math.floor(V)}) y réduit les inspections de ${Math.round((1 - k) * 100)} %.` : `💚 ${name} soigne son image : votre vertu (${Math.floor(V)}) y attire ${Math.round((k - 1) * 100)} % d'inspections en plus.`));
+  }
+  // « Coque rouillée à vue » (carnet d'avaries) : de la vertu en moins à chaque escale dans un port soucieux de son image.
+  const rust = -virtueHit(ship);
+  if (rust > 0 && isImagePort(to)) out.push(h('div.risk-line.small.warn-text', `💚 ${name} soigne son image : la coque rouillée à vue vous y coûtera ${Math.round(rust)} de vertu.`));
+  const hl = hullLine(ship, to);
+  if (hl) out.push(hl);
+  const cl = certLine(ship, to);
+  if (cl) out.push(cl);
   return out;
 }
 

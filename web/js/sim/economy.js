@@ -641,11 +641,18 @@ export function refreshContracts(state, ctx, rng, fill = false) {
   for (const c of state.contracts) if (c.golden && c.takenBy === null) keepGoldenAhead(state, ctx, c);
 }
 
-// Retard : pénalité par jour (part de la paie), plafonnée.
-export const LATE = { day: 0.03, max: 0.6 };
+// Retard : pénalité par jour (part de la paie), plafonnée ; spoil : la part d'une denrée périssable gâtée par jour.
+export const LATE = { day: 0.03, max: 0.6, spoil: 0.04 };
 export function latePenalty(contract, t) {
   const daysLate = Math.max(0, (t - contract.deadline) / HOURS_PER_DAY);
   return Math.min(LATE.max, daysLate * LATE.day);
 }
 // Les points de confiance que coûte ce retard (sim/game.js deliverContract), dits sur la carte du contrat avant de signer.
 export const lateTrust = (penalty) => 2 + penalty * 10;
+// Ce que paie un contrat livré à cette heure, avec cette part de la cargaison déjà abîmée : { pay, penalty, damage }. Une denrée
+// périssable se gâte un peu plus chaque jour de retard.
+export function paidAt(contract, t, damage = 0) {
+  const penalty = latePenalty(contract, t);
+  if (GOODS[contract.good].perishable && t > contract.deadline) damage = Math.min(0.9, damage + ((t - contract.deadline) / HOURS_PER_DAY) * LATE.spoil);
+  return { pay: contract.pay * (1 - penalty) * (1 - Math.min(0.85, damage * 1.15)), penalty, damage };
+}

@@ -44,6 +44,7 @@ import { tridentFilm, tridentYear } from './tridentfilm.js';
 import { tridentNext, tridentNight } from './tridentgala.js';
 import { tridentPrize } from './tridentprize.js';
 import { badge, closeWindow, errandTick, headed, leaveTo, portButton, reach, row, signed, signUp, sumLine, whereIs } from './summerkit.js';
+import { stopLine, stopRows } from './stoprow.js';
 import { SUMMER, workWords } from './summergames.js';
 
 const D = 24;
@@ -83,7 +84,8 @@ const placeOf = (state, now, cid) => { if (now.game === 'promise' && !now.closed
 export function shipChallenge(app, ship) {
   const { state } = app, now = live(state);
   if (!now || (ship.owner !== app.ui.activeCompany && now.game !== 'paint')) return null; // le tableau : chacun peut nommer le navire d'un autre
-  const cid = ship.owner, to = headed(state, ship), line = (...kids) => h('div.tri-line', kids);
+  const cid = ship.owner, to = headed(state, ship), line = (...kids) => h('div.tri-line', kids), stop = stopLine(app, ship);
+  if (stop) return stop; // il va s'arrêter en chemin (ui/stoprow.js)
   if (SUMMER[now.game]?.ship) { const own = SUMMER[now.game].ship(app, now, ship, to); if (own) return own; }
   if (now.game === 'ninety') {
     if (now.data.ship[cid] !== ship.id) return null;
@@ -164,15 +166,16 @@ const ACTIONS = {
   crate(app, now, cid, redraw) {
     const { state } = app, X = now.data, left = X.left.filter((p) => !X.searched[p]), poss = new Set(left);
     if (X.found) return [h('p', X.found.cid === cid ? `Vous l'avez trouvée à ${portName(X.found.port)}.` : `${state.companies[X.found.cid].name} l'a trouvée à ${portName(X.found.port)}.`), cratePending(state, cid) ? h('button.btn.primary', { onclick: async () => { await crateDialog(app); redraw(); } }, 'Que faire de la caisse ?') : null];
-    const tries = searchesLeft(now, cid), ships = tries > 0 ? shipsOf(state, cid).filter((s) => !s.seized && !s.hijacked) : [], here = ships.filter((s) => isIdle(s) && poss.has(s.port)), going = ships.map((s) => ({ s, to: headed(state, s) })).filter((x) => x.to && poss.has(x.to));
+    const tries = searchesLeft(now, cid), ships = tries > 0 ? shipsOf(state, cid).filter((s) => !s.seized && !s.hijacked) : [], here = ships.filter((s) => isIdle(s) && poss.has(s.port)), going = ships.filter((s) => !s.stop).map((s) => ({ s, to: headed(state, s) })).filter((x) => x.to && poss.has(x.to));
+    const stops = stopRows(app, ships.filter((s) => !going.some((x) => x.s === s)), left.filter((p) => !ships.some((s) => s.errand?.k === 'search' && s.errand.port === p)), redraw, { offer: ships.filter((s) => s.errand?.k === 'search').length < tries });
     return [h('h3', 'Ce que l\'on sait'), h('ol.tri-clues', X.clues.map((c) => h('li', c.text))),
       X.clues.length < TRIDENT.crate.clues ? h('p.muted.small', `Prochain indice le ${date(X.next, true)}.`) : null,
       h('h3', left.length > 1 ? `Encore ${left.length} ports possibles` : 'Un seul port possible'), h('div.tri-ports', left.map((p) => portButton(app, p))),
       left.length > FEW ? h('button.btn.small', { onclick: () => { app.ui.crateShown = !app.ui.crateShown; app.map.dirty = true; if (app.ui.crateShown) closeWindow(); else redraw(); } }, app.ui.crateShown ? 'Ne plus les montrer sur la carte' : 'Les montrer sur la carte') : h('p.muted.small', 'La carte les montre.'),
       h('h3', tries > 1 ? `Il vous reste ${tries} fouilles` : tries ? 'Il vous reste une fouille' : 'Vos fouilles sont faites'),
       ...here.map((s) => row(state, s, `à quai à ${portName(s.port)}`, h('button.btn.small.primary', { onclick: () => { app.act(() => searchPort(state, s.id)); redraw(); } }, 'Fouiller (1 jour)'))),
-      ...going.map(({ s, to }) => row(state, s, whereIs(state, s), errandTick(app, s, to))),
-      here.length || going.length || !tries ? null : h('p.muted.small', 'Aucun de vos navires n\'est dans l\'un de ces ports, ni en route vers l\'un d\'eux.')];
+      ...going.map(({ s, to }) => row(state, s, whereIs(state, s), errandTick(app, s, to))), ...stops,
+      here.length || going.length || stops.length || !tries ? null : h('p.muted.small', 'Aucun de vos navires n\'est dans l\'un de ces ports, ni en route vers l\'un d\'eux.')];
   },
   makeover(app, now, cid, redraw) {
     const { state, ctx } = app, c = state.companies[cid], p = now.data.pick[cid], s = p && shipById(state, p.ship), need = TRIDENT.makeover.need;
