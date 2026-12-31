@@ -891,7 +891,7 @@ scenes are code: `tools/yard-pictures/scenes.js`, drawn with the painter of the 
 
 ### The ship sheet's tabs (owner's pick 2026-12-22, « Do all 17 lines »)
 
-In port, waiting for orders: Contrats, Négoce, Chantier, Appareiller, Équipage, **Navire**; busy: En cours, Programmer le
+In port, waiting for orders: Contrats, Négoce, Entrepôt (docked at your own warehouse, [06](06-trade-tenders-finance.md)), Chantier, Appareiller, Équipage, **Navire**; busy: En cours, Programmer le
 départ, Chantier, Équipage, Navire; on orders: Ordres, Chantier, Équipage, Navire; at sea: Voyage, Équipage, Navire; laid up:
 Désarmé, Équipage, Navire. The Escale tab is gone: fuel is behind the fuel tile, repairs on Chantier and behind the condition
 tile, laying up and selling on Navire.

@@ -1,11 +1,13 @@
 // Entrepôt du port d'attache (sim/depot.js) : sa section sur la page du port d'attache (construire, frais, risques,
-// assurance, stock, achats) et sa case dans l'onglet Négoce d'un navire à quai chez lui (entreposer, charger).
+// assurance, stock, achats, chargement d'un navire à quai), l'onglet Entrepôt d'un navire à quai chez lui et sa case dans
+// l'onglet Négoce (entreposer, charger). Charger se fait partout avec la même touche (demande du propriétaire, 2026-12-31).
 import { DEPOT } from '../data/depot.js';
 import { GOODS, HOLDS } from '../data/goods.js';
 import { PORTS } from '../data/ports.js';
 import * as eco from '../sim/economy.js';
 import * as dep from '../sim/depot.js';
-import { portName } from '../sim/core.js';
+import { portName, shipsOf } from '../sim/core.js';
+import { onOrders } from '../sim/orders.js';
 import { crisisTitle } from '../sim/events.js';
 import { h, money, tonnes, pctOf, chance, num, bar, confirmBox, payText, date } from './dom.js';
 import { gradeEl } from './grade.js';
@@ -33,6 +35,15 @@ function riskRows(state, d) {
     row('Bâtiment endommagé', R.damage, `réparations ${money(R.damage.cost)}`, null, false),
   ]);
 }
+
+// La touche qui charge un lot sur un navire, sa manutention dessus ; named : le nom du navire aussi (page du port).
+function loadKey(app, ship, i, named = false) {
+  const { state, ctx } = app, q = dep.loadQuote(state, ship, i);
+  return h('button.btn.pay.small', { title: `Manutention ${money(q.handling)} · cale ${HOLDS[q.hold].toLowerCase()}`, onclick: () => app.act(() => dep.loadFromDepot(state, ctx, ship.id, i)) },
+    payText(named ? `Charger ${tonnes(q.qty)} sur ${ship.name} · ${money(q.handling)}` : `Charger ${tonnes(q.qty)} · ${money(q.handling)}`));
+}
+// Navires à quai chez eux, cales vides, qui attendent vos ordres : ceux que la page du port peut charger.
+const emptyShips = (state, c, d) => shipsOf(state, c.id).filter((s) => s.port === d.port && s.status === 'port' && !s.busyWhat && !s.cargo && !s.dark && !onOrders(s));
 
 // Page du port d'attache : l'entrepôt, à construire ou à gérer.
 export function depotSection(app) {
@@ -71,13 +82,15 @@ export function depotSection(app) {
     }, d.insured ? `✓ Stock assuré · ${chance(DEPOT.insurance)} par mois` : `Assurer le stock · ${chance(DEPOT.insurance)} par mois`),
   ]));
   box.append(riskRows(state, d));
-  // Le stock, lot par lot.
+  // Le stock, lot par lot ; sous chacun, une touche par navire à quai qui peut le charger.
+  const empty = emptyShips(state, c, d);
   box.append(h('h3', 'En stock'));
-  if (!d.lots.length) box.append(h('p.muted', 'Vide. Achetez ci-dessous, ou déchargez un navire depuis son onglet Négoce.'));
+  if (d.lots.length && !empty.length) box.append(h('p.hint', `Pour charger : un navire à quai à ${portName(d.port)}, cales vides.`));
+  if (!d.lots.length) box.append(h('p.muted', 'Vide. Achetez ci-dessous, ou déchargez un navire depuis son onglet Entrepôt.'));
   else box.append(h('div.list.compact', d.lots.map((l, i) => {
     const q = dep.quoteDepotSale(state, c, i);
-    const G = GOODS[l.good];
-    return h('div.row', [
+    const G = GOODS[l.good], takers = empty.filter((s) => !dep.loadWhy(state, s, i));
+    return h('div.row.depot-lot', [
       h('span.goods-icon', G.icon),
       h('span.grow', [h('b', G.name), h('span.muted.small', ` ${tonnes(l.qty)} · payé ${money(l.cost / l.qty)}/t`), l.from !== d.port ? h('span.muted.small', ` · de ${portName(l.from)}`) : null]),
       q.buyBack ? h('span.tag', { title: 'Achetée ici : reprise au plus au prix payé. Le bénéfice se fait dans un autre port.' }, 'achetée ici') : null,
@@ -87,6 +100,7 @@ export function depotSection(app) {
         if (q.profit < 0 && !(await confirmBox('Vendre à perte ?', `Vous perdrez ${money(-q.profit)} sur ce stock.`, 'Vendre'))) return;
         app.act(() => dep.sellFromDepot(state, c.id, i), { sound: 'cash' });
       } }, `Vendre · ${money(q.net)}`),
+      empty.length ? h('div.depot-load', takers.length ? takers.map((s) => loadKey(app, s, i, true)) : h('span.muted.small', 'Aucun navire vide à quai ne peut charger ce produit.')) : null,
     ]);
   })));
   // Acheter ici, droit dans l'entrepôt.
@@ -118,12 +132,14 @@ export function depotSection(app) {
   return box;
 }
 
-// Onglet Négoce d'un navire à quai à son port d'attache, quand il y a un entrepôt : entreposer sa cargaison,
-// ou charger un lot du stock (cales vides).
+// L'entrepôt, si ce navire est à quai devant.
+const depotHere = (state, ship) => { const d = dep.depotOf(state.companies[ship.owner]); return d && ship.port === d.port ? d : null; };
+// Onglet Négoce et onglet Entrepôt d'un navire à quai à son port d'attache, quand il y a un entrepôt : entreposer sa
+// cargaison, ou charger un lot du stock (cales vides).
 export function depotShipBox(app, ship) {
   const { state, ctx } = app;
-  const c = state.companies[ship.owner], d = dep.depotOf(c);
-  if (!d || ship.port !== d.port) return null;
+  const d = depotHere(state, ship);
+  if (!d) return null;
   if (ship.cargo) {
     if (ship.cargo.contractId) return null;
     const why = dep.storeWhy(state, ship);
@@ -143,14 +159,25 @@ export function depotShipBox(app, ship) {
       h('div.card-title', 'Charger depuis l\'entrepôt'),
       h('div.list.compact', d.lots.map((l, i) => {
         const why = dep.loadWhy(state, ship, i);
-        const q = why ? null : dep.loadQuote(state, ship, i);
         return h('div.row', [
           h('span.goods-icon', GOODS[l.good].icon),
           h('span.grow', [h('b', GOODS[l.good].name), h('span.muted.small', ` ${tonnes(l.qty)}`)]),
-          why ? h('span.muted.small', why) : h('button.btn.small', { title: `Manutention ${money(q.handling)} · cale ${HOLDS[q.hold].toLowerCase()}`, onclick: () => app.act(() => dep.loadFromDepot(state, ctx, ship.id, i)) }, `Charger · ${tonnes(q.qty)}`),
+          why ? h('span.muted.small', why) : loadKey(app, ship, i),
         ]);
       })),
       h('div.card-sub.muted', 'Sortie de l\'entrepôt, la cargaison ne sert pas les appels d\'offres d\'ici.'),
     ]),
   ]);
+}
+
+// L'onglet Entrepôt de la fiche (ui/panel-ship.js) : là où est l'entrepôt, seulement ; grisé tant que les cales portent un
+// contrat ou une cargaison noire.
+export function depotTabDef(app, ship) {
+  const d = depotHere(app.state, ship);
+  if (!d) return null;
+  const full = ship.cargo?.contractId || ship.dark ? 'Videz d\'abord les cales.' : null;
+  return ['entrepot', 'Entrepôt', () => h('div', [
+    full ? h('p.muted', full) : depotShipBox(app, ship) || h('p.muted', 'Votre entrepôt est vide.'),
+    h('div.inline', h('button.btn.small', { onclick: () => app.open('port', d.port, null, { focus: 'depot' }) }, 'Voir l\'entrepôt')),
+  ]), full ? { off: true, title: full } : null];
 }
