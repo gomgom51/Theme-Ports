@@ -104,7 +104,7 @@ Pick one to three kinds from the move's list for that way; each kind costs the s
 ### For your own victory: the second row (`sim/owntools.js`, `ui/owntools.js`)
 
 Owner's ask 2026-12-25 (« i think everyone should have a tool that costs resources to help »): under the five moves, one tool per
-path to victory, open to every player whatever they aim at. Forcer une vente (« Seul maître à bord ») and Coups de la famille
+path to victory, open to every player whatever they aim at. Forcer une vente (« Seul maître à bord ») and Appeler la famille
 (« La flotte fantôme », [11](11-grey-black-trade.md)) keep their own prices and rules; the two new ones share theirs, approved by
 the owner on 2026-12-26 (« yes it works »), not balance-measured:
 

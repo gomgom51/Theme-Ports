@@ -629,8 +629,8 @@ function routeOf(state, c, id) {
       say('four'),
       () => `De la famille : ${fam} / ${all} pays`, () => fam >= all && !!c.blacklisted, { count: () => [fam, all] }),
     // Dix-neuf flottes fantômes sur vingt les achetaient dès qu'elles étaient prêtes (vingt parties du 2026-12-27).
-    stage('family', 'Les coups de la famille', 'Acheter un coup de la famille', 'war',
-      () => `${FAMILY_MOVES.silence.name} (${money(FAMILY_MOVES.silence.price)}) : dénoncer un chargeur ne fait plus remonter le cap. ${FAMILY_MOVES.conseil.name} (${money(FAMILY_MOVES.conseil.price)}) : ses mesures sont rejetées. ${FAMILY_MOVES.douane.name} (${money(FAMILY_MOVES.douane.price)}) : la prévenir ne sert plus. ${Math.round(FAMILY.lasts / 30)} mois chacun, une fois par an.`,
+    stage('family', 'Appeler la famille', 'Lancer un de ses trois coups', 'war',
+      () => `${FAMILY_MOVES.silence.name} (${money(FAMILY_MOVES.silence.price)}) : dénoncer un chargeur ne relève plus le cap. ${FAMILY_MOVES.conseil.name} (${money(FAMILY_MOVES.conseil.price)}) : il rejette toute nouvelle mesure. ${FAMILY_MOVES.douane.name} (${money(FAMILY_MOVES.douane.price)}) : elle ignore qui dénonce vos affaires noires. ${Math.round(FAMILY.lasts / 30)} mois chacun, une fois par an.`,
       // Une étoile perdue entre-temps ferme ces coups : il redit d'abord comment la reprendre.
       () => (!shadowSet(c) ? sayOf(id, 'four') : FAMILY_IDS.some((k) => !familyCheck(state, c, k)) ? sayOf(id, 'family') : sayOf(id, 'familySave', { sum: money(Math.min(...FAMILY_IDS.map((k) => FAMILY_MOVES[k].price))) })),
       () => `Coups de la famille en cours : ${FAMILY_IDS.filter((k) => (c.family?.until?.[k] ?? 0) > state.t).length} / ${FAMILY_IDS.length}`,

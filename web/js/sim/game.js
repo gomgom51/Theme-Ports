@@ -183,7 +183,7 @@ export function newGame(opts, ctx) {
       mandate: null, // la parole de Grace : un an de contrats du Conseil maritime (sim/trident/mandate.js)
       sealBroken: false, // sa cargaison confidentielle vendue à un gang (sim/trident/elsewhere.js)
       favour: null, // un ami de Viktor : la prochaine punition effacée (sim/trident/favour.js)
-      rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, helms: 0, family: { until: {}, next: {} }, papersT: [], partner: {}, cover: null, trustQ: { start: START_TRUST, vStart: startVirtue(flag), onTime: 0, late: 0, byClient: {}, vBy: {}, vPay: 0 },
+      rel: { d: 0, s: 0 }, secretInfamy: 0, bigNext: 0, bigAskAt: null, tipT: {}, helms: 0, family: { until: {}, next: {}, lost: 0 }, papersT: [], partner: {}, cover: null, trustQ: { start: START_TRUST, vStart: startVirtue(flag), onTime: 0, late: 0, byClient: {}, vBy: {}, vPay: 0 },
       month: emptyBook(), lastMonth: emptyBook(), total: emptyBook(), stockMark: 0, history: [], marks: null, lastLetter: null,
       ashore: [], // les équipages qui attendent un navire (sim/crewmove.js)
       chron: [], // les grands moments, pour « La une de la partie » à la fin (sim/core.js chron)
@@ -1213,7 +1213,7 @@ function dailyClose(state, ctx, rng, notes) {
   orderDaily(state, notes); // ordre des mers : palier franchi, annoncé à tous
   bribeDaily(state, notes); // douaniers qui vous connaissent (sim/bribe.js)
   seaJobsDaily(state, ctx, rng, notes); // missions spéciales qu'il ouvre (convois de danger, cargaisons d'État)
-  familyDaily(state); // coups de la famille : finis, ou perdus avec une étoile (avant le conseil, qui les lit)
+  familyDaily(state); // coups de la famille : finis, ou raccourcis par une étoile perdue (avant le conseil, qui les lit)
   councilDaily(state, notes); // conseil maritime : siège, mesure de l'année, début et fin
   for (const c of state.companies) if (!c.bankrupt) stuntsCheck(state, c, notes); // les exploits de la légende (sim/stunts.js)
   victoryDaily(state, notes);

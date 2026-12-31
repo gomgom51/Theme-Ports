@@ -508,8 +508,8 @@ Les coups de la famille (choix du propriétaire 2026-12-19 : « We need to give 
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `FAMILY` | the subject of the file, just above | `lasts`, `every` |
-| `FAMILY_MOVES` | price : son prix ; text : ce qu'il fait, dit à son acheteur ; told : la nouvelle annoncée à tous (date : sa fin) | `silence`, `conseil`, `douane` |
+| `FAMILY` | the subject of the file, just above | `lasts`, `every`, `starLoss` |
+| `FAMILY_MOVES` | price : son prix ; line : ce qu'il fait, en une ligne de la feuille d'ordre (une cinquantaine de signes) ; text : la phrase entière, dite à son acheteur ; told : la nouvelle annoncée à tous (date : sa fin) | `silence`, `conseil`, `douane` |
 
 ### `sim/far.js`
 

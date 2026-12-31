@@ -124,7 +124,7 @@ Key cross-links (each is explained in the target file):
 | The sailing ship's speed: prevailing winds by latitude | `WINDS` in `sim/sail.js`; knots `good`, `bad`, `least` in `TRIDENT.race` |
 | Where each film of the night of the Trident starts in the song, when its crowd and fireworks play and how loud; how long its news holds the front page | `EVENING`, `FIREWORKS` in `ui/challenge.js`; `TRIDENT_DAYS` in `ui/newspaper.js` |
 | Shadow leader's big job (pay, yearly wait, date, customs watch price and odds, the three jobs and their events) | `BIG`, `BIG_KINDS` in `sim/bigjob.js`; events through `closeSuez`, `oilGlut` in `sim/events.js` |
-| The family's moves (prices, six months, once a year: silence, bought council, customs on the payroll) | `FAMILY`, `FAMILY_MOVES` in `sim/family.js` |
+| The family's moves (prices, six months, 2 less per country where ✮4 is lost, once a year: silence, bought council, customs on the payroll) | `FAMILY`, `FAMILY_MOVES` in `sim/family.js` |
 | Order of the seas (what moves it, drift, the neutral point and the five actions that move it, world events' push, warnings, the six rules that slide) | `ORDER` (`neutral`; `world`: events and step), `PREMIUM_REP`, `PREMIUM_SHARE` in `sim/order.js`; warnings `ORDER_SAY` in `sim/game.js`; table in [10](10-world-events.md) |
 | Special jobs of the order of the seas (danger convoys, State cargoes: pay, odds, how often, days to take one) | `ORDER.jobs` in `sim/order.js`; `sim/seajobs.js` |
 | Maritime council (seat, yearly measure, notice, length, effects) | `COUNCIL`, `councilOn`, `charterK` in `sim/order.js`; seat and choice in `sim/council.js` (`MEASURES`), window in `ui/council.js` |
@@ -287,7 +287,7 @@ Three ways to find a setting:
   low reputation on honest trade (`LOW_RESPECT`: reputation it starts under `from`, price lost per missing point `perPoint`,
   points a silver star is worth `perStar`) in `web/js/sim/lowrespect.js`,
   the family's moves of a shadow company on the blacklist and ✮4 in all four countries (`FAMILY`: days each lasts, days
-  between two buys; `FAMILY_MOVES`: price of the code of silence 30 M$, the bought council 40 M$, customs on the payroll
+  between two buys, days lost with a ✮4 `starLoss`; `FAMILY_MOVES`: price of the code of silence 30 M$, the bought council 40 M$, customs on the payroll
   20 M$) in `web/js/sim/family.js`,
   the blacklisted company's yearly big job (`BIG`: yearly wait, re-offer days, pay 10–16 M$, date lead, infamy, customs watch
   share and odds, order move, AI cash and dump; `BIG_KINDS`: ships, destinations, event lengths) in `web/js/sim/bigjob.js`,

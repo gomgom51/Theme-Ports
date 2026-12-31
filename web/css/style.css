@@ -3036,9 +3036,15 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .war-ship.on { background: var(--war-pick); border-color: var(--war-pick-edge); color: var(--war-pick-ink); }
 /* Une ligne sans rien à sa droite que le prix (les coups de la famille) : ce que fait le coup, sur deux lignes. */
 .war-ship.wide { grid-template-columns: minmax(0, 1fr) 0 92px; } .war-ship.wide .war-ship-name { align-items: center; } .war-ship.wide small { white-space: normal; line-height: 1.15; }
+/* Les coups de la famille : trois colonnes communes aux trois lignes (le nom, ce que fait le coup, le prix ou ce qui manque). */
+.war-ships[data-of="famille"] { grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 0; }
+.war-ships[data-of="famille"] .war-ship { grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: 14px; }
+.war-ships[data-of="famille"] .war-ship :empty { display: none; } .war-ships[data-of="famille"] .war-ship-why { text-align: right; }
 .war-ship-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; } .war-ship-name b { white-space: nowrap; }
 .war-ship-name small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .war-ship.on small { color: rgba(255, 255, 255, 0.78); }
+.war-ships[data-of="famille"] .war-ship-name { display: contents; }
+.war-ships[data-of="famille"] .war-ship-name small { white-space: normal; font-size: 13px; line-height: 1.2; text-wrap: balance; color: var(--ink-2); } .war-ships[data-of="famille"] .war-ship.on small { color: rgba(255, 255, 255, 0.88); }
 .war-ship-pts { font-weight: 700; } .war-ship-why { font-style: italic; }
 .war-ship-price { text-align: right; font-variant-numeric: tabular-nums; }
 .war-pays { padding-top: 5px; font-size: 13.5px; line-height: 1.35; }

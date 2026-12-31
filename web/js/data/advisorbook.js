@@ -98,7 +98,7 @@ export const SUBJECTS = {
       petruta: [['war', (x) => `Attendez qu'un concurrent passe ${x.alert} d'une victoire, puis payez un seul coup.`]],
       grace: [['war', 'Prenez le service de presse avant d\'arriver à 100.'], ['war', (x) => `Appelez la marine : ${x.navyN} cargaisons, et le cap moral monte de ${x.navyUp} points.`]],
       leo: [['war', 'Rouvrez un record à moitié fait : un des vôtres en gage, le premier qui le prouve le garde.']],
-      viktor: [['war', 'Achetez les coups de la famille : chacun retient le cap moral en bas.'], ['war', 'Prenez la sûreté. Sur la liste noire, tout le monde vous vise.']],
+      viktor: [['war', 'Appelez la famille : chacun de ses coups retient le cap moral en bas.'], ['war', 'Prenez la sûreté. Sur la liste noire, tout le monde vous vise.']],
     },
   },
   buyouts: {
