@@ -103,6 +103,16 @@ export function lightUp(g, city, cg, dpr) {
   g.restore();
 }
 
+// Un morceau du monde la nuit (ui/citylights.js) : les villes et leur halo sur fond noir, w × h pixels, son coin à (x, y) pixels du
+// point (0°, 0°), à k pixels par degré. photo : la photo de la NASA, le monde entier. Long : près d'une seconde pour un grand écran.
+export function cityGlow(photo, { k, x, y, w, h, dpr }) {
+  const [city, cg] = off(w, h), [c, g] = off(w, h);
+  cg.fillStyle = '#000'; cg.fillRect(0, 0, w, h);
+  for (let o = -720; o <= 720; o += 360) if ((o + 180) * k > x && (o - 180) * k < x + w) cg.drawImage(photo, (o - 180) * k - x, -90 * k - y, 360 * k, 180 * k);
+  lightUp(g, city, cg, dpr);
+  return c;
+}
+
 // La neige du mois sous une tuile, calculée un point sur deux puis lissée.
 function snowLayer(kL, S, tx, ty, M, mo, tex, [r, gg, b, alpha]) {
   const H = frame(kL / 2, S / 2, tx, ty, M / 2), n = H.W, alt = H.grab(tex.alt), [c, g] = off(n, n);

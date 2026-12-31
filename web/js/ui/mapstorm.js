@@ -95,7 +95,7 @@ export function drawStorms(map, g) {
     const hue = s.force >= 11 ? '214,58,50' : s.force >= 9 ? '230,126,20' : '214,170,30';
     let flat = false;
     if (life.amount > 0.01) {
-      if (sheet) g.drawImage(sheet, x - r * SPAN * wide, y - r * SPAN, 2 * r * SPAN * wide, 2 * r * SPAN);
+      if (sheet) g.drawImage(sheet.cv, 0, 0, sheet.w, sheet.h, x - r * SPAN * wide, y - r * SPAN, 2 * r * SPAN * wide, 2 * r * SPAN);
       else {
         flat = true;
         g.save(); g.globalAlpha = life.amount; g.translate(x, y); g.scale(wide, 1);
