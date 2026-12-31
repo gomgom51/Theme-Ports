@@ -6,6 +6,7 @@ import { contractById, portName } from '../sim/core.js';
 import { BIG_KINDS } from '../sim/bigjob.js';
 import { jobKind } from '../sim/dark.js';
 import { waitsForOrders } from '../sim/orders.js';
+import { stopTimes } from '../sim/trident/stop.js';
 import { GOODS } from '../data/goods.js';
 import { FLAGS, PORTS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
@@ -14,7 +15,7 @@ import { capital, date, duration, h, money, tips } from './dom.js';
 import { flagEl } from './flags.js';
 import { fuelCaption, fuelTitle, gaugeInfo, hullBarEl, hullCaption, hullTitle, tankEl } from './gauge.js';
 import { ordersBadge } from './panel-orders.js';
-import { etaOf, shipStatusText } from './panel-ship-kit.js';
+import { dueAt, etaOf, shipStatusText } from './panel-ship-kit.js';
 import { embargoStamp } from './shady.js';
 import { artForShip } from './shipart.js';
 import { shipFigures } from './shipresults.js';
@@ -54,11 +55,12 @@ function oddity(state, ctx, ship) {
 // Le bout de la ligne : le port visé et le jour d'arrivée (rouge si le contrat sera en retard), ou ce qu'il fait à quai.
 function endOf(state, ctx, ship) {
   const c = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
-  const eta = ship.status === 'sea' ? etaOf(state, ctx, ship) : null, late = !!c && eta > c.deadline;
+  const eta = ship.status === 'sea' ? etaOf(state, ctx, ship) : null, late = !!c && eta != null && dueAt(state, ctx, ship) > c.deadline;
   const to = ship.status === 'sea' ? ship.voyage.to : ship.plan?.to;
   const when = eta != null ? [h('span.fw-when', { class: late ? 'late' : '' }, date(eta, true).replace(NOYEAR, ''))]
     : ship.busyWhat && !ship.seized ? [capital(ship.busyWhat), duration(Math.max(0, ship.busyUntil - state.t))].map((t) => h('span.fw-when', { title: shipStatusText(state, ctx, ship) }, t)) : [];
-  const told = [eta != null ? `Arrivée le ${date(eta, true)}.` : null, c ? `À livrer avant le ${date(c.deadline, true)}.` : null].filter(Boolean);
+  const T = stopTimes(state, ctx, ship); // il s'arrête en chemin pour le défi de l'été
+  const told = [eta != null ? `Arrivée le ${date(eta, true)}.` : null, T ? `Escale pour le Trident, puis ${portName(T.to)} le ${date(T.eta, true)}.` : null, c ? `À livrer avant le ${date(c.deadline, true)}.` : null].filter(Boolean);
   return h('span.fw-port', { title: told.length ? tips(told) : null }, [...(to ? [flagOf(to), h('b', portName(to))] : []), ...when]);
 }
 

@@ -40,7 +40,7 @@ import { destPayInfo, fuelTipLine } from './intel.js';
 import { partnerTag } from './mafia.js';
 import { lineTick, lineWanted, startLine } from './orders.js';
 import { stat } from './panel-kit.js';
-import { defectLossLine, EMBARGO_TAG, etaOf, iceLines, moveCostLine, pressRoute, sailTags, slowButton, speedControl, tripEstimate } from './panel-ship-kit.js';
+import { defectLossLine, dueAt, EMBARGO_TAG, etaOf, iceLines, moveCostLine, pressRoute, sailTags, slowButton, speedControl, tripEstimate } from './panel-ship-kit.js';
 import { tradeAtSea } from './panel-ship-trade.js';
 import { patrolLine, piracyLine } from './piracy.js';
 import { searchText } from './portsearch.js';
@@ -48,6 +48,7 @@ import { reefDetour } from './reefs.js';
 import { isStrict, riskLines } from './risk.js';
 import { routeChip } from './route.js';
 import { shadyLines } from './shady.js';
+import { stopFromMap } from './stoprow.js';
 import { errandTick, grainCity, grainCityLine } from './summerkit.js';
 import { briefWarning } from './summersea.js';
 import { watersLabel } from './waters.js';
@@ -321,6 +322,7 @@ export function sailFromMap(app, port) {
   const { state, ctx } = app;
   const ship = app.ui.selectedShip != null ? shipById(state, app.ui.selectedShip) : null;
   if (!ship || ship.owner !== app.ui.activeCompany) return false; // aucun de vos navires choisi : le zoom, comme avant
+  if (stopFromMap(app, ship, port)) return true; // une escale en chemin pour le défi de l'été (ui/stoprow.js)
   const contract = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
   const T = SHIP_TYPES[ship.type];
   const speed = app.form.speed[ship.id] ?? ship.plan?.speed ?? ship.pace ?? T.speed;
@@ -417,7 +419,7 @@ export function voyageTab(app, ship) {
   const loss = defectLossLine(state, ship, act.fuelToFinish(state, ctx, ship, v.speed), left / (24 * realKnots(ship, v.speed)));
   if (loss) box.append(h('p.small', loss));
   if (contract) {
-    const late = eta > contract.deadline;
+    const late = dueAt(state, ctx, ship) > contract.deadline;
     // Deux phrases entières : un morceau recollé en fin de phrase échapperait à la traduction anglaise.
     const qty = tonnes(contract.qty), good = GOODS[contract.good].name.toLowerCase(), by = date(contract.deadline, true);
     box.append(h('p', { class: late ? 'neg' : 'pos' }, isSealed(contract.good) ? (late ? `Cargaison confidentielle à livrer avant le ${by} : retard probable (pénalité de 3 % par jour).` : `Cargaison confidentielle à livrer avant le ${by}.`) : late

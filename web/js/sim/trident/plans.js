@@ -12,7 +12,7 @@ import { shipDwt } from '../tech.js';
 import { allWorth, dayOf, draw, matesOf, summerProfit } from './kit.js';
 import { waiting } from './wait.js';
 import { isEntered } from './enter.js';
-import { daysTo, enterBest, loadOf, roamer, usable } from './plankit.js';
+import { daysTo, enterBest, loadOf, roamer, stopOver, usable } from './plankit.js';
 import { leadingCity, votesLeft, voteWhy } from './cities.js';
 import { pieceOf, pieceWhy } from './light.js';
 import { loadOdd, oddLoad, oddPrice } from './cargo.js';
@@ -60,6 +60,11 @@ function takes(state, now, c, ship, port, W) {
 const light = {
   day(state, ctx, now, c, W) {
     for (const s of shipsOf(state, c.id)) if (s.status === 'sea' && !s.errand && now.data.pieces.some((p) => p.port === s.voyage.to) && takes(state, now, c, s, s.voyage.to, W)) setErrand(state, s.id, s.voyage.to);
+    // En chemin : une pièce près de la route d'un navire, ou le chantier pour celui qui en porte une.
+    stopOver(state, ctx, c, shipsOf(state, c.id).filter((s) => s.status === 'sea').flatMap((ship) => {
+      const p = pieceOf(now, ship);
+      return p ? [{ ship, port: now.data.port, gain: pieceWorth(state, now, c, p, W) }] : now.data.pieces.filter((x) => takes(state, now, c, ship, x.port, W)).map((x) => ({ ship, port: x.port, gain: pieceWorth(state, now, c, x, W) * 0.4 }));
+    }), W);
   },
   lure(state, now, c, ship, o, W) {
     const p = pieceOf(now, ship);
@@ -92,7 +97,10 @@ const cargo = {
     const s = usable(state, c).find((x) => x.id === l.ship);
     if (!s || l.from == null) return;
     const here = s.status === 'sea' ? s.voyage.to : s.port;
-    if (now.data.k[here] == null || here === l.from || rate(state, now, here) < least(state, now, c, W)) return;
+    if (now.data.k[here] == null || here === l.from || rate(state, now, here) < least(state, now, c, W)) {
+      stopOver(state, ctx, c, Object.keys(now.data.k).filter((p) => p !== l.from && rate(state, now, p) >= least(state, now, c, W)).map((port) => ({ ship: s, port, gain: cargo.lure(state, now, c, s, { to: port }, W) })), W);
+      return;
+    }
     if (s.status === 'sea') { if (!s.errand) setErrand(state, s.id, here); } else sellOddHere(state, s.id);
   },
   lure(state, now, c, ship, o, W) {

@@ -149,7 +149,7 @@ function handOver(state, m, ship, notes) {
   tg.cash += m.half; // comme une vente au courtier : ni au bénéfice, ni aux dépenses
   ship.owner = by.id; ship.gift = null; // un prix du Trident ne l'est que pour qui l'a gagné (sim/pact.js pactShips)
   ship.name = fleetName(state, by.id, ship.name, ship.id);
-  Object.assign(ship, { boughtT: state.t, paid: m.value, earned: 0, spent: 0, orders: null, captainLimits: null, plan: null, lotBuy: null, aiRetire: null, aiLate: null, guardsNext: false, hurricane: null, fogg: null, st: null });
+  Object.assign(ship, { boughtT: state.t, paid: m.value, earned: 0, spent: 0, orders: null, captainLimits: null, plan: null, stop: null, lotBuy: null, aiRetire: null, aiLate: null, guardsNext: false, hurricane: null, fogg: null, st: null });
   shipTrack(state, ship);
   shipLog(state, ship, `${tg.name} le perd : son équipage passe chez ${by.name}`);
   onHostile(state, by, tg, m.price, true); // le coup bas est déjà compté ; l'argent, contre la cible (créance, sim/takeover.js spentAgainst)

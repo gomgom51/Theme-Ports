@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-554 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+557 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -480,7 +480,7 @@ Moteur économique : cours mondiaux, marchés locaux (offre et demande), carbura
 | `GOLDEN_CHANCE` | part des contrats qui sont une affaire en or |  |
 | `GOLDEN_EXPRESS` | Affaire en or express (un tiers environ) : le chargeur exige un navire plus rapide que celui de référence et un délai sans marge (le voyage du navire de référence, plus 3 jours : qui la prend tard doit forcer… | `share`, `speed`, `deadline`, `pay` |
 | `GOLDEN_LEAD` | Une affaire en or est la meilleure offre (choix du propriétaire 2026-12-12 : « the golden deals need to be golden ») | `priced`, `shown` |
-| `LATE` | Retard : pénalité par jour (part de la paie), plafonnée | `day`, `max` |
+| `LATE` | Retard : pénalité par jour (part de la paie), plafonnée ; spoil : la part d'une denrée périssable gâtée par jour | `day`, `max`, `spoil` |
 
 ### `sim/events.js`
 
@@ -1164,6 +1164,14 @@ Drôles d'associés (Max) : la plus riche avec la plus pauvre, la deuxième avec
 |---|---|---|
 | `PAIRS` | the subject of the file, just above | `id`, `fits` |
 
+### `sim/trident/plankit.js`
+
+Ce que partagent les plans de l'ordinateur pour les défis de l'été (minds.js, plans.js, seaplans.js) : ses navires libres, le chargement, les jours de mer, le navire (ou les navires) qu'il inscrit, et l'escale en chemin
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `ASIDE` (inside this file only) | milles de détour, à vol d'oiseau, au-delà desquels il n'essaie pas |  |
+
 ### `sim/trident/plans.js`
 
 La suite de minds.js : ce que l'ordinateur fait des jeux de la deuxième vague (le sans-faute, la vieille dame, les deux villes, le grand ouvrage, la cargaison de Max, les associés, la bouteille d'Augustin ; ceux qui se jouent en mer : seaplans.js)
@@ -1212,6 +1220,15 @@ La suite de plans.js : ce que l'ordinateur fait des jeux qui se jouent en mer (l
 | `STRETCH` (inside this file only) | jours : un pas du classement |  |
 | `GOOD` (inside this file only) | milles : une bonne bouteille, jetée le 1er juin |  |
 | `SEA_PLANS` | — |  |
+
+### `sim/trident/stop.js`
+
+S'arrêter en chemin pour le défi de l'été (choix du propriétaire, 2026-12-31 : « Yes, she stops and the client waits ») : un navire qui a déjà où aller fait escale, cargaison à bord, dans un port du Trident, puis repart tout seul vers le port où on l'attend
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `JUST` (inside this file only) | milles : un canal franchi à l'instant ne se repaie pas |  |
+| `STAY` (inside this file only) | heures à quai ; ailleurs, il repart aussitôt | `search`, `piece` |
 
 ### `sim/trident/streak.js`
 

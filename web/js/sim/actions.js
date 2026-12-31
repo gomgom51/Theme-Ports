@@ -237,11 +237,12 @@ export function planVoyage(state, ctx, ship, to, speed) {
   }
   // Côte fragile fermée après une marée noire : la cargaison d'un contrat signé avant passe quand même.
   if (hullBanned(state, ship, to) && contractById(state, ship.cargo?.contractId)?.to !== to) return { error: hullBanText(company, to) };
+  const stops = ship.stop?.port === to; // une escale pour le défi de l'été, cargaison à bord (sim/trident/stop.js)
   if (ship.cargo) {
     if (ship.cargo.contractId) {
       const c = contractById(state, ship.cargo.contractId);
-      if (c && c.to !== to && !PORTS[to].far) return { error: `La cargaison est attendue à ${portName(c.to)}.` };
-    } else if (!eco.portHandles(to, ship.cargo.hold) && !PORTS[to].far) {
+      if (c && c.to !== to && !stops && !PORTS[to].far) return { error: `La cargaison est attendue à ${portName(c.to)}.` };
+    } else if (!eco.portHandles(to, ship.cargo.hold) && !stops && !PORTS[to].far) {
       return { error: `${portName(to)} ne peut pas décharger cette cargaison.` };
     }
   }
@@ -365,8 +366,11 @@ function launch(state, ctx, ship, plan) {
     const r = buyFuel(state, ship.id, fuelToBuy(ship, p.needFuel));
     if (!r.ok || ship.fuel < p.needFuel) return fail(`Carburant insuffisant et pas assez d'argent pour faire le plein (${Math.round(p.needFuel)} t nécessaires).`, r.why === 'carburant-fonds' ? r.why : null);
   }
+  const S = ship.stop, calls = S?.port === plan.to; // calls : il part pour une escale du défi, et repartira vers S.to (sim/trident/stop.js)
+  let spared = 0; // ses péages déjà payés
   for (const c of p.canals) {
     const fee = eco.canalFee(T, c);
+    if (S?.paid.includes(c)) { S.paid = S.paid.filter((x) => x !== c); spared += fee; continue; }
     book(state, company, -fee, 'ports', ship);
     shipLog(state, ship, `Péage du ${CANAL_NAMES[c]} : ${money(fee)}`);
   }
@@ -395,7 +399,7 @@ function launch(state, ctx, ship, plan) {
   ship.voyage = {
     guards, // gardes armés à bord pour ce voyage (sim/piracy.js)
     from: ship.port, to: plan.to, speed: p.speed, closed: p.closed, progress: 0,
-    departT: state.t, nm: p.nm, eta: p.eta, waitCanal: null, stalledUntil: 0, storms: [], startCond: ship.condition,
+    departT: state.t, nm: p.nm, eta: p.eta, waitCanal: null, stalledUntil: 0, storms: [], startCond: Math.max(ship.condition, S?.cond || 0),
     seaOrder: orderOf(state), // ordre des mers du départ : pirates, amende d'embargo et inspection s'y tirent (sim/order.js, règle n° 1)
     pirates: piracyNow(state, ship), // zones réveillées et vagues de piraterie du départ (sim/piracy.js, règle n° 1)
     ...(convoy ? { convoyNm: piracyAlong(p.route, piracyNow(state, ship)).find((z) => z.zone.id === convoy.zone)?.nm || 0 } : {}), // convoi de danger : les milles où les pirates l'attendent
@@ -404,31 +408,34 @@ function launch(state, ctx, ship, plan) {
   };
   // Suivi du navire : un voyage de plus (sa recette s'inscrit à la livraison ou à la vente).
   const st = shipTrack(state, ship), ctr = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
-  st.trips.push({
-    from: ship.port, to: plan.to, d0: state.t, d1: null, nm: Math.round(p.nm),
+  const cost = Math.round(p.fuelCost + p.fees - spared + (p.escortOut || 0)); // frais du voyage (record « Le coup de l'année »)
+  const last = S ? lastTrip(state, ship) : null, same = last && last.d1 == null && last.rev == null && (ship.cargo || last.kind === 'lest') ? last : null; // parti d'une escale du défi : le même voyage continue
+  if (same) { same.to = calls ? S.to : plan.to; same.nm += Math.round(p.nm); same.cost = (same.cost || 0) + cost; }
+  else st.trips.push({
+    from: ship.port, to: calls ? S.to : plan.to, d0: state.t, d1: null, nm: Math.round(p.nm),
     kind: ship.dark ? 'noir' : ctr ? (ctr.charity ? 'aide' : 'contrat') : ship.cargo ? 'negoce' : 'lest',
-    good: ship.dark || isSealed(ship.cargo?.good) ? null : ship.cargo?.good || null, rev: null, // la confidentielle ne compte pour aucune marchandise
-    cost: Math.round(p.fuelCost + p.fees + (p.escortOut || 0)), // frais du voyage (record « Le coup de l'année »)
+    good: ship.dark || isSealed(ship.cargo?.good) ? null : ship.cargo?.good || null, rev: null, cost, // la confidentielle ne compte pour aucune marchandise
     fill: ship.cargo ? Math.round((ship.cargo.qty / Math.max(1, shipDwt(ship))) * 100) / 100 : 0, // cale remplie (ce qui compte pour les records)
     qty: ship.cargo?.qty || 0, // tonnes à bord (record « Tout l'avenir à bord »)
     ...(ship.contraband ? { colis: true } : {}), // un colis discret caché à bord : pour les conseillers, un voyage qui rapporte
   });
   if (st.trips.length > TRIPS_KEPT) st.trips.shift();
-  st.n++;
+  if (!same) st.n++;
   if (ship.cargo || ship.dark) st.nmL += p.nm; else st.nmB += p.nm;
-  commitOnDeparture(state, ship, plan.to, p.eta); // appel d'offres à destination : l'engagement s'annonce
-  commitLot(state, ship, plan.to, p.eta); // lot soldé à destination, choisi au départ : idem
+  // Appel d'offres à destination, ou lot soldé choisi au départ : l'engagement s'annonce (sauf pour une escale, avant et après).
+  if (!calls && !(same && plan.to === S.to)) { commitOnDeparture(state, ship, plan.to, p.eta); commitLot(state, ship, plan.to, p.eta); }
   if (ship.cargo && !ship.cargo.contractId) { // du grain pour le grenier vide : son prix se convient au départ
     const unit = grainDeal(state, ctx, ship, plan.to, ship.cargo);
     ship.cargo.fixed = unit == null ? null : { port: plan.to, unit };
   }
-  if (company.human) aimCargo(state, ship, plan.to, (p.eta - state.t) / HOURS_PER_DAY); // négoce : le cours visé, pour le bilan à la vente
+  if (company.human && !calls) aimCargo(state, ship, plan.to, (p.eta - state.t) / HOURS_PER_DAY); // négoce : le cours visé, pour le bilan à la vente
   // Pétrole : l'image d'un transporteur de pétrole se paie au départ, une fois par cargaison.
   if (ship.cargo && OIL_GOODS.includes(ship.cargo.good) && !ship.cargo.oilShame) {
     ship.cargo.oilShame = true;
     changeVirtue(company, -oilVirtueLoss(company), 'pétrole');
   }
   ship.via = null;
+  if (S && !calls) { if (S.errand?.port === plan.to) ship.errand = S.errand; ship.stop = null; } // reparti de son escale : la course cochée pour la suite revient
   if (ship.errand && ship.errand.port !== plan.to) ship.errand = null; // la course du défi (drapeau, fouille) était pour un autre port
   shipLog(state, ship, `Départ de ${portName(ship.port)} pour ${portName(plan.to)} (${Math.round(p.nm)} milles, ${p.speed} nœuds)`);
   ship.status = 'sea';
@@ -447,8 +454,8 @@ export function depart(state, ctx, shipId, to, speed, autoRefuel = true) {
   if (ship.busyWhat === 'contacts' || ship.busyWhat === 'planque') dropWait(state, ship); // appareiller arrête l'attente (sim/mafia.js)
   if (ship.busyWhat) {
     ship.plan = plan;
-    commitOnDeparture(state, ship, to, p.eta + Math.max(0, (ship.busyUntil || state.t) - state.t)); // s'engage dès la décision
-    commitLot(state, ship, to, p.eta + Math.max(0, (ship.busyUntil || state.t) - state.t));
+    const eta = p.eta + Math.max(0, (ship.busyUntil || state.t) - state.t);
+    if (ship.stop?.port !== to) { commitOnDeparture(state, ship, to, eta); commitLot(state, ship, to, eta); } // s'engage dès la décision ; une escale du défi n'engage rien
     return { ok: true, queued: true, plan: p };
   }
   return launch(state, ctx, ship, plan);
@@ -486,6 +493,7 @@ export function fuelToFinish(state, ctx, ship, speed) {
 
 export function cancelPlan(state, shipId) {
   const ship = shipById(state, shipId);
+  if (ship?.stop && ship.stop.port !== ship.port) { ship.errand = ship.stop.errand; ship.stop = null; } // l'escale du défi s'annule avec lui
   if (ship) ship.plan = null;
   return { ok: true };
 }
@@ -620,6 +628,7 @@ export function abandonContract(state, shipId) {
   ship.cargo = null;
   ship.plan = null;
   ship.lotBuy = null;
+  if (ship.stop) { const tr = lastTrip(state, ship); if (tr) tr.d1 ??= state.t; ship.stop = null; } // rendu à son escale du défi : le voyage finit là
   // Cargaison rendue à quai ; un navire déjà occupé (retenu par les inspecteurs, en réparation) la rend pendant ce temps.
   if (!ship.busyWhat || ship.busyWhat === 'chargement') startBusy(state, ship, 'déchargement', ABANDON.unloadHours);
   shipLog(state, ship, `Contrat abandonné : dédit de ${money(fee)} au chargeur`);

@@ -3734,6 +3734,8 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-pin.down::before { background: var(--muted); }
 .tri-tick { font-size: 13px; }
 .tri-tick.off { color: var(--muted); }
+.tri-row.tri-stopport { grid-template-columns: minmax(0, 1fr) auto; margin-left: 24px; }
+.tri-late { display: flex; flex-direction: column; gap: 1px; margin: 8px 0; padding: 8px 12px; border: 1px solid var(--bad); border-radius: 8px; background: color-mix(in srgb, var(--bad) 9%, var(--paper)); color: var(--bad); font-size: 14.5px; }
 .tri-line { font-size: 13.5px; padding: 5px 10px; margin: 6px 0; border-radius: 8px; border: 1px solid #d9b968; background: #fdf6e2; color: #3a2c10; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .tri-line .muted { color: #7a673c; }
 .tri-line .tri-tick.off { color: #7a673c; }
@@ -3779,6 +3781,7 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-callrow { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .tri-go { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 10px; }
 .tri-call .tri-go, .tri-callrow .tri-go { justify-content: flex-start; }
+.tri-go.tri-stopgo { flex-direction: column; flex-wrap: nowrap; align-items: flex-end; text-align: right; }
 .tri-line .tri-go .neg { color: #a3261d; }
 .tri-pods { display: grid; grid-template-columns: repeat(auto-fit, minmax(134px, 1fr)); gap: 8px; }
 .tri-pod { display: flex; flex-direction: column; gap: 1px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }

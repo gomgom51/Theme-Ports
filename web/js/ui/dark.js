@@ -70,6 +70,12 @@ function supplyLine(state, ship, short = false) {
     : h(cls, [h('span', `${icon} Armes et carburant pour les pirates (${zone}) : ${money(dk.pay)} au rendez-vous. Risque que la marine le trouve : ${riskWords(p, ship.crew || 0)}.`), crewHint(ship.crew), ' ', h('span', caught)]);
 }
 
+// Un gang de ce port en veut à la compagnie : à dire avant toute escale, chargé ou non.
+export function grudgeLine(state, company, to) {
+  const g = to ? grudgeAt(state, company, to) : 0;
+  return g ? h('div.risk-line.neg', `⚠ À ${portName(to)}, ${gangName(to)} en veut à votre compagnie jusqu'au ${date(g, true)} : à chaque escale, ${pctOf(DARK.grudgeSeize)} de risque de voir le navire ou l'équipage saisi (rançon à payer).`) : null;
+}
+
 // Lignes de risque pour un navire (cargaison noire à bord) et une escale `to`.
 export function darkLines(state, ship, to, { short = false } = {}) {
   const out = [];
@@ -125,8 +131,8 @@ export function darkLines(state, ship, to, { short = false } = {}) {
     ]));
     out.push(coverLine(company, { dark: true }));
   }
-  const g = to ? grudgeAt(state, company, to) : 0;
-  if (g) out.push(h('div.risk-line.neg', `⚠ À ${portName(to)}, ${gangName(to)} en veut à votre compagnie jusqu'au ${date(g, true)} : à chaque escale, ${pctOf(DARK.grudgeSeize)} de risque de voir le navire ou l'équipage saisi (rançon à payer).`));
+  const g = grudgeLine(state, company, to);
+  if (g) out.push(g);
   const vl = vendettaLine(state, company, to, false);
   if (vl) out.push(vl);
   return out;

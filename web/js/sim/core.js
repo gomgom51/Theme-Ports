@@ -500,6 +500,7 @@ export function createShip(state, rng, owner, typeId, { port, age = 0, condition
     gen: 0, opts: [], elecAhead: 0, freeOpt: null, wearK: 1, warrantyUntil: 0, // course technologique (sim/tech.js) : génération, options, avance de la batterie (ville verte), option offerte par le chantier, usure (Rotterdam), garantie
     orders: null, captainLimits: null, // ordres permanents (sim/orders.js) : ligne régulière ou capitaine à la barre
     lotBuy: null, // lot soldé à acheter à l'arrivée (sim/trade.js)
+    stop: null, // escale pour le défi, avant de reprendre sa route (sim/trident/stop.js)
     errand: null, gift: null, lent: null, via: null, // course pour le défi de l'été ({ k, port }, sim/trident/acts.js) ; l'hôte du Trident qui l'a offert
     surveyDue: firstSurveyDue(state.t, builtT, grace), fakeCert: null, // visite du chantier (sim/survey.js), certificat de complaisance
     aiRetire: null, // IA : commande du navire neuf qui le remplace (vendu à sa livraison, sim/ai.js)

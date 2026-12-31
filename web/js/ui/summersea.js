@@ -19,6 +19,7 @@ import { ROADS } from './mapsummer.js';
 import { currentLook, setCurrentLook } from './mapcurrents.js';
 import { but, pro, reasonsEl } from './tile.js';
 import { h, confirmBox, date, days, dialog, money, num, num1, pctOf } from './dom.js';
+import { stopRows } from './stoprow.js';
 import { badge, closeWindow, headed, leaveTo, portButton, reach, row, signUp, sumLine, whereIs, line } from './summerkit.js';
 
 const D = 24;
@@ -182,7 +183,7 @@ const brief = {
       s && s.status === 'sea' && to ? sumLine(`Elle arrive à ${portName(to)}`, `dans ${days(eta)}`) : null, s ? sumLine('Viktor la reprend, si elle n\'arrive nulle part', `dans ${days(briefLeft(state, now))}`) : null,
       wait.length ? h('p.small', { class: s.owner === cid ? 'warn-text' : '' }, `${wait.map((x) => `${x.name} (${state.companies[x.owner].name})`).join(', ')} : déjà à quai à ${portName(to)}. Le premier arrivé la prendra.`) : null,
       s && s.owner !== cid ? h('p.small', to && s.status === 'sea' ? `Pour la prendre : soyez à quai à ${portName(to)}, avec un navire inscrit, avant qu'elle n'arrive.` : 'Pour la prendre : soyez à quai, avec un navire inscrit, là où elle arrivera.') : null,
-      ...signUp(app, now, cid, redraw, { mine: (x, drop) => [row(state, x, `${SHIP_TYPES[x.type].name} · ${whereIs(state, x)}`, h('div.tri-go', [shipButton(app, x), drop]), 'on')], sub: kind }),
+      ...signUp(app, now, cid, redraw, { mine: (x, drop) => { const r = stopRows(app, [x], X.port ? [X.port] : [], redraw, { side: () => drop }); return r.length ? r : [row(state, x, `${SHIP_TYPES[x.type].name} · ${whereIs(state, x)}`, h('div.tri-go', [shipButton(app, x), drop]), 'on')]; }, sub: kind }),
       h('p.muted.small', 'Seuls les jours en mer comptent, pas les jours à quai.')];
   },
   alerts(state, now, cid, add) {
