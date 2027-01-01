@@ -516,4 +516,21 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   - It changes nothing that thirteen pairs can show. With the rule, every winner held 5 to 8 real records at the end. It started the countdown sooner in 8 games (a few days to
     1.6 years), but the three stunts set the date: of the 12 wins whose stunts were recorded, 8 came the day of the last one (the harbour fight 5 times, around the world 3).
   - One Legend win in each version is the sole master's player.
-  - The Shadow comes first in most of these games. Not looked into, and not comparable with the twenty games of v0.109: all four victories have changed since.
+  - **Limit of the test, found afterwards**: the seats are human companies, and nobody answers the navy's free call for them (`navyDaily` waits for a human; +8 on the compass, at
+    most every 90 days). No free operation in the 19 final states kept, 12 paid ones. A computer rival answers it in a real game. Respect is handicapped, in both versions alike.
+- **Why Respect wins so little lately** (2027-01-01, owner's « can i get an analysis on why respect wins so little », « lately »). The same 26 games read again next to the twenty of v0.109
+  (compass read in January, June and September); no new game.
+
+  | | v0.109, 20 games | v0.116, 26 games |
+  |---|---|---|
+  | Fifth deed (middle) | year 5.4 | year 5.1 |
+  | Six months started / finished | 15 / 14 | 16 / **0** |
+  | Compass at year 4 / 5 / 6 (middle) | 34 / 42 / 56 | 6 to 10 / 6 to 14 / 5 |
+  | Bought before its countdown | 5 | 9 |
+
+  - **The six months count only at a compass of 75** (`VICTORY.repOrder`, v0.110). In 12 of the 14 wins of v0.109 the middle reading was 69 or less. In 15 of today's 16 countdowns the
+    compass never read above 47; no day had counted in any countdown still running in the final states kept. Six months without the condition, at v0.109's pace from start to win (1.1
+    years in the middle), would come before anybody's win in 10 of the 26 (an estimate: rivals would have played differently).
+  - **The Shadow pulls harder**: pirates supplied about twice a year from year two (-8 each, v0.110), and five points off the neutral point each time (v0.113): 45 or 50 at the end in 17 of 19
+    final states. « Loi du silence » now smothers every good deed (v0.116), 75 times in the 26 games.
+  - Lowering the 75 to 60 alone would change nothing in these games. Respect bought more often (13 of 26 against 6 of 20, by the sole master each time it is known) may be luck.
