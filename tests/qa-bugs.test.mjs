@@ -298,6 +298,17 @@ const CHECKS = {
     me.bankrupt = true;
     same(canTakeover(st, me.id, r.id).ratio, 0, 'taille d\'une compagnie en faillite');
   },
+  // « i dont hear the signature sound when i sign » (Clement, v0.116) : le son était dans SAMPLES, rien dans play() ne le jouait (v0.114 à v0.116).
+  'chaque son enregistré a son fichier, et quelque chose le joue'() {
+    const code = readFileSync(`${WEB}/js/ui/audio.js`, 'utf8'), at = code.indexOf('const SAMPLES = {'), end = code.indexOf('\n};', at), rest = code.slice(end);
+    const list = [...code.slice(at, end).replace(/\/\/.*/g, '').matchAll(/'?([\w-]+)'?: '(sons\/[^']+)'/g)];
+    if (list.length < 30) throw new Error(`liste des sons mal lue (${list.length})`);
+    const made = [...rest.matchAll(/playSample\(`([\w-]+)\$\{/g)].map((m) => m[1]); // « skill-… », « flap… » : le nom se compose
+    const mute = list.filter(([, name]) => !rest.includes(`playSample('${name}'`) && !made.some((p) => name.startsWith(p)) && !new RegExp(`(SEQ_ORDER = .*|SHUFFLE_END = .*|=== )'?${name}\\b`).test(rest)).map(([, name]) => name);
+    if (mute.length) throw new Error(`jamais joué : ${mute.join(', ')}`);
+    const lost = list.filter(([, , src]) => !existsSync(`${WEB}/${src}`)).map(([, , src]) => src);
+    if (lost.length) throw new Error(`fichier absent : ${lost.join(', ')}`);
+  },
 };
 
 let failed = 0;

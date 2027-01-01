@@ -143,7 +143,8 @@ limit, a brass handle on today's loan. Pull right = borrow, left = repay, by rou
 the cash follow while you pull, nothing is done before the key under the bar. Cargo loans take their share at the left end (brown, hatched), the zone
 above 85 % is orange with its rate printed. The pull is `app.form.loanWant`, never saved.
 - **Borrowing is signed**: `.btn.sign` is a credit contract on pale blue cheque paper with a fountain pen; once `app.act` has gone through, a copy of it is signed for 1.7 s
-  in time with `sons/signature.mp3` (his file; `STROKES` in `ui/signature.js` = the three strokes and when each is heard, change both together).
+  in time with `sons/signature.mp3` (his file; `STROKES` in `ui/signature.js` = the three strokes and when each is heard, change both together). The cash tiles roll only once it has finished. Silent from v0.114 to v0.116: the
+  file was in `SAMPLES`, but `play()` in `ui/audio.js` had no line for it. A recorded sound needs both, and `tests/qa-bugs.test.mjs` now checks it.
 - **Repaying** is a plain navy key, no sound.
 - **« Se rembourse tout seul le 1er »**: the switch and 1 / 2 / 3 months of costs, with the sum kept.
 

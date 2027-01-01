@@ -10,8 +10,9 @@ caisse-achat.mp3  l'argent sort, à chaque touche qui fait payer : le tiroir-cai
             niveau de caisse.mp3 dans le jeu), joué au gain 1
 signature.mp3  on emprunte à la banque : un stylo qui signe (« signature », oxidvideos, Pixabay n° 189086, d'après le nom du fichier),
             fourni par l'auteur du jeu (2026-12-30). Très bas à l'origine (-42 LUFS) : silences de tête et de fin retirés, monté de
-            20 dB (-22 LUFS), 1,5 s, joué au gain 1. Ses trois gestes (0,02 à 0,32 s, 0,46 à 1,06 s, 1,10 à 1,26 s) sont ceux de
-            l'encre à l'écran (STROKES, web/js/ui/signature.js) : un autre fichier demande d'autres temps
+            20 dB (-22 LUFS), 1,5 s, joué au gain 1,4 (proche de la caisse des achats). Ses trois gestes (0,02 à 0,32 s, 0,46 à
+            1,06 s, 1,10 à 1,26 s) sont ceux de l'encre à l'écran (STROKES, web/js/ui/signature.js) : un autre fichier demande
+            d'autres temps
 chalumeau.mp3  le tampon Embargo découpé au chalumeau (« welding torch multiple », u_xg7ssi08yr, Pixabay n° 421345, d'après le nom du
             fichier), fourni par l'auteur du jeu (2026-12-31) : sa deuxième soudure entière (4,2 s), une courte pause, une reprise. Puis
             la plaque qui tombe, faite avec ElevenLabs (abonnement payant de l'auteur : usage commercial), gardée à sa demande.
