@@ -235,7 +235,9 @@ none); the battle report then says « pas de prime des assureurs : navire non as
 Only ships carrying a parcel. Zones: 200 nm around every enforcing-country port (rate 0.12/day) and
 the Caribbean anti-drug zone (0.18/day); × equip `sanction`. Phases: evade
 `clamp(0.12 + 0.05 × (speed − 14) + brouilleur 0.2, 0.05, 0.8)`, hidden
-`clamp(1 − 0.75 × CONCEALMENT × crewDiscretion × conceal, 0.05, 0.9)`. Caught: the parcel fine of a port (`seizureFine`: the pay for the first catch of the year, 3 × after, 500 k$ at least, [11](11-grey-black-trade.md)),
+`clamp(1 − 0.75 × concealFactor, 0.05, 0.9)`, the same hull, crew, hiding places and Smugglers skill as at port customs
+([11](11-grey-black-trade.md)); the skill counts at sea since 2027-01-01 (owner's yes: its text said « hidden parcels are found 12 % less often », and
+only customs read it). The step of « Le passeur » stays for port customs only. Caught: the parcel fine of a port (`seizureFine`: the pay for the first catch of the year, 3 × after, 500 k$ at least, [11](11-grey-black-trade.md)),
 virtue −5 then −15 (`SEIZURE`), ship stalled 10–25 days.
 
 On screen (`ui/notes-ships.js`, note `patrol` with its `report`): every outcome is a toast with a "Le contrôle" button

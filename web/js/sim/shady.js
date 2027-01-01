@@ -212,7 +212,7 @@ function checkPapers(state, rng, ship, port, onNote) {
 }
 
 // ---------- Colis discrets ----------
-export function crewDiscretion(ship) { return [1, 0.9, 0.8, 0.75][ship.crew || 0] ?? 1; }
+function crewDiscretion(ship) { return [1, 0.9, 0.8, 0.75][ship.crew || 0] ?? 1; }
 // Probabilité que la douane d'un port trouve le colis lors d'une escale.
 // company : le propriétaire (son port de l'ombre : la douane y regarde ailleurs ; ✮4 avec le gang de ce port, sim/mafia.js :
 // personne n'y fouille ses navires).
@@ -224,7 +224,7 @@ export function detectionChance(ship, port, company = null, steps = 0, ok = 1) {
   return k * ok * officerK(company, ship, port) * customsLevel(PORTS[port].flag) * concealFactor(ship, steps);
 }
 // Ce qui, à bord, cache un colis (plus bas = mieux caché) : la coque (CONCEALMENT), l'équipage,
-// les cachettes aménagées et le savoir-faire en contrebande. La douane multiplie par sa sévérité.
+// les cachettes aménagées et le savoir-faire en contrebande. La douane multiplie par sa sévérité ; les garde-côtes le lisent aussi (sim/patrols.js).
 export function concealFactor(ship, steps = 0) {
   return stepUp((CONCEALMENT[ship.type] ?? 1) * crewDiscretion(ship) * equipMod(ship, 'conceal') * skillConceal(ship), steps);
 }

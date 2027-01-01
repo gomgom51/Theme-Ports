@@ -54,6 +54,13 @@ const CHECKS = {
     ship.cargo.qty = 4000; commitOnDeparture(st, ship, 'karachi', st.t + 11 * D);
     same(said(), 2, 'annonces, la quantité changée');
   },
+  // « Les colis cachés sont 12 % moins souvent trouvés, par niveau » ne valait qu'à la douane des ports (jusqu'à la v0.116).
+  async 'les Contrebandiers cachent aussi un colis aux garde-côtes'() {
+    const { patrolRisk } = await js('sim/patrols.js'), route = ctx.route('cartagena', 'rotterdam', []);
+    const found = (level) => 1 - patrolRisk({ type: 'caboteur', contraband: {}, skills: { contrebande: level } }, route, 11.5).hidden;
+    same((found(1) / found(0)).toFixed(2), '0.88', 'colis trouvés en mer au niveau 1, pour un sans la spécialité');
+    same((found(3) / found(0)).toFixed(2), '0.64', 'colis trouvés en mer au niveau 3, pour un sans la spécialité');
+  },
   // Même partie : « Retard de 0 jour : pénalité de 0 % », et 4 517 $ retirés.
   async 'quelques heures de retard ne se disent pas « 0 jour »'() {
     const { resolution } = await js('sim/payments.js'), st = load();

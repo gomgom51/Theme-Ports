@@ -2,13 +2,13 @@
 // patrouilles anti-drogue des Caraïbes. Elles ne s'intéressent qu'aux navires qui
 // cachent un colis : repérage (fuir ?), fouille (le trouver ?), puis le résultat.
 import { PORTS, PORT_IDS, FLAGS } from '../data/ports.js';
-import { ENFORCING, CONCEALMENT } from '../data/sanctions.js';
+import { ENFORCING } from '../data/sanctions.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { haversineNm } from './routing.js';
 import { book, news, changeVirtue, shipLog, companyOf } from './core.js';
 import { HOURS_PER_DAY } from './util.js';
 import { equipMod, hasEquip } from './equipment.js';
-import { firstCatch, seizureFine, seizureVirtue, crewDiscretion, parcelTrace } from './shady.js';
+import { firstCatch, seizureFine, seizureVirtue, concealFactor, parcelTrace } from './shady.js';
 import { hushUp } from './cover.js';
 import { onStain } from './honours.js';
 import { hourDrawn, nextDraws } from './fate.js';
@@ -44,10 +44,11 @@ export function patrolsAlong(route) {
   }
   return [...found.values()];
 }
-// Les deux phases : échapper au contrôle, puis résister à la fouille.
+// Les deux phases : échapper au contrôle, puis résister à la fouille. Ce qui cache un colis au port le cache en mer (concealFactor :
+// coque, équipage, cachettes et, depuis le 2027-01-01, le savoir-faire des Contrebandiers), sauf le cran du méfait « Le passeur ».
 function phases(ship, speed) {
   const evade = Math.max(0.05, Math.min(0.8, 0.12 + Math.max(0, speed - 14) * 0.05 + (hasEquip(ship, 'brouilleur') ? 0.2 : 0)));
-  const hidden = Math.max(0.05, Math.min(0.9, 1 - 0.75 * (CONCEALMENT[ship.type] ?? 1) * crewDiscretion(ship) * equipMod(ship, 'conceal')));
+  const hidden = Math.max(0.05, Math.min(0.9, 1 - 0.75 * concealFactor(ship)));
   return { evade, hidden };
 }
 // Risque d'un voyage avec un colis à bord (affiché avant le départ).
