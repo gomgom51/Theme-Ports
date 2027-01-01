@@ -504,3 +504,16 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
     out): same picture. Rank correlation 0.87; old tanker 2.0 M$ a year against 10.5 for the MR; ULCC 25 against 39 for the VLCC; LNG carrier 99, giant container ship 85; not
     one LPG carrier kept six months. Only ships still owned that day can be read. Two sums say nothing about a ship and are taken out: goods bought and still on board, and
     the War room's price wars, booked on one ship (up to 114 M$).
+- **Two deeds for one record, with and without, on v0.116** (2027-01-01, owner's « test if in the current patch, removing 2 deeds and misdeed for a record could improve balance
+  [...] check if Legend victory wins less but still wins a bit without deeds? »). Thirteen starts played twice, once as published and once with `BADGES.places` at 0
+  (`--path all --new --rotate --seed 101…113 --years 10 --difficulty tresdifficile --play-on`, stopped at the Legend's win). No crash, no NaN. **The rule was not changed.**
+
+  | | Two deeds for one record | Without |
+  |---|---|---|
+  | Legend wins within ten years | 8 of 13 (middle 7.1 years) | 9 of 13 (7.7) |
+  | First win: Legend / Shadow / Respect / Sole Master | 4 / 9 / 0 / 0 | 5 / 8 / 0 / 0 |
+
+  - It changes nothing that thirteen pairs can show. With the rule, every winner held 5 to 8 real records at the end. It started the countdown sooner in 8 games (a few days to
+    1.6 years), but the three stunts set the date: of the 12 wins whose stunts were recorded, 8 came the day of the last one (the harbour fight 5 times, around the world 3).
+  - One Legend win in each version is the sole master's player.
+  - The Shadow comes first in most of these games. Not looked into, and not comparable with the twenty games of v0.109: all four victories have changed since.
