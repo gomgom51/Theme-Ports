@@ -15,7 +15,7 @@ export const SUBJECTS = {
     facts: {
       max: [(x) => `Racheter ou briser chaque concurrent, dès le niveau ${x.buyLv} du bureau (${x.buySum} d'actifs).`, (x) => `Racheter : peser ${x.size} fois le concurrent, puis ses actionnaires votent.`, 'Briser : sa dette dépasse sa limite, et c\'est vous qui l\'avez le plus frappé.'],
       petruta: [(x) => (x.endless ? 'Cette partie n\'a pas de date de fin : la fortune seule ne la gagne pas. Elle ouvre toutes les autres victoires.' : 'La partie finit à une date. La plus grosse valeur nette gagne.'), 'Valeur nette : caisse, navires et marchandises, moins la dette, plus vos honneurs.', 'Si quelqu\'un remplit une autre victoire avant, la partie s\'arrête.'],
-      grace: [(x) => `Réputation 100, ${x.deeds} hauts faits, le niveau ${x.repLv} du bureau, puis tenir ${x.hold} mois.`, (x) => `Pendant ces ${x.hold} mois, réussir aussi ${x.navyOps} opérations de la marine.`, (x) => `Descendue sous 100 ? Vous avez ${x.graceDays} jours pour remonter.`],
+      grace: [(x) => `Réputation 100, ${x.deeds} hauts faits, le niveau ${x.repLv} du bureau, puis tenir ${x.hold} mois.`, (x) => `Une fois à 100, réussir aussi ${x.navyOps} opérations de la marine.`, (x) => `Descendue sous 100 ? Vous avez ${x.graceDays} jours pour remonter.`],
       leo: [(x) => `Tenir ${x.recs} des ${x.allRecs} records en même temps, ${x.hold} mois.`, (x) => `Puis ${x.stunts} exploits, tirés quand le compte à rebours démarre.`, 'Une collection reste à la première compagnie qui la complète.'],
       viktor: ['Entrer sur la liste noire, puis dans la famille (✮4) d\'un gang des quatre pays sous embargo.', (x) => `Faire descendre le cap moral à ${x.low}, et l'y garder ${x.hold} mois.`, (x) => `Au bout gagne qui l'a le plus fait descendre en ${x.pull} mois.`],
     },
@@ -194,7 +194,7 @@ export const SUBJECTS = {
     facts: {
       max: ['Vous n\'en avez pas : « Seul maître à bord » se gagne le jour où le dernier concurrent tombe.', (x) => `Les leurs durent ${x.hold} mois. C'est votre dernière chance de les arrêter.`, 'Un coup du QG, un record contesté ou un doute semé fait attendre un compte à rebours.'],
       petruta: [(x) => (x.endless ? 'Cette partie n\'a pas de date de fin : seule une des autres victoires la termine.' : 'Le vôtre, c\'est le calendrier : la partie finit à une date, et la plus riche gagne.'), (x) => `Les autres victoires demandent de tenir ${x.hold} mois. C'est le temps d'agir.`, 'Un coup du QG stratégique fait attendre un compte à rebours.'],
-      grace: [(x) => `Réputation 100, ${x.deeds} hauts faits, niveau ${x.repLv} : alors commencent ${x.hold} mois.`, (x) => `${x.navyOps} opérations de la marine sont à réussir avant la fin. Une opération réussie le reste.`, (x) => `Sous 100, vous avez ${x.graceDays} jours pour remonter, sinon tout recommence.`],
+      grace: [(x) => `Réputation 100, ${x.deeds} hauts faits, niveau ${x.repLv} : alors commencent ${x.hold} mois.`, (x) => `${x.navyOps} opérations de la marine sont à réussir, pendant ces mois ou après. Une opération réussie le reste.`, (x) => `Sous 100, vous avez ${x.graceDays} jours pour remonter, sinon tout recommence.`],
       leo: [(x) => `${x.recs} records en même temps lancent ${x.hold} mois.`, 'Un record contesté le fait attendre, jusqu\'à ce que vous refassiez la preuve.', (x) => `${x.stunts} exploits, tirés au départ, sont à réussir avant la fin.`],
       viktor: [(x) => `Liste noire, ✮4 dans les quatre pays, cap moral à ${x.low} : alors ${x.hold} mois.`, 'Au bout gagne qui a le plus fait descendre le cap moral.', 'Une étoile perdue le fait attendre, jusqu\'à ce que vous la regagniez.'],
     },
@@ -799,7 +799,7 @@ export const SUBJECTS = {
     take: {
       max: 'Les pirates coûtent de l\'argent, capitaine ! Et quelqu\'un d\'autre les enrichit !',
       petruta: 'Cap bas, prime haute. … Je lis la facture.',
-      grace: 'La mer est à nous tous. Quand il monte, des équipages rentrent chez eux.',
+      grace: 'La mer est à nous tous. Quand le cap monte, des équipages rentrent chez eux.',
       leo: (x) => `Quand il tient à ${x.lift}, deux embargos se lèvent : de nouveaux ports pour vous.`,
       viktor: 'Le cap moral. Le seul concurrent que je respecte. Faites-le tomber.',
     },
