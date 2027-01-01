@@ -62,8 +62,8 @@ export const LEADER_LINES = {
     ],
     moveOn: [
       () => 'Vous m\'attaquez, et vous signez : quelle politesse. La prochaine fois, entrez. On servira le thé, et vous me direz votre prix.',
-      () => 'Ce que vous m\'abîmez aujourd\'hui, je le rachète demain. Surtout, ne vous excusez pas.',
-      () => 'Vous vous donnez beaucoup de mal pour moi. Je suis touché. J\'ai aussi appelé mes avocats.',
+      () => 'Ce que vous détériorez aujourd\'hui, je le rachète demain. Pas besoin de vous excuser.',
+      () => 'Vous vous donnez beaucoup de mal pour moi. Je suis touché. Mes avocats aussi, d\'ailleurs.',
     ],
     lostTrident: [
       () => 'Vous avez gagné. Donnez-moi un prix pour ce trident, n\'importe lequel.',
@@ -118,7 +118,7 @@ export const LEADER_LINES = {
     moveOn: [
       () => 'Vous avez signé. Merci. Les braconniers ne signaient jamais. Je sais maintenant de quel côté regarder.',
       () => 'Vous m\'avez regardée en face avant de frapper. C\'est déjà ça.',
-      () => 'Un buffle blessé ne court pas : il attend dans l\'herbe haute. Je vous le dis parce que vous avez signé.',
+      () => 'Un buffle blessé ne court pas : il attend dans l\'herbe haute. Je vous le dis parce que je vous vois.',
     ],
     lostTrident: [
       () => 'Bien joué. Vous l\'avez gagné en mer, pas derrière un bureau. Je respecte ça.',
@@ -172,7 +172,7 @@ export const LEADER_LINES = {
       () => 'J\'aurais pu me cacher. J\'ai préféré que vous pensiez à moi.',
     ],
     moveOn: [
-      () => 'C\'est donc votre signature. Ravissante. Je la garde. J\'ai… mes raisons.',
+      () => 'C\'est donc votre signature. Ravissante. Je la garde parce que… voilà.',
       () => 'Encore vous, et encore au grand jour. On va finir par croire que vous m\'aimez bien.',
       () => 'J\'ai montré votre lettre à mes capitaines. Ils sont devenus très silencieux. Moi aussi.',
     ],

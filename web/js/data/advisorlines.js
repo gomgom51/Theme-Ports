@@ -301,7 +301,7 @@ export const ADVISOR_LINES = {
     hit: 'Vous comptez, enfin.',
     // Dans la lettre du mois, quand la vertu monte (sim/letter.js viktorWord).
     virtue1: 'On dit que vous avez bon cœur. C\'est un mal nécessaire. Ne vous habituez pas.',
-    virtue2: 'De la vertu, encore. Au début, il en faut. J\'ai regardé ailleurs.',
+    virtue2: 'De la vertu, encore. Au début, tout le monde en a besoin. Je regarderai ailleurs.',
     virtue3: 'Encore de la vertu. J\'espérais que ça vous passerait.',
     road: (x) => `Voyez ${x.who} pour « ${x.p} » : vous y êtes dans la course.`,
     lag: {
