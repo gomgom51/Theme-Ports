@@ -36,8 +36,8 @@ import { saleDialog, forcedWarning } from './forcedsale.js';
 import { FORCED } from '../sim/forcedsale.js';
 import { pendingBid, ownBid, canTakeover, takeoverOdds, mayBuy, sizeRatio, TAKEOVER, BREAK, breakOf, ownBreak, breakerOf, overLimit, canBreak } from '../sim/takeover.js';
 import { BLACKLIST, shadowCreditFull, shadowLoan } from '../sim/shadow.js';
-import { VICTORY, VICTORY_INFO, victoryOn, repGraceLeft, repLow } from '../sim/victory.js';
-import { orderOf } from '../sim/order.js';
+import { VICTORY, VICTORY_INFO, victoryOn, repGraceLeft, navyWon, navyLeft } from '../sim/victory.js';
+import { navyCall, navyNext, navyOp } from '../sim/navy.js';
 import { distressSale } from '../sim/chest.js';
 import { STUNTS, stuntsLeft } from '../sim/stunts.js';
 import { FAMILY_MOVES, FAMILY_IDS } from '../sim/family.js';
@@ -425,11 +425,14 @@ export function computeAlerts(state, ctx, companyId) {
     const H = company.pirateHunt, day = date(H.until, true);
     add('watch', '☠', `Les pirates de ${H.from} chassent vos navires jusqu'au ${day} : +${pctOf(H.k)} d'attaques en zone de pirates, compris dans le risque de chaque voyage.`, null, [`Pirates de ${H.from}`, `jusqu'au ${day}`]);
   }
+  // « La plus respectée » : 100 atteint, il manque des opérations de la marine, et aucune n'est en cours (ui/warroom.js dit la sienne et
+  // l'appel). Orange une fois les six mois tenus : la victoire n'attend plus qu'elles.
+  if (company.repHold && victoryOn(state, 'reputation') && navyLeft(company) > 0 && !navyOp(state, companyId) && !navyCall(state, companyId)) {
+    const all = state.t - company.repHold.since >= VICTORY.repHoldDays * 24, n = `${navyWon(company)} sur ${VICTORY.repNavy}`;
+    add(all ? 'watch' : 'info', '🚷', `« ${VICTORY_INFO.reputation.name} » demande ${VICTORY.repNavy} opérations de la marine réussies depuis que vous êtes à 100 : ${n}. Prochain appel de la marine le ${date(navyNext(state), true)}, à la compagnie la mieux réputée ; vous pouvez aussi l'appeler au QG stratégique.`, { warTool: 'libere' }, ['Opérations de la marine', n]);
+  }
   // « La plus respectée » : votre réputation parfaite est retombée sous 100 pendant la tenue, le délai pour y revenir court
   // (règle n° 1 : sinon le compte à rebours repart de zéro).
-  if (company.repHold && victoryOn(state, 'reputation') && repLow(state)) {
-    add('watch', '🌟', `Le cap moral est à ${Math.round(orderOf(state))} : le compte à rebours de « ${VICTORY_INFO.reputation.name} » attend qu'il remonte à ${VICTORY.repOrder}. Les jours déjà tenus restent acquis.`, { panel: 'victory', id: 'reputation', tab: 'course' }, ['Compte à rebours en attente', `cap moral à ramener à ${VICTORY.repOrder}`]);
-  }
   const graceLeft = victoryOn(state, 'reputation') ? repGraceLeft(state, company) : null;
   if (graceLeft != null) {
     const day = date(company.repHold.below + VICTORY.repHoldGrace * 24, true);

@@ -81,7 +81,7 @@ const CHECKS = {
   // « Semer le doute » suspend celui de la plus respectée ; même faute.
   'une réputation mise en doute attend'() {
     const st = inMay(), R = st.companies[1], h = honours.hon(R);
-    Object.assign(R, { blacklisted: false, infamy: 0, cash: 9e8, confidence: 100, virtue: 100, reputation: 100, level: 2, defences: {}, repHold: { since: st.t - 200 * D, below: null } });
+    Object.assign(R, { blacklisted: false, infamy: 0, cash: 9e8, confidence: 100, virtue: 100, reputation: 100, level: 2, defences: {}, repHold: { since: st.t - 200 * D, below: null }, repNavy: victory.VICTORY.repNavy });
     h.deeds = Object.fromEntries(honours.DEED_IDS.slice(0, victory.VICTORY.repDeeds).map((id) => [id, st.t]));
     same(victory.victoryProgress(st, R, 'reputation').won, true, 'gagnée sans doute');
     st.companies[0].cash = 5e8;

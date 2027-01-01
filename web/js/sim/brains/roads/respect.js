@@ -27,7 +27,7 @@ import { TRUST, standing, oilVirtueLoss, slowVirtue, virtueCap, shipsOf, netWort
 import { hon, HONOURS, DEEDS, DEED_IDS, deedCount, justAtRisk } from '../../honours.js';
 import { pointsEarned, XP_STEPS } from '../../crew.js';
 import { aidVirtue, aidStep } from '../../dark.js';
-import { NAVY, navyOp, navyStep } from '../../navy.js';
+import { navyOp } from '../../navy.js';
 import { tipDark, tipDarkCheck, TIP_DARK } from '../../plots.js';
 import { DENOUNCE_REP, denounceK } from '../../clients.js';
 import { SHOW } from '../../boatshow.js';
@@ -196,7 +196,7 @@ export const respect = Object.assign(Object.create(reputation), {
     return v;
   },
   // Un appel d'aide, ou une cargaison promise à la marine, qu'un navire libre peut encore servir : son pas de haut fait et sa vertu, ou
-  // ses points de cap moral, tant qu'aucun autre n'y va.
+  // sa part de l'opération, tant qu'aucun autre n'y va.
   calls(x) {
     const day = Math.floor(x.st.t / D);
     if (x._calls?.day !== day) {
@@ -213,11 +213,14 @@ export const respect = Object.assign(Object.create(reputation), {
     const going = x.ships.filter((s) => s.id !== ship.id && !s.cargo && (s.voyage?.to === p || s.port === p)).length;
     const mine = list.filter((k) => eco.holdFor(ship.type, k.good) && k.qty <= SHIP_TYPES[ship.type].dwt && (k.expires ?? k.deadline) > st.t + ((o?.days ?? 5) + 1.5) * D);
     if (mine.length <= going) return 0;
-    return 0.6 * Math.max(...mine.map((k) => (k.charity ? (this.deedTarget(x, 'aide') ? (aidStep(st, c, k) / HONOURS.aid) * DEED : 0) + this.lift(x, aidVirtue(st, c, k) * (1 - standing(c).virtue / 110)) : 0) + navyStep(st, c, k) * this.orderWorth(x)));
+    return 0.6 * Math.max(...mine.map((k) => (k.charity ? (this.deedTarget(x, 'aide') ? (aidStep(st, c, k) / HONOURS.aid) * DEED : 0) + this.lift(x, aidVirtue(st, c, k) * (1 - standing(c).virtue / 110)) : 0) + (k.navy != null ? this.navyShare(x, k) : 0)));
   },
+  // Une cargaison promise à la marine, ou le départ à vide qui va la chercher : une seule manque et l'opération est perdue. La bourse du
+  // plan, souvent vide, les laissait à quai pour quelques centaines de milliers de dollars (quatre parties reprises le 2027-01-01).
+  promised(x, o) { return o.kind === 'contract' ? o.c.navy != null : o.kind === 'empty' && !!this.calls(x)[o.to]?.some((k) => k.navy != null); },
   aidLeft(x) { return !!navyOp(x.st, x.cid) || this.deedTarget(x, 'aide') || standing(x.c).virtue < virtueCap(x.c) - 1; },
-  // Appeler la marine (reputation.js navyOne) : ses points de cap moral, au prix du moment, contre ce qu'elle demande.
-  navyWorth(x, price) { return x.worthOfGain(this.orderWorth(x) * NAVY.order) > price; },
+  // Appeler la marine (reputation.js navyOne) : ce que vaut l'opération (navyValue), au prix du moment, contre ce qu'elle demande.
+  navyWorth(x, price) { return x.worthOfGain(this.navyValue(x)) > price; },
   // L'allure lente rapporte de la vertu : ce qu'elle vaut entre dans le choix de la vitesse (planner.js pace).
   slowGain(x, ship, v, days) {
     const s = standing(x.c);

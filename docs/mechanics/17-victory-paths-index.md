@@ -32,7 +32,7 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 | Blacklist `BLACKLIST.infamy`, stars `starIn` / `DARK_FLAGS`, order `ORDER`, `orderOf` | `sim/shadow.js`, `sim/mafia.js`, `sim/order.js` | shadow |
 | The family's moves `FAMILY`, `FAMILY_MOVES`, `buyFamily`, `familyDaily`, `councilAhead`; reader `familyOn` (reports, council, customs tips) | `sim/family.js`, `sim/order.js`; bought in the war room, `ui/owntools.js` | shadow |
 | Tools of the war room's second row: `OWN` (price, once a year), `callNavy` (call the navy); `REOPEN`, `startReopen`, `reopenDaily`, `duelOf` (reopen a record) | `sim/owntools.js`, `sim/navy.js`, `sim/reopen.js` | reputation, legend |
-| Respect's compass line: `VICTORY.repOrder` 75, `repLow`; the navy's operations `NAVY`, `navyDaily`, `navyDelivered` | `sim/victory.js`, `sim/navy.js` | reputation |
+| Respect's two navy operations: `VICTORY.repNavy`, `navyWon`, `navyLeft` (`company.repNavy`); the operations `NAVY`, `navyDaily`, `navyDelivered` | `sim/victory.js`, `sim/navy.js` | reputation |
 | Pirates supplied: `SUPPLY`, `startSupply`, `supplyMet`, `watchSupply` | `sim/supplies.js` | shadow |
 | The war chest: `CHEST`, `buyDistressed`, `chestOf`, `raidCash`, `payRaid` | `sim/chest.js`, `sim/takeover.js` | domination |
 | The stunts: `STUNTS`, `drawStunts`, `stuntState`, `stuntsCheck`, `tourArrived`, `fightWon` | `sim/stunts.js` | legend |
@@ -72,7 +72,7 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 | Advisor's page: what is missing to win (`NEED`), the rival about to win (`warnings`), « Vos chances aujourd'hui » for each step (`STEPS`, `ALSO`, `NONE`) | `ui/advisorpage.js`, `ui/chances.js` | all + riche |
 | Leaders' lines: `LEADER_LINES` (`counter`, `claim`, `claimOn`, `record`, `lostRecord`, `brag1`, `brag2` name a path, the days of a claim or a record) and `leaderSay`; what they remember (`LEADER_MEMORY`: a record, a claim, an offer) | `data/leaderlines.js`, `data/leadermemory.js`, `sim/leadersay.js` | domination, legend; brag and counter any path |
 | Important notifications (legend countdown, takeover risk, claims, debt near the limit, pirate hunt) | `ui/alerts.js` | domination, legend |
-| Victory pages (`victoryHead`: medal, goal in one line, tool, count, your place; `VICTORY_PARTS`: the race, the same cards on the four pages, with what buying or breaking each rival takes on the domination one (`rankingTab`, `doorOf`), then deeds, records, or the shadow road and misdeeds) | `ui/panels.js`, `ui/victory.js`, `ui/victoryart.js`, `ui/rivals.js` | all |
+| Victory pages (`victoryHead`: medal, goal in one line, tool, count, your place; `VICTORY_PARTS`: the race, each rival for sale on the domination one (`rankingTab`, `lotCard`), your harbour with what you have won, and the same for each rival, on the three others (`roadList`, `ui/roadlot.js`), with the stunts, the gangs and the misdeeds) | `ui/panels.js`, `ui/victory.js`, `ui/victoryart.js`, `ui/rivals.js`, `ui/companylot.js`, `ui/roadlot.js` | all |
 | Rail medals and their rings | `main.js updateVictoryRail` | all |
 | End songs and films (`END_SONGS`, `BY_KIND`, `END_FILM_LENGTH`) | `ui/jukebox.js`, `ui/endfilms.js`, `ui/bigendings.js` | all |
 | New game: victories on / off (`settings.victories`) | `sim/game.js`, `ui/screens.js` | all |

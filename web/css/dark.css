@@ -117,3 +117,17 @@
 .adv-page[data-vic="legend"] { --vic-line: #4a80d8; }
 .adv-page[data-vic="shadow"] { --vic-line: #8b62c9; }
 .adv-step-bar { background: #33465a; }
+/* L'orage de la courbe des valeurs (ui/worthchart.js) : des nuages gris, un peu plus clairs que la nuit, sur un trait noir. */
+.worth-svg .puff { fill: #47525c; } .worth-svg .p1 { fill: #6c7780; }
+.worth-svg .front { stroke: #06090c; } .worth-svg .bolt { stroke: #06090c; }
+.worth-key i.sky { background: #55606a; border-bottom-color: #06090c; }
+/* L'étiquette de prix d'une compagnie (ui/companylot.js) : du carton sous une lampe. */
+.lot-card { color: #24180a; background: linear-gradient(100deg, #dccfae, #bfa877); } .lot-card b { color: #24180a; } .lot-card span { color: #57421f; }
+/* Les médailles des hauts faits (ui/roadlot.js, ui/victory.js) : l'or et la bande blanche du ruban restent ce qu'ils sont. */
+.deed-ribbon { background: linear-gradient(90deg, #2c5d8a 0 33%, #f4f0e6 33% 66%, #b5402f 66%); }
+.deed-disc { background: radial-gradient(circle at 35% 30%, #f8e08a, #d9a92e 60%, #a8801c); }
+/* L'avis de recherche de la page de la flotte fantôme (ui/roadlot.js) : du papier jauni, de jour comme de nuit. */
+.wanted { color: #2b1a0a; background: radial-gradient(circle at 12% 88%, rgba(90, 50, 10, 0.34), transparent 40%), radial-gradient(circle at 92% 8%, rgba(90, 50, 10, 0.3), transparent 36%), linear-gradient(160deg, #efdcae, #cfae70); }
+.wanted em { border-color: #b3261e; color: #b3261e; background: rgba(247, 232, 196, 0.86); }
+.ui-toggle i { background: #6b7c8c; } .ui-toggle.on i { background: #5b93c4; } .ui-toggle i::after { background: #fff; } /* l'interrupteur (ui/choice.js) : le rond reste blanc */
+.victory-page .vic-road .vic-mark { background: rgba(255, 255, 255, 0.72); }

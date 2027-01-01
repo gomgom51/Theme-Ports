@@ -71,7 +71,7 @@ export const pathIcon = (path) => (path === 'riche' ? '💰' : VICTORY_INFO[path
 const pathRule = (path, endless) => ({
   riche: endless ? 'Partie sans limite de temps : la fortune ne la gagne pas, elle vous met en tête du classement.' : 'Si personne n\'a gagné à la date limite, la plus grosse fortune l\'emporte.',
   domination: `Racheter ou briser tous vos concurrents, dès le niveau ${TAKEOVER.minLevel + 1}.`,
-  reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${monthsOf(VICTORY.repHoldDays)} mois, le cap moral à ${VICTORY.repOrder} ou plus.`,
+  reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${monthsOf(VICTORY.repHoldDays)} mois, et ${VICTORY.repNavy} opérations de la marine une fois à 100.`,
   // Court (demande du propriétaire, 2026-12-29) : durée, exploits et records doubles sont sur la médaille et la page de Leo.
   legend: `${VICTORY.legendRecords} records à tenir en même temps.`,
   shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis le cap moral à ${VICTORY.shadowOrder}, tenu ${monthsOf(VICTORY.shadowHoldDays)} mois.`,

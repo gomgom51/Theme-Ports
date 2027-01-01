@@ -22,11 +22,11 @@ import { nearDeed, nearRecord, nearHonour, assetsLeft, landsLeft, bonusFades, st
 import { nextLesson, setWheels, wheelsDue, wheelsOf, wheelsOn, withoutWheels, yearsDone } from './wheels.js';
 import { cheersDaily, passCheers, cheered, praiseLine, CHEER, monthsLeft, heldMonths } from './advisorcheer.js';
 import { netWorth, assetWorth, shipsOf, ownShips, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit, loanRate, dry, repCap, TRUST, activeCompanies } from './core.js';
-import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, shadowLead, shadowReady, legendFrozen, dominationRivals } from './victory.js';
+import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, shadowLead, shadowReady, legendFrozen, dominationRivals, navyWon, navyLeft } from './victory.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { ORDER, COUNCIL, orderOf, pullOf, familyOn } from './order.js';
 import { councilWaits } from './council.js';
-import { hon, deedCount, recordsHeld, legendCount, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, HONOURS, IMAGE, BADGES, badgePlaces, badgesNote } from './honours.js';
+import { hon, deedCount, recordsHeld, legendCount, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, HONOURS, IMAGE } from './honours.js';
 import { TAKEOVER, BREAK, OFFERS, sizeRatio, raidCash, chestOf, takeoverOdds, takeoverPrice, takeoverFee, canTakeover, overLimit, breakerOf, ownBreak } from './takeover.js';
 import { SANCTION, DARK_KINDS, darkPorts, vendettaOf } from './dark.js';
 import { BRIBE } from './bribe.js';
@@ -485,18 +485,19 @@ function routeOf(state, c, id) {
         () => { const x = near(); return sayOf(id, x ? 'deeds' : 'deedsOpen', { p: x && DEEDS[x.d].name, k: deeds, n: VICTORY.repDeeds }); },
         () => { const x = near(); return x ? `Hauts faits : ${deeds} / ${VICTORY.repDeeds} · le plus proche : ${DEEDS[x.d].name} (${x.p.text})` : `Hauts faits : ${deeds} / ${VICTORY.repDeeds}`; },
         () => deeds >= VICTORY.repDeeds, { count: () => [deeds, VICTORY.repDeeds] }),
-      // Les six mois ne comptent que le cap moral à VICTORY.repOrder ou plus (choix du propriétaire 2026-12-28).
-      stage('navy', 'Aider la marine', `Le cap moral à ${VICTORY.repOrder} ou plus`, 'war',
-        () => `Les ${months} mois de la victoire ne comptent que les jours où le cap moral est à ${VICTORY.repOrder} ou plus. La marine appelle la mieux réputée tous les ${NAVY.every} jours : ${NAVY.cargoes} cargaisons livrées, et il monte de ${NAVY.order} points. Au QG stratégique, vous pouvez l'appeler vous-même.`,
-        say('navyStep', { n: NAVY.cargoes, k: NAVY.order }),
-        () => { const op = navyOp(state, c.id), now = `Cap moral : ${Math.round(orderOf(state))} / ${VICTORY.repOrder}`; return op ? `${now} · cargaisons de la marine : ${navyDone(op)} / ${op.cargoes.length}` : now; },
-        () => orderOf(state) >= VICTORY.repOrder, { wait: ADVISE.wait.grow, count: () => [Math.round(orderOf(state)), VICTORY.repOrder] }),
-      stage('hold', 'Tenir 100', `Réputation 100, niveau ${up + 1} et cap moral à ${VICTORY.repOrder}, puis ${months} mois à 100`, 'war',
-        () => `Sous 100, vous avez ${grace} jours pour y revenir, sinon le compte repart de zéro. Si on sème le doute contre vous, ou si le cap moral passe sous ${VICTORY.repOrder}, il attend seulement. Au Conseil maritime, votre voix peut ajouter ${COUNCIL.backBoost} points pendant ${COUNCIL.backDays} jours.`,
+      // Deux opérations de la marine, une fois à 100 (choix du propriétaire 2027-01-01 : le cap moral ne compte plus). Avant, elles ne
+      // comptent pas : Grace dit d'abord de monter à 100.
+      stage('navy', 'Aider la marine', `${VICTORY.repNavy} opérations de la marine, une fois à 100`, 'war',
+        () => `À 100, la victoire demande ${months} mois et ${VICTORY.repNavy} opérations de la marine : ${NAVY.cargoes} cargaisons livrées à temps chacune. La marine appelle la compagnie la mieux réputée tous les ${NAVY.every} jours ; au QG stratégique, vous pouvez l'appeler vous-même. Une opération réussie le reste.`,
+        () => (c.repHold ? sayOf(id, 'navyStep', { n: NAVY.cargoes, k: VICTORY.repNavy }) : sayOf(id, 'navyWait', { n: VICTORY.repNavy, lv: up + 1 })),
+        () => { const op = navyOp(state, c.id), now = c.repHold || c.repNavy ? `Opérations de la marine : ${navyWon(c)} / ${VICTORY.repNavy}` : `Réputation ${Math.floor(c.reputation ?? 0)} / 100`; return op ? `${now} · cargaisons de la marine : ${navyDone(op)} / ${op.cargoes.length}` : now; },
+        () => !navyLeft(c), { wait: ADVISE.wait.grow, count: () => [navyWon(c), VICTORY.repNavy] }),
+      stage('hold', 'Tenir 100', `Réputation 100 et niveau ${up + 1}, puis ${months} mois à 100`, 'war',
+        () => `Sous 100, vous avez ${grace} jours pour y revenir, sinon le compte repart de zéro. Si on sème le doute contre vous, il attend seulement. Au Conseil maritime, votre voix peut ajouter ${COUNCIL.backBoost} points pendant ${COUNCIL.backDays} jours.`,
         say('hold', { n: months }),
         () => {
           const rep = Math.floor(c.reputation ?? 0);
-          const all = `Réputation ${rep} · niveau ${lv + 1} / ${up + 1} · cap moral ${Math.round(orderOf(state))} / ${VICTORY.repOrder}`;
+          const all = `Réputation ${rep} · niveau ${lv + 1} / ${up + 1} · opérations de la marine ${navyWon(c)} / ${VICTORY.repNavy}`;
           return c.repHold ? `${all} · ${Math.floor(heldMonths(state, c.repHold))} / ${months} mois` : all;
         }),
     ];
@@ -506,7 +507,6 @@ function routeOf(state, c, id) {
     // l'année » attend de grands navires : aucun des huit dirigeants de la légende ne l'a eu en premier (run-bundle-33b972a).
     const n = legendCount(state, c), need = VICTORY.legendRecords, months = monthsOf(VICTORY.legendHoldDays), up = ADVISE.growToLeo;
     const prog = (k) => () => `Records : ${n} / ${k}`, count = (rid) => RECORDS[rid].value(state, c), mine = recordsHeld(state, c.id);
-    const badges = deedCount(c) + recordsHeld(state, c.id, 'evil').length; // hauts faits et méfaits (BADGES)
     // Une collection tenue par une autre compagnie encore là ne se prend plus : son étape n'a plus lieu d'être.
     const gone = (rid) => { const o = state.companies[recordHolder(state, rid)?.holder]; return mine.includes(rid) || (!!o && !o.bankrupt); };
     // La barre du grand voyage : le record à battre, ou son minimum.
@@ -543,11 +543,6 @@ function routeOf(state, c, id) {
         () => 'Le niveau du bureau suit vos actifs : navires et trésorerie, moins les dettes. Un plus gros navire tient dans la même place qu\'un petit : vendez-en un petit, achetez-en un plus récent et plus gros.',
         buy('big'),
         levelProg(up), () => lv >= up, { wait: ADVISE.wait.grow, count: levelCount(up) }),
-      stage('badges', `${BADGES.per} hauts faits, un record`, `${BADGES.per} hauts faits ou méfaits`, 'deeds',
-        () => `${badgesNote()} Beaucoup viennent en route : tricheurs dénoncés, pirates repoussés, mois sans incident. La page de la médaille 🌟 dit où vous en êtes de chacun.`,
-        () => sayOf(id, 'badges', { p: DEEDS[nearDeed(state, c)?.d ?? 'alerte'].name, n: BADGES.per }),
-        () => `Hauts faits et méfaits : ${Math.min(badges, BADGES.per)} / ${BADGES.per}`,
-        () => badgePlaces(state, c) > 0, { wait: ADVISE.wait.grow, count: () => [badges, BADGES.per] }),
       stage('coup', 'Le grand voyage', `Le record « ${RECORDS.coup.name} »`, 'records',
         () => `« ${RECORDS.coup.name} » : le plus gros bénéfice sur un seul voyage. La cale doit être remplie à ${pctOf(HONOURS.solidFill)} au moins, et le record reste à vous jusqu'à ce qu'un concurrent fasse mieux.`,
         say('haul', { sum: money(bar) }),
@@ -889,13 +884,13 @@ function pathTips(state, c) {
     if (orderOf(state) < ORDER.low[0] && !familyOn(state, 'silence')) add('shadow', sayOf(id, 'order'));
     const oil = shipsOf(state, c.id).some((s) => (s.st?.trips || []).some((tr) => tr.d0 >= state.t - MONTH && OIL_GOODS.includes(tr.good)));
     if (oil) add('contracts', sayOf(id, 'oil'));
-    // La marine (sim/navy.js) : les cargaisons promises, puis l'outil du QG stratégique tant que le cap moral reste sous ce que demande
-    // la victoire. Son appel, lui, se dit le jour même (momentsOf).
+    // La marine (sim/navy.js) : les cargaisons promises, puis l'outil du QG stratégique tant qu'il en manque à la victoire
+    // (100 atteint : avant, elles ne comptent pas). Son appel, lui, se dit le jour même (momentsOf).
     const op = navyOp(state, c.id);
     if (op) add('war', sayOf(id, 'navyNow', { n: op.cargoes.length - navyDone(op), date: formatDate(op.until, true) }), { now: op.until - state.t < MONTH });
-    if (!op && !navyCall(state, c.id) && orderOf(state) < VICTORY.repOrder && fresh(A, 'navy') && !navyWhy(state, c.id) && spare(state, c)) {
+    if (!op && !navyCall(state, c.id) && c.repHold && navyLeft(c) > 0 && fresh(A, 'navy') && !navyWhy(state, c.id) && spare(state, c)) {
       const R = navyRows(state, c.id), best = [...R.seas, ...R.gangs].find((r) => !r.why);
-      if (best) add('war', sayOf(id, 'navy', { n: NAVY.cargoes, k: NAVY.order }));
+      if (best) add('war', sayOf(id, 'navy', { n: NAVY.cargoes, k: VICTORY.repNavy }));
     }
   } else if (id === 'leo') {
     // Le compte à rebours court et il lui reste des exploits (sim/stunts.js) : le plus avancé d'abord.

@@ -15,7 +15,7 @@ export const SUBJECTS = {
     facts: {
       max: [(x) => `Racheter ou briser chaque concurrent, dès le niveau ${x.buyLv} du bureau (${x.buySum} d'actifs).`, (x) => `Racheter : peser ${x.size} fois le concurrent, puis ses actionnaires votent.`, 'Briser : sa dette dépasse sa limite, et c\'est vous qui l\'avez le plus frappé.'],
       petruta: [(x) => (x.endless ? 'Cette partie n\'a pas de date de fin : la fortune seule ne la gagne pas. Elle ouvre toutes les autres victoires.' : 'La partie finit à une date. La plus grosse valeur nette gagne.'), 'Valeur nette : caisse, navires et marchandises, moins la dette, plus vos honneurs.', 'Si quelqu\'un remplit une autre victoire avant, la partie s\'arrête.'],
-      grace: [(x) => `Réputation 100, ${x.deeds} hauts faits, le niveau ${x.repLv} du bureau, puis tenir ${x.hold} mois.`, (x) => `Seuls comptent les jours où le cap moral est à ${x.order} ou plus.`, (x) => `Descendue sous 100 ? Vous avez ${x.graceDays} jours pour remonter.`],
+      grace: [(x) => `Réputation 100, ${x.deeds} hauts faits, le niveau ${x.repLv} du bureau, puis tenir ${x.hold} mois.`, (x) => `Une fois à 100, réussir aussi ${x.navyOps} opérations de la marine.`, (x) => `Descendue sous 100 ? Vous avez ${x.graceDays} jours pour remonter.`],
       leo: [(x) => `Tenir ${x.recs} des ${x.allRecs} records en même temps, ${x.hold} mois.`, (x) => `Puis ${x.stunts} exploits, tirés quand le compte à rebours démarre.`, 'Une collection reste à la première compagnie qui la complète.'],
       viktor: ['Entrer sur la liste noire, puis dans la famille (✮4) d\'un gang des quatre pays sous embargo.', (x) => `Faire descendre le cap moral à ${x.low}, et l'y garder ${x.hold} mois.`, (x) => `Au bout gagne qui l'a le plus fait descendre en ${x.pull} mois.`],
     },
@@ -156,7 +156,7 @@ export const SUBJECTS = {
       max: 'Des avantages pour rien, capitaine ! Prenez ceux qui sont sur votre route !',
       petruta: (x) => `Avec « ${x.spotless} », la banque prête ${x.creditUp} de plus. … C'est un début.`, // mots du propriétaire (2026-12-30)
       grace: (x) => `${x.deeds} de ceux-là, et plus rien ne vous retient sous 100 ! J'ai attendu des années quelqu'un comme vous !`,
-      leo: (x) => `${x.per} hauts faits comptent pour un record. Bonne affaire.`,
+      leo: 'De jolies médailles. Moi, je collectionne les trophées : sur notre route, seuls les records comptent.',
       viktor: 'Des hauts faits. Comme c\'est mignon.',
     },
     way: {
@@ -185,7 +185,7 @@ export const SUBJECTS = {
       max: [['parcels', 'Un colis quand la caisse est courte, vers un port à la douane facile. Puis stop !']],
       petruta: [['parcels', (x) => `Si l'amende dépasse ${x.tenth} de ce que vous possédez, refusez.`]],
       grace: [['compass', (x) => `Aidez plutôt le cap moral à remonter : après ${x.liftM} mois à ${x.lift}, l'Iran et le Venezuela s'ouvrent légalement.`]],
-      leo: [['records', (x) => `${x.darkN} affaires noires pour un demi-record. Il y a plus court.`]],
+      leo: [['records', (x) => `${x.darkN} affaires noires font un méfait, pas un record. Retournez à vos trophées.`]],
       viktor: [['gangs', 'Un gang à la fois. Quatre demi-amis n\'ouvrent rien.'], ['gangship', 'Venez avec un navire vide, et activez vos contacts.'], ['broker', 'Amenez de vieux cargos : la douane y trouve moins de choses.']],
     },
   },
@@ -194,7 +194,7 @@ export const SUBJECTS = {
     facts: {
       max: ['Vous n\'en avez pas : « Seul maître à bord » se gagne le jour où le dernier concurrent tombe.', (x) => `Les leurs durent ${x.hold} mois. C'est votre dernière chance de les arrêter.`, 'Un coup du QG, un record contesté ou un doute semé fait attendre un compte à rebours.'],
       petruta: [(x) => (x.endless ? 'Cette partie n\'a pas de date de fin : seule une des autres victoires la termine.' : 'Le vôtre, c\'est le calendrier : la partie finit à une date, et la plus riche gagne.'), (x) => `Les autres victoires demandent de tenir ${x.hold} mois. C'est le temps d'agir.`, 'Un coup du QG stratégique fait attendre un compte à rebours.'],
-      grace: [(x) => `Réputation 100, ${x.deeds} hauts faits, niveau ${x.repLv} : alors commencent ${x.hold} mois.`, (x) => `Un jour ne compte que si le cap moral est à ${x.order} ou plus.`, (x) => `Sous 100, vous avez ${x.graceDays} jours pour remonter, sinon tout recommence.`],
+      grace: [(x) => `Réputation 100, ${x.deeds} hauts faits, niveau ${x.repLv} : alors commencent ${x.hold} mois.`, (x) => `${x.navyOps} opérations de la marine sont à réussir, pendant ces mois ou après. Une opération réussie le reste.`, (x) => `Sous 100, vous avez ${x.graceDays} jours pour remonter, sinon tout recommence.`],
       leo: [(x) => `${x.recs} records en même temps lancent ${x.hold} mois.`, 'Un record contesté le fait attendre, jusqu\'à ce que vous refassiez la preuve.', (x) => `${x.stunts} exploits, tirés au départ, sont à réussir avant la fin.`],
       viktor: [(x) => `Liste noire, ✮4 dans les quatre pays, cap moral à ${x.low} : alors ${x.hold} mois.`, 'Au bout gagne qui a le plus fait descendre le cap moral.', 'Une étoile perdue le fait attendre, jusqu\'à ce que vous la regagniez.'],
     },
@@ -689,7 +689,7 @@ export const SUBJECTS = {
       max: 'Taisez-vous quand ils sont gros, capitaine : ils nous en doivent une !',
       petruta: 'Les fiables d\'abord. … Alors, pas besoin de choisir.',
       grace: 'Dénoncez-les, tous. Le prochain capitaine vous remerciera.',
-      leo: (x) => `${x.reportN} dénonciations font un haut fait. La moitié d'un record.`,
+      leo: (x) => `Aucun record là-dedans. Un chargeur dénoncé, c'est ${x.grudgeM} mois de cales à remplir ailleurs.`,
       viktor: 'Ne dites rien. Le silence est un prêt.',
     },
     way: {
@@ -799,7 +799,7 @@ export const SUBJECTS = {
     take: {
       max: 'Les pirates coûtent de l\'argent, capitaine ! Et quelqu\'un d\'autre les enrichit !',
       petruta: 'Cap bas, prime haute. … Je lis la facture.',
-      grace: (x) => `La mer est à nous tous. Et notre victoire ne compte que les jours à ${x.order} ou plus.`,
+      grace: 'La mer est à nous tous. Quand le cap monte, des équipages rentrent chez eux.',
       leo: (x) => `Quand il tient à ${x.lift}, deux embargos se lèvent : de nouveaux ports pour vous.`,
       viktor: 'Le cap moral. Le seul concurrent que je respecte. Faites-le tomber.',
     },
@@ -807,7 +807,7 @@ export const SUBJECTS = {
       max: [['sail', 'Regardez la ligne des pirates avant de partir, et prenez des gardes !']],
       petruta: [['sail', 'Évitez les eaux sombres de la carte cette saison.']],
       grace: [['war', (x) => `Répondez à la marine quand elle appelle : ${x.navyN} cargaisons, ${x.navyUp} points.`], ['aid', (x) => `Un appel à l'aide : ${x.aidO} point, et ${x.aidV} de vertu.`], ['deeds', (x) => `Un haut fait : ${x.deedO} points d'un coup.`]],
-      leo: [['deeds', (x) => `Gagnez un haut fait : ${x.deedO} points, et la moitié d'un record.`]],
+      leo: [['deeds', (x) => `Gagnez un haut fait : ${x.deedO} points, et un avantage qui reste.`]],
       viktor: [['misdeeds', (x) => `${x.ramp} affaires dans l'année pèsent en entier. Une seule ne pèse presque rien.`], ['gangship', (x) => `À ✮4, ravitaillez les pirates : ${x.supply} points en un voyage.`], ['war', 'Trouvez qui le fait monter, et frappez cette compagnie.']],
     },
   },
@@ -822,7 +822,7 @@ export const SUBJECTS = {
       max: 'De temps en temps, capitaine, quand la caisse est vide !',
       petruta: 'La paie fois la chance, moins l\'amende. … Souvent négatif.',
       grace: (x) => `Non. Quoi qu'ils paient, cela nous coûte ${x.handsY} ans de conduite propre.`,
-      leo: (x) => `${x.parcels} colis font un méfait, la moitié d'un record. Un haut fait vaut autant, et personne ne fouille la cale.`,
+      leo: (x) => `${x.parcels} colis font un méfait, pas un record. Les vrais trophées passent par la grande porte.`,
       viktor: 'Petit, terne, à l\'heure. Voilà tout l\'art.',
     },
     way: {

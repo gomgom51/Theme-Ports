@@ -13,7 +13,6 @@ import { emblemGrid, colorGrid, moodGrid } from './identity.js';
 import { guideDefault } from './guide.js';
 import { CAPTAIN_MOODS } from './captains.js';
 import { flagEl } from './flags.js';
-import { yearOf } from '../sim/util.js';
 import { fuelPrice } from '../sim/economy.js';
 import { gradeEl } from './grade.js';
 import { LEADER_ROSTER, LEADER_IDS } from '../data/leaders.js';
@@ -22,7 +21,8 @@ import { leaderPortrait, leaderWords } from './leaders.js';
 // Ports d'attache possibles : pas les ports saisonniers (on ne démarre pas dans les glaces).
 // Tous les ports, saisonniers compris (premiers navires au port ouvert le plus proche : sim/home.js).
 const HOME_PORTS = [...PORT_IDS];
-import { h, money, num1, pct, lineChart } from './dom.js';
+import { h, money, num1, pct } from './dom.js';
+import { worthChart } from './worthchart.js';
 import { listSaves, latestAuto } from './save.js';
 import { loadList } from './savelist.js';
 import { creditsScreen } from './credits.js';
@@ -381,7 +381,7 @@ export function endScreen(app) {
       x.company.absorbed ? h('span.tag.bad', `rachetée par ${state.companies[x.company.absorbed.by]?.name || '?'}`) : x.company.bankrupt ? h('span.tag.bad', 'faillite') : null,
       h('b', money(x.worth)),
     ]))),
-    lineChart(state.companies.map((c) => ({ color: c.color, points: c.history.map((p) => [p.t, p.nw]) })), { yFormat: (v) => money(v), xFormat: (t) => String(yearOf(t)) }),
+    worthChart(state, state.companies[app.ui.activeCompany], { plain: true }),
     h('div.setup-buttons', [
       // Le générique de fin roule avant le retour à l'accueil (on peut le passer).
       h('button.btn.ghost', { onclick: () => rollCredits(app, winner, info, () => app.toTitle()) }, 'Menu principal'),

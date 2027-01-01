@@ -21,7 +21,7 @@ import { SHADY_PORTS, gangName } from '../data/sanctions.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { OIL_GOODS } from '../data/goods.js';
 import { HOURS_PER_DAY, formatDate, inPoly } from './util.js';
-import { book, news, portName, shipsOf, contractById, tellPlayer } from './core.js';
+import { book, news, portName, shipsOf, contractById, tellPlayer, REP_BASE_CAP } from './core.js';
 import * as eco from './economy.js';
 import { PIRACY_ZONES, piracyNow, zoneOn, quietAt, quietSea, suppliedAt, zoneById } from './piracy.js';
 import { darkPort, freedAt } from './gangstars.js';
@@ -51,7 +51,7 @@ export const NAVY = {
   reach: 0.65,    // il doit pouvoir la livrer dans cette part du temps qui reste, en partant d'où il est
   ports: 3,       // une mer : parmi ses ports les plus proches…
   near: 1200,     // …à moins de tant de milles de ses eaux
-  oilDays: 180,   // des produits raffinés seulement s'ils ne coûtent rien à « Mers propres » : gagné, ou un polluant chargé depuis moins de six mois
+  oilDays: 180,   // des produits raffinés seulement s'ils ne coûtent rien à « Mers propres » : gagné, ou un polluant chargé depuis moins de six mois (et navyPlan dry)
   aiShips: 3,     // l'ordinateur : au moins trois navires pour dire oui…
   aiPoint: 4e5,   // …et ce que vaut, sans dirigeant, un point de cap moral qu'une cargaison fait gagner (un point de vertu d'aide : 300 000 $)
 };
@@ -87,21 +87,25 @@ function freight(state, ctx, from, to, good, qty, hold) {
   const margin = ((state.market.freight[hold] || eco.FREIGHT_NORMAL) / eco.FREIGHT_NORMAL) * Math.pow(SHIP_TYPES[est.id].dwt / 12500, 0.05);
   return Math.round((est.total * charterK(state, good) * ballast * margin) / 1000) * 1000;
 }
+const noOil = (c) => !!c.repHold || (c.reputation ?? 0) >= REP_BASE_CAP;
 // Les cargaisons à porter à cette cible, sans hasard (l'écran les montre avant d'accepter, et ce sont elles qui viendront) :
-// pour chacune, le navire qui la livrerait le plus tôt, un autre à chaque fois tant qu'il y en a. n : combien, until : l'échéance,
-// taken : les marchandises déjà prises. Moins de n si ses navires ne peuvent pas tout livrer à temps.
-export function navyPlan(state, ctx, cid, kind, at, { n = NAVY.cargoes, until = state.t + NAVY.days * D, taken = [] } = {}) {
+// pour chacune, le navire qui la livrerait le plus tôt, un autre à chaque fois tant qu'il y en a (ensuite, l'un d'eux repart de là
+// où il aura livré). n : combien, until : l'échéance, taken : les marchandises déjà prises. Moins de n si ses navires ne peuvent pas
+// tout livrer à temps. Une compagnie à REP_BASE_CAP de réputation ou plus, ou qui tient 100 (dry), ne reçoit pas de produits raffinés :
+// le pétrole coûte de la vertu au chargement. Ses autres navires n'y suffisent pas : le plan ordinaire.
+export function navyPlan(state, ctx, cid, kind, at, { n = NAVY.cargoes, until = state.t + NAVY.days * D, taken = [], dry = noOil(state.companies[cid]) } = {}) {
   const c = state.companies[cid], H = hon(c), dests = navyPorts(state, c, kind, at), limit = ((until - state.t) / D) * NAVY.reach;
   const oilOk = hasDeed(c, 'merspropres') || (H.lastPolluting != null && state.t - H.lastPolluting < NAVY.oilDays * D);
-  const ships = usable(state, cid), used = new Set(), goods = [...taken], out = [];
-  for (let i = 0; i < n; i++) {
+  const ships = usable(state, cid), list = dry ? NAVY.goods.filter((g) => !OIL_GOODS.includes(g)) : NAVY.goods, used = new Map(), goods = [...taken], out = [];
+  const find = (again) => {
     let best = null;
     for (const s of ships) {
-      if (used.has(s.id) && used.size < ships.length) continue;
-      const pos = s.port || s.voyage?.to, kn = realKnots(s, SHIP_TYPES[s.type].speed) * 24;
+      const last = used.get(s.id);
+      if (!!last !== again) continue;
+      const pos = last ? last.to : s.port || s.voyage?.to, kn = realKnots(s, SHIP_TYPES[s.type].speed) * 24;
       if (!pos || !PORTS[pos] || PORTS[pos].far) continue;
-      const wait = s.status === 'sea' ? Math.max(0, (s.voyage.eta || state.t) - state.t) / D + 2 : Math.max(0, (s.busyUntil || 0) - state.t) / D;
-      for (const good of NAVY.goods) {
+      const wait = last ? last.days : s.status === 'sea' ? Math.max(0, (s.voyage.eta || state.t) - state.t) / D + 2 : Math.max(0, (s.busyUntil || 0) - state.t) / D;
+      for (const good of list) {
         const hold = eco.holdFor(s.type, good);
         if (!hold) continue;
         for (const to of dests) {
@@ -118,14 +122,17 @@ export function navyPlan(state, ctx, cid, kind, at, { n = NAVY.cargoes, until = 
         }
       }
     }
+    return best;
+  };
+  for (let i = 0; i < n; i++) {
+    const best = find(false) || find(true);
     if (!best) break;
-    used.add(best.ship.id); goods.push(best.good);
-    if (used.size >= ships.length) used.clear();
+    used.set(best.ship.id, { to: best.to, days: best.days }); goods.push(best.good);
     const qty = Math.round((shipDwt(best.ship) * NAVY.fill) / 100) * 100, pay = freight(state, ctx, best.from, best.to, best.good, qty, best.hold);
     if (pay == null) break;
     out.push({ good: best.good, hold: best.hold, from: best.from, to: best.to, qty, pay, nm: Math.round(best.nm), ship: best.ship.id, days: Math.ceil(best.days) });
   }
-  return out;
+  return dry && out.length < n ? navyPlan(state, ctx, cid, kind, at, { n, until, taken, dry: false }) : out;
 }
 const contractOf = (state, op, k) => ({
   id: state.nextId++, from: k.from, to: k.to, good: k.good, qty: k.qty, hold: k.hold, pay: k.pay, urgent: false, minRep: 0, client: null,
@@ -221,6 +228,7 @@ export function navyDelivered(state, company, c, late, notes) {
   x.done = true;
   if (navyDone(op) < op.cargoes.length) return { op, all: false };
   op.end = state.t; op.won = true;
+  if (company.repHold && company.repNavy != null) company.repNavy++; // « La plus respectée » en demande deux, son compte à rebours parti (sim/victory.js navyLeft)
   const until = state.t + NAVY.gone * D, end = formatDate(until, true);
   let text;
   if (op.kind === 'sea') {
@@ -289,9 +297,14 @@ export function navyDaily(state, ctx, rng, notes, decide) {
 export function aiTarget(state, ctx, c) {
   if (c.ai?.leaning === 'ombre' || usable(state, c.id).length < NAVY.aiShips) return null;
   const R = navyRows(state, c.id), can = [...R.seas.filter((r) => !r.why).sort((a, b) => !!b.supplied - !!a.supplied), ...R.gangs.filter((r) => !r.why)];
-  for (const r of can.slice(0, 5)) if (navyPlan(state, ctx, c.id, r.kind, r.at).length >= NAVY.cargoes) return r;
+  for (const r of can.slice(0, 5)) {
+    const plan = navyPlan(state, ctx, c.id, r.kind, r.at);
+    if (plan.length >= NAVY.cargoes && !(noOil(c) && plan.some((k) => OIL_GOODS.includes(k.good)))) return r; // du pétrole qu'elle laisserait à quai
+  }
   return null;
 }
+/** Le jour du prochain appel de la marine, à la compagnie la mieux réputée ce jour-là. */
+export const navyNext = (state) => navyState(state).next;
 // Ce que vaut une de ces cargaisons pour la compagnie qui les a promises (points de cap moral) : sa part de ce qui reste à livrer.
 export function navyStep(state, company, c) {
   const op = c.navy != null ? navyOp(state, company.id) : null;

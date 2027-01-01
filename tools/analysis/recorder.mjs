@@ -640,7 +640,7 @@ class Recorder {
     const close = {}, early = {}, medal = {}, road = {};
     // Une part de route : [clé, id, %, −1 (les jours annoncés, avant la version 6), points sur 100].
     const leg = (p) => [p.key, p.id ?? null, Math.round(p.frac * 1000) / 1000, -1, Math.round(p.pts * 100) / 100];
-    const LAST = ['hold', 'pay', 'offer']; // la dernière ligne droite (sim/closeness.js ROAD.last)
+    const LAST = ['hold', 'navy', 'pay', 'offer']; // la dernière ligne droite (sim/closeness.js ROAD.last)
     for (const k of VICTORY_KINDS) {
       const x = closeness(st, c, k);
       if (x) { close[k] = pc(x.frac); early[k] = pc(x.parts.reduce((a, p) => a + (LAST.includes(p.key) ? 0 : p.frac * p.pts), 0) / 100); }
