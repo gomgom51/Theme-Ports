@@ -368,7 +368,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   make-good of a profit heading for broken; red when cash doesn't cover it) in place of the « behind » line; the
   Office → Actionnaires card shows the same « À prévoir fin juin » line all year (`provisionLine` in `ui/pact.js`). Every purchase shows the
   cut the next ship would bring (`ui/fleetcost.js` `fleetFee` / `fleetHint`), the rival card shows a rival's pact and the
-  buyout window the fleet against the limit (`ui/rivals.js`).
+  offer window the fleet against the limit (`ui/companyoffer.js`).
 - **Old saves** (`legacyPact` in `fillDefaults`): the limit is today's fleet (at least 4) and the bank lends on the old
   rule until the first June meeting, which opens the first pact from there.
 - **Computer players**: a rival without a leader (older saves, balance tests) uses `aiPick`: the highest tier it would

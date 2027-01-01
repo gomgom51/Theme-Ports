@@ -414,7 +414,7 @@ they can be done from the draw on, whether or not the countdown runs. A save alr
   rival crews are docked, yours in blue, and lights them on the map; the rivals see on your card that you need one and where their crews lie
   with yours, and can try to avoid you.
 - State: `company.stunts` (`{ t, list, done: { key: date } }`, plus `plan` and `world` for a computer player), `ship.tour`.
-- On screen: `ui/stunts.js` (`stuntsTab` between the race and the records; `stuntLine` on each company's card).
+- On screen: `ui/stunts.js` (`stuntsBoard` in your own frame on the Legend page, a picture each, `ui/stuntart.js`; `stuntLine` on each rival's).
 
 ### Racheter ou briser (`sim/takeover.js`, owner's pick 2026-12-19/20)
 
@@ -441,11 +441,8 @@ balance-measured.
 - **Blacklisted rivals** count, can be bought or broken, and are dismantled, not absorbed: ships sold to the buyer,
   stamped ships turn pirate and hunt the buyer 120 days ([14](14-rivalry-takeovers.md)).
 - **On screen** (one card per company since 2026-12-22): the 🚩 page lists the companies in race order, the ones that are out
-  last with how (bought, broken, dismantled, bankrupt); each card carries its race bar and net worth and, on a rival, one
-  line (`doorOf`, `doorFold` in `ui/rivals.js`; ⛔ on a blacklisted one): « créance » or « offre » with its date, « à briser » in
-  navy when you can file a claim on it, « rachetable » in teal when you have the size, « à l'abri » and why otherwise. The line
-  opens on the size tiles, the offer, the claim, its image and its pact, and is already open when you can act or a claim or an
-  offer is running. The map has no sea tint any
+  last with how (bought, broken, dismantled, bankrupt); each rival is a company for sale, in its own frame (`lotCard`, `ui/companylot.js`; what it shows and the
+  offer window: [14](14-rivalry-takeovers.md)). The map has no sea tint any
   more (☰ → Affichage lost « Mers sur la carte »; `ui/seamap.js` and `ui/seaheld.js` removed).
 - **Warnings** (rule 1, `ui/alerts.js`): a claim on you, your debt over your limit while the top spender could act, your
   debt past 85 % of your limit, your own claim, a pirate hunt; the takeover warnings as before.
@@ -473,9 +470,8 @@ balance-measured.
   (the fall from `ORDER.rest` 60 to 10), « Tenue » (days of the hold out of 180) and « Traction sur 12 mois » (own pull / the strongest pull of another eligible company; 1 when
   ahead). Pull = what a company's own moves took off the gauge (`moveOrder` with its id, monthly buckets in
   `seaOrder.pull`, kept `pullMonths`); honest moves push the gauge up but never lower anyone's pull. The gauge already
-  warns everyone at 40 and 25, the victory at 75 % and 90 %. The medal page (`shadowStatus` in `ui/victory.js`) is « la
-  route de l'ombre »: your pull against the leader's, jobs left before the list, and one card per gang port (trust
-  words, today's jobs, next dates, ✓ once its country is done), the four countries two by two; the map lights the eight gang ports while it is open
+  warns everyone at 40 and 25, the victory at 75 % and 90 %. The medal page (`shadowRoad` in `ui/roadlot.js`) shows each country as its chief's back
+  room, with your star and the missions left; a click opens its gangs (`gangsCard` in `ui/victory.js`: one card per gang port, trust words, perks); the map lights the eight gang ports while it is open
   (`mapPorts` in `victoryPanel`).
 - Alerts at 75 % and 90 % to every human (rule 1); domination's say how many months are held and left. Everyone sees
   everyone's progress on the four medal buttons of the control panel (`ui/rail.js`, `.vic-rail`, `data-victory`; 🚩 domination,
@@ -483,7 +479,7 @@ balance-measured.
   medal, one for 12.5 %, the next one lighting little by little (`lamps` in `ui/railart.js`; halo at 75 %, breathing at 90 %) and a red dot when a rival reaches 75 % (beating at 90 %). A medal opens
   panel `victory` (`victoryPanel` in `ui/panel-victory.js`), one page per path (owner's pick 2026-12-22): the header and the race on top (« The victory pages » below), then domination →
   the companies (portraits, takeovers and claims; the war room moved to the Office's « QG stratégique » tab, owner's ask
-  2026-12-21); reputation → deeds; legend → records; shadow → the shadow road and misdeeds. The family's moves are
+  2026-12-21); reputation → nothing more (the deeds are in the race since 2027-01-01); legend → nothing more (the records and the stunts are in the race); shadow → the family's moves (the misdeeds are in the race). The family's moves are
   bought in the war room since 2026-12-26; the shadow page keeps one line on them (🔒 until `shadowReady`). The header of each of the four
   pages has the push button of its own tool (`toolKey`, [14](14-rivalry-takeovers.md) « For your own victory »).
 - Victories can be switched off per game (`settings.victories`); the time limit decides otherwise
@@ -501,9 +497,33 @@ an effect so it's not just a plain color brick ». The four pages share everythi
   show on these pages what the ending film shows.
 - **Strip of the War room's console**: the push button of the page's own tool, what is counted on that road (`COUNT`: buyout
   attempts, deeds, records, countries won; then the war chest when there is one, or the stunts done) and your place in the race with your %.
-- **The race** (`raceTab`, `raceList`): the same card per company on the four pages (rank, portrait, who leads it, bar in the
-  victory's colour, what is missing; motto, usual aim, level, ships, scores and net worth on hover). A timed game says when it
-  ends, on the title's line. A victory switched off keeps its page, greyed, without the race.
+- **The race** (`raceTab`). Motto, usual aim, level, ships, scores, net worth and every step are on hover of who runs the company (`whoTip`). A timed game says when it ends, on
+  the title's line. A victory switched off keeps its page, greyed, without the race. Since 2027-01-01 the companies are in pictures (owner: « Could we use this as a starting base to work
+  the other victory screens? », of the page to buy companies):
+  - Sole Master (`saleList`): your card, then each rival as a company for sale ([14](14-rivalry-takeovers.md)).
+  - Respect, Legend, Shadow (`roadList`, `ui/roadlot.js`): there you collect, you don't buy, so **your** harbour has the large picture and what the road asks hangs in it; each rival has a full row
+    below, on the same columns, with its bar and its count in its ribbon. In colour: won. In grey: not yet, the colour rising from the bottom with the progress, and its % (never 100 % before it is won).
+    Under your picture, lamps say what is missing, or one sentence once nothing is (a countdown, a wait).
+  - **Respect** (`respectRoad`): the nine deeds for every company, your most advanced first. A click on a medal opens its card in your frame (`deedCard`: goal, progress, advantage), the nearest one at
+    first; the nine cards no longer stand below. Moral credit and the worth of the honours are one line at the foot of your frame (`deedNotes`).
+    « Gagnés seulement » under your picture (`wonOnly`; a plain interface switch, `toggle` in `ui/choice.js`) sends all the medals to the right: the missing ones leave the picture, the gold ones stay there, and a
+    second click brings them back. Only your picture changes, the rivals keep their nine; no button with no medal or with all nine; the choice lasts until the game is closed.
+  - **Legend** (`legendRoad`): a record has one holder, so each trophy stands once in colour, at whoever holds it: on your shelf of five places (×2 for the two that count double, a medal for the
+    record your honours count for, `badgePlaces`), on a rival's, or in the cabinet of the records to take (`.road-case`). Under a trophy: its advantage, and your % to take it in a framed bar (`capsule`,
+    `recordReach`); nothing for a collection held by another; « contesté » while its proof is asked. A rival's empty places show the records it is closest to, with its own %. A click opens the card where
+    the trophy stands (`recordCard`); the ten cards no longer stand below. The stunts are in your frame (`stuntsBoard`): one picture each that shows where you are (`ui/stuntart.js`: your fullest port, with the
+    missing ships in white; a sun on each sea where you have a ship in port; your ship's real route on an old map; the two crews), then a few words and a framed bar, or the ports where rival crews are
+    docked; the full rule on hover, a stamp with the date once done. Before the draw, the four possible ones.
+  - **Shadow** (`shadowRoad`), a page by night whatever the look of the game (its own base colours, CSS `.victory-page[data-vic="shadow"]`): in place of the harbour, the back room of each of the four
+    countries (`ui/gangrooms.js`: the room and the chief of the gang films). Unknown, the chief is a shadow with two eyes; each star lights the room; at ✮4 the chief smiles and tea is served. On the table, what
+    is left to ✮4 by kind (`missionsLeft`, `sim/closeness.js`: the city where the least is left): parcels, envelopes (services), black crates (dark jobs), a briefcase (any), each with its number, in words on
+    hover; a running vendetta reddens the room and is written. A click opens the country's gangs, the closest one at first. Under it the wanted poster (`poster`: portrait, infamy / 80, the blacklist's stamp), the
+    small compass on its way to 10 (`stillCompass`; your pull on hover), the jobs left before the blacklist, and the secret file as a warning. Rivals: the same rooms and poster, smaller, with public infamy
+    only (never their secret file). Then the misdeeds on a shelf like the Legend's (`misdeeds`): advantage, your %, and the logo of who holds it.
+  - Small still pictures (the three stunts that don't move, the rooms, the compass) go through `stillPic` (`ui/stillpic.js`): painted once at the size of their frame, kept while the page redraws.
+- **The net worth chart** (`worthChart`, `ui/worthchart.js`), under the Sole Master race: each line ends with its company and its worth, a company that is out stops on that day under the buyer's flag, the
+  values of a day under the mouse. The sea rises to half of your worth (`TAKEOVER.size`, war chest included): under it, a company is small enough to buy. A storm front shows only when a rival nears the
+  size to buy you (`TAKEOVER.warnAt`). The end-of-game results use it too, without sea or storm (`plain`).
 - Section titles and bars take the victory's colour (`--vic-title`, `--vic-line`).
 
 ### After the end: « La une de la partie » (`ui/chronicle.js`, owner's ask 2026-12-20)
@@ -967,7 +987,7 @@ the countdown (`legendFrozen`). A countdown that starts over brings the % back t
 95 %, a doubt at reputation 95 on that day = 93 %, a countdown lost at the very end = 74 %.
 
 **The victory page** (`roadBar`, `roadLine`, `missing`, `NEXT_RIVAL` in `ui/victory.js`): one bar per company with a mark
-at 75 %, and one sentence: what is missing (« Il manque : 2 hauts faits, 11 points de réputation »), why a countdown
+at 75 %, and one sentence (on hover since 2027-01-01, written only when nothing is missing): what is missing (« Il manque : 2 hauts faits, 11 points de réputation »), why a countdown
 waits, the victory date while it runs (« Victoire le … si rien ne l'arrête »), or for sole master the next rival and what
 is needed against him (`stuck` = `{ why, id, ratio, until }`, `stuckOn`: `list`, `pacifist`, `level`, `never`, `size`,
 `board`, `wait`, `cash`, `ready`, `offer`, `claim`). The steps in detail are on hover (`partsTip`).
@@ -1266,3 +1286,14 @@ above say how the code does it). Keep them up to date with the code like the res
   skills », so any smaller ship replaced now finishes Petruța's step, and the advisor's page shows the two smallest instead of one (« give the 2 smallest (3 would bloat it) »); « I have nothing to add is actually adding something. it's a sentence paradox. And it's effective. »
 - Beginner tips are the player's choice, asked again every year (owner, 2026-12-30): « ideally, we should ask every year if the player wants more simple tips about the game after year 1 »; « the advisor should ask in his
   own style if the player still need training wheels ». Ours, told to the owner: a no is never asked again (a switch at the foot of the page takes it back), the tips come from the library.
+- The pages of Respect, Legend and Shadow in pictures (owner, 2027-01-01), on a first drawing with five places each: « I like the deeds shown this way [...] Could we display more good deeds? the ones
+  greyed out are the ones not won yet? if yes, what's the % on this? This also would be interesting to see this % of completion no the other players? » (nine medals, each with its %, for everyone);
+  « Legendary : Displaying everything could be complicated if we use the same way. This would need to be done differently. » (each trophy at whoever holds it); « Shadow fleet : where's the infamy? where's
+  the count per country of what's still needed? » (this replaces his pick of 2026-12-10 that missions are never counted from afar, for the count only: the jobs themselves still show only at the quay).
+  Then, on the second drawing of Respect: « alright, just for the sake of fanciness, could you put a switch at the top right corner of the image, so the medals can slide left, showing only the ones received.
+  we click on the switch again, and the non achieved deeds slide back ».
+  On that switch, drawn as a lever on the picture: « having it in the menu is better than the image, a slide button (like a menu button, not a physical one, on an image it feels weird. The slide in my
+  mind was making move all the medals to the right, making the uncompleted ones get out of the screen, and the gold ones remaining there on the right. » Legend: « free record... you mean records to be taken »,
+  « Progress bars need to be encapsulated », « I would rather put under records their bonuses rather than who is on track to own them, since we can see this on this very screen », « the stunt part feels a bit
+  left behind ». Shadow: « I like the fact that we can see this info on one screen. unfortunately, it looks like a groceries list, which kinda breaks the vibe of this playstyle. » (hence the rooms).
+  2027-01-01, on the third drawing: « the switch button [...] should look like a ui toggle button situated under the image », « the way medals are sliding is exactly what i pictured ».

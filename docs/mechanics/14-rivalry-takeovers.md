@@ -5,8 +5,8 @@ Files: `sim/warroom.js` (the war room: moves, resources, contests, defences, com
 ship), `sim/navy.js` (call the navy), `sim/chest.js` (the company in trouble and the war chest), `sim/reopen.js` (reopen a record), `sim/proofs.js` (the proof a record asks,
 shared by the inquiries and the reopened records), `sim/plots.js`
 (informant, tip-offs, shipper poaching, queued notes), `sim/takeover.js` (takeovers, bids, claims, AI). UI:
-`ui/rivals.js` (`rankingTab`, the companies on the page of the domination medal 🚩 on the control panel: every company
-ranked with its leader's portrait; on each rival one line, « à l'abri », « rachetable » or « à briser » and why (`doorOf`), that opens on the buyout and claim boxes), `ui/warroom.js` (the « QG stratégique » tab,
+`ui/rivals.js` (`rankingTab`, the page of the domination medal 🚩 on the control panel: its notices, its claims), `ui/companylot.js` (each rival there, a company for
+sale), `ui/companyoffer.js` (the window where the offer is made), `ui/quays.js` and `ui/companyquay.js` (their pictures), `ui/worthchart.js` (the net worth chart), `ui/warroom.js` (the « QG stratégique » tab,
 id `concurrents`, the Office's last tab: its own room, a big tactical-screen table seen at an angle, with your defences,
 what targets you, the rivals' files, the five moves and the second row; important notifications; the pawn and inquiry lines on the honour cards),
 `ui/owntools.js` (the second row and the order sheets of its three other tools), `ui/forcedsale.js` (the forced sale's order sheet, the target's window), `ui/wartable.js` (the table's live screen: world map, ships, radar), `ui/wartridents.js` (your tridents on the console), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
@@ -452,12 +452,12 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   blacklist line, the buyer's own secret file included).
 - **Keep or sell the bought ships** (owner's pick 2026-12-08, with the large-fleet costs of
   [12](12-finance-bank.md): a bought fleet goes past twelve ships at once, and rule 2 says no selling chore). The
-  buyout window lists the target's ships, all ticked (`buyoutShips` in `ui/rivals.js`, « Tout garder » / « Tout
-  vendre »); an unticked ship is taken by the broker the day the buyout goes through, voyage in progress included
+  offer window shows the target's ships, drawn, all kept (`shipShelf` in `ui/companyoffer.js`, « Tout garder » / « Tout
+  vendre »; the claim's window too); a click greys one: it is taken by the broker the day the buyout goes through, voyage in progress included
   (`buyoutSale`: the usual `salePrice`, 95 % of its value, plus its trade cargo at cost; a cargo loan stays due, a
   contract in progress leaves with the ship without penalty). Ships that cannot be sold stay with the buyer
-  (`buyoutLock`: dark job or discreet parcel on board, held by pirates, seized). The window shows the fleet after the
-  buyout, its large-fleet costs next to today's, and the proceeds, live (`buyoutFleet`). The choice travels with the
+  (`buyoutLock`: dark job or discreet parcel on board, held by pirates, seized). « Après le rachat » says, live, the fleet,
+  its large-fleet costs, the cash with the proceeds, the debts, trust and virtue (and infamy, when part of its own comes with it), today → after, and the pact's warning (`afterLine`, `buyoutFleet`). The choice travels with the
   move: `makeBid(…, { sell, ctx })` keeps it on the bid for a human target (`bid.sell`) and `executeTakeover` sells
   after the transfer (only if the shareholders accept); the buyer's note says how many were kept and sold. A computer buyer keeps everything and prunes
   by its own fleet rule ([16](16-ai.md)): measured, a buyer goes from 13 ships to 22 and back to 15 within two months.
@@ -465,16 +465,21 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
 🚩 page (`rankingTab` in `ui/rivals.js`; buyouts left the War room on the owner's ask 2026-12-21:
 « buy out should be accessible in Domination on the ranking, but not in QG strategique »; the War room's « Classement ·
 rachats » link comes here): the header and the race of every victory page ([15](15-victories-honours.md) « The victory pages »), with
-the net worth on each card, on a computer leader's the line « Entre vous » (`betweenYou`, [16](16-ai.md)) and, on a rival's, its door (`doorFold`; the full rules on hover, `takeoverRuleTip` and
-`breakRuleTip`): "Votre
-taille : ×1,9 la sienne · il faut ×2", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the offer range
-(+20 % to +100 %: price and the shareholders' odds at both ends), the fee per try, and « Faire une offre »; under it the
-claim box (`breakBox`, below; its debt in bold navy when over the limit: the target's loss is your gain, never red).
-The attempts left are counted on the header's strip (the use rule on hover); when there are none, one line says how to earn them. A blacklisted rival adds one line on what dismantling it would give today
-(`dismantleLine`). The buyout window (`takeoverDialog`) opens on +50 % (or the most your
-net cash pays): a slider from +20 % up to what you can pay, the price, the odds in large type with their parts in points
-(`oddsParts`: your offer, its reputation, its infamy, your reputation, your infamy), the fee and what is paid on
-success; the button « Faire l'offre · fee » is off at 0 %, and the window says when the shareholders vote and that the offer must
+your card first in rank, and each rival shown as **a company for sale** (`lotCard` in `ui/companylot.js`, owner's pick 2027-01-01), one frame in its
+colour, top to bottom: its quay (`CompanyScene`: its home port, its head office, one building per office level, with its flag, and all its real ships, the largest
+alongside, the others at anchor); a price tag on a string, the price at +20 % and at +100 % and nothing else (the shareholders' chances and the full rule,
+`takeoverRuleTip`, on hover), or the price offered and the day of the vote; its name on a ribbon with its number of ships, which opens the detail on a click (« Entre vous »
+(`betweenYou`, [16](16-ai.md)), war chest, debt against limit, image, pact); who runs it, its bar, three lamps (`lampsOf`: your size against its own, an attempt, the cash for
+the smallest offer and its fee) and « Faire une offre ». What depends only on you is said once, on your card (`purse`: office level if too low, attempts or the first date one
+can come, cash minus debts). Written on the frame, never hidden in the detail: why no offer is possible when the three lamps are green, another company's offer, a blacklisted
+rival (« rachetée, elle est démantelée »), the embargo fine and the move, and the claim box (`breakBox`, `breakRuleTip`) as soon as a claim can be filed or runs. Bought, a company
+keeps its quay with the buyer's flag on the mast and says how it went. When your company is on the blacklist, tags, lamps and buttons go.
+
+**The offer window** (`offerWindow` in `ui/companyoffer.js`, 2027-01-01) is the same company, larger. The price tag slides along a rail from +20 % to +100 %, coloured by the
+chance at each price; a price above your means stays in sight, struck out, with what you have. It starts on +50 % (the most you can pay if that is less, the first price they could
+accept if +50 % gives 0 %). The chance is in large type (its parts in points on hover, `partsTip`), and your flag climbs their mast with it. Then its ships
+(above), « Après le rachat », and at the bottom what must hold until the vote, what is lost whatever they answer (fee and attempt) and the wait after a refusal. The button « Faire
+l'offre · fee » is off at 0 %. A blacklisted target shows what dismantling it would give today instead of its ships (`dismantleLine`). The offer must
 still hold that day. A toast gives the vote date and odds; the verdict comes on that day (film, or toast with the next
 possible offer after a refusal). The
 victim's window (`bidDialog`) and the pink banner show the offer, the vote date and its odds. Reputation card
@@ -518,7 +523,7 @@ result : no ship comes with it; broken up the same day, its whole value goes int
   promise do not see it; it does not pay an embargo fine. Bought or bankrupt, a company loses it.
 - On screen: the sale at the top of the page of the medal 🚩 (`saleBox`, `ui/rivals.js`; « classement » opens on it), its window
   (`distressDialog`), a note the day it opens for whoever could buy (level and attempt), « Trésor de guerre » on the page's steel strip
-  and on each company's card (`chestLine`).
+  on your card, and in the detail of each rival (`chestLine`).
 - Computer players (`aiWants`, `aiBuy`): a company that takes rivals over, between the 3rd and the 12th day (`aiWait`), with a tenth of the
   price in reserve (`aiReserve`) and an attempt left for its real takeover, or with its only attempt when no rival is within reach yet.
 
@@ -554,8 +559,7 @@ cost    : virtue −10 (BREAK.virtue, 'créance'), plus every cost of a buyout (
 - **Warnings** (rule 1, `ui/alerts.js` and the 🚩 page): a human whose debt passes `watch` 85 % of its limit while a
   rival that could act has spent against it gets a watch line naming that rival; over the limit, an urgent line; a
   claim on it, an urgent line with the date; its own claim, an info line (urgent if it no longer holds). Each rival card
-  shows its debt against its limit and who spent the most against it (`breakBox`), and the 🚩 page lists every rival as
-  bought, broken, « à briser », « rachetable » or « à l'abri » with why ([15](15-victories-honours.md)).
+  shows its debt against its limit and who spent the most against it (`breakBox`): in its detail, and on its frame once a claim is possible or filed.
 - **AI** (`aiTakeover`): before any bid, a conqueror files a claim on the first rival it can break with its 10 % cash
   margin (`aiReserve`), skipping an embargoed one unless it is the last rival and a claim whose inherited infamy would
   blacklist it (not for a dismantled target, which passes no infamy). The expert brain files one when `canBreak` allows
@@ -753,3 +757,10 @@ above say how the code does it). Keep them up to date with the code like the res
   elegant. i like it. »), so it must never protect its owner; « Libérer un port » became « Appeler la marine ». The other parts: pirates against
   the navy in [10](10-world-events.md) and [11](11-grey-black-trade.md), Respect's compass line and Legend's stunts in
   [15](15-victories-honours.md).
+- The page to buy companies (owner, 2026-12-31): « The other table still has a look that doesn't give me the impression we are buying companies here. Its a list of players
+  with text. » Two drawings with fewer or more words had been turned down before (« you ask me to choose between 2 walls of text »): what was missing was the thing you buy. His
+  corrections, 2027-01-01: on the price tag « there's too much text on it », « a vertical price tag? »; then the tag in the picture and the ribbon under it: « There's a need for a bigger separation
+  between players with this displaying though. it's not that obvious which captain is groupped with which image » (hence one frame per company). The chart: « Could we make the networth
+  graph better? »; the two limits were dashes at first (« the dashes are lacking clarity »), then a sea and a storm front: « make it dark grey with ligthining », « a lighter version of
+  the storm (maybe just 3 or 2 layers with the line included? The ligthining effect works ». Then: « we need to rework the following screen as well. the one where you have to make your
+  takover try ». No rule and no number changed.

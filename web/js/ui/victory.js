@@ -2,12 +2,12 @@
 // route de l'ombre et méfaits ; les compagnies et leurs rachats, ui/rivals.js). Assemblées par victoryPanel (ui/panel-victory.js).
 import { h, date, money, num, numMax1, pctOf, dec, tips } from './dom.js';
 import { victoryArt } from './victoryart.js';
-import { leaderPortrait } from './leaders.js';
 import { companyFigure } from './figures.js';
 import { tr } from '../i18n.js';
-import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, roadPct, shadowLead, shadowReady, shadowFrozen, legendFrozen, repGraceLeft, repLow, levelOf } from '../sim/victory.js';
+import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, roadPct, shadowReady, shadowFrozen, legendFrozen, repGraceLeft, repLow, levelOf } from '../sim/victory.js';
 import { closeness } from '../sim/closeness.js';
-import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, armadaTrack, moralCredit, MORAL, honoursHeld, IMAGE, doublesNote, firstsNote, badgesNote, legendCount } from '../sim/honours.js';
+import { respectRoad, legendRoad, shadowRoad, nearestDeed, nearestRecord, nearestGang } from './roadlot.js';
+import { DEEDS, RECORDS, RECORD_IDS, EVIL, HONOURS, deedCount, recordHolder, hon, armadaTrack, moralCredit, MORAL, honoursHeld, IMAGE, doublesNote, firstsNote, badgesNote, legendCount } from '../sim/honours.js';
 import { repCap, TRUST, imageValue, infamyTotal, doubtLeft, shipsOf } from '../sim/core.js';
 import { ranking } from '../sim/game.js';
 import { betweenYou } from '../sim/leadersay.js';
@@ -19,10 +19,9 @@ import { honourSVG, deedIcon } from './trophyart.js';
 import { BLACKLIST } from '../sim/shadow.js';
 import { ORDER, COUNCIL, shadyWeight, orderOf, restOf } from '../sim/order.js';
 import { darkPorts } from '../sim/dark.js';
-import { PORTS, FLAGS } from '../data/ports.js';
-import { DARK_FLAGS, starIn, familyIn } from '../sim/mafia.js';
-import { flagEl } from './flags.js';
-import { boardLines, listLine } from './dark.js';
+import { PORTS } from '../data/ports.js';
+import { DARK_FLAGS, familyIn } from '../sim/mafia.js';
+import { boardLines } from './dark.js';
 import { perkChips } from './mafia.js';
 import { coverNote } from './cover.js';
 import { starsLine } from './lowrespect.js';
@@ -93,14 +92,6 @@ function roadLine(state, c, kind, p) {
 }
 // Le détail de chaque étape, au survol (choix du propriétaire 2026-12-22 : moins de chiffres sur la page).
 const partsTip = (p) => p.parts.map((x) => `${x.frac >= 1 ? '✓ ' : ''}${tr(x.label)} : ${[x.text].flat().filter(Boolean).map((t) => tr(t)).join('')}`).join('\n');
-// Une compagnie sur un chemin : son nom, sa barre, et une phrase dessous.
-function raceProgress(state, c, kind, p) {
-  return [
-    h('div.vic-line', [h('b.nm', { 'data-no-tr': '' }, c.name), h('span.vic-pct', pctOf(roadPct(p.frac) / 100))]),
-    roadBar(p.frac),
-    p.won || state.victoryClaimed ? null : h('div.vic-miss', { title: partsTip(p) }, roadLine(state, c, kind, p)),
-  ];
-}
 // ---------- Le haut de la page (choix du propriétaire, 2026-12-27 : le même sur les quatre) ----------
 // La victoire en une ligne ; la règle entière, et ce qui l'accompagne, au survol.
 const SHORT = {
@@ -146,74 +137,69 @@ function raceOrder(state, kind) {
     .sort((a, b) => (b.alive - a.alive) || (on ? b.p.frac - a.p.frac : 0) || b.worth - a.worth);
 }
 const fleetCount = (n) => (n === 1 ? '1 navire' : `${n} navires`);
-// Qui mène cette compagnie ; sa devise, ce qu'elle vise, sa taille et ses notes au survol.
-function whoLine(state, c, me, worth) {
-  const L = c.ai?.leader ? LEADER_ROSTER[c.ai.leader.id] : null, S = AI_STYLES[c.ai?.style];
-  const title = tips([L ? `« ${tr(L.motto)} »` : null, L ? `Vise d'ordinaire : ${VICTORY_INFO[planA(c.ai.leader.id)].name}` : null, L || !S ? null : S.line,
-    `Niveau ${levelOf(c) + 1} · ${fleetCount(shipsOf(state, c.id).length)} · réputation ${Math.floor(c.reputation)} (🤝 ${Math.floor(c.confidence ?? c.reputation)} · 💚 ${Math.floor(c.virtue ?? c.reputation)}) · valeur nette ${money(worth)}`]);
-  return h('span.rank-who', { title }, c.id === me ? 'Vous' : c.human ? 'Joueur' : L ? [h('span', L.name), h('span', ` « ${L.nick} »`)] : S ? S.name : 'Ordinateur');
+// Au survol de qui mène une compagnie : sa devise, ce qu'elle vise, sa taille et ses notes, puis où elle en est sur cette route.
+function whoTip(state, c, kind, worth, p) {
+  const L = c.ai?.leader ? LEADER_ROSTER[c.ai.leader.id] : null, S = AI_STYLES[c.ai?.style], said = p && !p.won && !state.victoryClaimed ? roadLine(state, c, kind, p) : null;
+  return tips([L ? `« ${tr(L.motto)} »` : null, L ? `Vise d'ordinaire : ${VICTORY_INFO[planA(c.ai.leader.id)].name}` : null, L || !S ? null : S.line,
+    `Niveau ${levelOf(c) + 1} · ${fleetCount(shipsOf(state, c.id).length)} · réputation ${Math.floor(c.reputation)} (🤝 ${Math.floor(c.confidence ?? c.reputation)} · 💚 ${Math.floor(c.virtue ?? c.reputation)}) · valeur nette ${money(worth)}`,
+    said ? [said].flat(9).filter(Boolean).map((x) => tr(x.textContent ?? x)).join('') : null, p ? partsTip(p) : null]);
 }
-/** Une carte par compagnie, la même sur les quatre pages : son rang, qui la mène, sa barre, ce qui lui manque. more(c, alive) : ce
- * que « Seul maître à bord » y ajoute (la porte du rachat, ou comment la compagnie est sortie) ; ses cartes disent aussi la valeur nette. */
-function raceList(app, kind, more) {
-  const { state } = app, me = app.ui.activeCompany;
-  return h('div.rank-list', raceOrder(state, kind).filter((x) => x.alive || more).map(({ c, worth, alive, p }, i) => h('div.rank-card', { class: c.id === me ? 'mine' : !alive ? 'out' : null }, [
-    h('span.rank', alive ? `${i + 1}` : ''),
-    c.ai?.leader ? leaderPortrait(c.ai.leader.id, 58) : companyFigure(c, 58),
+// « La plus respectée », « Compagnie légendaire » et « La flotte fantôme » (ui/roadlot.js). line : une phrase seulement quand il ne manque plus rien
+// (un compte à rebours, une attente). picked : la médaille ou le trophée dont la carte est ouverte ; au départ, le plus avancé qui reste à gagner.
+const picked = {};
+function roadList(app, kind) {
+  const { state } = app, me = app.ui.activeCompany, list = raceOrder(state, kind).filter((x) => x.alive), co = state.companies[me];
+  const all = list.map(({ c, worth, p }, i) => {
+    const said = p.won || state.victoryClaimed ? null : roadLine(state, c, kind, p);
+    return { c, rank: i + 1, p, line: Array.isArray(said) ? null : said, bar: roadBar(p.frac), extra: kind === 'legend' && c !== co ? stuntLine(app, c) : null, title: whoTip(state, c, kind, worth, p) };
+  });
+  const mine = all.find((x) => x.c === co), rivals = all.filter((x) => x !== mine);
+  const open = (near, card, k = kind) => ({ id: picked[k] === undefined ? near(state, co) : picked[k], set(id) { picked[k] = this.id === id ? null : id; app.refresh(); }, card: (id) => card(app, id) });
+  return h('div.road-list', kind === 'reputation' ? respectRoad(app, mine, rivals, open(nearestDeed, deedCard), deedNotes(state, co))
+    : kind === 'legend' ? legendRoad(app, mine, rivals, open(nearestRecord, (a, id) => recordCard(a, 'record', id)), { head: (n) => h('span', { title: recordRule() }, n ? `Records à prendre · ${n}` : 'Tous les records sont pris'), line: imageLine(state, co) })
+      : shadowRoad(app, mine, rivals, open(nearestGang, (a, f) => gangsCard(state, co, f)), open(() => null, (a, id) => recordCard(a, 'evil', id), 'evil'),
+        { pull: pullTip(state, co), rule: evilRule(), line: imageLine(state, co), notes: h('div.road-notes-foot', [coverNote(co), starsLine(co)]) }));
+}
+// « Seul maître à bord » : votre carte, et chaque concurrente à vendre (lot, ui/companylot.js) ; more(c, alive) : ce qui s'ajoute à la vôtre.
+function saleList(app, more, lot) {
+  const { state } = app, me = app.ui.activeCompany, kind = 'domination';
+  const mine = (c, worth, alive, p, i) => h('div.rank-card.mine', [
+    h('span.rank', alive ? `${i + 1}` : ''), companyFigure(c, 58),
     h('div.grow', [
-      h('div.rank-top', [whoLine(state, c, me, worth), more ? h('b.rank-worth', { title: 'Valeur nette' }, money(worth)) : null]),
-      ...(alive && p ? raceProgress(state, c, kind, p) : [h('div.vic-line', [h('b.nm', { 'data-no-tr': '' }, c.name)])]),
-      ...[more?.(c, alive), kind === 'legend' && alive && p ? stuntLine(app, c) : null, more && alive ? betweenLine(state, c, me) : null].flat(),
-    ]),
-  ])));
+      h('div.rank-top', [h('span.rank-who', { title: whoTip(state, c, kind, worth, p) }, 'Vous'), h('b.rank-worth', { title: 'Valeur nette' }, money(worth))]),
+      h('div.vic-line', [h('b.nm', { 'data-no-tr': '' }, c.name), alive && p ? h('span.vic-pct', pctOf(roadPct(p.frac) / 100)) : null]), alive && p ? roadBar(p.frac) : null, ...[more(c, alive)].flat()]),
+  ]);
+  return h('div.rank-list', raceOrder(state, kind).map(({ c, worth, alive, p }, i) => (c.id === me ? mine(c, worth, alive, p, i)
+    : lot(c, { worth, alive, p, road: alive ? whoTip(state, c, kind, worth, p) : null, between: alive ? betweenLine(state, c, me) : null }))));
 }
 // Un dirigeant : ce qui s'est passé entre vous (sim/leadersay.js), au classement seulement (choix du propriétaire, 2026-12-29).
 const betweenLine = (state, c, me) => { const text = betweenYou(state, c, state.companies[me]); return text && h('div.rank-between', text); };
 /** La course d'une victoire, en haut de sa page : où en est chaque compagnie sur ce chemin. notes : ce qui passe avant elle ;
- * more : voir raceList (« Seul maître à bord », ui/rivals.js). */
-export function raceTab(app, kind, { notes = [], more = null } = {}) {
+ * more, lot : voir saleList (« Seul maître à bord », ui/rivals.js). */
+export function raceTab(app, kind, { notes = [], more = null, lot = null } = {}) {
   const { state } = app, years = state.settings.duration, on = shownOn(state, kind);
   const box = h('div.victories');
   if (state.victoryClaimed) box.append(h('p.vic-claimed', 'Une victoire a déjà été remportée dans cette partie : elle continue librement, sans nouvelle victoire.'));
   if (!on) box.append(h('p.vic-claimed', 'Cette victoire est désactivée pour cette partie, mais le reste de la page reste utile.'));
   box.append(...notes);
-  if (on || more) box.append(
+  if (on || lot) box.append(
     h('div.race-top', [
       h('h3', { title: tips([`Chacun voit où en sont les autres ; tout le monde est prévenu quand une compagnie atteint ${pctOf(VICTORY.alerts[0])} puis ${pctOf(VICTORY.alerts[1])} d'une victoire.`, years ? null : 'Partie sans limite de temps : seule une victoire la termine.']) }, 'La course'),
       years && !state.victoryClaimed ? h('span.small.muted', `Fin de partie le ${date(years * 365 * D, true)} : sans victoire, la plus grande valeur nette gagne.`) : null]),
-    raceList(app, kind, more));
-  if (kind === 'shadow') box.append(shadowStatus(app, state, state.companies[app.ui.activeCompany]));
+    lot ? saleList(app, more, lot) : roadList(app, kind));
+  if (kind === 'shadow') box.append(familyNote(state, state.companies[app.ui.activeCompany])); // ses trois coups, au QG stratégique (ui/owntools.js)
   return box;
 }
-// Où en est votre compagnie côté ombre : infamie (plafond des notes), liste noire, et la route entière (choix du
-// propriétaire, 2026-12-09 : une page pour tout le chemin) : les quatre pays, l'étoile de chaque gang et ses avantages ; les
-// ports noirs s'allument sur la carte tant que la page est ouverte (victoryPanel, mapPorts).
-function shadowStatus(app, state, c) {
-  const inf = Math.floor(c.infamy || 0);
-  const lead = shadowLead(state, c), w = shadyWeight(state, c.id);
-  return h('div.vic-shadow-status', [
-    h('h3', 'La route de l\'ombre'),
-    // Le poids de la répétition au survol (sim/order.js, choix du propriétaire 2026-12-09) : la prochaine affaire pèsera un cran de plus.
-    h('p.small', { title: tips([`Votre poids sur le cap moral : ×${dec(w.k, 2)} (${dec(w.n, 1)} affaires sur ${ORDER.pullMonths} mois, plein poids à ${ORDER.ramp}).`,
-      `Une affaire de l'ombre fait descendre le cap moral d'autant plus que vous les enchaînez : plein effet à partir de ${ORDER.ramp} affaires livrées sur ${ORDER.pullMonths} mois. Un colis compte pour un quart d'affaire.`]) },
-    [`Votre traction sur le cap moral (${ORDER.pullMonths} mois) : ${lead.text}.`, ' ', listLine(c)]),
-    // Les quatre pays, et leurs gangs : la victoire demande ✮4 dans chacun (n'importe quelle ville de Russie).
-    h('div.mafia-four', DARK_FLAGS.map((f) => h('div.mafia-country', [
-      h('div.mafia-country-title', [flagEl(f), ` ${FLAGS[f].name}`, starIn(c, f) >= 4 ? h('span.tag.mafia-tag', { title: 'De la famille (✮4) dans ce pays : il compte pour la victoire.' }, '✓ De la famille') : null]),
-      h('div.mafia-grid', darkPorts().filter((p) => PORTS[p].flag === f).flatMap((p) => boardLines(state, c, p, { compact: true }))),
-    ]))),
-    // Les avantages des étoiles, une fois (les mêmes dans chaque ville).
-    h('div.mafia-legend', [h('span.small', 'Dans la ville du gang :'), perkChips(4)]),
-    coverNote(c), // la première prise étouffée (sim/cover.js)
-    starsLine(c), // la réputation de l'ombre, aux yeux des acheteurs honnêtes (ui/lowrespect.js)
-    familyNote(state, c), // ses trois coups, au QG stratégique (ui/owntools.js)
-    h('h3', 'Votre compagnie'),
-    h('p', c.blacklisted ? `☠ Sur la liste noire depuis le ${date(c.blacklisted.t, true)}. Infamie : ${inf}.`
-      : inf ? `Infamie : ${inf} (la liste noire tombe à ${BLACKLIST.infamy}). Votre confiance et votre vertu ne pourront plus dépasser ${100 - Math.min(80, inf)}/100.`
-      : c.secretInfamy ? 'Aucune infamie publique.' : 'Aucune infamie : votre compagnie n\'a jamais trempé dans une affaire noire.'),
-    c.secretInfamy ? h('p', `Dossier secret : infamie ${Math.floor(c.secretInfamy)}. Personne ne sait encore : il sort si la douane trouve une cargaison noire, ou de lui-même à ${BLACKLIST.infamy}.`) : null,
-  ]);
+// Votre poids sur le cap moral, au survol de sa jauge (sim/order.js, choix du propriétaire 2026-12-09) : la prochaine affaire pèsera un cran de plus.
+function pullTip(state, c) {
+  const w = shadyWeight(state, c.id);
+  return tips([`Votre poids sur le cap moral : ×${dec(w.k, 2)} (${dec(w.n, 1)} affaires sur ${ORDER.pullMonths} mois, plein poids à ${ORDER.ramp}).`,
+    `Une affaire de l'ombre fait descendre le cap moral d'autant plus que vous les enchaînez : plein effet à partir de ${ORDER.ramp} affaires livrées sur ${ORDER.pullMonths} mois. Un colis compte pour un quart d'affaire.`]);
 }
+// Les gangs d'un pays, ouverts d'un clic sur sa salle (ui/roadlot.js shadowRoad) : l'étoile de chacun, et ses avantages dans sa ville. Les ports
+// noirs s'allument sur la carte tant que la page est ouverte (victoryPanel, mapPorts).
+const gangsCard = (state, c, f) => h('div.room-gangs', [h('div.mafia-grid', darkPorts().filter((p) => PORTS[p].flag === f).flatMap((p) => boardLines(state, c, p, { compact: true }))),
+  h('div.mafia-legend', [h('span.small', 'Dans la ville du gang :'), perkChips(4)])]);
 
 // ---------- Trophées ----------
 // Ce qui compte pour un record, au survol : les vrais voyages et les navires gardés (sim/honours.js onTripPaid,
@@ -228,7 +214,7 @@ export function recordProgress(state, me, kind, id) {
   if (rec?.holder === me.id) return h('div.rec-progress', [bar(1), h('div.small.good', rec.duel ? `À vous · à battre : plus de ${R.fmt(rec.value)}` : `À vous : ${R.fmt(rec.value)}`)]); // duel : gagné en refaisant la preuve la première (sim/reopen.js), sa valeur est la barre à passer
   // Le détenteur, au bout de la ligne (son nom n'est pas traduit) ; depuis quand, au survol.
   const holder = state.companies[rec?.holder];
-  const who = rec ? [' · ', h('b', { 'data-no-tr': '', title: rec.t != null ? tr(`Depuis le ${date(rec.t, true)}`) : null }, holder?.name || '?'), holder?.bankrupt ? ' (compagnie disparue)' : null] : [' · libre'];
+  const who = rec ? [' · ', h('b', { 'data-no-tr': '', title: rec.t != null ? tr(`Depuis le ${date(rec.t, true)}`) : null }, holder?.name || '?'), holder?.bankrupt ? ' (compagnie disparue)' : null] : [' · à prendre'];
   // Ennemi public numéro un : hors de la liste noire, la jauge suit votre infamie jusqu'à la ligne (shadow.BLACKLIST.infamy).
   if (kind === 'evil' && id === 'ennemi' && !me.blacklisted) return h('div.rec-progress', [bar(infamyTotal(me) / BLACKLIST.infamy), h('div.small.muted', [`Vous : infamie ${Math.round(infamyTotal(me))} / ${BLACKLIST.infamy}`, ...who])]);
   // Une collection (binary : « Toutes les escales », « La flotte complète »…) reste au premier qui la complète ; si sa
@@ -279,66 +265,43 @@ const PERK_RULE = {
   record: 'Chaque record donne un avantage à son détenteur : il part avec le record. Ce qui est déjà signé reste comme signé.',
   evil: 'Chaque méfait donne un avantage à son détenteur : il part avec le méfait. Ce qui est déjà signé reste comme signé.',
 };
-function recordCards(app, kind) {
-  const { state } = app;
-  const me = state.companies[app.ui.activeCompany];
-  const defs = kind === 'evil' ? EVIL : RECORDS, ids = kind === 'evil' ? EVIL_IDS : RECORD_IDS;
-  return h('div.trophy-grid', ids.map((id) => {
-    const R = defs[id], rec = recordHolder(state, id, kind), mine = rec?.holder === me.id;
-    return h('div.trophy-card', { class: `${kind}${mine ? ' mine' : ''}${rec ? '' : ' free'}` }, [
-      h('div.trophy-art', { html: honourSVG(kind, id, { size: 64, dim: !rec }) }),
-      h('div.grow', [
-        h('b', R.name),
-        goalLine(R),
-        recordProgress(state, me, kind, id),
-        perkLine(R),
-        ...(mine ? honourWarLine(state, me, kind === 'evil' ? 'evil' : 'record', id) : []), // en gage, ou sous enquête (ui/warroom.js)
-      ]),
-    ]);
-  }));
+function recordCard(app, kind, id) {
+  const { state } = app, me = state.companies[app.ui.activeCompany], R = (kind === 'evil' ? EVIL : RECORDS)[id], rec = recordHolder(state, id, kind), mine = rec?.holder === me.id;
+  return h('div.trophy-card', { class: `${kind}${mine ? ' mine' : ''}${rec ? '' : ' free'}` }, [
+    h('div.trophy-art', { html: honourSVG(kind, id, { size: 64, dim: !rec }) }),
+    h('div.grow', [
+      h('b', R.name),
+      goalLine(R),
+      recordProgress(state, me, kind, id),
+      perkLine(R),
+      ...(mine ? honourWarLine(state, me, kind === 'evil' ? 'evil' : 'record', id) : []), // en gage, ou sous enquête (ui/warroom.js)
+    ]),
+  ]);
 }
-// Hauts faits (victoire « La plus respectée »).
-export function deedsTab(app) {
-  const { state } = app;
-  const me = state.companies[app.ui.activeCompany];
-  const H = hon(me), n = deedCount(me);
-  const box = h('div.trophies');
-  // Cinq suffisent, à choisir parmi neuf (« 0 / 9 » se lisait « il en faut neuf » ; choix du propriétaire 2026-12-24).
-  box.append(h('h3.deeds-head', n < VICTORY.repDeeds ? `Hauts faits · ${n} sur ${VICTORY.repDeeds} nécessaires, ${DEED_IDS.length} au choix` : `Hauts faits · ${n} sur ${DEED_IDS.length}, les ${VICTORY.repDeeds} nécessaires sont là`));
-  // En une ligne (choix du propriétaire 2026-12-20) ; la règle entière au survol.
-  box.append(h('p.small.muted', { title: `La réputation ordinaire plafonne à 95 ; chacun des cinq premiers hauts faits relève le plafond d'un point et la cible de votre confiance de ${TRUST.deed} points. Votre plafond : ${Math.floor(repCap(me))}. ${PERK_RULE.deed}` }, 'Plusieurs joueurs peuvent les avoir. Les obtenir augmente votre réputation maximum.'));
-  // Crédit moral (sim/honours.js) : les retards et avaries pardonnés par les hauts faits tenus.
+// Sous vos médailles (victoire « La plus respectée ») : ce que les hauts faits tenus donnent. Crédit moral (sim/honours.js) : les retards et
+// avaries qu'ils pardonnent. En une ligne chacun (choix du propriétaire 2026-12-20) ; la règle entière au survol.
+function deedNotes(state, me) {
   const mc = moralCredit(state, me);
-  box.append(h('p.small', { class: mc.total ? 'good' : 'muted', title: `Chaque haut fait tenu pardonne une livraison en retard ou avariée par an : la pénalité du chargeur reste, votre confiance ne baisse pas (sur les ${MORAL.days} derniers jours).` },
-    mc.total ? `Crédit moral : ${mc.left} / ${mc.total} retard pardonné cette année.` : 'Crédit moral : 1 retard pardonné par haut fait et par an.'));
-  box.append(imageLine(state, me));
-  box.append(h('div.deed-grid', DEED_IDS.map((id) => {
-    const Dd = DEEDS[id], got = H.deeds[id];
-    const p = got ? null : Dd.progress(state, me);
-    return h('div.deed-card', { class: got ? 'got' : p?.impossible ? 'impossible' : '' }, [
-      h('span.deed-medal', [h('span.deed-ribbon'), h('span.deed-disc', { html: deedIcon(id, Dd.icon) })]),
-      h('div.grow', [
-        h('b', Dd.name),
-        goalLine(Dd),
-        got ? h('div.small.good', id === 'mainspropres' ? `Gagné le ${date(got, true)} · se perd au premier écart` : `Gagné le ${date(got, true)}`) : h('div', [bar(p.frac), h('div.small.muted', p.text)]),
-        perkLine(Dd),
-        ...(got ? honourWarLine(state, me, 'deed', id) : []), // en gage (ui/warroom.js)
-      ]),
-    ]);
-  })));
-  return box;
+  return h('div.road-notes-foot', [
+    h('p.small', { class: mc.total ? 'good' : 'muted', title: tips([`La réputation ordinaire plafonne à 95 ; chacun des cinq premiers hauts faits relève le plafond d'un point et la cible de votre confiance de ${TRUST.deed} points. Votre plafond : ${Math.floor(repCap(me))}. ${PERK_RULE.deed}`,
+      `Chaque haut fait tenu pardonne une livraison en retard ou avariée par an : la pénalité du chargeur reste, votre confiance ne baisse pas (sur les ${MORAL.days} derniers jours).`]) },
+      mc.total ? `Crédit moral : ${mc.left} / ${mc.total} retard pardonné cette année.` : 'Crédit moral : 1 retard pardonné par haut fait et par an.'),
+    imageLine(state, me)]);
 }
-// Records (victoire « Compagnie légendaire ») ou méfaits (côté ombre).
-export function recordsTab(app, kind) {
-  const box = h('div.trophies');
-  const me = app.state.companies[app.ui.activeCompany];
-  // En une ligne (choix du propriétaire 2026-12-20) ; la règle entière au survol.
-  const rule = kind === 'evil'
-    ? `Les records de l'ombre, mêmes règles : le premier qui atteint le seuil le prend, faire plus le reprend. Leurs preuves sinistres s'étalent sur le bureau. ${PERK_RULE.evil}`
-    : `Le premier qui atteint le seuil prend le record ; faire plus que le détenteur le lui prend. ${firstsNote()} ${countTip()} Les trophées trônent sur l'étagère du bureau de leur détenteur. ${PERK_RULE.record}`;
-  box.append(h('h3', { class: kind === 'evil' ? 'misdeeds-head' : 'records-head' }, kind === 'evil' ? 'Méfaits' : 'Records'));
-  box.append(h('p.small.muted', { title: rule }, kind === 'evil' ? 'Un seul détenteur : faites plus que lui pour le lui prendre.' : 'Un seul détenteur : faites plus que lui pour le lui prendre. Une collection reste au premier qui la complète.'));
-  box.append(imageLine(app.state, me));
-  box.append(recordCards(app, kind));
-  return box;
+// La carte d'un haut fait, ouverte d'un clic sur sa médaille (ui/roadlot.js).
+function deedCard(app, id) {
+  const { state } = app, me = state.companies[app.ui.activeCompany], Dd = DEEDS[id], got = hon(me).deeds[id], p = got ? null : Dd.progress(state, me);
+  return h('div.deed-card', { class: got ? 'got' : p?.impossible ? 'impossible' : '' }, [
+    h('span.deed-medal', [h('span.deed-ribbon'), h('span.deed-disc', { html: deedIcon(id, Dd.icon) })]),
+    h('div.grow', [
+      h('b', Dd.name),
+      goalLine(Dd),
+      got ? h('div.small.good', id === 'mainspropres' ? `Gagné le ${date(got, true)} · se perd au premier écart` : `Gagné le ${date(got, true)}`) : h('div', [bar(p.frac), h('div.small.muted', p.text)]),
+      perkLine(Dd),
+      ...(got ? honourWarLine(state, me, 'deed', id) : []), // en gage (ui/warroom.js)
+    ]),
+  ]);
 }
+const recordRule = () => `Le premier qui atteint le seuil prend le record ; faire plus que le détenteur le lui prend. ${firstsNote()} ${countTip()} Les trophées trônent sur l'étagère du bureau de leur détenteur. ${PERK_RULE.record}`;
+// Méfaits (côté ombre) : la vitrine de ui/roadlot.js ; la règle, au survol de son titre.
+const evilRule = () => `Les records de l'ombre, mêmes règles : le premier qui atteint le seuil le prend, faire plus le reprend. Leurs preuves sinistres s'étalent sur le bureau. ${PERK_RULE.evil}`;

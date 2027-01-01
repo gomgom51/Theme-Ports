@@ -19,6 +19,7 @@ import { VICTORY, VICTORY_KINDS, victoryOn, dominationRivals, shadowLead, shadow
 import { TAKEOVER, OFFERS, mayBuy, sizeRatio, takeoverOdds, takeoverPrice, takeoverFee, chestOf, pendingBid, breakOf, breakerOf, overLimit, reprieveOf, bidWaitOf } from './takeover.js';
 import { RECORDS, RECORD_IDS, recordHolder, recordWeight, legendCount, duelOf, BADGES, DEEDS, DEED_IDS, EVIL, EVIL_IDS, hon, deedCount } from './honours.js';
 import { DARK_FLAGS, MAFIA, starIn, ladderOf, rungs, familyIn } from './mafia.js';
+import { darkPorts } from './gangstars.js';
 import { BLACKLIST } from './shadow.js';
 import { orderOf, ORDER } from './order.js';
 import { buysLeft } from './pact.js';
@@ -62,6 +63,14 @@ export function missionsIn(c, flag) {
   }
   return best;
 }
+// Ce qui reste jusqu'à ✮4 dans un pays, sorte par sorte ({ port, left: { parcel, favour, dark, any }, n }), par la ville où il en reste le
+// moins ; n : 0 à ✮4 (page de la flotte fantôme : « where's the count per country of what's still needed? », propriétaire 2027-01-01).
+export const missionsLeft = (company, flag) => darkPorts().filter((p) => PORTS[p].flag === flag).map((port) => {
+  const L = ladderOf(company, port), left = {};
+  for (const [k, n] of Object.entries(L.need || {})) left[k] = Math.max(0, n - (L.have[k] || 0));
+  for (let lv = L.lv + 1; lv < 4; lv++) for (const [k, n] of Object.entries(MAFIA.ladder[lv])) left[k] = (left[k] || 0) + n;
+  return { port, left, n: Object.values(left).reduce((a, n) => a + n, 0) };
+}).sort((a, b) => a.n - b.n)[0];
 // Le niveau de bureau `want` (index) : les actifs vers son seuil, depuis la valeur de départ de la compagnie, en
 // croissance (doubler de 5 à 10 M$ prend autant que de 50 à 100 M$).
 const lg = (x) => Math.log(Math.max(TAKEOVER.minWorth, x));
@@ -88,8 +97,8 @@ function holdPart(state, c, kind, pts = ROAD.last) {
 // de nouveau, à son seuil. Un record qui se compte d'abord autrement que sa valeur (progress : « Tout l'avenir à bord »,
 // six marchandises d'avenir avant le tonnage, PR 309) : sa propre jauge sous le seuil. Lu aussi par les cerveaux qui
 // choisissent le record à prendre ou à reprendre (sim/brains/legend.js, sim/brains/counter.js).
-export function recordReach(state, id, c) {
-  const R = RECORDS[id], h = recordHolder(state, id);
+export function recordReach(state, id, c, set = RECORDS) { // set : EVIL pour un méfait (mêmes règles, page de la flotte fantôme)
+  const R = set[id], h = recordHolder(state, id, set === EVIL ? 'evil' : 'record');
   if (h?.holder === c.id) return 1;
   const o = h ? state.companies[h.holder] : null, v = R.value(state, c); // les voyages pour de vrai et les navires gardés (X1)
   if (R.binary && o && !o.bankrupt) return 0;

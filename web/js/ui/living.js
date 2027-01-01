@@ -18,6 +18,7 @@ const SLOW = { ms: 110, frames: 90 }; // moins de 9 images par seconde en moyenn
 
 let stage = null, broken = false, cur = null, raf = 0, last = 0, pace = FRAME_MS, drawn = 0;
 
+export const sharedStage = () => getStage(); // la même toile, pour les quais des compagnies (ui/quays.js)
 function getStage() {
   if (stage || broken) return stage;
   try {

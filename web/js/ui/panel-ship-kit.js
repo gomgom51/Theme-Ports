@@ -22,6 +22,7 @@ import { PORTS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { TRIDENT } from '../data/trident.js';
 import { confirmBox, days, dialog, duration, h, money, num, num1, pct, pctOf, tips, tonnes, capital, date } from './dom.js';
+import { toggle } from './choice.js';
 import { openGate } from './firstgame.js';
 import { defectLoss, sailWords } from './gauge.js';
 import { justWarn } from './risk.js';
@@ -209,8 +210,7 @@ export const goodsTitle = (c) => (isSealed(c.good) ? sealedTitle() : [h('span.go
 // Filtre du négoce (revue débutants, 2026-11-30, demandé par le propriétaire) : écarter les ports sous embargo des
 // destinations proposées, pour ne pas suivre sans le voir une « meilleure destination » sanctionnée. Pour la séance.
 export function embargoFilter(app) {
-  const on = !!app.form.noEmbargo;
-  return h('div.chips', [h('button.chip', { class: on ? 'active' : '', title: 'Les ports des pays sous embargo restent sur la carte : seulement écartés des destinations proposées ici.', onclick: () => { app.form.noEmbargo = !on; app.refresh(); } }, '⚖ Sans ports sous embargo')]);
+  return toggle('⚖ Sans ports sous embargo', app.form.noEmbargo, (on) => { app.form.noEmbargo = on; app.refresh(); }, 'Les ports des pays sous embargo restent sur la carte : seulement écartés des destinations proposées ici.');
 }
 
 // Ce que le voyage prend à la caisse avant la vente : le carburant à acheter au départ (fuel), puis les ports, les canaux et
