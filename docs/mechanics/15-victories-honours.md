@@ -522,8 +522,8 @@ an effect so it's not just a plain color brick ». The four pages share everythi
     emblem on him: Iran a hand on the heart (the ship with a sabre for a sail on the wall), Venezuela open arms (the jaguar sun on his chain), Russia a raised glass (the silver wolf ring), North Korea a
     cup held in both hands (the snake's head at his cuff).
     The gang films keep their own drawn chiefs (`chief`, `ui/bigabroad.js`). On the table, what
-    is left to ✮4 by kind (`missionsLeft`, `sim/closeness.js`: the city where the least is left): parcels, envelopes (services), black crates (dark jobs), a briefcase (any), each with its number, in words on
-    hover; a running vendetta reddens the room and is written. A click opens the country's gangs, the closest one at first. Under it the wanted poster (`poster`: portrait, infamy / 80, the blacklist's stamp), the
+    the next star asks, by kind (`nextStar`, `sim/closeness.js`: the city that knows you best; with no star, one parcel): parcels, envelopes (services), black crates (dark jobs), a briefcase (any), each with
+    its number, in words on hover, and « 3 missions pour ✮3 » under it; a running vendetta reddens the room and is written. A click opens the country's gangs, the closest one at first. Under it the wanted poster (`poster`: portrait, infamy / 80, the blacklist's stamp), the
     small compass on its way to 10 (`stillCompass`; your pull on hover), the jobs left before the blacklist, and the secret file as a warning. Rivals: the same rooms and poster, smaller, with public infamy
     only (never their secret file). Then the misdeeds on a shelf like the Legend's (`misdeeds`): advantage, your %, and the logo of who holds it.
   - Small still pictures (the three stunts that don't move, the rooms, the compass) go through `stillPic` (`ui/stillpic.js`): painted once at the size of their frame, kept while the page redraws.
@@ -1315,6 +1315,7 @@ above say how the code does it). Keep them up to date with the code like the res
   to sit as well. I need also 4 pictures where they are seen from behind. they can do whatever they want) », and « Yeah, i think i would use seated and the back » (20:08 UTC).
   Then, on the first seated ones: « They all show the same expression. their face is expressing the same thing, while there's a huge difference of culture in the way that you greet someone as a partner in
   these 4 countries. » (20:24 UTC): four greetings, each corrected with him.
+  « can you make it darker when there's no stars? » (21:06 UTC). On the objects of the table: « just put what's needed for next level. » (21:10 UTC), so no more total up to ✮4.
 - Legend: records only again (owner, 2027-01-01 14:29 UTC): « From now on we will drop deeds for legend. RIght now this victory type doesnt need help. » Two deeds or misdeeds had counted as one record,
   twice at most, since v0.107 (his idea of 2026-12-25). He had asked for a test first (« check if Legend victory wins less but still wins a bit without deeds? »): on the same 13 starts of v0.116, the Legend won
   8 games with the swap and 9 without, one game being luck (`docs/balance/history.md`). Deeds and misdeeds keep everything else: their advantage, the worth of the honours, the yearly promise.

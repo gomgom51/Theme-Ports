@@ -18,7 +18,7 @@ import { PORTS } from '../data/ports.js';
 import { VICTORY, VICTORY_KINDS, victoryOn, dominationRivals, shadowLead, shadowReady, shadowFrozen, legendFrozen, navyWon, navyLeft, setRoad } from './victory.js';
 import { TAKEOVER, OFFERS, mayBuy, sizeRatio, takeoverOdds, takeoverPrice, takeoverFee, chestOf, pendingBid, breakOf, breakerOf, overLimit, reprieveOf, bidWaitOf } from './takeover.js';
 import { RECORDS, RECORD_IDS, recordHolder, recordWeight, legendCount, duelOf, DEEDS, DEED_IDS, EVIL, hon, deedCount } from './honours.js';
-import { DARK_FLAGS, MAFIA, starIn, ladderOf, rungs, familyIn } from './mafia.js';
+import { DARK_FLAGS, MAFIA, starIn, starAt, ladderOf, rungs, familyIn } from './mafia.js';
 import { darkPorts } from './gangstars.js';
 import { BLACKLIST } from './shadow.js';
 import { orderOf, ORDER } from './order.js';
@@ -64,14 +64,14 @@ export function missionsIn(c, flag) {
   }
   return best;
 }
-// Ce qui reste jusqu'à ✮4 dans un pays, sorte par sorte ({ port, left: { parcel, favour, dark, any }, n }), par la ville où il en reste le
-// moins ; n : 0 à ✮4 (page de la flotte fantôme : « where's the count per country of what's still needed? », propriétaire 2027-01-01).
-export const missionsLeft = (company, flag) => darkPorts().filter((p) => PORTS[p].flag === flag).map((port) => {
-  const L = ladderOf(company, port), left = {};
-  for (const [k, n] of Object.entries(L.need || {})) left[k] = Math.max(0, n - (L.have[k] || 0));
-  for (let lv = L.lv + 1; lv < 4; lv++) for (const [k, n] of Object.entries(MAFIA.ladder[lv])) left[k] = (left[k] || 0) + n;
-  return { port, left, n: Object.values(left).reduce((a, n) => a + n, 0) };
-}).sort((a, b) => a.n - b.n)[0];
+// Ce que demande la prochaine étoile dans un pays, sorte par sorte ({ port, lv, left: { parcel, favour, dark, any }, n }), par la ville qui vous
+// connaît le mieux ; n : 0 à ✮4 (page de la flotte fantôme : « just put what's needed for next level », propriétaire 2027-01-01). Sans étoile,
+// le premier colis suffit : il donne ✮1 (sim/mafia.js onMission).
+export const nextStar = (company, flag) => darkPorts().filter((p) => PORTS[p].flag === flag).map((port) => {
+  const L = ladderOf(company, port), lv = starAt(company, port), left = {};
+  for (const [k, n] of Object.entries(lv ? L.need || {} : { parcel: 1 })) left[k] = Math.max(0, n - (L.have[k] || 0));
+  return { port, lv, left, n: Object.values(left).reduce((a, n) => a + n, 0) };
+}).sort((a, b) => b.lv - a.lv || a.n - b.n)[0];
 // Le niveau de bureau `want` (index) : les actifs vers son seuil, depuis la valeur de départ de la compagnie, en
 // croissance (doubler de 5 à 10 M$ prend autant que de 50 à 100 M$).
 const lg = (x) => Math.log(Math.max(TAKEOVER.minWorth, x));

@@ -5,8 +5,8 @@
 // planche ou sur la sienne, et les libres dans la vitrine, avec où vous en êtes. Un clic sur une médaille ou un trophée ouvre sa carte sur place.
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, hon, deedCount, recordHolder, recordsHeld, recordWeight, legendCount, duelOf, openProof } from '../sim/honours.js';
 import { VICTORY, roadPct, shadowLead, navyWon, navyLeft } from '../sim/victory.js';
-import { missionsLeft, recordReach } from '../sim/closeness.js';
-import { DARK_FLAGS, starIn } from '../sim/mafia.js';
+import { nextStar, recordReach } from '../sim/closeness.js';
+import { DARK_FLAGS } from '../sim/mafia.js';
 import { vendettaOf } from '../sim/dark.js';
 import { BLACKLIST } from '../sim/shadow.js';
 import { STUNTS, stuntsDone } from '../sim/stunts.js';
@@ -109,13 +109,13 @@ export function legendRoad(app, mine, rivals, open, foot) {
 
 // ---------- La flotte fantôme : les quatre patrons, l'infamie, le cap moral ----------
 const LEFT = { parcel: (n) => (n > 1 ? `${n} colis` : '1 colis'), favour: (n) => (n > 1 ? `${n} services` : '1 service'), dark: (n) => (n > 1 ? `${n} affaires noires` : '1 affaire noire'), any: (n) => (n > 1 ? `${n} missions au choix` : '1 mission au choix') };
-const more = (n) => (n > 1 ? `encore ${n} missions` : 'encore 1 mission');
-export const nearestGang = (state, c) => DARK_FLAGS.filter((f) => starIn(c, f) < 4).map((f) => ({ f, n: missionsLeft(c, f)?.n ?? 99 })).sort((a, b) => a.n - b.n)[0]?.f ?? DARK_FLAGS[0];
-// Une arrière-salle (ui/gangrooms.js) : le patron du pays, l'étoile qu'il vous donne, ce qui reste sur sa table. Un clic ouvre ses gangs.
+const toStar = ({ n, lv }) => (n > 1 ? `${n} missions pour ✮${lv + 1}` : `1 mission pour ✮${lv + 1}`);
+export const nearestGang = (state, c) => DARK_FLAGS.map((f) => ({ f, ...nextStar(c, f) })).filter((x) => x.lv < 4).sort((a, b) => b.lv - a.lv || a.n - b.n)[0]?.f ?? DARK_FLAGS[0];
+// Une arrière-salle (ui/gangrooms.js) : le patron du pays, l'étoile qu'il vous donne, et sur sa table ce que demande la suivante. Un clic ouvre ses gangs.
 function roomCell(state, c, f, open, big) {
-  const lv = starIn(c, f), L = missionsLeft(c, f), v = L && vendettaOf(state, c, L.port), kinds = lv >= 4 ? [] : Object.keys(LEFT).filter((k) => L?.left[k] > 0).map((k) => ({ k, n: L.left[k] }));
-  const kids = [h('span.room-view', [gangRoom(state, c.id, f, lv, { kinds, angry: !!v, small: !big }), h('span.room-star', { html: starSVG(lv, { edge: '#cdb8ff' }) }), big && kinds.length ? h('span.room-table', kinds.map(({ k, n }) => h('em', `×${n}`))) : null, big ? null : lv >= 4 ? h('b.room-left.on', '✓') : h('b.room-left', `encore ${L.n}`)]),
-    big ? h('span.room-plate', [h('span', [flagEl(f), ' ', h('b', FLAGS[f].name)]), lv >= 4 ? h('span.on', 'De la famille') : h('span', more(L.n)), v ? h('b.neg', `vendetta jusqu'au ${date(v.until, true)}`) : null]) : null];
+  const L = nextStar(c, f), { lv } = L, v = vendettaOf(state, c, L.port), kinds = lv >= 4 ? [] : Object.keys(LEFT).filter((k) => L.left[k] > 0).map((k) => ({ k, n: L.left[k] }));
+  const kids = [h('span.room-view', [gangRoom(state, c.id, f, lv, { kinds, angry: !!v, small: !big }), h('span.room-star', { html: starSVG(lv, { edge: '#cdb8ff' }) }), big && kinds.length ? h('span.room-table', kinds.map(({ k, n }) => h('em', `×${n}`))) : null, big ? null : lv >= 4 ? h('b.room-left.on', '✓') : h('b.room-left', `${L.n} pour ✮${lv + 1}`)]),
+    big ? h('span.room-plate', [h('span', [flagEl(f), ' ', h('b', FLAGS[f].name)]), lv >= 4 ? h('span.on', 'De la famille') : h('span', toStar(L)), v ? h('b.neg', `vendetta jusqu'au ${date(v.until, true)}`) : null]) : null];
   return h(big ? 'button.room' : 'span.room', { ...(big ? { type: 'button', 'aria-expanded': `${open.id === f}`, onclick: () => open.set(f) } : {}), class: big && open.id === f ? 'picked' : null, title: tips([FLAGS[f].name, ...kinds.map(({ k, n }) => LEFT[k](n))]) }, kids);
 }
 // L'avis de recherche : le portrait de qui dirige, son infamie, et le tampon de la liste noire.

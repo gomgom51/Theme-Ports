@@ -364,7 +364,7 @@ card the gang's lines sit in a Mafia-colour frame, `.mafia-line`, owner's ask 20
   (`darkDaily`) and when an AI ship calls.
 - **Read only at the quay** (owner's pick 2026-12-09, « just hide the contracts before we come into port »): the port page
   and the shadow medal page (`boardLines` → `gangCard` in `ui/mafia.js`, Mafia theme) show the gang's star, its perks and the
-  rivalry line, never the jobs, missions nor their dates (owner's pick 2026-12-10: missions only through the contacts). Since 2027-01-01 the shadow victory page counts what is left to ✮4 per country, by kind (`missionsLeft`), not the jobs themselves.
+  rivalry line, never the jobs, missions nor their dates (owner's pick 2026-12-10: missions only through the contacts). Since 2027-01-01 the shadow victory page counts what the next star asks per country, by kind (`nextStar`), not the jobs themselves.
   Viktor, as advisor, says once per city and per new star what that star opens, never a job (`viktorDark` in
   `sim/advisors.js`, owner's pick 2026-12-10; nothing for a city under a vendetta until it ends). When a ship with empty holds is in a gang port (arrival, end of unloading, or
   daily at a shadow home) and the board holds a job it fits that the company has not seen (`toldTo`), `maybeDarkOffer`
