@@ -11,7 +11,7 @@ import * as eco from './economy.js';
 import {
   boxLeft, book, news, shipById, contractById, companyOf, creditRoom, borrowCost, heavyDebt, createShip, shipLog, takeCrew, portName, changeTrust, standing, removeShip, shipTrack, lastTrip, TRIPS_KEPT, changeVirtue, oilVirtueLoss, costStat, hasCargo,
 } from './core.js';
-import { boardHeld, forcedOn, heldWhy } from './pact.js';
+import { boardHeld, heldWhy } from './pact.js';
 import { LENT } from '../data/trident.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { CANAL_NAMES } from './context.js';
@@ -349,7 +349,7 @@ function launch(state, ctx, ship, plan) {
   const T = SHIP_TYPES[ship.type];
   const company = companyOf(state, ship);
   const held = heldWhy(state, ship);
-  if (held && !hasCargo(ship) && !ship.contraband) return fail(held); // mis en vente par le conseil, ou vendu de force (sim/pact.js) : il ne repart que pour livrer ce qu'il a à bord
+  if (held && !hasCargo(ship) && !ship.contraband) return fail(held); // mis en vente par le conseil (sim/pact.js) : il ne repart que pour livrer ce qu'il a à bord
   const shut = closedWhy(state, ship.port); // port fermé par un ouragan (sim/hurricanes.js)
   if (shut) return fail(shut);
   const p = planVoyage(state, ctx, ship, plan.to, plan.speed);
@@ -399,7 +399,7 @@ function launch(state, ctx, ship, plan) {
   const convoy = convoyOf(ship);
   ship.voyage = {
     guards, // gardes armés à bord pour ce voyage (sim/piracy.js)
-    from: ship.port, to: plan.to, speed: p.speed, closed: p.closed, progress: 0,
+    from: ship.port, to: plan.to, speed: p.speed, closed: p.closed, progress: 0, slow: null, // slow : les milles faits et leur allure (core.js slowMiles)
     departT: state.t, nm: p.nm, eta: p.eta, waitCanal: null, stalledUntil: 0, storms: [], startCond: Math.max(ship.condition, S?.cond || 0),
     seaOrder: orderOf(state), // ordre des mers du départ : pirates, amende d'embargo et inspection s'y tirent (sim/order.js, règle n° 1)
     pirates: piracyNow(state, ship), // zones réveillées et vagues de piraterie du départ (sim/piracy.js, règle n° 1)
@@ -1027,7 +1027,6 @@ export function sellShip(state, ctx, shipId, { fire = false, scrap = false } = {
   const ship = shipById(state, shipId);
   if (ship?.lent) return fail(LENT.sale);
   if (boardHeld(state, ship)) return fail('Le conseil a mis ce navire en vente : il le vend lui-même, et garde le prix.');
-  if (forcedOn(state, ship)) return fail('Un concurrent force la vente de ce navire : vous ne pouvez pas le vendre vous-même.'); // QG stratégique (sim/forcedsale.js)
   if (!ship || (ship.status !== 'port' && ship.status !== 'laidup')) return fail('Le navire doit être au port pour être vendu.');
   // Un navire retenu par les inspecteurs peut être vendu en l'état : la part des
   // réparations imposées qui n'a pas encore été faite est remboursée.

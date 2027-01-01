@@ -81,7 +81,7 @@ const CHECKS = {
   // « Semer le doute » suspend celui de la plus respectée ; même faute.
   'une réputation mise en doute attend'() {
     const st = inMay(), R = st.companies[1], h = honours.hon(R);
-    Object.assign(R, { blacklisted: false, infamy: 0, cash: 9e8, confidence: 100, virtue: 100, reputation: 100, level: 2, defences: {}, repHold: { since: st.t - 200 * D, below: null } });
+    Object.assign(R, { blacklisted: false, infamy: 0, cash: 9e8, confidence: 100, virtue: 100, reputation: 100, level: 2, defences: {}, repHold: { since: st.t - 200 * D, below: null }, repNavy: victory.VICTORY.repNavy });
     h.deeds = Object.fromEntries(honours.DEED_IDS.slice(0, victory.VICTORY.repDeeds).map((id) => [id, st.t]));
     same(victory.victoryProgress(st, R, 'reputation').won, true, 'gagnée sans doute');
     st.companies[0].cash = 5e8;
@@ -297,6 +297,37 @@ const CHECKS = {
     const { canTakeover } = await js('sim/takeover.js'), st = load(), me = st.companies.find((c) => c.human), r = st.companies.find((c) => !c.human && !c.bankrupt);
     me.bankrupt = true;
     same(canTakeover(st, me.id, r.id).ratio, 0, 'taille d\'une compagnie en faillite');
+  },
+  // « i dont hear the signature sound when i sign » (Clement, v0.116) : le son était dans SAMPLES, rien dans play() ne le jouait (v0.114 à v0.116).
+  'chaque son enregistré a son fichier, et quelque chose le joue'() {
+    const code = readFileSync(`${WEB}/js/ui/audio.js`, 'utf8'), at = code.indexOf('const SAMPLES = {'), end = code.indexOf('\n};', at), rest = code.slice(end);
+    const list = [...code.slice(at, end).replace(/\/\/.*/g, '').matchAll(/'?([\w-]+)'?: '(sons\/[^']+)'/g)];
+    if (list.length < 30) throw new Error(`liste des sons mal lue (${list.length})`);
+    const made = [...rest.matchAll(/playSample\(`([\w-]+)\$\{/g)].map((m) => m[1]); // « skill-… », « flap… » : le nom se compose
+    const mute = list.filter(([, name]) => !rest.includes(`playSample('${name}'`) && !made.some((p) => name.startsWith(p)) && !new RegExp(`(SEQ_ORDER = .*|SHUFFLE_END = .*|=== )'?${name}\\b`).test(rest)).map(([, name]) => name);
+    if (mute.length) throw new Error(`jamais joué : ${mute.join(', ')}`);
+    const lost = list.filter(([, , src]) => !existsSync(`${WEB}/${src}`)).map(([, , src]) => src);
+    if (lost.length) throw new Error(`fichier absent : ${lost.join(', ')}`);
+  },
+  // La vertu de l'allure économique ne lisait que la vitesse à l'arrivée : à fond puis 6 nœuds pour finir la payait entière, et lent puis
+  // à fond pour finir n'en donnait aucune (jusqu'à la v0.116).
+  async 'la vertu d\'un voyage lent compte chaque mille, pas la vitesse à l\'arrivée'() {
+    const { SHIP_TYPES } = await js('data/ships.js');
+    const sail = (first, last) => {
+      const st = load(), ship = st.ships.find((s) => s.status === 'port' && !s.cargo && !s.dark), T = SHIP_TYPES[ship.type], c = st.companies[ship.owner], left = () => ctx.shipRoute(ship).nm - ship.voyage.progress;
+      Object.assign(c, { human: true, ai: null, virtue: 50, cash: 1e9 }); Object.assign(ship, { condition: 100, defects: [] });
+      st.ships = st.ships.filter((s) => s.owner !== c.id || s === ship); // lui seul : la vertu notée est la sienne
+      const to = PORT_IDS.find((p) => { const nm = p !== ship.port && actions.planVoyage(st, ctx, ship, p, T.speed * first).nm; return nm > 2000 && nm < 4000 && actions.depart(st, ctx, ship.id, p, T.speed * first, true).ok; });
+      if (!to) throw new Error('aucun port à bonne distance');
+      const won = () => (c.standingMonth?.virtue?.['allure économique'] || 0) + (c.standingLast?.virtue?.['allure économique'] || 0), had = won();
+      for (let i = 0; i < 90 * D && ship.status === 'sea'; i++) { if (left() < 12 * T.speed * last) actions.setSpeed(st, ship.id, T.speed * last); st.storms = []; ship.fuel = Math.max(ship.fuel, 50); tick(st, ctx, 1); }
+      if (ship.status === 'sea') throw new Error('jamais arrivé');
+      return won() - had;
+    };
+    const slow = sail(0.7, 0.7), late = sail(1, 0.7), hurried = sail(0.7, 1);
+    if (!(slow > 0.2)) throw new Error(`lent tout du long : +${slow}`);
+    if (late > slow * 0.15) throw new Error(`lent à la fin seulement : +${late} contre +${slow}`);
+    if (hurried < slow * 0.7) throw new Error(`lent, puis pressé à la fin : +${hurried} contre +${slow}`);
   },
 };
 

@@ -7,7 +7,10 @@
 import { bookTotal, shipById, STANDING_DRIFT, ON_TIME, activeCompanies } from './core.js';
 import { yearOf, dateOf } from './util.js';
 import { advisorGoal, sayOnce } from './advisors.js';
+import { ADVISOR_LINES } from '../data/advisorlines.js';
 import { surveyDaysLeft } from './survey.js';
+import { isBlacklisted } from './shadow.js';
+import { yearsDone } from './wheels.js';
 import { newMarks, periodOf, turnMarks, spanDue, shipGoods } from './periods.js';
 
 export const LETTER = {
@@ -20,6 +23,7 @@ export const LETTER = {
   unpaid: 0.1,      // livré, pas encore payé (à encaisser, ou facture à venir) : dit dès cette part des recettes
   spanCost: 0.05,   // trimestre et année : la grosse dépense, dès cette part de ce qui est entré et sorti (la moitié du total)
   office: 3,        // le mois en mots, en haut des résultats du Bureau : tant de lignes
+  early: 2,         // années où Viktor excuse encore un peu de vertu (viktorWord)
   survey: 120,      // jours : l'inspection qui approche, dite avec le navire qui a perdu de l'argent dans l'année
 };
 const D = 24;
@@ -113,6 +117,16 @@ function goalNow(state, c, rank) {
   return G.path === 'riche' ? { path: G.path, at: rank, of: G.of } : G.on ? { path: G.path, at: G.frac } : null;
 }
 
+// Viktor, sous « La vertu monte » (choix du propriétaire, 2027-01-01 : « the advisor understands that some compromises are necessary early
+// game, but doesn't like it ») : une phrase par lettre, chacune une fois par partie, puis plus rien. La deuxième excuse un début de partie :
+// passé LETTER.early années, elle se saute. Sur la liste noire, la vertu ne le regarde plus.
+function viktorWord(state, c) {
+  const A = c.advisor;
+  if (A?.id !== 'viktor' || !A.picked || isBlacklisted(c)) return null;
+  const key = ['virtue1', yearsDone(state) < LETTER.early && 'virtue2', 'virtue3'].find((k) => k && sayOnce(A, k));
+  return key ? { advisor: A.id, text: ADVISOR_LINES.viktor[key] } : null;
+}
+
 // La lettre du 1er (sim/game.js monthly, après la clôture des comptes et du rapport du trimestre) : null pour l'ordinateur,
 // au lancement, ou quand rien ne s'est passé. Garde le mois en mots pour le Bureau (company.lastLetter) et repart d'un
 // nouveau repère.
@@ -127,5 +141,7 @@ export function closeLetter(state, c, { runs, tax = null } = {}) {
   const letter = S ? { ...when, span, runs: S.runs, result: S.result, book: S.book, was: M.prev?.result ?? null, facts: spanFacts(state, c, span, S, M, goal, rank), loser: span === 'year' ? loserOf(state, c, S) : null }
     : { ...when, span, runs, result, facts: facts.slice(0, LETTER.rows) };
   turnMarks(state, c, { extra: { rank, goal }, quarter: span === 'month' ? null : span === 'quarter' ? S : periodOf(state, c, c.marks.q), year: span === 'year' ? S : null });
-  return letter.runs || letter.result || (!S && letter.facts.length) ? letter : null;
+  if (!letter.runs && !letter.result && (S || !letter.facts.length)) return null;
+  if (!state.settings.noLetter && letter.facts.some((f) => (f.k === 'virtue' || f.k === 'virtueQ') && f.delta > 0)) letter.word = viktorWord(state, c);
+  return letter;
 }

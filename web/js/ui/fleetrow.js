@@ -21,7 +21,7 @@ import { artForShip } from './shipart.js';
 import { shipFigures } from './shipresults.js';
 
 const NOYEAR = / \d{4}$/; // l'arrivée se compte en semaines : le jour et le mois suffisent
-const flagOf = (port) => flagEl(PORTS[port].flag, FLAGS[PORTS[port].flag]?.name || '');
+export const flagOf = (port) => flagEl(PORTS[port].flag, FLAGS[PORTS[port].flag]?.name || '');
 
 // Ce qu'un navire rapporte par jour, en moyenne depuis l'achat : le chiffre de « Gains et revente ».
 export const dayFigure = (v, title) => h('b.fw-day', { class: v >= 0 ? 'pos' : 'neg', title }, `${money(v, true)}/j`);
@@ -64,18 +64,23 @@ function endOf(state, ctx, ship) {
   return h('span.fw-port', { title: told.length ? tips(told) : null }, [...(to ? [flagOf(to), h('b', portName(to))] : []), ...when]);
 }
 
-/** La ligne d'un navire de la compagnie. Seul son avancement change en route, au centième (code-health, règle 11). */
+/** Le navire sur ses pointillés, à l'endroit où il en est : ici et sur sa fiche, onglet Voyage (panel-ship-sail.js). Au centième :
+ *  seul son avancement change en route (code-health, règle 11). */
+export function routeLine(state, ctx, ship) {
+  const nm = ship.status === 'sea' ? ctx.shipRoute(ship)?.nm || ship.voyage.nm : 0, done = nm ? Math.min(1, Math.round((ship.voyage.progress / nm) * 100) / 100) : 0;
+  return h('span.fw-line', { style: { '--co': state.companies[ship.owner].color, '--done': done } }, h('span.fw-ship', { html: artForShip(state, ship, { sky: false, slot: 'thumb' }) }));
+}
+
+/** La ligne d'un navire de la compagnie. */
 export function fleetRow(app, ship) {
-  const { state, ctx } = app, G = gaugeInfo(state, ctx, ship), sea = ship.status === 'sea';
-  const nm = sea ? ctx.shipRoute(ship)?.nm || ship.voyage.nm : 0, done = nm ? Math.min(1, Math.round((ship.voyage.progress / nm) * 100) / 100) : 0;
-  const from = sea ? ship.voyage.from : ship.port;
-  return h('button.fleet-way', { style: { '--co': state.companies[ship.owner].color, '--done': done }, onclick: () => { app.open('ship', ship.id); app.focusShip(ship.id); } }, [
+  const { state, ctx } = app, G = gaugeInfo(state, ctx, ship), from = ship.status === 'sea' ? ship.voyage.from : ship.port;
+  return h('button.fleet-way', { onclick: () => { app.open('ship', ship.id); app.focusShip(ship.id); } }, [
     h('span.fw-head', [h('b.nm', ship.name), ordersBadge(ship), embargoStamp(state, ship),
       typePick(state, 'span.muted.small', SHIP_TYPES[ship.type].name, ship.type, { gen: ship.gen || 0, key: `f${ship.id}` }),
       cargoOf(ship), oddity(state, ctx, ship), h('span.fw-right', [...alarms(state, ctx, ship, G), earns(state, ship)])]),
     h('span.fw-way', [
       h('span.fw-port', [flagOf(from), h('b', portName(from))]),
-      h('span.fw-line', h('span.fw-ship', { html: artForShip(state, ship, { sky: false, slot: 'thumb' }) })),
+      routeLine(state, ctx, ship),
       endOf(state, ctx, ship),
       h('span.fw-gauges', [
         h('span', { title: fuelTitle(state, ctx, ship, G) }, tankEl(ship, G, { w: 22, h: 42 })),

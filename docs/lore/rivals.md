@@ -10,6 +10,7 @@ and `leadertrident.js` (what the winner of a Trident says). When they speak and 
 - They are younger than the advisors [O]: ambitious people, not celebrities. They never coach you and owe you nothing.
 - Each has one way they usually want to win, two others they may turn to, and **one they would never choose** [O]. That last one says a lot about them.
 - They speak to you, not about you: when they act against you, when you hit them, when they win, when they remember. They never know who hit them in secret.
+- **Attack one with your signature, and it answers** within a day, the name of your move above its line [O] (2027-01-01: they said nothing). Three answers each, in order. A secret move that leaks gets no such answer: you did not sign it.
 - They have a memory. What you did to them comes back months later, with its month.
 - None of them raises their voice: one exclamation mark in their 196 lines outside the Trident. Shouting belongs to Max, enthusiasm to Grace.
 
@@ -30,6 +31,9 @@ Trident, on 2026-12-30 (« Done », nothing crossed out). They are marked **[O]*
 dear friend? », « then come back and make sentences ».
 
 What was not on the page he read still waits for his word and carries **⏳**. Use it for a new draft, and say so when you show it.
+
+The answers to a signed attack (twelve, read and corrected by him on 2027-01-01 [O]) show the four side by side on one event: Lucía keeps the signature (« Je la garde parce que… voilà », her threat falls flat), Zafir buys back
+what you break, Amani thanks you for not hiding, Hector checks the ink.
 
 The eighty lines are the model to follow: whole sentences, one that names what happened, twenty-five words at most. The character is in what they notice first. Never the same image twice for one
 person, never two of them opening the same way.

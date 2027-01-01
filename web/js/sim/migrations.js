@@ -9,7 +9,7 @@
 //   à chaque test : avant de changer le format, en ajouter une faite par la version publiée
 //   (tools/save-fixture.mjs).
 import { Rng, HOURS_PER_DAY } from './util.js';
-import { standing, firstSurveyDue, bookTotal, book, shipLog } from './core.js';
+import { standing, firstSurveyDue, bookTotal, book, shipLog, slowMiles } from './core.js';
 import { AI_LEANINGS } from './ai.js';
 import { legacyPact, PACT } from './pact.js';
 import { defaultStyle } from '../data/aistyles.js';
@@ -34,6 +34,7 @@ import { icebergShip } from '../data/eggs.js';
 import { seedDefects, syncCondition, stepCondition } from './defects.js';
 import { ORDERS } from './orders.js';
 import { ORDER } from './order.js';
+import { VICTORY } from './victory.js';
 
 export const SAVE_VERSION = 12;
 
@@ -236,6 +237,10 @@ function fillDefaults(state) {
   state.news = (state.news || []).filter((n) => typeof n.text === 'string'); // jusqu'à la 0.111, l'été des appels au secours écrivait « true » au journal, qui ne s'ouvrait plus
   for (const s of Object.values(state.seen || {})) s.news ??= state.t; // journal lu jusqu'à (losange du bouton 📰, ui/newspaper.js)
   state.war ??= []; // coups du QG stratégique (sim/warroom.js)
+  // « Forcer une vente » (0.107 à 0.116) a laissé sa place aux investisseurs (sim/investors.js) : une vente en cours est annulée, son prix et
+  // ses 10 points de vertu rendus à qui l'avait payée.
+  for (const m of state.war) if (m.move === 'vente' && m.open) { const by = state.companies[m.by]; book(state, by, m.price, 'rachats'); by.virtue = Math.min(100, (by.virtue || 0) + 10); }
+  state.war = state.war.filter((m) => m.move !== 'vente');
   state.gangsOut ??= {}; // ports que leur gang a quittés (sim/navy.js)
   state.navy ??= { next: state.t + 15 * HOURS_PER_DAY, call: null, ops: [] }; state.supplies ??= []; // opérations de la marine, livraisons aux pirates (sim/supplies.js), 0.110
   state.distress ??= { year: 0, names: [], sale: null }; // la compagnie en difficulté de l'année (sim/chest.js), 0.110
@@ -248,7 +253,7 @@ function fillDefaults(state) {
   for (const c of state.companies) {
     // QG stratégique (sim/warroom.js) : gages, enquêtes, défenses, prochains coups, étoiles à regagner, points barrés, doute.
     c.pawned ??= {}; c.contests ??= {}; c.defences ??= {}; c.warT ??= {}; c.contactDebt ??= [];
-    c.warChest ??= 0; // trésor de guerre (sim/chest.js), 0.110
+    c.warChest ??= 0; c.investors ??= null; // trésor de guerre (sim/chest.js), 0.110 ; investisseurs du moment (sim/investors.js), 0.117
     c.duels ??= {}; c.toolT ??= {}; // preuves d'un record rouvert (sim/reopen.js) ; prochain achat de chaque outil (sim/owntools.js), 0.108
     c.contactHit ??= {}; c.denounceT ??= []; // pays dont un contact est déjà tombé ; dénonciations de l'année (sim/clients.js)
     c.parcelCaught ??= null; // dernière prise d'un colis (sim/shady.js firstCatch)
@@ -287,12 +292,16 @@ function fillDefaults(state) {
     c.siegeTold ??= false; // la règle des frais de grande flotte déjà dite (game.js) : une partie d'avant la règle la reçoit au premier prélèvement
     c.taxLoss ??= Math.max(0, -(bookTotal(c.lastMonth || {}) - (c.lastMonth?.rachats || 0))); // pertes à déduire des prochains bénéfices (sim/home.js taxDue) ; une partie d'avant reporte la perte du mois dernier, pas encore déduite
     c.autoRepay ??= 0; c.creditOn ??= false; // le prêt qui se rembourse seul le 1er (mois de frais gardés, 0 : non) ; le crédit libre couvre la caisse vide, déjà dit (sim/loan.js)
+    c.greet ??= null; // la dernière bienvenue d'Augustin : { week, n } (ui/broker.js)
     c.taxWarned ??= 0; // date du prélèvement déjà annoncé (game.taxWarn)
     c.futureDone ??= []; // contrats d'avenir livrés à l'heure (bonus de confiance, sim/tech.js)
     c.lastBuyout ??= null; c.sizeWarned ??= []; c.riskWarned ??= {}; c.hostileSeen ??= false; c.bidWait ??= {}; // rachats : un réussi par an, concurrents déjà signalés à l'approche de la taille requise, dernier avis « peut vous racheter » par concurrent, scène de l'offre déjà vue, attente après un refus des actionnaires par cible (sim/takeover.js)
     c.stunts ??= null; // ses exploits, tirés au premier compte à rebours de la légende (sim/stunts.js), 0.110
+    c.repNavy ??= null; delete c.repLowTold; if (c.repHold) { delete c.repHold.low; delete c.repHold.lowTold; } // « La plus respectée », 0.117 : ses opérations de la marine, comptées au prochain jour (sim/victory.js navyCount) ; le cap moral n'y compte plus
+    if (c.advisor?.steps?.navy && !(c.repNavy >= VICTORY.repNavy)) delete c.advisor.steps.navy; // l'étape de Grace suivait le cap moral
     c.legendHold ??= null; c.legendTold ??= null; // « Compagnie légendaire » : compte à rebours des cinq records ({ since, told }), dernière annonce
     c.secretInfamy ??= 0; // dossier secret des affaires noires (sim/shadow.js) ; l'infamie déjà là reste publique
+    c.aidWord ??= null; // la fin du dernier appel à l'aide que Grace a annoncé (sim/specialty.js)
     if (c.human) c.advisor ??= newAdvisor(true); else c.advisor ??= null; // conseiller (sim/advisors.js) : Petruța d'office, point vert, sans fenêtre de choix
     if (c.advisor) { c.advisor.route ??= null; delete c.advisor.ready; } // « La route » (version 0.031) : l'étape en cours ; les deux actions n'existent plus
     if (c.hon) c.hon.dealt ??= 0;
@@ -336,6 +345,7 @@ function fillDefaults(state) {
     if (c.advisor) {
       const A = c.advisor;
       A.watches ??= {}; A.warned ??= null; A.cheers ??= null; A.glad ??= []; A.struck ??= 0; A.year ??= null; A.wheels ??= null;
+      if (A.route?.key === 'badges') A.route.key = 'coup'; // « 2 hauts faits, un record » n'est plus sur la route de Leo (0.117) : la suivante
       delete A.watch; // les concurrents à 75 % : la mise en garde « rival »
     }
     c.depot ??= null; // entrepôt du port d'attache (sim/depot.js)
@@ -367,6 +377,8 @@ function fillDefaults(state) {
   });
   for (const s of state.ships) if (s.hijacked && !s.voyage) s.hijacked = null; // arrivé au bout d'un an, rançon jamais payée (jusqu'à la v0.115)
   for (const s of state.ships) { s.pace ??= null; s.orders ??= null; s.captainLimits ??= null; s.lotBuy ??= null; s.errand ??= null; s.stop ??= null; s.gift ??= null; s.via ??= null; s.lent ??= null; s.viktor ??= null; if (s.cargo) s.cargo.dubious ??= null; if (s.cargo?.dubious) s.cargo.rawT ??= 0; if (s.cargo && !s.cargo.contractId) { s.cargo.passed ??= []; s.cargo.aim ??= null; s.cargo.depot ??= null; } s.yardK ??= 1; s.aid ??= 0; s.gen ??= 0; s.opts ??= []; s.elecAhead ??= 0; s.freeOpt ??= null; s.wearK ??= 1; s.warrantyUntil ??= 0; s.surveyDue ??= firstSurveyDue(state.t, s.builtT, SURVEY.graceSave); s.fakeCert ??= null; s.aiRetire ??= null; s.aiLate ??= null; s.papers ??= null; s.fogg ??= null; s.eggHome ??= 0; s.icebergT ??= icebergShip(s.name) ? state.t : null; s.fuelDeal ??= false; s.brawlT ??= null; s.defects ??= []; s.wear ??= { coque: 0, machines: 0, pont: 0 }; s.repairJobs ??= null; s.envelope ??= null; s.hideout ??= null; s.contacted ??= null; if (s.taint) s.taint.days ??= 365; if (s.papers?.taint) s.papers.taint.days ??= 365; if (s.contraband) { s.contraband.steps ??= 0; s.contraband.customsK ??= 1; } if (s.dark) { s.dark.steps ??= 0; s.dark.customsK ??= 1; } if (s.voyage) s.voyage.seaOrder ??= null; if (s.orders) { s.orders.seaOrder ??= null; s.orders.seen ??= null; s.orders.asks ??= null; } if (s.orders?.kind === 'line') s.orders.steady ??= 0; for (const L of [s.orders?.kind === 'captain' && s.orders.limits, s.captainLimits]) if (L) { L.search ??= ORDERS.limits.search; L.favour ??= ORDERS.limits.favour; } if (s.busyWhat === 'visite') s.busyWhat = 'inspection'; } // ordres permanents (sim/orders.js), lot soldé à acheter, marchandise louche ; cote du chantier et aide due ; visite du chantier (sim/survey.js) ; papiers réécrits (sim/shady.js) ; pari du capitaine « Fogg » et retours au port d'attache du capitaine « Ulysse » (ui/eggs.js), horloge du « Titanic » (un ancien, depuis le chargement) ; cours visé d'un négoce (sim/trade.js aimCargo), sortie de l'entrepôt (sim/depot.js) ; plein automatique des mécaniciens (sim/crew.js) ; dernière bagarre sur les quais (sim/brawl.js) ; recherche autour et marchandise préférée du capitaine (sim/orders.js, v0.061)
+  // Allure économique comptée mille par mille (sim/core.js slowMiles) : un navire déjà en mer a fait ses milles à l'allure qu'il a au chargement.
+  for (const s of state.ships) if (s.voyage && !SHIP_TYPES[s.type].sail) s.voyage.slow ??= s.voyage.progress > 0 ? slowMiles(null, s.voyage.progress, s.voyage.speed, SHIP_TYPES[s.type].speed) : null;
   // « Seul maître à bord » sans les mers (choix du propriétaire 2026-12-19, 0.055 : « stop building sole master with holding
   // the seas ») : les tonnes, les maîtres, les caisses et le compte à rebours des mers s'effacent ; une affaire en or
   // gardée au maître d'une mer s'ouvre à tous. Les créances déposées (sim/takeover.js, la ruine) : aucune.

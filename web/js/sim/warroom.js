@@ -1,4 +1,4 @@
-// QG stratégique (« War room » en anglais) : six coups contre un concurrent, à la place des campagnes (choix du
+// QG stratégique (« War room » en anglais) : cinq coups contre un concurrent, à la place des campagnes (choix du
 // propriétaire 2026-12-20, option A : « real leverage » au lieu de « multiple thorns on the side »). Quatre coups visent
 // chacun le levier d'un chemin de victoire, le cinquième son argent :
 //  - Contester un record (Compagnie légendaire) : une enquête ; s'il a besoin de ce record, son compte à rebours attend la
@@ -8,9 +8,8 @@
 //  - Faire tomber un contact (La flotte fantôme) : une étoile de gang de moins, à regagner ; seulement ✮4 dans les quatre
 //    pays, une fois par pays.
 //  - Frapper ses affaires (tous) : de l'argent perdu sur ses navires, compté contre lui pour une créance.
-// Le sixième sert votre propre « Seul maître à bord » : Forcer une vente (2026-12-25), un navire pris à prix fort et des
-// actionnaires qui prennent peur ; il a son prix et ses règles à lui (sim/forcedsale.js) : ni voie, ni sortes, ni défense.
-// Chacun des cinq autres se paie officiellement (public, votre nom dessus, payé en standing) ou sous la table (une rumeur, qui peut
+// Les outils de votre propre victoire (la seconde rangée) ont leurs prix et leurs règles à eux : sim/owntools.js.
+// Chacun des cinq se paie officiellement (public, votre nom dessus, payé en standing) ou sous la table (une rumeur, qui peut
 // s'ébruiter, payée en ombre). Une sorte de ressource de base, et chaque sorte de plus rend le coup plus fort (×1, ×1,5,
 // ×2) ; une sorte coûte la même chose en base ou en plus. Les défenses (avocats, service de presse, sûreté) s'achètent
 // au bureau pour un an et font descendre d'un cran les coups qu'elles couvrent.
@@ -34,13 +33,12 @@ import { DEEDS, RECORDS, EVIL, recordHolder, recordsHeld, duelOf, legendCount, r
 import { leakK, pressK } from './perks.js';
 import { moveOrder } from './order.js';
 import { outOfTakeovers, TAKEOVER, canTakeover, ownBid } from './takeover.js';
-import { forceWhy, FORCED } from './forcedsale.js';
 import { damage } from './defects.js';
 import { pointsEarned, dropStep } from './crew.js';
 import { piracyZoneAt, piracyNow } from './piracy.js';
 import { money, pctOf } from './format.js';
 import { styleOf, STYLE_SAFE_CASH, aiMisses } from '../data/aistyles.js';
-import { leaderSay, leaderSigned } from './leadersay.js';
+import { leaderLearns, leaderSay, leaderSigned } from './leadersay.js';
 import { PROOF, PROOF_MULT, newProof, proofPreview, proofTodo, proofDone, proofSlips } from './proofs.js';
 import { reopenWhy, REOPEN } from './reopen.js';
 import { matesOf } from './trident/kit.js';
@@ -80,10 +78,8 @@ export const MOVES = {
     get line() { return `Une étoile de gang de moins, une fois par pays, quand il a ✮4 dans les quatre ; son compte à rebours attend qu'il la regagne (${MAFIA.regain} missions par gang).`; } },
   frapper: { name: 'Frapper ses affaires', icon: '💣', path: null, official: ['argent', 'navire', 'fidelite'], under: ['argent', 'equipage', 'usure'],
     line: 'De l\'argent perdu sur ses navires, compté contre lui pour une créance.' },
-  // Pour votre propre victoire, pas contre un chemin de la cible (serves : la seconde rangée du QG, sim/owntools.js) ; payés et
-  // joués par sim/forcedsale.js et sim/reopen.js, pas par launchWar.
-  vente: { name: FORCED.name, icon: '🚢', path: null, serves: 'domination', official: [], under: [],
-    get line() { return `Un de ses navires, payé ${FORCED.price} fois sa valeur, surtout à son équipage. Ses actionnaires prennent peur : votre prochaine offre de rachat a plus de chances.`; } },
+  // Pour votre propre victoire, pas contre un chemin de la cible (serves : la seconde rangée du QG, sim/owntools.js) ; payé et
+  // joué par sim/reopen.js, pas par launchWar.
   rouvrir: { name: REOPEN.name, icon: '🏆', path: null, serves: 'legend', official: [], under: [],
     get line() { return `Un de ses records de taille, remis en jeu : la première des deux compagnies qui refait la preuve en ${Math.round(REOPEN.days / 30)} mois le garde.`; } },
 };
@@ -279,8 +275,7 @@ export function moveWhy(state, byId, targetId, move, record = null) {
   const by = state.companies[byId], tg = state.companies[targetId];
   if (!by || !tg || tg.bankrupt || tg.id === byId || !MOVES[move]) return 'Cible invalide.';
   if (matesOf(state, byId).includes(targetId)) return `${tg.name} est votre associée jusqu'au 31 août : aucun coup entre vous.`; // sim/trident/pairs.js
-  if (move === 'vente') return forceWhy(state, byId, targetId); // ses règles à lui (sim/forcedsale.js)
-  if (move === 'rouvrir') return reopenWhy(state, byId, targetId); // de même (sim/reopen.js)
+  if (move === 'rouvrir') return reopenWhy(state, byId, targetId); // ses règles à lui (sim/reopen.js)
   if (move === 'contester') {
     const ids = contestable(state, tg);
     if (!recordsHeld(state, tg.id).length) return `${tg.name} ne détient aucun record.`;
@@ -459,7 +454,7 @@ function leak(state, m) {
     queueNote(state, c, 'scandal', fine ? `Scandale : « ${M.name} » contre ${tg.name} s'est ébruité. Vertu −${WAR.leakVirtue} et amende de ${money(fine)}.`
       : `Scandale : « ${M.name} » contre ${tg.name} s'est ébruité. Vertu −${WAR.leakVirtue}.`);
     leaderSay(state, c, tg, 'exposed');
-    leaderSay(state, tg, c, 'moveOn', { move: M.name }); // la cible sait enfin qui : un dirigeant s'en souviendra
+    leaderLearns(state, tg, c, M.name); // la cible sait enfin qui : un dirigeant s'en souviendra
   }
   const who = payers.map((c) => c.name);
   news(state, who.length > 1 ? `Scandale : ${who[0]} et ${who[1]} sont accusées d'avoir joué « ${M.name} » contre ${tg.name}.` : `Scandale : ${who[0]} est accusée d'avoir joué « ${M.name} » contre ${tg.name}.`, { company: m.by, kind: 'disaster' });
@@ -504,7 +499,7 @@ function warHit(state, rng, m) {
 function stillOn(state, m) {
   const tg = state.companies[m.target];
   if (!tg || tg.bankrupt) return false;
-  if (m.move === 'vente' || m.move === 'rouvrir') return !m.done; // jusqu'au départ du navire, ou à la réponse de la cible (sim/forcedsale.js) ; jusqu'à la première preuve, six mois au plus (sim/reopen.js)
+  if (m.move === 'rouvrir') return !m.done; // jusqu'à la première preuve, six mois au plus (sim/reopen.js)
   if (m.move === 'frapper') return m.plan.length > 0;
   if (m.move === 'barrer') return !!tg.voteMalus && tg.voteMalus.by === m.by && tg.voteMalus.until > state.t; // jusqu'à son vote, six mois au plus
   if (state.t < m.until) return true;
@@ -522,8 +517,8 @@ export function warDaily(state, notes, rng) {
     while (rng && m.move === 'frapper' && m.plan.length && m.plan[0] <= state.t) warHit(state, rng, m);
     if (!stillOn(state, m)) { m.open = false; m.end = state.t; }
   }
-  // Gardés deux mois pour mémoire ; une vente forcée un an : ce qui reste à prendre, et la peur des actionnaires (sim/forcedsale.js).
-  state.war = warMoves(state).filter((m) => m.open || state.t - m.end < (m.move === 'vente' ? FORCED.yearDays : 60) * D);
+  // Gardés deux mois pour mémoire.
+  state.war = warMoves(state).filter((m) => m.open || state.t - m.end < 60 * D);
   for (const c of state.companies) {
     if (c.bankrupt) continue;
     // Gages rendus.

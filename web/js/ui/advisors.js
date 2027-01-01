@@ -24,7 +24,7 @@ import { boatShowDialog } from './boatshow.js';
 import { calmOpen } from './calm.js';
 import { filmOn } from './smallfilm.js';
 import { firstGame, isOpen } from './firstgame.js';
-import { ADVISOR_IDS, ADVISOR_PATH, answerWheels, chooseAdvisor, canChange, advisorRoute } from '../sim/advisors.js';
+import { ADVISOR_IDS, ADVISOR_PATH, answerWheels, chooseAdvisor, canChange, advisorRoute, warnedNow } from '../sim/advisors.js';
 import { monthsOf } from '../sim/format.js';
 
 // ---------- Qui ils sont ----------
@@ -54,8 +54,8 @@ export const ADVISOR_INFO = {
   },
   leo: {
     name: 'Leo Kwan', first: 'Leo', nick: 'le Blouson',
-    // Leo parle toujours de lui (choix du propriétaire, 2026-12-07).
-    line: 'Un record, c\'est une histoire. Cinq, c\'est ma légende.',
+    // Leo parle de vous, comme du film qu'on fera de votre carrière (mots du propriétaire, 2027-01-01).
+    line: 'Un record, c\'est une histoire. Cinq records, ça peut devenir votre légende.',
   },
   viktor: {
     name: 'Viktor Grom', first: 'Viktor', nick: 'l\'Iceberg',
@@ -71,7 +71,7 @@ export const pathIcon = (path) => (path === 'riche' ? '💰' : VICTORY_INFO[path
 const pathRule = (path, endless) => ({
   riche: endless ? 'Partie sans limite de temps : la fortune ne la gagne pas, elle vous met en tête du classement.' : 'Si personne n\'a gagné à la date limite, la plus grosse fortune l\'emporte.',
   domination: `Racheter ou briser tous vos concurrents, dès le niveau ${TAKEOVER.minLevel + 1}.`,
-  reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${monthsOf(VICTORY.repHoldDays)} mois, le cap moral à ${VICTORY.repOrder} ou plus.`,
+  reputation: `Réputation 100, ${VICTORY.repDeeds} hauts faits et le niveau ${VICTORY.repLevel + 1}, tenue ${monthsOf(VICTORY.repHoldDays)} mois, et ${VICTORY.repNavy} opérations de la marine une fois à 100.`,
   // Court (demande du propriétaire, 2026-12-29) : durée, exploits et records doubles sont sur la médaille et la page de Leo.
   legend: `${VICTORY.legendRecords} records à tenir en même temps.`,
   shadow: `Sur la liste noire, ✮4 dans les quatre pays sous embargo, puis le cap moral à ${VICTORY.shadowOrder}, tenu ${monthsOf(VICTORY.shadowHoldDays)} mois.`,
@@ -210,12 +210,28 @@ const leadIn = () => (greets() ? GREET_FRAMES : 4);
 const blocked = (app) => calmOpen() || windowOpen() || !!app.sceneQueue?.length || app.mode !== 'game';
 
 // Une parole du conseiller (note de la simulation, choix d'un conseiller, « Réécouter ») ou d'un dirigeant de l'ordinateur
-// (line.leader, note 'leader' de sim/leadersay.js).
+// (line.leader, note 'leader' de sim/leadersay.js). now() : la même parole refaite au moment de la dire, { text… } (null : elle n'a plus lieu d'être) ;
+// une mise en garde (line.watch) se refait seule.
 export function advisorSay(app, line) {
   if (line.company != null && line.company !== app.ui.activeCompany) return; // une autre compagnie : sa carte garde le point vert
   queue = queue.filter((q) => q.text !== line.text);
-  queue.push(line);
-  if (queue.length > 4) queue.splice(0, queue.length - 4);
+  const w = line.watch, now = line.now || (w && (() => warnedNow(app.state, app.state.companies[line.company], w)));
+  queue.push({ ...line, now, since: app.state.t });
+  if (queue.length > 4) queue.splice(Math.max(0, queue.findIndex((q) => q.glad)), 1); // trop de paroles : un bravo d'abord, sinon la plus ancienne
+}
+// Une parole a une durée de vie (choix du propriétaire, 2027-01-01 : « Lines should have a TTL ») : passé LINE_DAYS jours de jeu, elle ne se
+// dit plus. Celle d'un conseiller reste dans ses « Conseils passés ». Une mise en garde et une aide d'urgence sont relues à la place : les
+// chiffres du jour, ou rien si c'est fini. Une question attend sa réponse.
+export const LINE_DAYS = 15;
+const replaced = (app, line) => !!line.advisor && !line.role && line.advisor !== (app.state.companies[line.company] || app.company())?.advisor?.id; // role : là pour sa spécialité, pas pour vous guider
+const lapsed = (app, line) => replaced(app, line) || (!line.ask && !line.now && app.state.t - line.since > LINE_DAYS * 24);
+// La prochaine à dire : ce qu'il y a à faire d'abord, les bravos ensuite.
+function nextLine(app) {
+  queue = queue.filter((q) => !lapsed(app, q));
+  const line = queue.splice(Math.max(0, queue.findIndex((q) => !q.glad)), 1)[0];
+  if (!line?.now) return line;
+  const today = line.now();
+  return today && { ...line, ...today };
 }
 function buildBox(app) {
   box = h('div.adv-box', { role: 'status', 'aria-live': 'polite', hidden: true, onclick: () => skip(app),
@@ -316,7 +332,7 @@ function startLeader(app, line) {
   box.querySelector('.adv-name').textContent = L.name;
   box.querySelector('.adv-nick').textContent = `« ${L.nick} »`;
   box.querySelector('.adv-goal-pill').replaceChildren(h('b', { 'data-no-tr': '' }, app.state.companies[line.by]?.name || L.company));
-  box.querySelector('.adv-line-title').replaceChildren();
+  box.querySelector('.adv-line-title').replaceChildren(...(line.title ? [h('span', line.title)] : [])); // le coup auquel il répond
   box.hidden = false;
   place();
   pop(app);
@@ -409,13 +425,13 @@ export function advisorTick(app) {
   placeToasts(); // les messages déjà là passent sous sa carte (ui/toastplace.js) ; rien à faire sans message
   if (app.mode !== 'game') { if (box && !box.hidden) hideBox(); return; }
   const c = app.company();
-  if (cur && c?.advisor && cur.company != null && cur.company !== c.id) hideBox();
+  if (cur && c?.advisor && cur.company != null && (cur.company !== c.id || (cur.line && replaced(app, cur.line)))) hideBox();
   if (blocked(app)) { if (cur) closeAt += 16; return; } // une fenêtre passe devant : la boîte attend derrière
   if (cur) {
     place();
     if (cur.glad && animationsOn()) rejoice();
     if (box.classList.contains('done') && !hover && performance.now() > closeAt) onward(app);
-  } else if (queue.length && !app.audio.busy() && !filmOn()) start(app, queue.shift()); // un son, un petit film finissent d'abord (ui/audio.js, ui/smallfilm.js)
+  } else if (queue.length && !app.audio.busy() && !filmOn()) { const line = nextLine(app); if (line) start(app, line); } // un son, un petit film finissent d'abord (ui/audio.js, ui/smallfilm.js)
   const A = c?.advisor;
   if (A && !A.picked && !picking && isOpen(app, 'victory') && c.delivered > 0 && (!app.state.payments.some((p) => p.company === c.id) || c.delivered >= 3)) pickAdvisor(app);
 }

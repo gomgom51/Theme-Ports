@@ -109,7 +109,7 @@ const HOURS = [
   [22, '#070a1c #0b112b #131c3e #1c2850 #283660 #38466f', '#2a3150', '#000000', '#1f2a4a', '#1b2a4a', '#0a1228', '#303c60', '#151d3a'],
   [24, '#060a1a #0a1029 #101a3b #18264d #22345f #2f4470', '#2a3350', '#000000', '#1c2947', '#1a2a4a', '#0a1228', '#2c3a5c', '#141d38'],
 ].map(([t, s, ...c]) => ({ t, sky: s.split(' ').map(hex), c: c.map(hex) }));
-function skyAt(h, cover = 0) {
+export function skyAt(h, cover = 0) {
   h = ((h % 24) + 24) % 24;
   let i = 0;
   while (HOURS[i + 1].t < h) i++;

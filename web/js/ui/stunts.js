@@ -1,6 +1,8 @@
 // Les exploits de « Compagnie légendaire » (sim/stunts.js) sur sa page : les trois de votre compagnie, où ils en sont et où les tenter ;
 // avant le tirage, les quatre possibles. Sur la carte de chaque concurrent dans la course, les siens, et où ses équipages croisent les vôtres.
 import { h, date, pctOf, tips } from './dom.js';
+import { capsule } from './companylot.js';
+import { stuntPicture } from './stuntart.js';
 import { tr } from '../i18n.js';
 import { PORTS } from '../data/ports.js';
 import { portName } from '../sim/core.js';
@@ -8,43 +10,40 @@ import { VICTORY, VICTORY_INFO } from '../sim/victory.js';
 import { STUNTS, STUNT_IDS, STUNT_INFO, stuntState, stuntOpen, stuntText, stuntsDone } from '../sim/stunts.js';
 import { BRAWL, rivalDocks } from '../sim/brawl.js';
 
-const DOCKS = 6; // ports montrés pour la bagarre ; les autres s'allument sur la carte (stuntPorts)
-const bar = (f) => h('span.rec-bar', [h('span', { style: { width: `${Math.round(Math.max(0, Math.min(1, f)) * 100)}%` } })]);
+const DOCKS = 3; // ports montrés pour la bagarre ; les autres s'allument sur la carte (stuntPorts)
 const goPort = (app, p) => { app.open('port', p); app.map.centerOn(PORTS[p].lon, PORTS[p].lat, Math.max(app.map.view.scale, 4)); };
-const portKey = (app, p, title, on) => h('button.chip', { type: 'button', class: on ? 'active' : null, title, onclick: () => goPort(app, p) }, portName(p));
 const fightTip = () => `Chaque jour, dans un port où des équipages de deux compagnies sont à quai, une bagarre éclate ${pctOf(BRAWL.chance)} du temps. Gagne l'équipage qui a le plus de Combattants, puis le plus aguerri, puis le plus gros navire.`;
-
-// Où en est un exploit de votre compagnie, et ce qu'il faut pour le tenter.
-function progress(app, me, k) {
-  const { state } = app, x = stuntState(state, me, k);
-  if (x.done != null) return [h('div.small.good', `Réussi le ${date(x.done, true)}. Il reste acquis.`)];
-  if (k === 'photo') return [bar(x.frac), h('div.small.muted', x.port ? `Le plus rempli : ${portName(x.port)}, ${x.n} navires sur ${x.need}.` : 'Aucun de vos navires n\'est au port.')];
-  if (k === 'soleil') return [bar(x.frac), h('div.stunt-seas', x.seas.map((s) => h('span.tag', { class: s.on ? 'good' : null }, [s.on ? '✓ ' : null, h('span', s.name)])))];
-  if (k === 'tour') return x.ship
-    ? [bar(x.frac), h('div.small.muted', [h('b', { 'data-no-tr': '' }, x.ship.name), ' · ', h('span', `${pctOf(x.frac)} du tour, parti de ${portName(x.stops[0])}`)]), h('div.small.muted', x.stops.flatMap((p, i) => [i ? ', ' : null, h('span', portName(p))]))]
-    : [h('div.small.muted', 'Aucun navire en route. Un canal, ou une escale sans livraison, et le tour recommence de là.')];
-  const docks = rivalDocks(state, me.id);
-  return [
-    h('div.small.muted', { title: fightTip() }, docks.length ? 'Des équipages rivaux sont à quai ici (vos navires y sont déjà : en bleu) :' : 'Aucun équipage rival à quai aujourd\'hui.'),
-    h('div.stunt-docks', [...docks.slice(0, DOCKS).map((d) => portKey(app, d.port, tips([d.n > 1 ? `${d.n} navires rivaux à quai.` : 'Un navire rival à quai.', d.mine > 1 ? `${d.mine} des vôtres y sont.` : d.mine ? 'Un des vôtres y est.' : null]), d.mine > 0)),
-      docks.length > DOCKS ? h('span.small.muted', `et ${docks.length - DOCKS} autres, allumés sur la carte`) : null]),
-  ];
-}
-const card = (app, me, k, drawn) => {
-  const I = STUNT_INFO[k], got = me.stunts?.done[k] != null;
-  return h('div.trophy-card.stunt-card', { class: got ? 'mine' : drawn ? null : 'free' }, [
-    h('span.stunt-ico', I.icon),
-    h('div.grow', [h('b', I.name), h('div.small.honour-goal', { title: k === 'quai' ? fightTip() : null }, I.text), ...(drawn ? progress(app, me, k) : [])]),
-  ]);
+// Le but en quelques mots ; la règle entière au survol (STUNT_INFO.text).
+const GOAL = {
+  photo: () => `${STUNTS.photo} navires dans le même port`,
+  soleil: () => 'Un navire dans les six mers, le même jour',
+  tour: () => 'Une cargaison livrée à chaque escale',
+  quai: () => 'Un équipage gagne une bagarre',
 };
-/** Les exploits, entre la course et les records (victoryPanel). */
-export function stuntsTab(app) {
-  const { state } = app, me = state.companies[app.ui.activeCompany], drawn = me.stunts?.list;
-  return h('div.trophies', [
-    h('h3.deeds-head', drawn ? `Exploits · ${stuntsDone(me)} sur ${STUNTS.drawn}` : `Exploits · ${STUNTS.drawn} à réussir, tirés parmi ${STUNT_IDS.length}`),
-    h('p.small.muted', { title: `La victoire « ${VICTORY_INFO.legend.name} » vient quand les ${Math.round(VICTORY.legendHoldDays / 30)} mois sont tenus et que vos ${STUNTS.drawn} exploits sont faits.` },
-      drawn ? 'Un exploit réussi le reste, même si le compte à rebours repart de zéro. Tout le monde voit les vôtres.' : 'Le tirage a lieu quand votre compte à rebours démarre pour la première fois. Un exploit réussi le reste.'),
-    h('div.trophy-grid', (drawn || STUNT_IDS).map((k) => card(app, me, k, !!drawn))),
+// Où en est un exploit de votre compagnie : sa capsule ; pour la bagarre, les ports où des équipages rivaux sont à quai (en bleu : vous y êtes).
+function progress(app, me, k, x) {
+  if (k === 'photo') return capsule(x.frac, x.port ? `${x.n} / ${x.need} · ${portName(x.port)}` : `0 / ${x.need}`);
+  if (k === 'soleil') return capsule(x.frac, `${x.n} / ${x.need} mers`);
+  if (k === 'tour') return x.ship ? capsule(x.frac, [pctOf(x.frac), ' · ', h('span', { 'data-no-tr': '' }, x.ship.name)]) : capsule(0, 'pas commencé');
+  const docks = rivalDocks(app.state, me.id);
+  return docks.length ? h('div.stunt-docks', docks.slice(0, DOCKS).map((d) => h('button.chip', { type: 'button', class: d.mine > 0 ? 'active' : null, onclick: () => goPort(app, d.port),
+    title: tips([d.n > 1 ? `${d.n} navires rivaux à quai.` : 'Un navire rival à quai.', d.mine > 1 ? `${d.mine} des vôtres y sont.` : d.mine ? 'Un des vôtres y est.' : null]) }, portName(d.port))))
+    : h('div.small', 'Aucun équipage rival à quai aujourd\'hui.');
+}
+const more = (k, x) => (k === 'quai' ? fightTip() : k === 'soleil' ? x.seas.map((s) => `${s.on ? '✓' : '○'} ${tr(s.name)}`).join('\n') : k === 'tour' ? (x.ship ? x.stops.map((p) => portName(p)).join(', ') : 'Un canal, ou une escale sans livraison, et le tour recommence de là.') : null);
+/** Les exploits, dans votre cadre (ui/roadlot.js legendRoad ; propriétaire, 2027-01-01 : « the stunt part feels a bit left behind ») : une image
+ * chacun, qui montre où vous en êtes (ui/stuntart.js). Avant le tirage, les quatre possibles. */
+export function stuntsBoard(app, me) {
+  const drawn = me.stunts?.list, months = Math.round(VICTORY.legendHoldDays / 30);
+  return h('div.stunt-board', [
+    h('h3', { title: tips([`La victoire « ${VICTORY_INFO.legend.name} » vient quand les ${months} mois sont tenus et que vos ${STUNTS.drawn} exploits sont faits.`, 'Un exploit réussi le reste, même si le compte à rebours repart de zéro. Tout le monde voit les vôtres.']) },
+      drawn ? `Exploits · ${stuntsDone(me)} sur ${STUNTS.drawn}` : `Exploits · ${STUNTS.drawn} de ces ${STUNT_IDS.length}, tirés quand vos ${months} mois démarrent`),
+    h('div.stunt-row', (drawn || STUNT_IDS).map((k) => {
+      const x = stuntState(app.state, me, k), I = STUNT_INFO[k], won = x.done != null;
+      return h('div.stunt-tile', { class: won ? 'won' : null, title: tips([I.text, won ? null : more(k, x)]) }, [
+        h('div.stunt-pic', [stuntPicture(app, me, k), won ? h('span.stunt-stamp', ['✓ ', h('span', date(x.done, true))]) : null]),
+        h('b', I.name), h('span.stunt-goal', GOAL[k]()), won || !drawn ? null : progress(app, me, k, x)]);
+    })),
   ]);
 }
 /** Sur la carte d'une compagnie dans la course : ses trois exploits (✓ : fait) ; s'il lui faut une bagarre, les ports où ses équipages

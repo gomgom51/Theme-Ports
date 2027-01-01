@@ -20,10 +20,9 @@ import { currentLook, setCurrentLook } from './mapcurrents.js';
 import { but, pro, reasonsEl } from './tile.js';
 import { h, confirmBox, date, days, dialog, money, num, num1, pctOf } from './dom.js';
 import { stopRows } from './stoprow.js';
-import { badge, closeWindow, headed, leaveTo, portButton, reach, row, signUp, sumLine, whereIs, line } from './summerkit.js';
+import { badge, closeWindow, headed, headLine, leaveTo, line, portButton, runs, shipCard, signUp, sumLine } from './summerkit.js';
 
 const D = 24;
-const kind = (s) => `${SHIP_TYPES[s.type].name} · ${num1(SHIP_TYPES[s.type].speed)} nœuds · ${reach(SHIP_TYPES[s.type])}`;
 const shipButton = (app, s, text = 'Le navire') => h('button.btn.small', { onclick: () => leaveTo(app, 'ship', s.id) }, text);
 const until = (state, t) => days(Math.max(0, (t - state.t) / D));
 // La carte, cadrée sur ces points ({ lon, lat }) : la fenêtre du défi la laisse voir.
@@ -51,15 +50,14 @@ const race = {
   detail: (now, r) => (r.t != null ? null : r.leg < 0 ? 'au port' : `étape ${r.leg + 1} sur ${LEGS}`),
   act(app, now, cid, redraw) {
     const { state } = app, X = now.data, b = X.boats[cid], w = X.home != null ? alive(state).find((c) => X.boats[c.id]?.done === X.home) : null;
-    const out = [h('h3', `De ${portName(X.from)} à ${portName(X.to)}, et retour`)];
+    const trip = `De ${portName(X.from)} à ${portName(X.to)}, et retour`, out = [];
     if (w) out.push(h('p.tri-big', w.id === cid ? 'Votre voilier est rentré le premier !' : `${w.name} est rentré le premier.`));
-    if (!b) return out;
+    if (!b) return [h('h3', trip), ...out];
     const leg = choiceLeg(state, now, cid), next = b.leg + 1, r = b.leg >= 0 && b.done == null ? X.legs[b.leg][b.road] : null;
-    out.push(h('p', b.done != null ? `Votre voilier est rentré le ${date(b.done, true)}.` : r ? r.good ? `Votre voilier est à l'étape ${b.leg + 1} sur ${LEGS}, chemin ${b.road + 1}, par bon vent. Il la finit le ${date(b.eta, true)}.` : `Votre voilier est à l'étape ${b.leg + 1} sur ${LEGS}, chemin ${b.road + 1}, par mauvais vent. Il la finit le ${date(b.eta, true)}.` : `Votre voilier attend au port. Tout le monde part le ${date(X.start, true)}.`));
+    out.unshift(headLine(trip, b.done != null ? `Votre voilier est rentré le ${date(b.done, true)}.` : r ? r.good ? `Votre voilier est à l'étape ${b.leg + 1} sur ${LEGS}, chemin ${b.road + 1}, par bon vent. Il la finit le ${date(b.eta, true)}.` : `Votre voilier est à l'étape ${b.leg + 1} sur ${LEGS}, chemin ${b.road + 1}, par mauvais vent. Il la finit le ${date(b.eta, true)}.` : `Votre voilier attend au port. Tout le monde part le ${date(X.start, true)}.`));
     if (b.done == null && next < LEGS) {
       const roads = X.legs[next], best = bestOdds(roads);
-      out.push(h('h3', leg != null ? `Quel chemin pour l'étape ${next + 1} ?` : `L'étape ${next + 1}`),
-        h('p.small', leg != null ? `Encore ${until(state, b.eta)} pour choisir ou changer d'avis. Sans réponse, il prendra le chemin ${best + 1}, aux meilleures chances.` : `Vous choisirez à partir du ${date(b.eta - thinkHours(next), true)}. Le vent est le même pour tous sur un chemin, et ne se découvre qu'en partant.`),
+      out.push(headLine(leg != null ? `Quel chemin pour l'étape ${next + 1} ?` : `L'étape ${next + 1}`, leg != null ? `Encore ${until(state, b.eta)} pour choisir ou changer d'avis. Sans réponse, il prendra le chemin ${best + 1}, aux meilleures chances.` : `Vous choisirez à partir du ${date(b.eta - thinkHours(next), true)}. Le vent est le même pour tous sur un chemin, et ne se découvre qu'en partant.`),
         h('div.tri-roads', roads.map((_, i) => roadCard(app, now, cid, next, i, leg != null, redraw))),
         h('button.btn.small', { onclick: () => { app.ui.roadsShown = true; showOnMap(app, roads.flatMap((x) => x.points.filter((_, k) => k % 3 === 0 || k === x.points.length - 1)).map(([lon, lat]) => ({ lon, lat }))); } }, 'Voir les chemins sur la carte'));
     }
@@ -99,9 +97,8 @@ const call = {
     const said = (c) => (c.over || !c.how ? `Appel numéro ${c.n} : les garde-côtes les ont ramenés.` : c.how === 'crew' ? `Appel numéro ${c.n} : ${state.companies[c.cid].name} a ramené ${people(c.people)}.` : `Appel numéro ${c.n} : ${state.companies[c.cid].name} a pris la cargaison.`);
     const asked = rescueAsked(now, cid);
     return [asked ? h('button.btn.primary', { onclick: async () => { await rescueDialog(app); redraw(); } }, `Appel numéro ${asked.n} : l'équipage ou la cargaison ?`) : null,
-      h('h3', open.length > 1 ? 'Les appels en ce moment' : 'L\'appel en ce moment'), ...(open.length ? open.map(one) : [h('p.muted.small', left ? 'Aucun appel pour l\'instant : le prochain viendra d\'une tempête.' : 'Il n\'y aura plus d\'appel cet été.')]),
-      left ? h('p.muted.small', left > 1 ? `Encore ${left} appels à venir cet été, un tous les ${TRIDENT.call.every} jours environ.` : 'Encore un appel à venir cet été.') : null,
-      ...signUp(app, now, cid, redraw, { mine: (s) => [row(state, s, `${SHIP_TYPES[s.type].name} · ${whereIs(state, s)}`, shipButton(app, s), 'on')], sub: kind }),
+      headLine(open.length > 1 ? 'Les appels en ce moment' : 'L\'appel en ce moment', !left ? null : left > 1 ? `Encore ${left} appels à venir cet été, un tous les ${TRIDENT.call.every} jours environ.` : 'Encore un appel à venir cet été.'), ...(open.length ? open.map(one) : [h('p.muted.small', left ? 'Aucun appel pour l\'instant : le prochain viendra d\'une tempête.' : 'Il n\'y aura plus d\'appel cet été.')]),
+      ...signUp(app, now, cid, redraw, { mine: (s) => [shipCard(app, s, SHIP_TYPES[s.type].name, shipButton(app, s), 'on')], sub: runs }),
       past.length ? h('h3', 'Les appels passés') : null, past.length ? h('ul.tri-clues', past.map((c) => h('li', said(c)))) : null];
   },
   alerts(state, now, cid, add) {
@@ -142,11 +139,11 @@ const whales = {
   },
   act(app, now, cid, redraw) {
     const { state } = app, X = now.data, mine = enteredShips(state, now, cid);
-    return [...signUp(app, now, cid, redraw, { mine: (s, drop) => [row(state, s, `${SHIP_TYPES[s.type].name} · ${whereIs(state, s)}`, h('div.tri-go', [spotButton(app, s, redraw), drop]), 'on')], sub: kind }),
-      h('h3', 'Les groupes, vus lundi'),
+    return [...signUp(app, now, cid, redraw, { mine: (s, drop) => [shipCard(app, s, SHIP_TYPES[s.type].name, h('div.tri-go', [spotButton(app, s, redraw), drop]), 'on')], sub: runs }),
+      h('h3', { title: `Elles suivent un courant, de ${TRIDENT.whales.slow} à ${TRIDENT.whales.fast} milles par jour, et font demi-tour au bout. Un navire qui passe à moins de ${TRIDENT.whales.near} milles les voit : une fois par semaine et par groupe.` }, 'Les groupes, vus lundi'),
       h('div.tri-pods', X.pods.map((p) => { const w = podWay(p), done = mine.length && mine.every((s) => spotted(state, now, s, p.id)); return h('div.tri-pod', [h('b', podName(p.id)), h('span.small', WAY[wayWord(w.ux, w.uy)]), h('span.small.muted', done ? 'déjà vues cette semaine' : `aperçues le ${date(p.seen.t, true)}`)]); })),
       h('button.btn.small', { onclick: () => showOnMap(app, X.pods.map((p) => p.seen)) }, 'Voir les groupes sur la carte'),
-      h('p.muted.small', `Elles suivent un courant, de ${TRIDENT.whales.slow} à ${TRIDENT.whales.fast} milles par jour, et font demi-tour au bout. Un navire qui passe à moins de ${TRIDENT.whales.near} milles les voit : une fois par semaine et par groupe.`), showCurrents(app, redraw)];
+      showCurrents(app, redraw)];
   },
   alerts(state, now, cid, add) {
     const idle = enteredShips(state, now, cid).filter((s) => s.status === 'sea' && !nextSpot(s) && s.voyage.eta - state.t > 5 * D);
@@ -178,13 +175,12 @@ const brief = {
   },
   act(app, now, cid, redraw) {
     const { state } = app, X = now.data, s = X.holder != null ? shipById(state, X.holder) : null, to = s && headed(state, s), eta = briefEta(state, now), wait = to && s.status === 'sea' ? robbers(state, now, s, to) : [];
-    const where = !s ? h('p.tri-big', `Elle attend à ${portName(X.port)}.`) : h('p.tri-big', s.owner === cid ? 'Elle est à vous.' : `Elle est à ${state.companies[s.owner].name}.`);
-    return [h('h3', 'La mallette'), where, s ? row(state, s, whereIs(state, s), shipButton(app, s), s.owner === cid ? 'on' : '') : portButton(app, X.port, 'Voir le port'),
-      s && s.status === 'sea' && to ? sumLine(`Elle arrive à ${portName(to)}`, `dans ${days(eta)}`) : null, s ? sumLine('Viktor la reprend, si elle n\'arrive nulle part', `dans ${days(briefLeft(state, now))}`) : null,
+    const where = !s ? `Elle attend à ${portName(X.port)}.` : s.owner === cid ? 'Elle est à vous.' : `Elle est à ${state.companies[s.owner].name}.`;
+    return [headLine('La mallette', where, {}, s ? null : portButton(app, X.port, 'Voir le port')), s ? shipCard(app, s, state.companies[s.owner].name, shipButton(app, s), s.owner === cid ? 'on' : '') : null,
+      s ? h('div.tw-sums', [s.status === 'sea' && to ? sumLine(`Elle arrive à ${portName(to)}`, `dans ${days(eta)}`) : null, sumLine('Viktor la reprend, si elle n\'arrive nulle part', `dans ${days(briefLeft(state, now))}`)]) : null,
       wait.length ? h('p.small', { class: s.owner === cid ? 'warn-text' : '' }, `${wait.map((x) => `${x.name} (${state.companies[x.owner].name})`).join(', ')} : déjà à quai à ${portName(to)}. Le premier arrivé la prendra.`) : null,
       s && s.owner !== cid ? h('p.small', to && s.status === 'sea' ? `Pour la prendre : soyez à quai à ${portName(to)}, avec un navire inscrit, avant qu'elle n'arrive.` : 'Pour la prendre : soyez à quai, avec un navire inscrit, là où elle arrivera.') : null,
-      ...signUp(app, now, cid, redraw, { mine: (x, drop) => { const r = stopRows(app, [x], X.port ? [X.port] : [], redraw, { side: () => drop }); return r.length ? r : [row(state, x, `${SHIP_TYPES[x.type].name} · ${whereIs(state, x)}`, h('div.tri-go', [shipButton(app, x), drop]), 'on')]; }, sub: kind }),
-      h('p.muted.small', 'Seuls les jours en mer comptent, pas les jours à quai.')];
+      ...signUp(app, now, cid, redraw, { mine: (x, drop) => { const r = stopRows(app, [x], X.port ? [X.port] : [], redraw, { side: () => drop }); return r.length ? r : [shipCard(app, x, SHIP_TYPES[x.type].name, h('div.tri-go', [shipButton(app, x), drop]), 'on')]; }, sub: runs })];
   },
   alerts(state, now, cid, add) {
     const s = now.data.holder != null ? shipById(state, now.data.holder) : null, to = s && headed(state, s);
@@ -218,7 +214,7 @@ const paint = {
     if (X.found) return [h('p.tri-big', `Le tableau était à bord du ${paintEntry(now, X.found.ship).name}.`), h('p', X.found.how === 'guess' ? (X.found.cid === cid ? 'Vous l\'avez trouvé.' : `${state.companies[X.found.cid].name} l'a trouvé.`) : 'Personne ne l\'a trouvé.')];
     const one = (x) => h('div.tri-suspect', { class: mine?.ship === x.id ? 'on' : '' }, [badge(state.companies[shipById(state, x.id)?.owner ?? x.cid], 20), h('button.tri-port', { disabled: !shipById(state, x.id), 'data-no-tr': '', onclick: () => leaveTo(app, 'ship', x.id) }, x.name), h('span.small.muted', SHIP_TYPES[x.type].name),
       mine?.ship === x.id ? h('b.small.pos', 'scellé') : why ? null : sealButton(app, now, cid, x.id, redraw)]);
-    return [h('h3', 'Les indices'), X.clues.length ? h('ol.tri-clues', X.clues.map((c) => h('li', c.text))) : h('p.muted.small', 'Aucun indice encore.'), h('p.muted.small', X.clues.length < TRIDENT.paint.clues.length ? `Prochain indice le ${date(nextClue(now), true)}.` : 'C\'était le dernier indice. Les noms scellés s\'ouvrent le 31 août.'),
+    return [headLine('Les indices', X.clues.length < TRIDENT.paint.clues.length ? `Prochain indice le ${date(nextClue(now), true)}.` : 'C\'était le dernier indice. Les noms scellés s\'ouvrent le 31 août.'), X.clues.length ? h('ol.tri-clues', X.clues.map((c) => h('li', c.text))) : h('p.muted.small', 'Aucun indice encore.'),
       h('h3', `Encore ${X.left.length} navires possibles`), h('p.small', mine ? `Vous avez scellé un nom, jusqu'au ${date(nextClue(now), true)}. ${nameLeft(guessesLeft(now, cid))}` : why || `Vous pouvez sceller un nom avant chaque indice. ${nameLeft(guessesLeft(now, cid))} La page d'un navire dit son âge, sa taille et ses derniers voyages.`),
       h('div.tri-suspects', X.list.filter((x) => X.left.includes(x.id)).map(one)),
       out.length ? h('p.small.muted', [h('span', 'Écartés :'), ' ', h('span.tri-out', { 'data-no-tr': '' }, out.map((x) => x.name).join(', '))]) : null,
@@ -248,11 +244,11 @@ const ducks = {
   act(app, now, cid, redraw) {
     const { state, ctx } = app, mine = bottlesOf(now, cid), left = bottlesLeft(now, cid), far = mine.reduce((a, b) => (!a || b.nm > a.nm ? b : a), null);
     const at = left ? shipsOf(state, cid).map((s) => ({ s, at: seaAt(ctx, s) })).filter((x) => x.at).map((x) => ({ ...x, kn: currentAt(x.at.lon, x.at.lat)?.kn || 0 })).sort((a, b) => b.kn - a.kn) : [];
-    return [h('h3', 'Vos bouteilles'), h('p.small', left > 1 ? `Encore ${left} à jeter. Plus elles partent tôt, plus elles vont loin.` : left ? 'Encore une à jeter.' : 'Vos trois bouteilles sont à la mer.'),
+    return [headLine('Vos bouteilles', left > 1 ? `Encore ${left} à jeter. Plus elles partent tôt, plus elles vont loin.` : left ? 'Encore une à jeter.' : 'Vos trois bouteilles sont à la mer.', { title: 'La force affichée est celle d\'un été ordinaire. Cet été, chaque courant va plus vite ou moins vite : on le voit en regardant une bouteille dériver.' }),
       ...mine.map((b) => h('div.tri-row.tri-mate', { class: b === far ? 'on' : '' }, [h('b.tri-num', { style: { '--road': state.companies[cid].color } }, String(b.n)), h('div.tri-row-main', [h('div', b.land ? 'Échouée' : b.run ? `Elle a fait ${num(b.run)} milles hier` : 'Elle vient de partir'), h('div.small.muted', `jetée du ${b.ship} le ${date(b.t, true)}${b.land ? '' : ` · ${water(state, b)}`}`)]), h('b', `${num(b.nm)} milles`)])),
       mine.length ? h('button.btn.small', { onclick: () => showOnMap(app, mine.flatMap((b) => [{ lon: b.lon0, lat: b.lat0 }, b])) }, 'Voir vos bouteilles sur la carte') : null,
-      left ? h('h3', 'Vos navires en mer') : null, ...(left ? (at.length ? at.map(({ s, at: p }) => row(state, s, `${whereIs(state, s)} · ${water(state, p)}`, throwButton(app, s, redraw))) : [h('p.muted.small', 'Aucun de vos navires n\'est en mer.')]) : []),
-      h('p.muted.small', 'La force affichée est celle d\'un été ordinaire. Cet été, chaque courant va plus vite ou moins vite : on le voit en regardant une bouteille dériver.'), showCurrents(app, redraw)];
+      left ? h('h3', 'Vos navires en mer') : null, ...(left ? (at.length ? at.map(({ s, at: p }) => shipCard(app, s, water(state, p), throwButton(app, s, redraw))) : [h('p.muted.small', 'Aucun de vos navires n\'est en mer.')]) : []),
+      showCurrents(app, redraw)];
   },
   alerts(state, now, cid, add) {
     const n = bottlesLeft(now, cid);

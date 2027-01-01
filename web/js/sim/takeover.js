@@ -44,17 +44,23 @@
 //    dès qu'un concurrent approche de la taille requise.
 //  Trésor de guerre (sim/chest.js, choix du propriétaire 2026-12-28) : l'argent d'une compagnie en difficulté rachetée et démantelée.
 //    Il paie le prix et les frais d'un rachat avant la caisse, et compte dans la taille de l'acheteur ; jamais dans sa valeur.
+//  Investisseurs (sim/investors.js, choix du propriétaire 2027-01-01) : leur argent compte dans la taille et paie ce qui manque au prix d'un
+//    rachat (sim/raidmoney.js lentFor ; pas ses frais, ni une créance). Ils sont remboursés le jour même (repay) avec les liquidités
+//    de la cible et ses navires vendus ; ce qui manque va à la dette de l'acheteur, et ils refusent une offre qui la porterait
+//    au-dessus de sa limite de crédit (debtAfter).
 //  Ordinateur : seules les compagnies conquérantes rachètent (leur fiche le dit), avec la même règle (aiOffer).
 import { takeoverDiscount, embargoPenalty, HOME } from './home.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { HOURS_PER_DAY, formatDate } from './util.js';
-import { netWorth, chron, cargoLoans, fleetValue, shipsOf, ownShips, news, book, standing, changeTrust, changeVirtue, levelOf, fleetName, removeShip, fleetOverhead, fleetFree, creditLimit, shipStock, stockIn, netCash } from './core.js';
+import { netWorth, chron, cargoLoans, fleetValue, shipsOf, ownShips, news, book, standing, changeTrust, changeVirtue, levelOf, fleetName, removeShip, fleetOverhead, fleetFree, creditLimit, shipStock, stockIn } from './core.js';
 import { taintActive } from './shady.js';
-import { buysLeft, setBuySight } from './pact.js';
-import { salePrice } from './economy.js';
+import { PACT, buysLeft, setBuySight } from './pact.js';
+import { salePrice, shipValue } from './economy.js';
 import { onEliminated } from './honours.js';
 import { passFar } from './far.js';
 import { crossesLine } from './shadow.js';
+import { chestOf, investorsOf, alone, raidCash, lentFor, payRaid, repay } from './raidmoney.js';
+export { chestOf, investorsOf, alone, raidCash };
 import { OFFICE_TIERS } from '../data/offices.js';
 import { money, dec, numMax1, pctOf, oddsText } from './format.js';
 import { styleOf } from '../data/aistyles.js';
@@ -82,9 +88,6 @@ export const TAKEOVER = {
     cleanFrom: 50,       //   face à la liste noire, chaque point de sa réputation au-dessus de 50 efface un point de l'infamie
                          //   de la cible (choix du propriétaire 2026-12-25) : à +100 %, 17 % de chances à 50, 57 % à 70
     buyerInfamy: 0.005,  //   −0,5 point par point d'infamie publique de l'acheteur
-    scare: 1.5,          //   les navires qu'il lui a pris de force (QG stratégique, sim/forcedsale.js ; choix du propriétaire
-    scareMax: 0.3,       //   2026-12-25) : +15 points par 10 % de sa flotte, en valeur, 30 au plus, à sa prochaine offre…
-    scareDays: 365,      //   …dans l'année qui suit
     max: 0.9,            //   jamais plus de 90 %
   },
   waitDays: 90,          // après un refus : trois mois avant de refaire une offre à ces actionnaires
@@ -105,18 +108,8 @@ export const TAKEOVER = {
   aiOddsMin: 0.3,        // …sinon le plus qu'elle peut, si cela fait au moins 30 % ; en dessous, elle ne tente pas
 };
 
-// Son trésor de guerre, ce qu'elle peut mettre dans un rachat (cost : le prix et les frais, tout ce qu'il a le droit de payer), et
-// le paiement : le trésor d'abord, la caisse ensuite. Rend ce que le trésor a payé.
-export const chestOf = (c) => c.warChest || 0;
-export const raidCash = (state, c, cost = Infinity) => netCash(state, c) + Math.min(chestOf(c), cost);
-function payRaid(state, buyer, sum) {
-  const k = Math.min(sum, chestOf(buyer));
-  if (k > 0) buyer.warChest = chestOf(buyer) - k;
-  if (sum > k) book(state, buyer, k - sum, 'rachats');
-  return k;
-}
 // « Vous en avez … », à la fin des refus faute d'argent.
-const haveText = (buyer, cash) => (chestOf(buyer) > 0 ? `Avec votre trésor de guerre, vous en avez ${money(Math.max(0, cash))}.` : `Vous en avez ${money(Math.max(0, cash))}.`);
+const haveText = (buyer, cash) => (investorsOf(buyer) > 0 ? `Avec vos investisseurs, vous en avez ${money(Math.max(0, cash))}.` : chestOf(buyer) > 0 ? `Avec votre trésor de guerre, vous en avez ${money(Math.max(0, cash))}.` : `Vous en avez ${money(Math.max(0, cash))}.`);
 const worthOf = (state, c) => Math.max(TAKEOVER.minWorth, netWorth(state, c.id));
 // Les offres possibles (0,2 à 1, par pas de 0,1), et une offre ramenée sur ce barème.
 export const OFFERS = Array.from({ length: Math.round((TAKEOVER.offerMax - TAKEOVER.offerMin) / TAKEOVER.offerStep) + 1 }, (_, i) => Math.round((TAKEOVER.offerMin + i * TAKEOVER.offerStep) * 100) / 100);
@@ -142,14 +135,8 @@ export function repShield(r) {
 export function clearedInfamy(buyer, target) {
   return target.blacklisted ? Math.min(infamyOf(target), Math.max(0, repOf(buyer) - TAKEOVER.odds.cleanFrom)) : 0;
 }
-// Les navires pris de force à la cible par cet acheteur depuis moins d'un an, qui n'ont encore servi à aucune offre (state.war lu
-// tel quel : pas d'import, sim/forcedsale.js lit ce module), et la peur de ses actionnaires, en points de chance. more : la part
-// de sa flotte qu'il lui prendrait en plus (l'aperçu avant de payer).
-const scares = (state, buyer, target) => (state.war || []).filter((m) => m.move === 'vente' && m.won != null && !m.used && m.by === buyer.id && m.target === target.id
-  && state.t - m.won < TAKEOVER.odds.scareDays * D);
-const scaredBy = (state, buyer, target, more) => Math.min(TAKEOVER.odds.scareMax, TAKEOVER.odds.scare * scares(state, buyer, target).reduce((a, m) => a + m.share, more));
 // La chance que les actionnaires de la cible vendent à cette offre, et ce qui la fait (parts en fraction, signées).
-export function takeoverOdds(state, buyer, target, offer = TAKEOVER.offerMin, more = 0) {
+export function takeoverOdds(state, buyer, target, offer = TAKEOVER.offerMin) {
   const O = TAKEOVER.odds;
   const parts = [
     { key: 'offer', v: offerOf(offer) * O.offer },
@@ -159,19 +146,17 @@ export function takeoverOdds(state, buyer, target, offer = TAKEOVER.offerMin, mo
     { key: 'buyerInfamy', v: -infamyOf(buyer) * O.buyerInfamy },
     // « Barrer ses rachats » (QG stratégique, sim/warroom.js) : des points en moins au prochain vote de l'acheteur.
     { key: 'barred', v: buyer.voteMalus && buyer.voteMalus.until > state.t ? -buyer.voteMalus.pts / 100 : 0 },
-    // « Forcer une vente » (QG stratégique, sim/forcedsale.js) : ses actionnaires ont vu partir des navires.
-    { key: 'scared', v: scaredBy(state, buyer, target, more) },
   ];
   const raw = parts.reduce((a, x) => a + x.v, 0);
   return { p: Math.max(0, Math.min(O.max, raw)), raw, parts };
 }
-// Taille de l'acheteur, son trésor de guerre compris, rapportée à celle de la cible (qui n'a pas le sien pour se défendre), et jauge (0 : pas plus gros qu'elle ; 1 : la taille requise).
-export const sizeRatio = (state, buyer, target) => (netWorth(state, buyer.id) + chestOf(buyer)) / worthOf(state, target);
+// Taille de l'acheteur, son trésor de guerre et ses investisseurs compris, rapportée à celle de la cible (qui n'a pas le sien pour se défendre), et jauge (0 : pas plus gros qu'elle ; 1 : la taille requise).
+export const sizeRatio = (state, buyer, target) => (netWorth(state, buyer.id) + chestOf(buyer) + investorsOf(buyer)) / worthOf(state, target);
 export const sizeGauge = (state, buyer, target) => Math.max(0, Math.min(1, (sizeRatio(state, buyer, target) - 1) / (TAKEOVER.size - 1)));
 // Plus de tentative accordée par le conseil (sim/pact.js) : la raison, une phrase entière.
 export const NO_BUYS = 'Il ne vous reste aucune tentative de rachat : promettez des rachats à votre conseil en juin, et tenez la promesse.';
 // Un concurrent en vue (k de la taille requise) : l'ordinateur sans dirigeant promet alors des rachats (sim/pact.js aiPick).
-setBuySight((state, c, k) => state.companies.some((r) => r !== c && !r.bankrupt && sizeRatio(state, c, r) >= TAKEOVER.size * k));
+setBuySight((state, c, k) => state.companies.some((r) => r !== c && !r.bankrupt && sizeRatio(state, alone(c), r) >= TAKEOVER.size * k));
 // Hors du jeu des rachats comme acheteur : la liste noire (les autorités bloqueraient la vente).
 export const outOfTakeovers = (c) => !!c.blacklisted;
 // Rachetée, une compagnie de la liste noire est démantelée (dismantle), pas reprise.
@@ -187,16 +172,17 @@ export const reprieveChance = (c) => Math.max(0.05, Math.min(0.95, TAKEOVER.repr
 export const bidWaitOf = (state, buyer, targetId) => { const u = buyer.bidWait?.[targetId]; return u != null && u > state.t ? u : null; };
 
 // Peut-on faire une offre sur cette compagnie ? (raison sinon, et de quoi l'afficher). offer : de TAKEOVER.offerMin à
-// offerMax. feePaid : les frais de la tentative sont déjà payés (le jour du vote, vente acceptée).
-export function canTakeover(state, buyerId, targetId, { ignoreBid = null, offer = TAKEOVER.offerMin, feePaid = false } = {}) {
+// offerMax. feePaid : les frais de la tentative sont déjà payés (le jour du vote, vente acceptée). sell : les navires de la cible qu'il
+// vendrait (des investisseurs regardent ce qu'il devrait après ; null : tous ceux qui se vendent).
+export function canTakeover(state, buyerId, targetId, { ignoreBid = null, offer = TAKEOVER.offerMin, feePaid = false, sell = null } = {}) {
   const buyer = state.companies[buyerId], target = state.companies[targetId];
   if (!buyer || !target || buyer === target || buyer.bankrupt) return { ok: false, ratio: 0, why: 'Rachat impossible.' };
   if (target.bankrupt) return { ok: false, why: target.absorbed ? 'Cette compagnie a déjà été rachetée.' : 'Cette compagnie a fait faillite.' };
   const k = offerOf(offer);
-  const price = takeoverPrice(state, target, buyer, k), fee = feePaid ? 0 : takeoverFee(state, target), cash = raidCash(state, buyer, price + fee), ratio = sizeRatio(state, buyer, target);
+  const price = takeoverPrice(state, target, buyer, k), fee = feePaid ? 0 : takeoverFee(state, target), ratio = sizeRatio(state, buyer, target);
   const odds = takeoverOdds(state, buyer, target, k);
   // Place financière qui rachète une compagnie d'un pays sous embargo : amende et expulsion (home.js).
-  const embargo = embargoPenalty(buyer, target, price);
+  const embargo = embargoPenalty(buyer, target, price), cash = raidCash(state, buyer, price, fee, { fine: embargo?.fine });
   const base = { price, fee, offer: k, odds, cash, ratio, ok: false, embargo };
   // Liste noire : les autorités bloqueraient ses achats.
   if (outOfTakeovers(buyer)) return { ...base, out: true, why: 'Sur la liste noire, votre compagnie ne peut plus racheter personne : les autorités bloqueraient la vente. Il reste à ruiner vos concurrents.' };
@@ -226,18 +212,47 @@ export function canTakeover(state, buyerId, targetId, { ignoreBid = null, offer 
       ? `Il faut ${money(need)} de trésorerie nette, prix, frais et amende compris (liquidités moins dettes et prêts sur cargaison) : un rachat se paie comptant, sans emprunt. ${haveText(buyer, cash)}`
       : `Il faut ${money(need)} de trésorerie nette, prix et frais compris (liquidités moins dettes et prêts sur cargaison) : un rachat se paie comptant, sans emprunt. ${haveText(buyer, cash)}` };
   }
+  // Ses investisseurs refusent une offre qui le laisserait au-dessus de sa limite de crédit (règle n° 1) ; le jour du vote, c'est signé.
+  if (!feePaid && investorsOf(buyer) > 0) {
+    const after = debtAfter(state, buyerId, targetId, { offer: k, sell });
+    if (after.over) return { ...base, after, over: true,
+      why: `Vos investisseurs refusent : après ce rachat, vous devriez ${money(after.debt)}, pour une limite de crédit de ${money(after.limit)}. Vendez plus de ses navires, offrez moins, ou remboursez d'abord une partie de votre dette.` };
+  }
   return { ...base, ok: true };
 }
+// Ce que l'acheteur devra le lendemain du rachat (sa dette, celle de la cible, leurs prêts sur cargaison, et ce que ses investisseurs
+// n'ont pas retrouvé), face à sa limite de crédit avec les navires gardés (core.js creditLimit). lent : ce que les investisseurs paient ;
+// june : sa limite si la promesse de juin est rompue (sim/pact.js, au pire le plancher), null s'il n'a rien promis ; over : il leur devrait encore de l'argent, au-dessus de sa limite (ils refusent).
+export function debtAfter(state, buyerId, targetId, { offer = TAKEOVER.offerMin, sell = null, claim = false } = {}) {
+  const buyer = state.companies[buyerId], target = state.companies[targetId], gone = dismantled(target), P = buyer.pact;
+  const price = takeoverPrice(state, target, buyer, offer), fee = claim ? 0 : takeoverFee(state, target);
+  const lent = claim ? 0 : lentFor(state, buyer, price, fee, embargoPenalty(buyer, target, price)?.fine);
+  let got = target.cash, kept = 0;
+  if (gone) got += dismantleFleet(state, targetId).proceeds + (state.orders || []).filter((o) => o.owner === targetId).reduce((a, o) => a + (o.paid || 0), 0);
+  else for (const s of ownShips(state, targetId)) { if (!buyoutLock(s) && (!sell || sell.includes(s.id))) got += buyoutSale(state, s); else kept += shipValue(state, s); }
+  const left = lent - Math.min(lent, Math.max(0, got)), fleet = fleetValue(state, buyerId) + kept, x = { ...buyer, confidence: takeoverPreview(state, buyerId, targetId, offer).confidence };
+  const debts = (c) => (c.debt || 0) + cargoLoans(state, c.id), debt = debts(buyer) + debts(target) + left, limit = creditLimit(state, x, fleet);
+  return { lent, left, before: debts(buyer), debt, limit, over: left > 0 && debt > limit,
+    june: P?.kind && !buyer.lender && P.bank > PACT.floor ? creditLimit(state, { ...x, confidence: x.confidence - PACT.brokenTrust, pact: { ...P, bank: PACT.floor } }, fleet) : null };
+}
+// Les navires à vendre pour que ses investisseurs acceptent cette offre : ceux qu'il ne garde pas déjà (sell), puis les autres dans cet
+// ordre (order, des id ; par défaut du moins cher au plus cher), jusqu'à repasser sous sa limite. Sans investisseurs : sell tel quel.
+export function sellToFit(state, buyerId, targetId, offer, sell = [], order = null) {
+  const out = [...sell], rest = (order || ownShips(state, targetId).sort((a, b) => salePrice(state, a) - salePrice(state, b)).map((s) => s.id)).filter((id) => !out.includes(id));
+  if (investorsOf(state.companies[buyerId]) > 0) while (rest.length && debtAfter(state, buyerId, targetId, { offer, sell: out }).over) out.push(rest.shift());
+  return out;
+}
 
-// L'offre la plus haute que cet acheteur peut payer aujourd'hui (frais et amende compris, `reserve` de marge ; less : une
-// somme qu'il dépenserait avant), ou null.
-export function maxOffer(state, buyerId, targetId, reserve = 1, less = 0) {
+// L'offre la plus haute que cet acheteur peut payer aujourd'hui (frais et amende compris, `reserve` de marge), ou null.
+export function maxOffer(state, buyerId, targetId, reserve = 1) {
   const buyer = state.companies[buyerId], target = state.companies[targetId];
   const fee = takeoverFee(state, target);
   let best = null;
   for (const k of OFFERS) {
-    const price = takeoverPrice(state, target, buyer, k), cash = raidCash(state, buyer, price + fee) - less, fine = embargoPenalty(buyer, target, price)?.fine || 0;
-    if (cash >= (price + fee + fine) * reserve) best = k;
+    const price = takeoverPrice(state, target, buyer, k), fine = embargoPenalty(buyer, target, price)?.fine || 0, cash = raidCash(state, buyer, price, fee, { k: reserve, fine });
+    if (cash < (price + fee + fine) * reserve) continue;
+    if (investorsOf(buyer) > 0 && debtAfter(state, buyerId, targetId, { offer: k }).over) continue;
+    best = k;
   }
   return best;
 }
@@ -323,8 +338,9 @@ function dismantle(state, buyer, target, chk, notes, ctx, vote, claim) {
   let refund = 0;
   for (const o of (state.orders || []).filter((x) => x.owner === target.id)) refund += o.paid || 0;
   state.orders = (state.orders || []).filter((x) => x.owner !== target.id);
-  payRaid(state, buyer, chk.price);
-  book(state, buyer, target.cash + proceeds + refund, 'rachats');
+  const lent = claim ? 0 : lentFor(state, buyer, chk.price, 0, chk.embargo?.fine), got = target.cash + proceeds + refund;
+  payRaid(state, buyer, chk.price, lent);
+  book(state, buyer, got, 'rachats');
   buyer.debt += target.debt;
   buyer.lastBuyout = state.t;
   for (const c of state.contracts) { if (c.takenCo === target.id) c.takenCo = buyer.id; if (c.reservedFor === target.id) c.reservedFor = null; }
@@ -348,6 +364,7 @@ function dismantle(state, buyer, target, chk, notes, ctx, vote, claim) {
     }
     if (target.human) notes.push({ kind: 'absorbed', company: target.id, other: buyer.id, vote, dismantled: true, text: `${buyer.name} a repris votre compagnie pour ${money(chk.price)} et la démantèle. La partie est finie pour ${target.name}.` });
   }
+  if (!claim) repay(state, buyer, target, lent, got, notes);
   return { ok: true, price: chk.price, ships: 0, sold: sold.length, proceeds, pirates: pirates.length, dismantled: true };
 }
 // Les coups du QG stratégique de la cible (seule ou à deux) et contre elle s'arrêtent sans rapport (sim/warroom.js, le champ
@@ -363,7 +380,7 @@ function closeAffairs(state, target, claim = null) {
 // (takeoverDaily), joint aux notes des joueurs pour son film ; claim : une créance arrivée à échéance (briser, breakDaily).
 export function executeTakeover(state, buyerId, targetId, notes = null, { sell = [], ctx = null, offer = TAKEOVER.offerMin, feePaid = true, vote = null, claim = null } = {}) {
   const chk = claim ? { ...canBreak(state, buyerId, targetId, { ignore: claim.id, due: true }), fee: 0, offer: TAKEOVER.offerMin }
-    : canTakeover(state, buyerId, targetId, { ignoreBid: pendingBid(state, targetId)?.id, offer, feePaid });
+    : canTakeover(state, buyerId, targetId, { ignoreBid: pendingBid(state, targetId)?.id, offer, feePaid, sell });
   if (!chk.ok) return { ok: false, msg: chk.why };
   for (const s of state.ships.filter((x) => x.owner === targetId && x.lent)) removeShip(state, ctx, s, 'rendu'); // un navire prêté ne se rachète pas
   const buyer = state.companies[buyerId], target = state.companies[targetId];
@@ -372,9 +389,10 @@ export function executeTakeover(state, buyerId, targetId, notes = null, { sell =
   const pv = takeoverPreview(state, buyerId, targetId, chk.offer);
   // Entrepôt de la cible (sim/depot.js) : son stock est vendu au cours et le bâtiment revendu, l'argent suit la caisse.
   closeDepot(state, target);
-  // Argent : le prix aux actionnaires (le trésor de guerre d'abord) ; les liquidités et les dettes de la cible passent au racheteur.
-  payRaid(state, buyer, chk.price);
-  book(state, buyer, target.cash, 'rachats');
+  // Argent : le prix aux actionnaires (le trésor de guerre, la caisse, puis les investisseurs) ; les liquidités et les dettes de la cible passent au racheteur.
+  const lent = claim ? 0 : lentFor(state, buyer, chk.price, 0, chk.embargo?.fine), till = target.cash;
+  payRaid(state, buyer, chk.price, lent);
+  book(state, buyer, till, 'rachats');
   buyer.debt += target.debt;
   buyer.lastBuyout = state.t;
   // Navires, commandes, contrats en cours, paiements à encaisser. La marchandise de négoce à bord vient avec les navires,
@@ -441,6 +459,7 @@ export function executeTakeover(state, buyerId, targetId, notes = null, { sell =
       ? `Votre dette n'est pas revenue sous votre limite de crédit : vos créanciers cèdent votre compagnie à ${buyer.name} pour ${money(chk.price)}. La partie est finie pour ${target.name}.`
       : `${buyer.name} a racheté votre compagnie pour ${money(chk.price)}. Vos actionnaires ont vendu : la partie est finie pour ${target.name}.` });
   }
+  if (!claim) repay(state, buyer, target, lent, till + proceeds, notes);
   return { ok: true, price: chk.price, ships: pv.ships, sold, proceeds };
 }
 
@@ -460,14 +479,13 @@ function refuse(state, buyer, target, offer, fee, notes, vote) {
 // votent au bout de TAKEOVER.voteDays (ceux d'une compagnie humaine, prévenue, au bout de TAKEOVER.bidDays).
 // offer : de TAKEOVER.offerMin à offerMax ; `sell` : les navires de la cible que le racheteur ne garde pas.
 export function makeBid(state, buyerId, targetId, notes = null, { sell = [], offer = TAKEOVER.offerMin } = {}) {
-  const chk = canTakeover(state, buyerId, targetId, { offer });
+  const chk = canTakeover(state, buyerId, targetId, { offer, sell });
   if (!chk.ok) return { ok: false, msg: chk.why };
   if (chk.odds.p <= 0) return { ok: false, msg: 'À cette offre, ses actionnaires refuseraient à coup sûr : montez-la.' };
   const target = state.companies[targetId], buyer = state.companies[buyerId];
   payRaid(state, buyer, chk.fee); // banquiers et avocats : payés quoi qu'il arrive
   if (buyer.pact) buyer.pact.buys = Math.max(0, (buyer.pact.buys || 0) - 1); // une tentative du conseil, acceptée ou non
   if (buyer.voteMalus && chk.odds.parts.some((x) => x.key === 'barred' && x.v)) buyer.voteMalus = null; // « Barrer ses rachats » : ce vote-là
-  for (const m of scares(state, buyer, target)) m.used = true; // « Forcer une vente » : la peur de ses actionnaires sert à cette offre-là
   const days = target.human ? TAKEOVER.bidDays : TAKEOVER.voteDays;
   const bid = { id: state.nextId++, by: buyerId, target: targetId, offer: chk.offer, price: chk.price, fee: chk.fee, odds: chk.odds.p, t: state.t, until: state.t + days * D, status: 'pending', asked: false, sell };
   (state.bids ??= []).push(bid);
@@ -510,7 +528,7 @@ export function canBreak(state, buyerId, targetId, { ignore = null, due = false 
   const buyer = state.companies[buyerId], target = state.companies[targetId];
   if (!buyer || !target || buyer === target || buyer.bankrupt) return { ok: false, why: 'Impossible.' };
   if (target.bankrupt) return { ok: false, why: target.absorbed ? 'Cette compagnie a déjà été rachetée.' : 'Cette compagnie a fait faillite.' };
-  const price = takeoverPrice(state, target, buyer, TAKEOVER.offerMin), cash = raidCash(state, buyer, price);
+  const price = takeoverPrice(state, target, buyer, TAKEOVER.offerMin), cash = raidCash(state, alone(buyer), price);
   const embargo = embargoPenalty(buyer, target, price), limit = creditLimit(state, target), top = breakerOf(state, target);
   const base = { price, cash, embargo, debt: target.debt || 0, limit, top, ok: false };
   if (outOfTakeovers(buyer)) return { ...base, out: true, why: 'Sur la liste noire, votre compagnie ne peut reprendre personne : les autorités bloqueraient la vente.' };
@@ -681,6 +699,12 @@ export function aiTakeover(state, rng, company, notes = null) {
     if (fileBreak(state, company.id, t.id, notes).ok) return;
   }
   if (!rng.chance(Math.min(0.9, TAKEOVER.aiChance * styleOf(company).takeover))) return; // selon son style
+  const best = aiTarget(state, company);
+  if (best) makeBid(state, company.id, best.t.id, notes, { offer: best.offer, sell: sellToFit(state, company.id, best.t.id, best.offer) });
+}
+// Le rachat qu'elle ferait aujourd'hui ({ t, worth, offer }), ou null (aussi sim/investors.js : ce que des investisseurs lui ouvriraient).
+export function aiTarget(state, company) {
+  const clean = state.companies.filter((x) => x !== company && !x.bankrupt).length;
   let best = null;
   for (const t of state.companies) {
     if (t === company || t.bankrupt) continue;
@@ -696,5 +720,5 @@ export function aiTakeover(state, rng, company, notes = null) {
     const worth = netWorth(state, t.id);
     if (!best || worth > best.worth) best = { t, worth, offer: o.offer };
   }
-  if (best) makeBid(state, company.id, best.t.id, notes, { offer: best.offer });
+  return best;
 }

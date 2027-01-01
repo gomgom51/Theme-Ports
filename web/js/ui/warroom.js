@@ -3,7 +3,7 @@
 // qui vous vise s'y annonce en rouge), le dossier de chaque concurrent, puis pour le dossier choisi les cinq coups (quatre visent
 // chacun un chemin de victoire, le cinquième son argent), la voie (officiel ou sous la table), les ressources payées (une, deux ou
 // trois sortes : 1x, 1,5x, 2x), une associée, et ce que le coup fera, annoncé avant de payer (règle n° 1). Sous eux, « Pour votre
-// propre victoire » : un outil par chemin (ui/owntools.js ; forcer une vente : ui/forcedsale.js).
+// propre victoire » : un outil par chemin (ui/owntools.js ; appeler des investisseurs : ui/investors.js).
 // Les rachats et les créances sont au Classement de la médaille 🚩 (ui/rivals.js) ; les deux se renvoient l'un à l'autre.
 // Dans les notifications importantes : ce qui vous vise (avec la preuve à refaire), vos coups en cours.
 import * as W from '../sim/warroom.js';
@@ -23,8 +23,8 @@ import { leaderPortrait } from './leaders.js';
 import { companyFigure } from './figures.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
 import { reducedMotion, MOTION } from './motion.js';
-import { saleOrder, saleState, saleDialog, keepSaleList } from './forcedsale.js';
-import { saleToAnswer } from '../sim/forcedsale.js';
+import { investorsOrder } from './investors.js';
+import { investWhy } from '../sim/investors.js';
 import { regainLeft } from '../sim/mafia.js';
 import { NAVY, navyOp, navyDone, navyName, navyCall } from '../sim/navy.js';
 import { reopenAsk } from '../sim/reopen.js';
@@ -44,7 +44,6 @@ const flagName = (f) => EMBARGOED[f]?.name || f;
 // ---------- Où en est un coup (pour l'attaquant comme pour la cible) ----------
 function moveState(state, m) {
   const tg = state.companies[m.target], M = W.MOVES[m.move];
-  if (m.move === 'vente') return saleState(state, m);
   if (m.move === 'rouvrir') return duelState(state, m);
   if (!m.level) return 'Arrêté net par sa défense.';
   if (m.move === 'contester') {
@@ -129,7 +128,6 @@ export function warRoomBackdrop(o) {
   const mount = (body) => {
     const bw = body.clientWidth, tab = body.querySelector('.war-table'), art = warArt(o.tier, o.shadow, o.tridents);
     if (!bw || !tab?.lastElementChild) return;
-    keepSaleList(body);
     tab.classList.toggle('narrow', bw < 860);
     const last = tab.lastElementChild, at = stage(bw, body.clientHeight, last.offsetTop + last.offsetHeight - tab.firstElementChild.offsetTop);
     const pr = pixelRatio(), wide = Math.round(at.k * ROOM.w * pr), W = ROOM.w * ROOM.k, w = Math.abs(wide - W) <= 6 ? W : wide, k = w / ROOM.w / pr, hgt = Math.round(at.rows * k * pr), left = Math.round((bw * pr - w) / 2) / pr;
@@ -195,10 +193,7 @@ function defenceCard(app, me, id) {
   const hits = W.movesAgainst(state, me.id).filter((m) => GUARD[m.route] === id);
   // L'objet sur la table : là quand la défense est en place, dessiné par l'écran en traits de lumière tant qu'elle ne l'est pas.
   return h('div.war-guard', { class: on ? 'on' : null }, [h('img.war-guard-art', { src: `img/office/qg-${id}${on ? '' : '-0'}.webp`, alt: '', draggable: 'false' }), h('div.war-guard-paper', [
-    ...hits.map((m) => h('div.war-against', { title: moveState(state, m) }, m.move === 'vente' ? [ // un navire qu'on vous prend : le bouton répond, tant que le préavis court
-      h('b', [W.MOVES.vente.icon, ' ', h('span', { 'data-no-tr': '' }, whoOf(state, m)), ' ', h('span', `veut le ${m.shipName}`)]),
-      saleToAnswer(state, m.id) ? h('button.btn.small', { type: 'button', onclick: () => saleDialog(app, m.id) }, `Répondre avant le ${date(m.until, true)}`) : h('span', 'il part, cales vides'),
-    ] : m.move === 'rouvrir' ? [
+    ...hits.map((m) => h('div.war-against', { title: moveState(state, m) }, m.move === 'rouvrir' ? [
       h('b', [W.MOVES.rouvrir.icon, ' ', h('span', { 'data-no-tr': '' }, whoOf(state, m)), ' ', h('span', `rouvre « ${RECORDS[m.record].name} »`)]),
       h('span', `la preuve à refaire avant le ${date(m.until, true)}`),
     ] : [
@@ -251,9 +246,9 @@ function warDesk(app, c) {
     const b = e.currentTarget; app.audio?.play('press'); b.classList.add('on');
     try { if (await go()) { picks.delete(c.id); redraw(); } } finally { b.classList.remove('on'); }
   } }, [h('span.war-card-head', [h('span.war-card-ic'), h('b', text)])])]);
-  const tips = { ...ownTips(state, me), vente: W.moveWhy(state, me.id, c.id, 'vente') || W.MOVES.vente.line, rouvrir: W.moveWhy(state, me.id, c.id, 'rouvrir') || W.MOVES.rouvrir.line };
+  const tips = { ...ownTips(state, me), investisseurs: investWhy(state, me.id), rouvrir: W.moveWhy(state, me.id, c.id, 'rouvrir') || W.MOVES.rouvrir.line };
   const rows = [h('div.war-cards', cards), ownRow(tool, tips, (id) => { app.audio?.play('press'); app.ui.warTool = id; redraw(); })];
-  if (tool) return h('div.war-desk', [...rows, tool === 'vente' ? saleOrder(app, c, k, W.MOVES.vente.line, fire) : tool === 'rouvrir' ? reopenOrder(app, c, k, W.MOVES.rouvrir.line, fire) : tool === 'libere' ? navyOrder(app, fire) : familyOrder(app, fire)]);
+  if (tool) return h('div.war-desk', [...rows, tool === 'investisseurs' ? investorsOrder(app, fire) : tool === 'rouvrir' ? reopenOrder(app, c, k, W.MOVES.rouvrir.line, fire) : tool === 'libere' ? navyOrder(app, fire) : familyOrder(app, fire)]);
   const M = W.MOVES[k.move], list = M[k.route];
   const routes = Object.keys(W.ROUTES).map((r) => h('button.war-chip', { type: 'button', class: k.route === r ? 'on' : null, 'aria-pressed': k.route === r ? 'true' : 'false',
     title: r === 'official' ? 'Public : votre nom dessus, payé en standing. Pas de fuite, pas un coup bas.'
@@ -332,13 +327,6 @@ async function launch(app, c, plan, f) {
 // ---------- Notifications importantes ----------
 export function warAlerts(state, cid, add) {
   for (const m of W.movesAgainst(state, cid)) {
-    // Un navire qu'on vous prend de force : le dernier jour pour le garder, et le bouton pour répondre (ui/forcedsale.js).
-    if (m.move === 'vente') {
-      const by = companyName(state, m.by);
-      if (m.leaving) add('watch', '🚢', `${by} vous prend le ${m.shipName} : il ne prend plus rien, et part avec son équipage dès qu'il est au port, cales vides. Vous toucherez ${money(m.half)}.`, { ship: m.ship }, [m.shipName, `part chez ${by}, cales vides`]);
-      else add('urgent', '🚢', `${by} force la vente du ${m.shipName} : jusqu'au ${date(m.until, true)}, vous pouvez le garder en payant ${money(m.value)} à son équipage. Sinon il part, et vous touchez ${money(m.half)}.`, { sale: m.id }, [m.shipName, `vente forcée · réponse avant le ${date(m.until, true)}`]);
-      continue;
-    }
     // Un record rouvert : ce qu'il faut faire, où en sont les deux compagnies, et la date.
     if (m.move === 'rouvrir') {
       const R = RECORDS[m.record].name, by = companyName(state, m.by);

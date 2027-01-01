@@ -6,7 +6,9 @@ for v0.109). Looked at in twenty full games of computer players on v0.109 ([resu
 
 Code: `data/trident.js` (dates, hosts, games, every number: `TRIDENT`), `sim/trident.js` (the year), `sim/trident/*.js` (one file per
 game, the prizes, what a company does, the computer companies), `ui/challenge.js` (windows, cards, the evening), `ui/summergames.js` and
-`ui/summersea.js` (what each of the thirteen later games shows: `SUMMER`), `ui/summerkit.js` (their shared pieces), `ui/challengefilm.js`
+`ui/summersea.js` (what each of the thirteen later games shows: `SUMMER`), `ui/summerkit.js` (their shared pieces: a ship's card, headings,
+boxes), `ui/summerstage.js` and `ui/tridentrace.js` (the top of the window: who is where, and its drawing), `ui/summerrank.js` (how a score is
+written, the ranking in rows of the evening card and the special edition), `ui/challengefilm.js`
 (the full-screen stage), `ui/specialedition.js` and `data/tridentpress.js` (the newspaper), `ui/trident*.js` (the films).
 
 ## The year
@@ -199,7 +201,7 @@ year starts afresh). **Not balance-tested.**
 ## What several games share
 
 - **A ship on loan** (`ship.lent = { by, until }`, `sim/trident/lent.js`): works for the company but is not hers. Worth nothing in the accounts
-  (`shipValue`), left out of the fleet count, its costs, the shareholders' limit, records, forced sales and takeovers (`core.ownShips`); can't be
+  (`shipValue`), left out of the fleet count, its costs, the shareholders' limit, records and takeovers (`core.ownShips`); can't be
   sold or given as payment in the war room, crew and equipment can't change; if the company goes bankrupt she leaves with the rest of its fleet (`ruin` in `game.js`). After `until` it takes nothing more (`heldWhy`) and leaves once its holds are empty.
 - **A port that grows for good** (`state.trident.built = [{ port, by, year, draft, size, repair, terminals }]`): applied by `works.syncWorks`
   with the great works, so one game's ports never leak into another.
@@ -218,14 +220,26 @@ year starts afresh). **Not balance-tested.**
 
 - **1 June**: the film (`tridentFilm` the first year, 43.1 s; `tridentYear` later, 21.5 s, the wheel stops on the game; one tenth slower than the
   original take, same pitch, owner's pick 2026-12-26), then the challenge
-  window `challengeDialog`: rules in two lines, what you can do, the ranking. The film follows its song (`TRACKS.trident`,
+  window `challengeDialog`. The film follows its song (`TRACKS.trident`,
   `tridentYear`, [../musique-suno.md](../musique-suno.md)); « Passer » skips it.
+- **The window of the summer, « The race »** (owner's pick, 2027-01-01; before: bullet points and rows). One look for the nineteen games:
+  - On top (`summerStage`), the bay of the June film at sunset, the host and the line he says. One plaque per company, in the order of the ranking, and its
+    ship (`racers`: the ships of the game when it asks for some, otherwise her biggest) sailing to the host's trident. She has sailed the part of the
+    summer that is over, times her score over the leader's (`lanes`); in *The great race*, the part of the course she has done. The days left are written in the
+    water left in front of the leader; the sun goes down as the summer goes. Pennants = what is counted one by one (`PENNANTS`).
+  - Nobody is ahead before the end in *The sealed promise*, *The crate* and *The painting* (`ABREAST`): those who play sail side by side, the others wait at the quay.
+  - Below, two plaques: the name, how to win and the rule that limits it (`win`, then `rule` or `limit`, `data/trident.js`); the prize with its object. In the hover:
+    what the prize gives, « Ne pas jouer ne coûte rien », the rest of each company's score (`SHOWN` lists the games that write it), what settles a tie.
+  - Then what you can do. A ship is one card (`shipCard`): her name, the road she is on and how far along, the port and the day she gets there, one button
+    or box. « Trop tard » in red when she gets there after 31 August, in the games where that trip then counts for nothing.
+  - A passing host keeps his own plain window. Checked for two to four companies, the most a real game has.
+  - Words on screen in English, the same day of the same game with four companies, all nineteen together: 4,128 before, 3,256 after (*Ten flags*: 272, then 151).
 - **All summer**: an opportunity card (`challengeCard`; *The granary*, *Two cities* and *The great work* name their ports on it as buttons that open
   the port, `GOAL`; the granary's window has the same buttons, a name in the text would only flash the city behind the window), what is left to do in the important notifications (`challengeAlerts`), a line on the
   ship's page and the tick next to the destination (`shipChallenge`, `errandTick`), « Fouille du port » on the map.
 - **Petruța's two delivery games ask for nothing** (2026-12-31): *Two cities*, a line says that delivering there is a vote (`voteLine`) and a trident stands beside
   the two cities in Set sail (`voteCity`). *Ten flags*, a big framed box with the company's pennant, already ticked (`flagBox`, `.tri-plant`): unticked, it goes grey and
-  says the flag is saved. It is on the departure card, on the ship's page at sea or in port with goods to sell there, and in the challenge window.
+  says the flag is saved. It is on the departure card, on the ship's page at sea or in port with goods to sell there, and, shorter, on the ship's card in the challenge window (`plantCard`).
 - **A stop on the way** (`ui/stoprow.js`): in the window of the four games, the ships that can stop, soonest there first (`MOST` 3 lines), each with what the
   stop does to her contract in signs (on time, or days late, money and trust lost) and a button; for Max's cargo, the three ports that leave the most. Then a
   window that says everything (`askStop`: dates, fuel, fees, tolls, the late box in red, pirates, inspections, fragile coast, gang, embargo), with the new road
@@ -243,7 +257,7 @@ year starts afresh). **Not balance-tested.**
   the countries your ship has done. Nothing for the promise and the makeover. Hovering a port says it in words (`summerTip`). A mark takes
   the spot that covers the least (`placeMarks`): names move around it, and no name is lost because of it.
 - **Won**: the special edition of « Le Perroquet bourré » (`specialEdition`), then the front page of the newspaper for 16 days.
-- **What Grace says in the granary game** follows the granary (`hostSays` in `ui/challenge.js`): her call in June (`say`), « Le grenier est plein… » from the
+- **What Grace says in the granary game** follows the granary (`hostSays` in `ui/summerstage.js`): her call in June (`say`), « Le grenier est plein… » from the
   day it fills (`full`, `data/trident.js`), then her words of the newspaper once the summer is over (`data/tridentpress.js`). Not full on 31 August, the
   headline and the news tell a partly filled granary (`head`) from one where not a tonne arrived (`bare`).
 - **15 September**: `tridentEvening` chains `tridentNight` (16.9 s: the host celebrates beside the winner, `ui/happyfaces.js`), the card, one
@@ -355,6 +369,8 @@ On the night, `aiPrize` takes the choice that helps its road (`opt`).
 
 ## Owner's design notes
 
+- The window of the summer (2027-01-01), on a design review that said it looked like a form: « agreed. lets make the trident agent work on it. » Two samples on *Ten
+  flags*; picked: « A: the race », over the companies' quays side by side (B). Four companies at most in the pictures: « Why is there a test with 8 companies? »
 - A stop on the way (2026-12-31): « the player also thinks that we should also give the opportunity to let players interrupt their current mission to
   participate to the trident mission. » Picked: « Yes, she stops and the client waits »: she stops with her cargo aboard, then sails on by herself; if that
   makes her late, the usual late fee applies, seen before confirming. Not offered as better: dropping the contract at sea (abandoning stays the emergency

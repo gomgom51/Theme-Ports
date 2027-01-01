@@ -13,8 +13,8 @@ const move = (x) => `${x < 0 ? '−' : '+'}${numMax1(Math.abs(x) * 100)} %`;
 // Ce qu'il ne voit pas venir, à tour de rôle (jamais deux fois la même phrase de suite).
 const SAYS = [
   (lo, hi, at) => `Le prix à ${at} : de ${lo} à ${hi}, capitaine ! Deux fois sur trois. Une guerre, je ne la vois pas venir !`,
-  (lo, hi, at) => `Le prix à ${at} : de ${lo} à ${hi}, capitaine ! Deux fois sur trois. Le journal de demain ? Pas lu !`,
-  (lo, hi, at) => `Le prix à ${at} : de ${lo} à ${hi}, capitaine ! Deux fois sur trois. Une crise, c'est un crochet surprise !`,
+  (lo, hi, at) => `Le prix à ${at} : de ${lo} à ${hi}, capitaine ! Deux fois sur trois. Mais le journal de demain ? Je ne peux pas encore le lire !`, // celle-ci et la suivante : mots du propriétaire (2027-01-01)
+  (lo, hi, at) => `Le prix à ${at} : de ${lo} à ${hi}, capitaine ! Deux fois sur trois. Mais une crise peut toujours arriver, alors restez en garde.`,
 ];
 
 // Sa fourchette en part du cours d'aujourd'hui (un écart type de chaque côté de son estimation).

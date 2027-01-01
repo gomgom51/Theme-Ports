@@ -22,6 +22,7 @@ names the others, then go straight to the file:
 | When time stops, and starts again | `ui/pause.js` | the queue of films and windows `ui/popups.js` |
 | A page of the side panel | `ui/panels.js`: the table `PANELS`, one line per page | `ui/panel-fleet.js`, `-port`, `-broker` (second-hand), `-orders` (new builds), `-office`, `-markets`, `-victory`, `-help`; shared pieces `ui/panel-kit.js` |
 | A ship's sheet | `ui/panel-ship.js`: its header maps the tabs | `ui/panel-ship-head.js` (top, on every tab), `-contracts`, `-trade`, `-sail`, `-crew`, `-yard`; shared pieces `-kit`, `-tags` |
+| A victory's page | `ui/victory.js`: header, race, honours | each rival for sale `ui/companylot.js`, the offer `ui/companyoffer.js`, claims and notices `ui/rivals.js`; the three other roads `ui/roadlot.js`, its stunts `ui/stunts.js`; pictures `ui/quays.js` (moving), `ui/stuntart.js`, `ui/gangrooms.js` (still, `ui/stillpic.js`); chart `ui/worthchart.js` |
 | Buying a ship, new or not | `ui/shipbuy.js` | `ui/panel-broker.js`, `ui/panel-orders.js` |
 | The loop, the top bar, opening and redrawing a panel | `main.js` | rules 11 and « A game that stays light » |
 
@@ -81,6 +82,7 @@ in the comments of `web/js` and in `tools/`: each mention « `x` in `ui/y.js` »
 | Smoke, fire, embers in a film | `smoke`, `puff`; `plume`, `blaze`, `embers` | `ui/pixel.js`; `ui/fireart.js` |
 | A film in big picture (600 × 336): sky, clouds, swell, reflection, the ship, a person, rain | `bigFilm(paint)` and its kit (`grad`, `bank`, `shine`, `swell`, `calm`, `mirror`, `vessel` + `sail`, `human`, `downpour`, `frame`…); the player's captain: `captain`, `looseCap`; Augustin, the banker, sailors, pirates, camera moves: `augustin`, `pullBack`, `cut`…; a thing in a hand or on a table: `ui/bigitems.js`; a detail added to a character: `block` (reaches the next piece, no line of background at odd sizes); never pass a value that changes at each frame to a kept picture (`keep`, `grad`, `bank`, `dark`, `lite`) | `ui/bigfilm.js`; `ui/bigcaptain.js`; `ui/bigcast.js`; `ui/bigitems.js` |
 | A row of settings (name, then its buttons), or the buttons alone | `choice(label, options, get, set)`, `YES_NO`; `segment(label, options, get, set)` | `ui/choice.js` |
+| A yes / no option on a page, as a sliding switch under what it filters | `toggle(label, on, flip, title)` | `ui/choice.js` |
 | Pick an emblem, a company colour, a captain (new game, look panel) | `emblemGrid`, `colorGrid`, `moodGrid` | `ui/identity.js` |
 | Ready-made looks as pictures to click, or set several settings of look at once | `readyLooks(app)`, `pose(set)` | `ui/looks.js` |
 | A talking portrait on screen (size, style picked by the player, repainted when the setting changes) | `fitFace`, `drawFace`, `portraitImage`, `shownStyle` in the key of a kept picture (`leaderPortrait`, `advisorPortrait`, `companyFigure` do it all) | `ui/portraits.js` |

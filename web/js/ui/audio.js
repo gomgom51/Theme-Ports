@@ -728,6 +728,9 @@ export class AudioManager {
       if (!this.playSample('gold', { gain: 0.75, fadeOut: 0.3 })) S.cashRegister(c, out, t, { gain: 0.42 });
     } else if (name === 'pay' && this.playSample('pay', { gain: 1, fadeOut: 0.1 })) {
       this.payEnd = t + 0.95; // le « ding » des achats (l'autre caisse si le fichier manque), avant la voile du départ
+    } else if (name === 'sign') {
+      // Le contrat de crédit signé (ui/signature.js) ; les plaques de la caisse attendent la fin du paraphe (busy). Muet de la v0.114 à la v0.116 : il manquait ici.
+      this.tail = Math.max(this.tail, t + (this.playSample('sign', { gain: 1.4, fadeOut: 0.05 }) || 0));
     } else if (name === 'cash' || name === 'pay') {
       if (!this.playSample('cash', { gain: 0.8 })) S.cashRegister(c, out, t, { gain: 0.42 });
     } else if (name === 'stamp') {

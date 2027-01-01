@@ -8,7 +8,7 @@ import { netWorth, assetWorth, infamyTotal, standing, trustCap, virtueCap, deedB
 import { VICTORY, dominationRivals } from './victory.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, hon, deedCount, honoursHeld, imageFor, legendCount, recordHolder, recordWeight } from './honours.js';
 import { recordReach, missionsIn } from './closeness.js';
-import { TAKEOVER, sizeRatio } from './takeover.js';
+import { TAKEOVER, alone, sizeRatio } from './takeover.js';
 import { DARK_KINDS } from './dark.js';
 import { DARK_FLAGS, starIn } from './mafia.js';
 import { BLACKLIST } from './shadow.js';
@@ -71,7 +71,7 @@ const behind = {
     return gap > 0 && near?.more >= HONOUR_WORTH * gap && { gap: money(gap), ...near };
   } },
   domination: { 'Concurrents éliminés': (state, c) => {
-    const small = best(dominationRivals(state, c).left, (o) => sizeRatio(state, c, o)), have = small && sizeRatio(state, c, small);
+    const small = best(dominationRivals(state, c).left, (o) => sizeRatio(state, alone(c), o)), have = small && sizeRatio(state, alone(c), small);
     return small && have < TAKEOVER.size && { o: small.name, have: dec(Math.max(0, have), 1), need: numMax1(TAKEOVER.size) };
   } },
   reputation: {

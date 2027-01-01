@@ -2,8 +2,8 @@
 
 Files: `actions.quoteBuy/buyCargo/quoteSale/sellCargo`, `sim/trade.js`, `sim/intel.js`, `sim/depot.js` (home-port warehouse),
 price model in [04](04-economy-market.md). UI: trade tab of the ship sheet (`ui/panel-ship-trade.js`) (dubious lots too), tender, lot and dubious-lot cards in `ui/opps.js`.
-A « ⚖ Sans ports sous embargo » chip on the Trade tab (`embargoFilter`, `app.form.noEmbargo`, for the session; owner's
-pick 2026-11-30) leaves embargoed ports out of the suggested destinations and outlets, so a « best destination » is never a
+A « ⚖ Sans ports sous embargo » switch on the Trade tab (`embargoFilter`, `app.form.noEmbargo`, for the session; owner's
+pick 2026-11-30, a switch since 2027-01-01) leaves embargoed ports out of the suggested destinations and outlets, so a « best destination » is never a
 sanctioned port the player did not notice; prices and fines are unchanged and the ports stay on the map.
 Quantity: one slider per good (`tradeSlider`), 100 t to a full hold (or the stock); the track shows how far cash,
 a cargo loan (best of this port's merchants and the best destination's buyers) and the bank go, grey beyond
@@ -65,8 +65,8 @@ and a pay key « 📞 Appeler Max Mako · fee » (greyed when the cash is short)
 covers the whole sale. The fee: `MAX_CALL.fee` (10 %) of what is at stake, the sale not covered by a tender × `priceSwing`, at
 least `MAX_CALL.min` ($10k), rounded to $1k, booked as « divers »: worth it on a big or shaky sale, not on a small calm one.
 His answer replaces the « ±N % » line: one line in his voice (« Le prix à Yokohama : de −0,6 % à +5,4 %, capitaine ! Deux fois
-sur trois. » then one of three tails, in turn, on what he cannot see: « Une guerre, je ne la vois pas venir ! », « Le journal de
-demain ? Pas lu ! », « Une crise, c'est un crochet surprise ! »; lines checked by the lore keeper), then « Résultat selon Max Mako :
+sur trois. » then one of three tails, in turn, on what he cannot see: « Une guerre, je ne la vois pas venir ! », « Mais le
+journal de demain ? Je ne peux pas encore le lire ! », « Mais une crise peut toujours arriver, alors restez en garde. »; the last two are the owner's words, 2027-01-01), then « Résultat selon Max Mako :
 X, entre A et B ». In the unstable window the two columns and the risk of loss follow his range.
 How he knows (`ringMax`): the good's coming world steps are drawn early (`market.ahead`, [04](04-economy-market.md)) and the world
 then follows them, so what he says is true, not a separate draw. His estimate = the usual drift to arrival (`quoteTradeAt` vs

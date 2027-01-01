@@ -1,10 +1,10 @@
 // « Pour votre propre victoire » : la seconde rangée du QG stratégique (idée du propriétaire 2026-12-25 : « i think everyone
 // should have a tool that costs resources to help »). Un outil par chemin de victoire, ouvert à tous les joueurs :
-//  - Seul maître à bord : forcer une vente (sim/forcedsale.js), à son prix à lui ;
+//  - Seul maître à bord : appeler des investisseurs (sim/investors.js) ;
 //  - La plus respectée : appeler la marine (sim/navy.js) ;
 //  - Compagnie légendaire : rouvrir un record (sim/reopen.js) ;
 //  - La flotte fantôme : les coups de la famille (sim/family.js), à leurs prix à eux.
-// Ici, ce que partagent les deux nouveaux (nombres approuvés par le propriétaire le 2026-12-26, « yes it works » ; pas encore
+// Ici, ce que partagent les trois premiers (nombres approuvés par le propriétaire le 2026-12-26, « yes it works » ; pas encore
 // mesurés) : le même prix, le même niveau de bureau, une fois par an chacun, jamais depuis la liste noire.
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { netWorth, levelOf } from './core.js';

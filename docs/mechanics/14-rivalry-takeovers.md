@@ -1,15 +1,15 @@
 # 14 · Rivalry: the war room, shady tools, takeovers
 
 Files: `sim/warroom.js` (the war room: moves, resources, contests, defences, computer players), `sim/owntools.js`
-(« Pour votre propre victoire », the tools of the second row: shared price and limits), `sim/forcedsale.js` (the forced sale of a
-ship), `sim/navy.js` (call the navy), `sim/chest.js` (the company in trouble and the war chest), `sim/reopen.js` (reopen a record), `sim/proofs.js` (the proof a record asks,
+(« Pour votre propre victoire », the tools of the second row: shared price and limits), `sim/investors.js` (call the
+investors), `sim/raidmoney.js` (who pays what in a takeover: cash, war chest, investors), `sim/navy.js` (call the navy), `sim/chest.js` (the company in trouble and the war chest), `sim/reopen.js` (reopen a record), `sim/proofs.js` (the proof a record asks,
 shared by the inquiries and the reopened records), `sim/plots.js`
 (informant, tip-offs, shipper poaching, queued notes), `sim/takeover.js` (takeovers, bids, claims, AI). UI:
-`ui/rivals.js` (`rankingTab`, the companies on the page of the domination medal 🚩 on the control panel: every company
-ranked with its leader's portrait; on each rival one line, « à l'abri », « rachetable » or « à briser » and why (`doorOf`), that opens on the buyout and claim boxes), `ui/warroom.js` (the « QG stratégique » tab,
+`ui/rivals.js` (`rankingTab`, the page of the domination medal 🚩 on the control panel: its notices, its claims), `ui/companylot.js` (each rival there, a company for
+sale), `ui/companyoffer.js` (the window where the offer is made), `ui/quays.js` and `ui/companyquay.js` (their pictures), `ui/worthchart.js` (the net worth chart), `ui/warroom.js` (the « QG stratégique » tab,
 id `concurrents`, the Office's last tab: its own room, a big tactical-screen table seen at an angle, with your defences,
 what targets you, the rivals' files, the five moves and the second row; important notifications; the pawn and inquiry lines on the honour cards),
-`ui/owntools.js` (the second row and the order sheets of its three other tools), `ui/forcedsale.js` (the forced sale's order sheet, the target's window), `ui/wartable.js` (the table's live screen: world map, ships, radar), `ui/wartridents.js` (your tridents on the console), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
+`ui/owntools.js` (the second row and the order sheets of its three other tools), `ui/investors.js` (the investors' order sheet and line), `ui/wartable.js` (the table's live screen: world map, ships, radar), `ui/wartridents.js` (your tridents on the console), `ui/plots.js` (informant, tip-offs, shipper poaching). Every move is announced to its target the same
 day with what it does, what to do about it and until when (rule 1). The attacker's screens say « il perd » (`effectText`), the target's note
 « vous perdez » (`hitText`): two wordings, never one reused for the other.
 
@@ -105,9 +105,9 @@ Pick one to three kinds from the move's list for that way; each kind costs the s
 ### For your own victory: the second row (`sim/owntools.js`, `ui/owntools.js`)
 
 Owner's ask 2026-12-25 (« i think everyone should have a tool that costs resources to help »): under the five moves, one tool per
-path to victory, open to every player whatever they aim at. Forcer une vente (« Seul maître à bord ») and Appeler la famille
-(« La flotte fantôme », [11](11-grey-black-trade.md)) keep their own prices and rules; the two new ones share theirs, approved by
-the owner on 2026-12-26 (« yes it works »), not balance-measured:
+path to victory, open to every player whatever they aim at. Appeler la famille (« La flotte fantôme », [11](11-grey-black-trade.md)) keeps its own
+prices and rules; the three others share theirs, approved by the owner on 2026-12-26 (« yes it works »; the investors on 2027-01-01), not
+balance-measured:
 
 ```
 price : 5 % of your company's value (OWN.share × netWorth), cash, lost if you fail
@@ -128,6 +128,7 @@ one of the two kinds of target.
 - The sheet (`navyOrder`, `ui/owntools.js`): the nine pirate seas, then the 15 gang ports outside the four embargoed countries
   (`freeablePorts`), each with why not (`navyRows`); once a target is picked, the three cargoes with their tons, ports and freight, before
   you commit (`navyPlan`, worked out once per game day and again when the fleet changes). While it runs: where each cargo waits, or the ship that carries it.
+- The sheet says whether it counts for « La plus respectée » (`forRespect`): yes once your countdown runs, and how many of the two are done; before, that it will only count from then.
 - One opportunity card for the operation, seen by you alone; an important notification with the deadline, orange in the last month.
 
 ### Reopening a record (`sim/reopen.js`, `REOPEN`; proofs in `sim/proofs.js`)
@@ -157,56 +158,46 @@ void   : a third company takes the record, or the rival is gone: your money back
   stops a Legend that has its five; and only if they can prove it in 5 months (`aiMonths`) and in 90 % of the holder's time (`aiLead`,
   `proofMonths`). Never when their own countdown would stop. Companies without a brain do not use it.
 
-### Forcing a sale (`sim/forcedsale.js`, `FORCED`; the vote's part in `TAKEOVER.odds`)
+### Calling the investors (`sim/investors.js`, `INVEST`; the money in `sim/raidmoney.js`)
 
-Owner's idea 2026-12-25, option A of two (« Let's go with A. It sounds like it's a war room action »): a sole master whose best
-offer the shareholders would refuse takes a ship at a very high price, most of it for the crew. Not balance-measured.
+Sole Master's tool (`investisseurs`, « Appeler des investisseurs »), owner's « Yes replace » of 2027-01-01, in the place of « Forcer une vente » (v0.107 to
+v0.116). Not balance-measured. Price, yearly limit and blacklist are those of the row (`OWN`, above).
 
 ```
-price    : 5 × the ship's value (price), cash, booked 'rachats' (outside the profit: tax, promise)
-who gets : the rival half the ship's VALUE (owner 0.5); the crew all the rest, and it comes with the ship
-cost     : 10 virtue per ship (virtue, 'QG stratégique'), kept or not; always a dirty trick, even against the blacklist
-scare    : + 1.5 × the share of its fleet's value taken (odds.scare: 15 points per 10 %), 30 points at most (odds.scareMax),
-           on your next offer within 365 days of the ship leaving (odds.scareDays), used up by that offer (`takeoverOdds`
-           part `scared`, `makeBid` marks the record `used`)
-when     : office level 3 (TAKEOVER.minLevel), not blacklisted, 10 virtue in hand, a buyer allowed to buy (`mayBuy`);
-           at most a fifth of one rival's fleet a year by value (share, yearDays, per buyer; an attempt counts even when the
-           rival keeps the ship), never its last ship, one waiting sale per target
-answer   : 7 days (days). Keep: the target pays the crew the ship's value (1 ×), the buyer gets the price back, not the virtue,
-           and nobody is scared. Let go, or no answer: the ship takes nothing more (`heldWhy` in `sim/pact.js`), finishes its
-           cargo and changes company the first hour it is in port with empty holds (`forcedSales`, hourly, next to `boardSales`)
-void     : ship lost, or one of the two companies gone, before that: the buyer is paid back
+brings : half your company's worth that day (INVEST.share 0.5, investMoney, counted before the price is paid), for 90 days (days)
+when   : from January of the third year (from 2), office level 3, a takeover attempt in hand, no offer of yours waiting for its vote (`investWhy`)
+size   : their money counts in `sizeRatio` when you go after a rival, like the war chest
+pays   : only what you lack for ONE takeover's price: your war chest first, then your net cash, then them (`lentFor`, `payRaid`).
+         Never the 3 % fee, an embargo fine or a claim: those are yours, in cash (`raidCash`)
+debt   : with them in the room your debts no longer eat the offer; the credit limit holds it instead: they refuse an offer that would leave you
+         owing them money AND above your limit the day after (`debtAfter().over`, read when the offer is made, not on the day of the vote)
+after  : the same day they are paid back with the target's cash and the ships you sell on, the rest goes on your debt (`repay`)
+nobody : bought within the 90 days, they leave and the 5 % is lost; an offer already made keeps them until its vote (`investorsDaily`)
 ```
 
-- `forceWhy` (why not on this rival), `forceShips` (its ships with price, share and why not), `forceForecast` (odds at +100 %
-  before and after, the virtue lost counted), `forceSale`, `keepForced`, `letForced`. The state is a record of `state.war`
-  (`move: 'vente'`, `ship`, `value`, `half`, `price`, `share`, `until`, `leaving`, `done` `won` / `kept` / `void`, `used`), kept a
-  year: no save migration.
-- Since a ship must be a fifth of the fleet or less, a rival with fewer than five ships of the same value cannot be hit.
-- The ship arrives with its crew's experience, its condition and its embargo mark; its results, standing orders and captain's
-  limits start over, and its book price is its value, not the 5 × paid. It counts against the pact's ship limit: the sheet warns.
-- The price counts as spent against the target for a claim (`onHostile`) once the ship has left.
-- **On screen** (`ui/forcedsale.js`): the first button of the second row, lit in the red of « Seul maître à bord »; the sheet lists its ships, those you
-  can take first (`.war-ships`, fixed height, the scroll position kept across redraws), with the points each adds, then
-  the odds at +100 % before and after, whether the rival can afford to keep it, and what blocks the offer that should
-  follow (size, attempts). No ship is ticked for you.
-- **The target** (rule 1): time stops and a window opens (`threat` note with `saleId`, `saleDialog`): « Garder · its value »,
-  « Laisser partir · half », or later; urgent in the important notifications for the week, a red strip on the lawyers' card with
-  the answer button (no defence covers this move), and the advisor's line (`SHARED.hit.sale`, `salePoor`). Before that, a computer buyer that can
-  already make an offer with less than 30 % odds is announced as able to do it (`forcedWarning`: 🚩 page and important
-  notifications).
-- **Computer players**: conquerors and « Seul maître à bord » brains (`aiForce`; `Expert.forceOne`, `aiForcedSale` monthly for the
-  others) force a sale only against a rival twice smaller whose best affordable offer has under 30 % odds (`aiOdds`, asked for
-  because Respect players were already bought out in 21 of 48 recorded games), with an attempt in hand, and only if the ships they can
-  take this year bring the offer they could still pay to 30 %, virtue lost counted. The largest rival first. A computer target keeps its ship
-  when it holds three times the sum (`aiKeep`) and the buyer is near the size to buy it (`wouldKeep`: 80 % of the size rule).
+- **The state** is `company.investors` `{ money, t, until }` or null. The money is never in your cash: not in `netWorth`, so the ranking, the bank, the
+  shareholders' promise, the reports and the victory % do not see it (`alone(c)` = the same company without them, for what must not move while they are
+  here: closeness, the computer's plans, the Trident's aims), and a rival who measures you does not either. The price is booked `rachats`, outside the
+  profit, like every takeover cost.
+- **The vote and the attempts do not change**: no attempt, no investors. A refused offer keeps them if their 90 days still run.
+- **The ships**: the offer window starts with the ships to sell on for the offer to fit the limit, if any (`sellToFit`); the player unticks or adds. A
+  computer buyer passes the same list with its offer.
+- **The others** (rule 1): the call is in the news for all; a human company that their money brings within reach is told the same day with the buyer's
+  size and the odds of its best offer (`takeoverRisk` note), and an offer still leaves it its 30 days.
+- **Computer players** (`aiInvest`): conquerors and the « Seul maître à bord » brains call them only when nothing can be bought without them, with twice
+  the price in cash (`aiCash`), and when their money opens an offer of at least 30 % they can pay that same day (`withInvestors` tries it without
+  changing anything); the offer follows at once.
+- **On screen** (`ui/investors.js`): the first button of the second row; its sheet shows each rival with your size before → after and the odds at +100 %,
+  the sum, the date, and who is paid back how. While they are here: a lamp on your card of the 🚩 page (`purse`, `ui/companylot.js`), a line in the
+  important notifications, and in the offer window « dettes A → B, limite C » with the reason when they refuse.
+- **Saves from before**: a forced sale still waiting is cancelled and its buyer gets the money and the 10 virtue back (`migrations.js`); every `vente`
+  record leaves `state.war`. The extra points at the vote of ships already taken are gone with it.
 
 ### Limits, defences, partner
 
 - Partners of a summer at the Trident (*Strange partners*, [19](19-trident.md)) can't strike each other, nor help a strike on each other, until
   31 August (`matesOf`).
-- The same move by the same attacker on the same target: once every 6 months (`WAR.every`, `company.warT`; not the forced sale,
-  held by its yearly fifth).
+- The same move by the same attacker on the same target: once every 6 months (`WAR.every`, `company.warT`).
 - One attacker per lever (target × move) at a time (`leverOf`): at least 30 days (`leverDays`), then as long as the
   effect lasts (`stillOn`: an open inquiry, a doubt during the hold, a star not won back, the barred vote not yet used,
   Frapper's hits not yet landed).
@@ -383,7 +374,6 @@ odds   : clamp(0.8 k − shield(rep(target)) − shield(infamy(target)) + 0.2 (r
          on the same scale since 2026-12-20, owner: « Like trust », −1 point per point before). Examples: target ★80,
          buyer ★90: +50 % → 24 %, +100 % → 64 %; target infamy 50 and ★40: +50 % → 21 %, +100 % → 61 %; a blacklisted
          target (infamy 80, ★20): +100 % → 70 %; the same at infamy 100 or more: 64 % (58 and 22 % before 2026-12-25)
-         + the scare of the ships you took by force within a year, 0.3 at most (part `scared`, « Forcing a sale » above)
 wait   : after a refusal, no new offer from that buyer to those shareholders for 90 days (waitDays; company.bidWait)
 gauge  : (sizeRatio − 1) / (size − 1), 0…1 (sizeGauge): the ten tiles of the buyout box
 ```
@@ -394,7 +384,8 @@ conqueror (`mayBuy`); buyer at office level 3 (`minLevel` 2, « Le siège de la 
 replaced « one successful buyout a year », `lastBuyout` is still written but no longer read); no reprieve running; no
 other pending bid or claim on the target, and none of the buyer's own elsewhere (one deal at a time); no refusal from those shareholders in the last 90 days (`bidWait`, `bidWaitOf`);
 odds above 0 at least at +100 % (`never`: no try lost in advance); **net cash** ≥ price + fee (+ embargo fine for a hub
-buying an embargoed company, see [03](03-home-ports.md)). `canTakeover` takes `{ offer }` (default +20 %) and
+buying an embargoed company, see [03](03-home-ports.md)), your investors' money counted for the price if they are here, and then a debt the day after under
+your credit limit (« Calling the investors » above; `canTakeover(…, { sell })` = the ships you would sell on). `canTakeover` takes `{ offer }` (default +20 %) and
 `{ feePaid }` (the vote of a bid, a sale accepted: the fee is already paid); `maxOffer` = the highest offer the net cash
 pays, fee and fine included.
 The target's home-port warehouse, if any, is closed first (stock sold at market, building sold, `closeDepot`): the money
@@ -452,12 +443,12 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
   blacklist line, the buyer's own secret file included).
 - **Keep or sell the bought ships** (owner's pick 2026-12-08, with the large-fleet costs of
   [12](12-finance-bank.md): a bought fleet goes past twelve ships at once, and rule 2 says no selling chore). The
-  buyout window lists the target's ships, all ticked (`buyoutShips` in `ui/rivals.js`, « Tout garder » / « Tout
-  vendre »); an unticked ship is taken by the broker the day the buyout goes through, voyage in progress included
+  offer window shows the target's ships, drawn, all kept (`shipShelf` in `ui/companyoffer.js`, « Tout garder » / « Tout
+  vendre »; the claim's window too); a click greys one: it is taken by the broker the day the buyout goes through, voyage in progress included
   (`buyoutSale`: the usual `salePrice`, 95 % of its value, plus its trade cargo at cost; a cargo loan stays due, a
   contract in progress leaves with the ship without penalty). Ships that cannot be sold stay with the buyer
-  (`buyoutLock`: dark job or discreet parcel on board, held by pirates, seized). The window shows the fleet after the
-  buyout, its large-fleet costs next to today's, and the proceeds, live (`buyoutFleet`). The choice travels with the
+  (`buyoutLock`: dark job or discreet parcel on board, held by pirates, seized). « Après le rachat » says, live, the fleet,
+  its large-fleet costs, the cash with the proceeds, the debts, trust and virtue (and infamy, when part of its own comes with it), today → after, and the pact's warning (`afterLine`, `buyoutFleet`). The choice travels with the
   move: `makeBid(…, { sell, ctx })` keeps it on the bid for a human target (`bid.sell`) and `executeTakeover` sells
   after the transfer (only if the shareholders accept); the buyer's note says how many were kept and sold. A computer buyer keeps everything and prunes
   by its own fleet rule ([16](16-ai.md)): measured, a buyer goes from 13 ships to 22 and back to 15 within two months.
@@ -465,16 +456,21 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
 🚩 page (`rankingTab` in `ui/rivals.js`; buyouts left the War room on the owner's ask 2026-12-21:
 « buy out should be accessible in Domination on the ranking, but not in QG strategique »; the War room's « Classement ·
 rachats » link comes here): the header and the race of every victory page ([15](15-victories-honours.md) « The victory pages »), with
-the net worth on each card, on a computer leader's the line « Entre vous » (`betweenYou`, [16](16-ai.md)) and, on a rival's, its door (`doorFold`; the full rules on hover, `takeoverRuleTip` and
-`breakRuleTip`): "Votre
-taille : ×1,9 la sienne · il faut ×2", ten tiles filled with your badge (`sizeTiles`, CSS `.stake*`), the offer range
-(+20 % to +100 %: price and the shareholders' odds at both ends), the fee per try, and « Faire une offre »; under it the
-claim box (`breakBox`, below; its debt in bold navy when over the limit: the target's loss is your gain, never red).
-The attempts left are counted on the header's strip (the use rule on hover); when there are none, one line says how to earn them. A blacklisted rival adds one line on what dismantling it would give today
-(`dismantleLine`). The buyout window (`takeoverDialog`) opens on +50 % (or the most your
-net cash pays): a slider from +20 % up to what you can pay, the price, the odds in large type with their parts in points
-(`oddsParts`: your offer, its reputation, its infamy, your reputation, your infamy), the fee and what is paid on
-success; the button « Faire l'offre · fee » is off at 0 %, and the window says when the shareholders vote and that the offer must
+your card first in rank, and each rival shown as **a company for sale** (`lotCard` in `ui/companylot.js`, owner's pick 2027-01-01), one frame in its
+colour, top to bottom: its quay (`CompanyScene`: its home port, its head office, one building per office level, with its flag, and all its real ships, the largest
+alongside, the others at anchor); a price tag on a string, the price at +20 % and at +100 % and nothing else (the shareholders' chances and the full rule,
+`takeoverRuleTip`, on hover), or the price offered and the day of the vote; its name on a ribbon with its number of ships, which opens the detail on a click (« Entre vous »
+(`betweenYou`, [16](16-ai.md)), war chest, debt against limit, image, pact); who runs it, its bar, three lamps (`lampsOf`: your size against its own, an attempt, the cash for
+the smallest offer and its fee) and « Faire une offre ». What depends only on you is said once, on your card (`purse`: office level if too low, attempts or the first date one
+can come, cash minus debts). Written on the frame, never hidden in the detail: why no offer is possible when the three lamps are green, another company's offer, a blacklisted
+rival (« rachetée, elle est démantelée »), the embargo fine and the move, and the claim box (`breakBox`, `breakRuleTip`) as soon as a claim can be filed or runs. Bought, a company
+keeps its quay with the buyer's flag on the mast and says how it went. When your company is on the blacklist, tags, lamps and buttons go.
+
+**The offer window** (`offerWindow` in `ui/companyoffer.js`, 2027-01-01) is the same company, larger. The price tag slides along a rail from +20 % to +100 %, coloured by the
+chance at each price; a price above your means stays in sight, struck out, with what you have. It starts on +50 % (the most you can pay if that is less, the first price they could
+accept if +50 % gives 0 %). The chance is in large type (its parts in points on hover, `partsTip`), and your flag climbs their mast with it. Then its ships
+(above), « Après le rachat », and at the bottom what must hold until the vote, what is lost whatever they answer (fee and attempt) and the wait after a refusal. The button « Faire
+l'offre · fee » is off at 0 %. A blacklisted target shows what dismantling it would give today instead of its ships (`dismantleLine`). The offer must
 still hold that day. A toast gives the vote date and odds; the verdict comes on that day (film, or toast with the next
 possible offer after a refusal). The
 victim's window (`bidDialog`) and the pink banner show the offer, the vote date and its odds. Reputation card
@@ -482,7 +478,7 @@ victim's window (`bidDialog`) and the pink banner show the offer, the vote date 
 
 AI (`aiTakeover`, same rule): once a month, a conqueror that can try picks its offer with `aiOffer`: the lowest offer
 giving 50 % (`aiOdds`), else the highest it can pay with its 10 % margin if that gives at least 30 % (`aiOddsMin`), else
-no try; it aims at the biggest such target. When no offer reaches 30 %, `aiForce` may take a ship first (« Forcing a sale »). The domination expert (`web/js/sim/brains/domination.js`) uses `aiOffer`
+no try; it aims at the biggest such target. When no offer reaches 30 %, `aiInvest` may call the investors first (« Calling the investors »). The domination expert (`web/js/sim/brains/domination.js`) uses `aiOffer`
 without the margin and weighs targets by net worth per dollar × odds.
 
 AI (`aiTakeover`, monthly day 20): conquerors only. 60 % chance (`aiChance`) times the style's `takeover` (Old firm
@@ -518,7 +514,7 @@ result : no ship comes with it; broken up the same day, its whole value goes int
   promise do not see it; it does not pay an embargo fine. Bought or bankrupt, a company loses it.
 - On screen: the sale at the top of the page of the medal 🚩 (`saleBox`, `ui/rivals.js`; « classement » opens on it), its window
   (`distressDialog`), a note the day it opens for whoever could buy (level and attempt), « Trésor de guerre » on the page's steel strip
-  and on each company's card (`chestLine`).
+  on your card, and in the detail of each rival (`chestLine`).
 - Computer players (`aiWants`, `aiBuy`): a company that takes rivals over, between the 3rd and the 12th day (`aiWait`), with a tenth of the
   price in reserve (`aiReserve`) and an attempt left for its real takeover, or with its only attempt when no rival is within reach yet.
 
@@ -554,8 +550,7 @@ cost    : virtue −10 (BREAK.virtue, 'créance'), plus every cost of a buyout (
 - **Warnings** (rule 1, `ui/alerts.js` and the 🚩 page): a human whose debt passes `watch` 85 % of its limit while a
   rival that could act has spent against it gets a watch line naming that rival; over the limit, an urgent line; a
   claim on it, an urgent line with the date; its own claim, an info line (urgent if it no longer holds). Each rival card
-  shows its debt against its limit and who spent the most against it (`breakBox`), and the 🚩 page lists every rival as
-  bought, broken, « à briser », « rachetable » or « à l'abri » with why ([15](15-victories-honours.md)).
+  shows its debt against its limit and who spent the most against it (`breakBox`): in its detail, and on its frame once a claim is possible or filed.
 - **AI** (`aiTakeover`): before any bid, a conqueror files a claim on the first rival it can break with its 10 % cash
   margin (`aiReserve`), skipping an embargoed one unless it is the last rival and a claim whose inherited infamy would
   blacklist it (not for a dismantled target, which passes no infamy). The expert brain files one when `canBreak` allows
@@ -724,7 +719,16 @@ above say how the code does it). Keep them up to date with the code like the res
   first doubt fell within two weeks every time, and the trust took 4.4 months (middle) to climb back, a fortieth of the gap per
   delivery, so the next doubt came first. Same idea as his rule of 2026-12-20 for the Legend: the countdown is « suspended until he
   performs the required action ». The rivals' attack is unchanged; under the table, the virtue it takes comes back as before.
-- Forcing a sale (owner's idea and picks 2026-12-25): « We should be able as the sole master to buy a boat to another player at a very
+- Calling the investors (owner's ask and « Yes replace », 2027-01-01): « the current power of domination player is really not good (unless you tell me it
+  does its job) There's a need for a tool to either inflate your value temporarily (to allow you to buy once every X time), or reinforce your likeliness
+  to buy. » Read again in twenty recorded games of v0.109 (1,381 months of one rival seen by a company with an attempt in hand): size stopped it 907
+  times, cash 441, the vote 18. An offer worth trying existed in 15 of them, 26 with the forced sale's thirty points, 116 with investors at half the
+  worth. Then « could there be major drawbacks on shareholders meetings following those moves? »: what is left of the price goes on the debt and a broken
+  June promise lowers the credit limit, hence two rules added before his yes: they refuse an offer above the limit, and the window shows the debt, the
+  limit and the limit if June is missed. Their money never counts in a promise, and the board adds no punishment of its own. It bends « never on
+  credit » for this one tool. Decided while building, not by him: they pay only what you lack, the offer starts with the ships to sell on, the computer
+  calls them only for an offer made the same day.
+- Forcing a sale (v0.107 to v0.116, replaced by the investors; owner's idea and picks 2026-12-25): « We should be able as the sole master to buy a boat to another player at a very
   high price (like 5x). While the selling player only receives 50% of it (most of the money goes into the crew) this would
   impact reputation, as its a grey move. This force buying would allow to weaken the position of players, when sole master is
   struggling to win », then « The rival gets 50% of the value of the ship ». Checked on the seven expert games where only the
@@ -751,5 +755,12 @@ above say how the code does it). Keep them up to date with the code like the res
   giving opportunities to the players. at the same time, the ones that are winning too fast need to be given more things to do »; every rule
   and number approved by card 2026-12-28 02:13 UTC, « Build everything as written »): the war chest is Sole Master's (« sole master only.
   elegant. i like it. »), so it must never protect its owner; « Libérer un port » became « Appeler la marine ». The other parts: pirates against
-  the navy in [10](10-world-events.md) and [11](11-grey-black-trade.md), Respect's compass line and Legend's stunts in
+  the navy in [10](10-world-events.md) and [11](11-grey-black-trade.md), what Respect's six months ask and Legend's stunts in
   [15](15-victories-honours.md).
+- The page to buy companies (owner, 2026-12-31): « The other table still has a look that doesn't give me the impression we are buying companies here. Its a list of players
+  with text. » Two drawings with fewer or more words had been turned down before (« you ask me to choose between 2 walls of text »): what was missing was the thing you buy. His
+  corrections, 2027-01-01: on the price tag « there's too much text on it », « a vertical price tag? »; then the tag in the picture and the ribbon under it: « There's a need for a bigger separation
+  between players with this displaying though. it's not that obvious which captain is groupped with which image » (hence one frame per company). The chart: « Could we make the networth
+  graph better? »; the two limits were dashes at first (« the dashes are lacking clarity »), then a sea and a storm front: « make it dark grey with ligthining », « a lighter version of
+  the storm (maybe just 3 or 2 layers with the line included? The ligthining effect works ». Then: « we need to rework the following screen as well. the one where you have to make your
+  takover try ». No rule and no number changed.

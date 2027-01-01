@@ -12,7 +12,7 @@ import { freeShips, loadPiece, passContract, passWhy, sellOddHere } from '../sim
 import { live, matesOf, summerProfit } from '../sim/trident/kit.js';
 import { isEntered } from '../sim/trident/enter.js';
 import { bottleResult, bottleShip, refuseBottle } from '../sim/trident/bottle.js';
-import { leadingCity, votesFor } from '../sim/trident/cities.js';
+import { leadingCity, votesFor, votesLeft } from '../sim/trident/cities.js';
 import { atSea, lightWorks, pieceOf, pieceWhy } from '../sim/trident/light.js';
 import { loadOdd, loadOddWhy, oddLoad, oddPrice, sellOddWhy } from '../sim/trident/cargo.js';
 import { shipDwt } from '../sim/tech.js';
@@ -20,15 +20,14 @@ import { wonBonusBox } from './homebonus.js';
 import { flagSVG } from './flags.js';
 import { lockEl } from './tile.js';
 import { GUEST } from './guestgames.js';
-import { h, bar, confirmBox, date, days, money, num, num1, tonnes } from './dom.js';
+import { h, bar, confirmBox, date, days, money, num, tips, tonnes } from './dom.js';
 import { stopRows } from './stoprow.js';
-import { badge, errandTick, goingTo, headed, leaveTo, portButton, reach, row, signed, signUp, sumLine, whereIs, line } from './summerkit.js';
+import { badge, errandBox, errandTick, goingTo, headed, headLine, leaveTo, line, points, portButton, runs, shipCard, signed, signUp, sumLine, voteMark } from './summerkit.js';
 import { SEA } from './summersea.js';
 
 const D = 24;
 const flag = (port) => h('span.tri-flag.small', { title: FLAGS[PORTS[port].flag].name, html: flagSVG(PORTS[port].flag) });
 const goodName = (g) => { const n = GOODS[g].name; return n[1] === n[1].toLowerCase() ? n[0].toLowerCase() + n.slice(1) : n; }; // « céréales », mais « GPL »
-const points = (n) => (n > 1 ? `${n} points` : `${n} point`);
 const percent = (v) => (v < 0 ? `−${num(-v)} %` : `${num(v)} %`);
 const cityVotes = (n) => `${n} voix`;
 
@@ -58,10 +57,10 @@ export const SUMMER = {
     act: (app, now, cid, redraw) => signUp(app, now, cid, redraw, {
       mine(s) {
         const S = now.data.seen[cid];
-        return [row(app.state, s, `${SHIP_TYPES[s.type].name} · ${whereIs(app.state, s)}`, h('b.tri-big', `${num(S?.run || 0)} milles de suite`), 'on'),
+        return [shipCard(app, s, SHIP_TYPES[s.type].name, h('b.tri-big', `${num(S?.run || 0)} milles de suite`), 'on'),
           h('p.small', S?.best ? `Votre meilleure série : ${num(S.best)} milles. C'est elle qui compte.` : `Il lui faut ${tonnes(share(s))} au moins à chaque livraison, les trois quarts de sa cale.`)];
       },
-      sub: (s) => `${SHIP_TYPES[s.type].name} · ${num1(SHIP_TYPES[s.type].speed)} nœuds · ${reach(SHIP_TYPES[s.type])} · ${tonnes(share(s))} au moins à chaque voyage`,
+      sub: runs,
     }),
   },
   dance: {
@@ -78,9 +77,9 @@ export const SUMMER = {
       sort: (a, b) => ageYears(app.state, b) - ageYears(app.state, a),
       mine(s) {
         const S = now.data.seen[cid], age = Math.floor(ageYears(app.state, s));
-        return [row(app.state, s, `${SHIP_TYPES[s.type].name}, ${age} ans · ${whereIs(app.state, s)}`, h('b.tri-big', points(S?.pts || 0)), 'on'), h('p.small', `Chaque contrat livré à l'heure lui rapporte ${age} points.`)];
+        return [shipCard(app, s, `${SHIP_TYPES[s.type].name}, ${age} ans`, h('b.tri-big', points(S?.pts || 0)), 'on'), h('p.small', `Chaque contrat livré à l'heure lui rapporte ${age} points.`)];
       },
-      sub: (s) => `${SHIP_TYPES[s.type].name} · ${Math.floor(ageYears(app.state, s))} points par contrat · ${num1(SHIP_TYPES[s.type].speed)} nœuds · ${reach(SHIP_TYPES[s.type])}`,
+      sub: (s) => runs(s, `${Math.floor(ageYears(app.state, s))} points par contrat`),
     }),
   },
   bottle: {
@@ -99,10 +98,10 @@ export const SUMMER = {
       if (now.data.no[cid]) return [h('p', 'Vous avez rendu le caboteur. Rien d\'autre à faire cet été.')];
       if (!s) return [h('p.muted', 'Votre caboteur est perdu : rien à montrer fin août.')];
       const v = bottleResult(state, s), idle = isIdle(s) && !s.cargo && !s.dark;
-      return [h('h3', 'Le caboteur d\'Augustin'), row(state, s, `${SHIP_TYPES[s.type].name}, ${TRIDENT.bottle.age} ans · ${whereIs(state, s)}`, h('button.btn.small.primary', { onclick: () => leaveTo(app, 'ship', s.id) }, 'Le navire'), 'on'),
-        sumLine('Ce qu\'il a gagné depuis le 1er juin', money(v, true), 'total'), sumLine('Dans sa caisse, pour acheter des marchandises', money(Math.max(0, boxLeft(s)))),
+      return [h('h3', { title: `Carburant, droits de port, équipage et réparations sont déduits. Il n'entre pas dans votre flotte : ni vente, ni équipement. Il est parti de ${portName(now.data.port)}, le même quai pour tout le monde.` }, 'Le caboteur d\'Augustin'),
+        shipCard(app, s, `${SHIP_TYPES[s.type].name}, ${TRIDENT.bottle.age} ans`, h('button.btn.small.primary', { onclick: () => leaveTo(app, 'ship', s.id) }, 'Le navire'), 'on'),
+        h('div.tw-sums', [sumLine('Dans sa caisse, pour acheter des marchandises', money(Math.max(0, boxLeft(s)))), sumLine('Ce qu\'il a gagné depuis le 1er juin', money(v, true), 'total')]),
         s.status === 'sea' && s.voyage.eta > now.end ? h('p.small.warn-text', `⚠ Il arrivera le ${date(s.voyage.eta, true)}, après le 31 août : ce voyage ne comptera pas.`) : null,
-        h('p.muted.small', `Carburant, droits de port, équipage et réparations sont déduits. Il n'entre pas dans votre flotte : ni vente, ni équipement. Il est parti de ${portName(now.data.port)}, le même quai pour tout le monde.`),
         idle ? h('button.btn.small.ghost', { onclick: async () => { if (!(await confirmBox('Rendre le caboteur ?', 'Il repart tout de suite avec sa caisse. Ce qu\'il a gagné reste à vous, mais vous ne jouez plus cet été.', 'Le rendre'))) return; app.act(() => refuseBottle(state, ctx, cid)); redraw(); } }, 'Non merci, je le rends') : null];
     },
     alerts(state, now, cid, add) {
@@ -118,13 +117,13 @@ export const SUMMER = {
       const city = (p) => {
         const n = votesFor(now, p), mine = now.data.votes[p][cid]?.n || 0, P = PORTS[p];
         return h('div.tri-city', { class: p === lead ? 'lead' : '' }, [h('div.tri-city-head', [flag(p), h('b', portName(p)), portButton(app, p, 'Le port')]),
-          h('div.tri-big', cityVotes(n)), h('div.tri-fill', [bar(all ? n / all : 0, { good: 0, warn: 0 })]), h('div.small', mine ? `dont ${mine} de vous` : 'aucune de vous'),
+          h('div.tri-votes', [h('b.tri-big', cityVotes(n)), h('span.small', mine ? `dont ${mine} de vous` : 'aucune de vous')]), h('div.tri-fill', [bar(all ? n / all : 0, { good: 0, warn: 0 })]),
           h('div.small.muted', [h('span', 'Elle achète :'), ' ', ...Object.keys(P.imp).filter((g) => GOODS[g]).flatMap((g, i) => [i ? ', ' : null, h('span', goodName(g))])])]);
       };
-      const going = goingTo(app, shipsOf(state, cid), (to) => now.data.ports.includes(to));
-      return [h('h3', 'Quelle ville aura son port ?'), h('div.tri-two', [city(a), city(b)]),
-        h('p.small', `La ville élue y gagne pour de bon : un port plus grand d'une taille, et ${C.draft} mètres d'eau en plus.`),
-        h('h3', 'Vos navires en route'), ...(going.length ? going : [h('p.muted.small', 'Aucun de vos navires n\'y va. Chaque livraison donne une voix, au déchargement.')])];
+      const going = goingTo(app, shipsOf(state, cid), (to) => now.data.ports.includes(to), (x) => voteMark(state, x.s, x.to));
+      const left = votesLeft(now, cid);
+      return [h('h3', { title: `La ville élue y gagne pour de bon : un port plus grand d'une taille, et ${C.draft} mètres d'eau en plus.` }, 'Quelle ville aura son port ?'), h('div.tri-two', [city(a), city(b)]),
+        headLine('Vos navires en route', left > 1 ? `${left} voix en réserve` : left ? 'votre dernière voix' : null), ...(going.length ? going : [h('p.muted.small', 'Aucun de vos navires n\'y va. Chaque livraison donne une voix, au déchargement.')])];
     },
   },
   light: {
@@ -146,14 +145,13 @@ export const SUMMER = {
       const free = ships.filter((s) => !pieceOf(now, s)), take = X.pieces.filter((p) => p.home == null && p.ship == null && !free.some((s) => s.errand?.k === 'piece' && s.errand.port === p.port)).map((p) => p.port), bound = free.filter((s) => s.errand?.k === 'piece').length;
       const going = sea < TRIDENT.light.sea ? goingTo(app, free.filter((s) => !s.stop), (to) => X.pieces.some((p) => p.port === to && p.home == null)) : [];
       const stops = stopRows(app, free.filter((s) => s.stop || !take.includes(headed(state, s))), take, redraw, { offer: sea + bound < TRIDENT.light.sea, what: (port) => `Pièce à prendre : ${points(X.pieces.find((p) => p.port === port).pts)}` });
-      return [h('h3', `Le chantier de ${portName(X.port)}`), h('div.tri-fill', [bar(home / X.pieces.length, { good: 0, warn: 0 }), h('b', home > 1 ? `${home} pièces sur ${X.pieces.length}` : `${home} pièce sur ${X.pieces.length}`)]),
-        h('p.small', 'Si les neuf arrivent, le vainqueur choisit ce que ce port devient. Sinon rien n\'est bâti, mais celui qui a le plus aidé gagne quand même le port.'),
-        h('div.tri-works', lightWorks(X.port).map((w) => { const [title, sub] = workWords(w); return h('div.tri-work', [h('b', title), h('span.small', sub)]); })), portButton(app, X.port, 'Voir le port'),
-        h('h3', 'Les neuf pièces'), h('div.tri-pieces', X.pieces.map((p) => h('div.tri-piece', { class: p.home != null ? 'home' : p.ship != null ? 'sea' : '' }, [h('b.tri-pts', `+${p.pts}`), portButton(app, p.port), h('span.small.muted', `${num(p.nm)} milles`), h('span.small', state1(p))]))),
-        carry.length ? h('h3', 'À bord de vos navires') : null, ...carry.flatMap((s) => { const r = stopRows(app, [s], [X.port], redraw, { side: pts }); return r.length ? r : [row(state, s, whereIs(state, s), pts(s), 'on')]; }),
-        here.length ? h('h3', 'À charger tout de suite') : null, ...here.map((s) => row(state, s, `à quai à ${portName(s.port)}`, h('button.btn.small.primary', { onclick: () => { app.act(() => loadPiece(state, s.id), { sound: 'crates' }); redraw(); } }, 'La charger (une demi-journée)'))),
+      const works = lightWorks(X.port).map((w) => workWords(w).join(' : ')); // ce que le port peut devenir, au survol : rien à choisir avant d'avoir gagné
+      return [h('div.tw-head', { title: tips(['Si les neuf arrivent, le vainqueur choisit ce que ce port devient. Sinon rien n\'est bâti, mais celui qui a le plus aidé gagne quand même le port.', ...works]) }, [h('h3', `Le chantier de ${portName(X.port)}`), h('span', home > 1 ? `${home} pièces sur ${X.pieces.length}` : `${home} pièce sur ${X.pieces.length}`), portButton(app, X.port, 'Voir le port')]), h('div.tri-fill', [bar(home / X.pieces.length, { good: 0, warn: 0 })]),
+        carry.length ? h('h3', 'À bord de vos navires') : null, ...carry.flatMap((s) => { const r = stopRows(app, [s], [X.port], redraw, { side: pts }); return r.length ? r : [shipCard(app, s, null, pts(s), 'on')]; }),
+        here.length ? h('h3', 'À charger tout de suite') : null, ...here.map((s) => shipCard(app, s, null, h('button.btn.small.primary', { onclick: () => { app.act(() => loadPiece(state, s.id), { sound: 'crates' }); redraw(); } }, 'La charger (une demi-journée)'))),
         ...going, ...stops,
-        here.length || carry.length || stops.length ? null : h('p.muted.small', 'Un navire qui passe par l\'un de ces ports peut prendre sa pièce, même avec une cargaison à bord.')];
+        here.length || carry.length || stops.length ? null : h('p.muted.small', 'Un navire qui passe par l\'un de ces ports peut prendre sa pièce, même avec une cargaison à bord.'),
+        h('h3', 'Les neuf pièces'), h('div.tri-pieces', X.pieces.map((p) => h('div.tri-piece', { class: p.home != null ? 'home' : p.ship != null ? 'sea' : '', title: `${num(p.nm)} milles` }, [h('b.tri-pts', `+${p.pts}`), portButton(app, p.port), h('span.small', state1(p))])))];
     },
     alerts(state, now, cid, add) {
       for (const s of shipsOf(state, cid)) if (pieceOf(now, s) && now.end - state.t < 21 * D && headed(state, s) !== now.data.port) add('watch', '🔱', `Le ${s.name} porte une pièce du grand ouvrage : elle ne compte que si elle arrive à ${portName(now.data.port)} avant le 31 août.`, { ship: s.id }, [s.name, `pièce attendue à ${portName(now.data.port)}`]);
@@ -170,22 +168,21 @@ export const SUMMER = {
       return line('🔱 ', h('b', `${now.data.good} : la cargaison de Max est sur le pont.`), why ? tick || h('span.muted', to ? `${portName(to)} n'en achète pas.` : `${portName(ship.port)} n'en achète pas.`) : h('button.btn.small', { onclick: () => app.act(() => sellOddHere(state, ship.id), { sound: 'cash' }) }, `La vendre ici · ${money(oddPrice(state, now, ship.port))}`));
     },
     act(app, now, cid, redraw) {
-      const { state, ctx } = app, X = now.data, S = X.sold[cid], l = oddLoad(now, cid), s = l && shipById(state, l.ship), out = [h('h3', X.good)];
-      if (S) out.push(h('p.tri-big', `Vendue à ${portName(S.port)} : ${money(S.price)}`));
-      else if (s) {
+      const { state, ctx } = app, X = now.data, S = X.sold[cid], l = oddLoad(now, cid), s = l && shipById(state, l.ship), out = [headLine(X.good, S ? `Vendue à ${portName(S.port)} : ${money(S.price)}` : null)];
+      if (s && !S) {
         const sell = l.from != null && isIdle(s) && !sellOddWhy(state, cid, s.port);
         // Déjà en voyage : les ports où il peut s'arrêter en chemin pour la vendre, celui qui laisse le plus d'abord (ui/stoprow.js).
         const stops = sell || s.errand && !s.stop ? [] : stopRows(app, [s], Object.keys(X.k).filter((p) => p !== l.from), redraw, { many: true, worth: (p) => oddPrice(state, now, p), what: (p) => `${money(oddPrice(state, now, p))} au cours d'aujourd'hui` });
-        if (!s.stop || !stops.length) out.push(row(state, s, l.from == null ? `${whereIs(state, s)} · elle montera à bord à la prochaine escale` : `${whereIs(state, s)} · chargée à ${portName(l.from)}`, sell ? h('button.btn.small.primary', { onclick: () => { app.act(() => sellOddHere(state, s.id), { sound: 'cash' }); redraw(); } }, `La vendre ici · ${money(oddPrice(state, now, s.port))}`) : headed(state, s) ? errandTick(app, s, headed(state, s)) : h('button.btn.small', { onclick: () => leaveTo(app, 'ship', s.id) }, 'Le navire'), 'on'));
+        if (!s.stop || !stops.length) out.push(shipCard(app, s, l.from == null ? 'elle montera à bord à la prochaine escale' : `chargée à ${portName(l.from)}`, sell ? h('button.btn.small.primary', { onclick: () => { app.act(() => sellOddHere(state, s.id), { sound: 'cash' }); redraw(); } }, `La vendre ici · ${money(oddPrice(state, now, s.port))}`) : headed(state, s) ? errandBox(app, s, headed(state, s)) : h('button.btn.small', { onclick: () => leaveTo(app, 'ship', s.id) }, 'Le navire'), 'on'));
         out.push(...stops);
-      } else {
+      } else if (!S) {
         const ships = freeShips(state, cid).filter((x) => !loadOddWhy(state, cid, x)), late = ships.length ? null : loadOddWhy(state, cid, freeShips(state, cid)[0]);
         out.push(h('p.small', `Une drôle de cargaison, sur le pont, à côté de la vôtre. Son prix normal : ${money(X.base)}.`));
-        out.push(...(ships.length ? [h('h3', 'Quel navire la porte ?'), ...ships.map((x) => row(state, x, `${SHIP_TYPES[x.type].name} · ${whereIs(state, x)} · ${num1(SHIP_TYPES[x.type].speed)} nœuds · ${reach(SHIP_TYPES[x.type])}`, h('button.btn.small.primary', { onclick: () => { app.act(() => loadOdd(state, cid, x.id), { sound: 'crates' }); redraw(); } }, 'La charger')))] : [lockEl(late || 'Aucun navire pour la porter.')]));
+        out.push(...(ships.length ? [h('h3', 'Quel navire la porte ?'), ...ships.map((x) => shipCard(app, x, runs(x), h('button.btn.small.primary', { onclick: () => { app.act(() => loadOdd(state, cid, x.id), { sound: 'crates' }); redraw(); } }, 'La charger')))] : [lockEl(late || 'Aucun navire pour la porter.')]));
       }
       const from = s && !S ? (s.status === 'sea' ? s.voyage.to : s.port) : null, speed = s ? SHIP_TYPES[s.type].speed : 0;
       const list = Object.keys(X.k).map((p) => ({ p, v: oddPrice(state, now, p), up: X.was[p] == null ? 0 : X.k[p] - X.was[p], low: X.hit[p] > state.t, nm: from && from !== p ? ctx.distanceInfo(from, p)?.nm : null })).sort((a, b) => b.v - a.v);
-      return [...out, h('h3', 'Les douze ports qui l\'achètent'), h('p.muted.small', from ? `Les cours bougent chaque lundi. Les jours de mer sont comptés depuis ${portName(from)}.` : 'Les cours bougent chaque lundi.'),
+      return [...out, headLine('Les douze ports qui l\'achètent', from ? `Jours de mer depuis ${portName(from)}` : null),
         h('div.tri-prices', list.map((x) => h('div.tri-price', { class: l?.from === x.p ? 'off' : '' }, [portButton(app, x.p), h('b', { class: x.v >= X.base * 1.1 ? 'pos' : x.v <= X.base * 0.9 ? 'neg' : '' }, money(x.v)), h('span.small', { class: x.up > 0.004 ? 'pos' : x.up < -0.004 ? 'neg' : 'muted' }, x.up > 0.004 ? '▲' : x.up < -0.004 ? '▼' : '–'),
           h('span.small.muted', l?.from === x.p ? 'chargée ici' : x.low ? `vente récente, encore ${days(Math.max(1, (X.hit[x.p] - state.t) / D))}` : x.nm ? `≈ ${days(x.nm / (24 * speed))}` : '')])))];
     },
@@ -200,8 +197,7 @@ export const SUMMER = {
     act(app, now, cid) {
       const { state } = app, team = now.data.teams.find((t) => t.includes(cid)) || [], mates = matesOf(state, cid), c = state.companies[cid], held = contractById(state, now.data.passed[cid]);
       const part = (id) => { const o = state.companies[id], got = summerProfit(state, o), base = now.data.bar[id]; return h('div.tri-row.tri-mate', { class: id === cid ? 'on' : '' }, [badge(o, 34), h('div.tri-row-main', [h('div.tri-name', { 'data-no-tr': '' }, o.name), h('div.small.muted', id === cid ? `${money(got)} gagnés cet été · la barre : ${money(base)}` : `siège à ${portName(o.homePort)}`)]), h('b', `${percent((got / Math.max(1, base)) * 100)} de la barre`)]); };
-      return [h('h3', team.length > 2 ? 'Votre équipe de trois' : 'Votre équipe'), ...team.filter((id) => !state.companies[id].bankrupt).map(part),
-        h('p.muted.small', 'La barre de chacun : ce que sa compagnie a gagné l\'été dernier, ou une part de ce qu\'elle vaut. À 100 %, elle a fait aussi bien. L\'équipe a la moyenne.'),
+      return [h('h3', { title: 'La barre de chacun : ce que sa compagnie a gagné l\'été dernier, ou une part de ce qu\'elle vaut. À 100 %, elle a fait aussi bien. L\'équipe a la moyenne.' }, team.length > 2 ? 'Votre équipe de trois' : 'Votre équipe'), ...team.filter((id) => !state.companies[id].bankrupt).map(part),
         ...(mates.length ? [h('h3', 'Ce que vous partagez'), ...mates.map((id) => wonBonusBox(state.companies[id].homePort, c, false) || h('p.small', `${portName(state.companies[id].homePort)} n'a pas d'avantage de port d'attache.`)),
           h('p.small', held && held.takenBy === null && held.reservedUntil > state.t ? `Le contrat que vous avez passé, de ${portName(held.from)} à ${portName(held.to)}, est gardé jusqu'au ${date(held.reservedUntil, true)}.` : `Un contrat que vos navires ne peuvent pas prendre ? Sur la page d'un navire à quai, « Passer à… » le garde ${TRIDENT.pairs.pass} jours pour votre associée. Un seul à la fois.`)] : [h('p.muted', 'Votre associée a disparu : vous jouez sans elle.')])];
     },

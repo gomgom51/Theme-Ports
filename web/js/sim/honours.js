@@ -416,15 +416,10 @@ export const doublesNote = () => {
   return n.length ? `${n.slice(0, -1).map((x) => `« ${x} »`).join(', ')} et « ${n[n.length - 1]} » comptent pour deux.` : '';
 };
 
-// Deux hauts faits ou méfaits tenus (per) valent un record pour la légende, places fois au plus (idée du propriétaire
-// 2026-12-25 : « Should we make 2 deeds / misdeeds count as records for legend? ») : elle s'ouvre à qui suit un autre chemin, et il
-// lui faut toujours de vrais records, que les autres peuvent prendre ou contester. Pour la victoire seulement : l'image et la
-// promesse « honneurs » comptent déjà chaque distinction.
-export const BADGES = { per: 2, places: 2 };
-export const badgePlaces = (state, c) => Math.min(BADGES.places, Math.floor((deedCount(c) + recordsHeld(state, c.id, 'evil').length) / BADGES.per));
-// Les records comptés pour la légende (sim/victory.js, sim/closeness.js, sim/warroom.js).
-export const legendCount = (state, c) => recordCount(state, c.id) + badgePlaces(state, c);
-export const badgesNote = () => `${BADGES.per} hauts faits ou méfaits comptent pour un record, ${BADGES.places} fois au plus.`;
+// Les records comptés pour la légende (sim/victory.js, sim/closeness.js, sim/warroom.js) : les vrais, et eux seuls. Deux hauts
+// faits ou méfaits en valaient un du 2026-12-26 au 2027-01-01 (propriétaire : « From now on we will drop deeds for legend. Right now
+// this victory type doesnt need help »).
+export const legendCount = (state, c) => recordCount(state, c.id);
 
 // La phrase des règles qui nomme les collections (binary) : au premier qui les complète.
 const FIRST_IDS = RECORD_IDS.filter((id) => RECORDS[id].binary);

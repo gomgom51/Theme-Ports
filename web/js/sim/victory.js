@@ -4,11 +4,14 @@
 //                       unbalancable »). Un concurrent sort de la course racheté (vote de ses actionnaires), brisé (trop
 //                       endetté, sim/takeover.js) ou en faillite. Une compagnie de la liste noire compte comme les autres :
 //                       rachetée, elle est démantelée (choix du propriétaire 2026-12-20).
-//  La plus respectée  : réputation parfaite (100), cinq hauts faits, niveau 3, tenue six mois ; seuls comptent les jours où
-//                       le cap moral est à 75 ou plus (choix du propriétaire 2026-12-28, « the opposite of Shadow : require
-//                       an order score to trigger the win ») : en dessous, le compte attend, sans jamais repartir de zéro.
+//  La plus respectée  : réputation parfaite (100), cinq hauts faits, niveau 3, tenue six mois, et deux opérations de la marine
+//                       réussies depuis le départ du compte à rebours (sim/navy.js ; choix du propriétaire 2027-01-01, carte « Two navy
+//                       operations ») : une opération réussie le reste, même si le compte repart de zéro. Le cap moral n'y compte plus :
+//                       « we need to drop this moral compass fixed amount for respect. Having win conditions that are mutually
+//                       exclusive is going to end up even working for one player who has a rules advantage, or stay sterile forever »
+//                       (de la v0.110 à la v0.116, seuls comptaient les jours où il était à 75 ou plus).
 //  Légendaire         : détenir cinq records en même temps (sur neuf ; « Toutes les escales » et « Tout l'avenir à bord »
-//                       comptent pour deux, deux hauts faits ou méfaits pour un, sim/honours.js legendCount), les garder six
+//                       comptent pour deux, sim/honours.js legendCount), les garder six
 //                       mois, et réussir les trois exploits tirés au premier compte à rebours (choix du propriétaire 2026-12-28,
 //                       sim/stunts.js) : un exploit fait le reste, même si le compte repart de zéro.
 //  La flotte fantôme  : sur la liste noire, ✮4 avec un gang dans chaque pays sous embargo (sim/mafia.js, choix du
@@ -20,7 +23,7 @@
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { assetWorth, news, chron, levelOf, doubtLeft, activeCompanies } from './core.js';
 import { OFFICE_TIERS, officeTier } from '../data/offices.js';
-import { deedCount, legendCount, badgePlaces, recordWeight, RECORD_IDS, doublesNote, badgesNote } from './honours.js';
+import { deedCount, legendCount, recordWeight, RECORD_IDS, doublesNote } from './honours.js';
 import { familyIn, DARK_FLAGS, starIn } from './mafia.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { TAKEOVER } from './takeover.js';
@@ -39,7 +42,7 @@ export const VICTORY = {
                         // (choix du propriétaire 2026-12-19, à la place du plancher de 95 : « go back to 100 in a defined
                         // limited time if he wants the streak to hold »)
   repDeeds: 5,
-  repOrder: 75,         // les jours ne comptent qu'avec le cap moral à 75 ou plus (choix du propriétaire 2026-12-28)
+  repNavy: 2,           // …et autant d'opérations de la marine réussies depuis le départ du compte à rebours (choix du propriétaire 2027-01-01)
   legendRecords: 5,
   legendHoldDays: 180,  // …tenus six mois (proposition 2026-12-06) : la fenêtre où les concurrents peuvent en voler un
   shadowOrder: 10,      // « La flotte fantôme » : l'ordre des mers à faire tomber (de 60 au repos)…
@@ -51,8 +54,8 @@ export const VICTORY_KINDS = ['domination', 'reputation', 'legend', 'shadow']; /
 // Le nom, l'icône et le texte de chaque victoire (ses nombres : VICTORY, plus haut).
 export const VICTORY_INFO = {
   domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Racheter, briser ou voir faire faillite tous ses concurrents, dès le niveau ${TAKEOVER.minLevel + 1}. Racheter : peser ${numMax1(TAKEOVER.size)} fois la cible, puis le vote de ses actionnaires. Briser : sa dette au-delà de sa limite de crédit, si vous avez le plus dépensé contre elle. Chaque essai use une tentative de rachat, accordée par vos actionnaires.`; } },
-  reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau ${VICTORY.repLevel + 1}, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois. Seuls comptent les jours où le cap moral est à ${VICTORY.repOrder} ou plus : en dessous, le compte à rebours attend. Retombée sous 100, il faut y revenir en ${VICTORY.repHoldGrace} jours, sinon il repart de zéro.`; } },
-  legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps ${VICTORY.legendRecords} des ${RECORD_IDS.length} records, les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois et réussir ${STUNTS.drawn} exploits, tirés parmi ${STUNT_IDS.length} quand le compte à rebours démarre. ${doublesNote()} ${badgesNote()}`; } },
+  reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau ${VICTORY.repLevel + 1}, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois et, une fois à 100, réussir ${VICTORY.repNavy} opérations de la marine. Retombée sous 100, il faut y revenir en ${VICTORY.repHoldGrace} jours, sinon le compte à rebours repart de zéro.`; } },
+  legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps ${VICTORY.legendRecords} des ${RECORD_IDS.length} records, les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois et réussir ${STUNTS.drawn} exploits, tirés parmi ${STUNT_IDS.length} quand le compte à rebours démarre. ${doublesNote()}`; } },
   shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, de la famille (✮4) pour un gang de chaque pays sous embargo, faire tomber le cap moral à ${VICTORY.shadowOrder} et l'y tenir ${Math.round(VICTORY.shadowHoldDays / 30)} mois : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },
 };
 
@@ -84,8 +87,9 @@ export function shadowLead(state, company) {
 }
 // La réputation qui compte pour la tenue : avec le soutien du conseil, COUNCIL.backBoost points de plus (jamais plus de 100).
 const holdRep = (state, c) => Math.min(100, (c.reputation ?? 0) + (councilBacks(state, c.id) ? COUNCIL.backBoost : 0));
-// Le cap moral est trop bas pour que les jours de la tenue comptent : lu arrondi, comme sur la boussole.
-export const repLow = (state) => Math.round(orderOf(state)) < VICTORY.repOrder;
+// Les opérations de la marine réussies depuis le premier compte à rebours (company.repNavy : elles restent acquises), et celles qui manquent.
+export const navyWon = (c) => Math.min(VICTORY.repNavy, c.repNavy || 0);
+export const navyLeft = (c) => VICTORY.repNavy - navyWon(c);
 // Tenue en cours et retombée sous 100 : les jours qui restent pour y revenir (arrondis au jour supérieur), sinon null.
 export const repGraceLeft = (state, c) => (c.repHold?.below == null ? null
   : Math.max(0, Math.ceil(VICTORY.repHoldGrace - (state.t - c.repHold.below) / D)));
@@ -115,14 +119,15 @@ export function victoryProgress(state, company, kind) {
       part('Tenue', waits(company.doubt, hold / VICTORY.repHoldDays), !company.repHold ? 'pas encore (atteindre 100)'
         : company.doubt ? (company.rumor ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois · en attente : encore ${doubtLeft(company)} livraisons à l'heure (doute semé)`
           : `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois · en attente : revenir à 100 (doute semé)`)
-        : company.repHold.below == null ? (repLow(state) ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois · en attente : cap moral à ${VICTORY.repOrder}` : `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois`)
+        : company.repHold.below == null ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois`
         : `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois · sous 100 : y revenir sous ${repGraceLeft(state, company)} j`),
+      part('Opérations de la marine', navyWon(company) / VICTORY.repNavy, company.repHold || company.repNavy ? `${navyWon(company)} / ${VICTORY.repNavy}` : 'pas encore (atteindre 100)'),
     ];
   } else if (kind === 'legend') {
-    const n = legendCount(state, company), b = badgePlaces(state, company); // « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux
+    const n = legendCount(state, company); // « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux
     const hold = company.legendHold ? (state.t - company.legendHold.since) / D : 0;
     parts = [
-      part('Records détenus', n / VICTORY.legendRecords, b ? `${n} / ${VICTORY.legendRecords} (dont ${b} par hauts faits ou méfaits)` : `${n} / ${VICTORY.legendRecords} (sur ${RECORD_IDS.length})`),
+      part('Records détenus', n / VICTORY.legendRecords, `${n} / ${VICTORY.legendRecords} (sur ${RECORD_IDS.length})`),
       part('Tenue', waits(legendFrozen(state, company), hold / VICTORY.legendHoldDays), n >= VICTORY.legendRecords && legendFrozen(state, company)
         ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.legendHoldDays / 30)} mois · en attente : la preuve d'un record contesté`
         : company.legendHold ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.legendHoldDays / 30)} mois avec ${VICTORY.legendRecords} records` : `pas encore (${VICTORY.legendRecords} records)`),
@@ -173,7 +178,7 @@ export function levelsDaily(state, notes) {
 // Une enquête n'arrête la légende que s'il lui reste moins de cinq places de record sans enquête (choix du propriétaire
 // 2026-12-24) : avant, une seule l'arrêtait même avec sept records, et dans 11 parties d'experts sur 12 le compte à rebours
 // n'allait jamais au bout (docs/balance/history.md). legendClear : ces places sûres (un record double en
-// compte deux ; deux hauts faits ou méfaits en font une, qu'aucune enquête ne vise).
+// compte deux).
 // Un record rouvert, et celui laissé en gage contre lui (sim/reopen.js), attendent de même : aucun des deux ne compte d'ici là.
 const openContests = (state, c) => [...new Set([...Object.entries(c?.contests || {}).filter(([, k]) => !k.done).map(([id]) => id),
   ...(state.war || []).filter((m) => m.move === 'rouvrir' && m.open).flatMap((m) => [m.record, m.stake])])].filter((id) => state.records?.[id]?.holder === c.id);
@@ -181,23 +186,13 @@ export const legendClear = (state, c) => legendCount(state, c) - openContests(st
 export const legendFrozen = (state, c) => openContests(state, c).length > 0 && legendClear(state, c) < VICTORY.legendRecords;
 export const shadowFrozen = (c) => (c?.contactDebt || []).some((d) => starIn(c, d.flag) < d.back);
 
-// Le joueur apprend que son compte à rebours attend le cap moral, puis qu'il repart (repHold.low) ; un cap qui passe et
-// repasse la ligne n'est pas redit avant VICTORY.retell jours.
-function repWaitTold(state, c, low, notes) {
-  const H = c.repHold;
-  if (!!H.low === low) return;
-  H.low = low;
-  if (low) {
-    H.lowTold = c.repLowTold == null || state.t - c.repLowTold >= VICTORY.retell * D;
-    if (H.lowTold) c.repLowTold = state.t;
-  }
-  if (!c.human || !H.lowTold) return;
-  const name = VICTORY_INFO.reputation.name, v = Math.round(orderOf(state));
-  notes.push(low
-    ? { kind: 'victoryAlert', company: c.id, about: c.id, victory: 'reputation', step: 0, warn: true, text: familyOn(state, 'silence')
-      ? `Le cap moral est à ${v} : le compte à rebours de « ${name} » attend qu'il remonte à ${VICTORY.repOrder}. Les jours déjà tenus restent acquis. Pour le remonter malgré la loi du silence : les opérations de la marine, et le conseil maritime s'il n'est pas acheté.`
-      : `Le cap moral est à ${v} : le compte à rebours de « ${name} » attend qu'il remonte à ${VICTORY.repOrder}. Les jours déjà tenus restent acquis. Pour le remonter : les opérations de la marine, les aides d'urgence, les dénonciations et le conseil maritime.` }
-    : { kind: 'victoryAlert', company: c.id, about: c.id, victory: 'reputation', step: 0, text: `Le cap moral est remonté à ${v} : le compte à rebours de « ${name} » reprend là où il s'était arrêté.` });
+// Les opérations de la marine ne comptent que depuis le départ du compte à rebours (sim/navy.js navyDelivered les compte). Une partie
+// enregistrée avant cette règle, en plein compte à rebours, reçoit celles déjà réussies depuis son départ, et son joueur l'apprend.
+function navyCount(state, c, notes) {
+  if (c.repNavy != null) return;
+  const late = state.t > c.repHold.since;
+  c.repNavy = late ? (state.navy?.ops || []).filter((o) => o.by === c.id && o.won && o.end >= c.repHold.since).length : 0;
+  if (late && c.human && victoryOn(state, 'reputation')) notes.push({ kind: 'victoryAlert', company: c.id, about: c.id, victory: 'reputation', step: 0, text: `« ${VICTORY_INFO.reputation.name} » ne dépend plus du cap moral : il faut tenir 100 pendant ${Math.round(VICTORY.repHoldDays / 30)} mois et réussir ${VICTORY.repNavy} opérations de la marine (déjà ${navyWon(c)}).` });
 }
 
 // Chaque jour : alertes à 75 % et 90 %, puis victoire éventuelle (fin de partie).
@@ -206,18 +201,16 @@ export function victoryDaily(state, notes) {
   // Compte à rebours de la réputation parfaite : il démarre à 100 (niveau requis atteint). Retombée sous 100, la
   // compagnie a VICTORY.repHoldGrace jours pour y revenir (les jours continuent de compter) ; sinon il repart de zéro.
   // Le soutien du conseil (sim/council.js) fait compter sa réputation COUNCIL.backBoost points de plus pendant la tenue.
-  // Un jour où le cap moral est sous VICTORY.repOrder ne compte pas (repLow) : le début est repoussé d'autant.
-  const low = repLow(state);
   for (const c of activeCompanies(state)) {
     if (!c.repHold) {
       if (c.reputation < 100 || levelOf(c) < VICTORY.repLevel) continue;
       c.repHold = { since: state.t, below: null };
-      repWaitTold(state, c, low, notes);
+      navyCount(state, c, notes);
       continue;
     }
     const H = c.repHold;
-    if (low || (c.doubt && holdRep(state, c) < 100)) H.since += D; // une fois par jour, même s'il attend pour deux raisons
-    repWaitTold(state, c, low, notes);
+    navyCount(state, c, notes);
+    if (c.doubt && holdRep(state, c) < 100) H.since += D; // il attend : ce jour ne compte pas
     if (holdRep(state, c) >= 100) { H.below = null; c.doubt = null; continue; }
     // « Semer le doute » pendant la tenue (QG stratégique, sim/warroom.js) : le compte à rebours attend son retour à 100,
     // sans repartir de zéro (la règle des enquêtes, appliquée à la réputation : choix du propriétaire 2026-12-20).
@@ -325,7 +318,9 @@ export function victoryDaily(state, notes) {
         news(state, `${c.name} approche de la victoire « ${VICTORY_INFO[kind].name} » (${pc} %).`, { company: c.id, kind: 'event' });
         for (const h of state.companies.filter((x) => x.human && !x.bankrupt)) {
           notes.push({ kind: 'victoryAlert', company: h.id, about: c.id, victory: kind, step, voiced: h.id !== c.id && !!c.ai?.leader, text: h.id === c.id
-            ? `Vous approchez de la victoire « ${VICTORY_INFO[kind].name} » : ${pc} % du chemin.`
+            ? kind === 'reputation' && step === 1 && c.repHold && navyLeft(c) > 0 // 100 atteint : ce qui reste à faire, plutôt qu'un pourcentage
+              ? `Votre réputation est à 100 : tenez-la ${Math.round(VICTORY.repHoldDays / 30)} mois et réussissez ${VICTORY.repNavy} opérations de la marine (${navyWon(c)} sur ${VICTORY.repNavy}), et la victoire « ${VICTORY_INFO.reputation.name} » est à vous.`
+              : `Vous approchez de la victoire « ${VICTORY_INFO[kind].name} » : ${pc} % du chemin.`
             : kind === 'domination' // à 75 %, il ne reste qu'un concurrent (sim/closeness.js)
               ? `${c.name} approche de la victoire « ${VICTORY_INFO[kind].name} » (${pc} %) : il ne lui reste qu'un concurrent à racheter ou briser. Pour l'arrêter : peser plus de ${pctOf(1 / TAKEOVER.size)} de sa valeur nette, garder votre dette sous votre limite de crédit, et lui barrer ses rachats (Bureau → QG stratégique).`
               : `${c.name} approche de la victoire « ${VICTORY_INFO[kind].name} » : ${pc} % du chemin. Touchez l'icône de cette victoire pour voir où il en est.` });

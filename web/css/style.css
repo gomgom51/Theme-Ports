@@ -868,23 +868,8 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 .buy-why.siege { color: var(--warn); }
 .buy-notes > .buy-why + .buy-why { margin-top: 2px; }
 /* Rachat d'un concurrent : ses navires, à garder ou à vendre le jour même (ui/rivals.js). */
-.buyout-fleet { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-2); }
-.buyout-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
-.buyout-head b { margin-right: auto; }
-.buyout-list { display: flex; flex-direction: column; gap: 2px; max-height: calc(38 * var(--vh)); overflow-y: auto; }
-.buyout-ship { margin-top: 0; padding: 3px 6px; border-radius: 6px; flex-wrap: wrap; }
-.buyout-ship .nm { min-width: 9.5em; color: var(--ink); font-weight: 600; }
-.buyout-ship .buyout-price, .buyout-ship .tag { margin-left: auto; white-space: nowrap; }
-.buyout-ship.sold .nm { text-decoration: line-through; color: var(--muted); }
-.buyout-ship.sold .buyout-price { color: var(--good); font-weight: 600; }
-.buyout-sum { margin: 8px 0 4px; }
 /* L'offre aux actionnaires : le curseur (+20 à +100 %), la chance du vote et ce qui la fait (choix du propriétaire 2026-12-17). */
-.buyout-offer { margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-2); }
-.buyout-offer .range { width: 100%; margin: 6px 0 2px; }
-.buyout-odds { margin-top: 6px; font-size: 15px; }
-.buyout-odds b { font-size: 20px; }
 .buyout-parts { margin-top: 2px; color: var(--muted); }
-.buyout-offer p { margin: 8px 0 0; }
 .dialog-buttons:empty { display: none; }
 .resale { font-size: 11.5px; color: var(--muted); white-space: nowrap; margin-top: -4px; }
 .resale b { font-weight: 700; color: var(--ink-2); }
@@ -1588,9 +1573,11 @@ select.input { width: auto; max-width: 100%; }
 .field-label { margin-bottom: 6px; }
 
 /* ---------- Voyage, journal, tableaux ---------- */
-.voyage { margin: 6px 0 10px; }
-.voyage-ends { display: flex; justify-content: space-between; font-weight: 800; margin: 4px 0; }
-.voyage .bar { height: 8px; }
+/* L'onglet Voyage : la ligne de Ma flotte (.fw-way, plus haut), sans les jauges ; les deux bouts collés aux bords. */
+.voyage-way { grid-template-columns: auto 1fr auto; margin: 10px 0; font-variant-numeric: tabular-nums; }
+.voyage-way .fw-port:last-child { align-items: flex-end; text-align: right; }
+.speed-real { min-width: 72px; }
+.speed-virtue { min-width: 54px; } /* place fixe : la réglette ne change pas de longueur sous la souris */
 .log { display: flex; flex-direction: column; gap: 4px; }
 .log-line { font-size: 13px; padding: 5px 8px; border-radius: 6px; background: var(--paper-2); }
 .log-line.disaster { border-left: 3px solid var(--bad); }
@@ -1818,7 +1805,6 @@ button.pb-cell:hover, button.pb-cell:focus-visible { transform: translateY(-2px)
 .pt-meter > span { display: block; height: 100%; border-radius: 6px; background: var(--pc); }
 .pt-meter > i { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
 .pt-now { font-size: 13.5px; }
-.pt-pace { font-size: 12px; margin-top: 2px; }
 .pact-track .card-sub { font-size: 12.5px; margin-top: 4px; }
 /* La vue par palier (ui/pact.js stepPicker) : les paliers en onglets avec la teinte de leurs quatre promesses, puis les
    quatre promesses du palier choisi. */
@@ -2087,6 +2073,11 @@ html.no-motion .slot .input.refused { animation: none; }
 @media (hover: hover) { .mood-option:hover:not(.active, :disabled) { border-color: var(--line-2); } }
 .mood-option:disabled { opacity: 0.35; }
 .mood-name { display: block; padding: 5px 0 3px; font-size: 12px; font-weight: 700; line-height: 1.2; color: var(--ink-2); }
+/* L'interrupteur (ui/choice.js toggle) : bleu marine quand il est mis, comme toute case choisie. */
+.ui-toggle { display: inline-flex; align-items: center; gap: 9px; flex: none; margin: 6px 0; padding: 0; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.ui-toggle i { position: relative; flex: none; width: 40px; height: 22px; border-radius: 11px; background: #a9a596; transition: none; } .ui-toggle:hover i { filter: brightness(1.08); } .ui-toggle.on i { background: var(--navy); }
+.ui-toggle i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(10, 20, 30, 0.45); } .ui-toggle.on i::after { left: 21px; --from: -18px; }
+.ui-toggle.flip i::after { animation: ui-knob 200ms calc(-1 * var(--since)) ease-out backwards; } @keyframes ui-knob { from { transform: translateX(var(--from, 18px)); } }
 .seg { display: flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; flex: none; }
 .seg button { border: 0; background: var(--paper); padding: 7px 10px; font-size: 12.5px; font-weight: 700; color: var(--ink-2); }
 .seg button + button { border-left: 1px solid var(--line-2); }
@@ -2704,16 +2695,10 @@ html.no-motion .opp-flash { display: none; }
 .vic-bar.vic-road { position: relative; height: 8px; border-radius: 4px; }
 /* Le repère des 75 % : tout est prêt, la dernière ligne droite commence. */
 .vic-mark { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--navy); }
-.vic-miss { font-size: 13px; color: var(--ink-2); }
 /* Vos concurrents (« Seul maître à bord », ui/victory.js rivalTable) : médaillon, nom, état (rachetable, à briser, à
    l'abri, éliminée), pourquoi, votre taille face à la sienne, sa dette face à sa limite de crédit. */
-.rv-tag { justify-self: start; padding: 0 7px; border-radius: 9px; background: var(--paper-3); color: var(--ink-2); font-weight: 700; white-space: nowrap; }
-.rv-tag.buy { background: var(--teal); color: #fff; }
-.rv-tag.break { background: var(--navy); color: #fff; } /* la perte de la cible est le gain du joueur : bleu marine, jamais rouge */
-.rv-why { color: var(--ink-2); line-height: 1.3; }
 .trophies h3 { margin: 16px 0 4px; }
 .trophies h3:first-child { margin-top: 0; }
-.deed-grid, .trophy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; margin-top: 6px; }
 .deed-card, .trophy-card { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--paper-2); }
 .deed-card .grow, .trophy-card .grow { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .deed-card.got { background: #fbf4dd; border-color: #e0c17a; }
@@ -2851,7 +2836,6 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 /* Bureau → Compagnie : rapport de confiance du trimestre (qui a gagné la confiance des chargeurs). */
 /* Un repli dont le résumé est une phrase (assurance, courbes, porte d'un concurrent) : pas de capitales. */
 .fold-sub { color: var(--ink-2); font-weight: 500; }
-.rank-door > summary { text-transform: none; letter-spacing: 0; font-size: 13px; }
 .lock-line { padding: 6px 0; cursor: help; }
 .victory-page, .victories, .rank-list { grid-template-columns: minmax(0, 1fr); }
 .victory-page { display: grid; gap: 6px; }
@@ -2884,9 +2868,9 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .vt-count + .vt-count { padding-left: 16px; border-left: 2px solid rgba(255, 255, 255, 0.16); }
 /* Carte d'un navire à vendre : le fret de ses cales aujourd'hui (panels.js freightLine). */
 .card-freight { font-size: 12.5px; color: var(--ink-2); margin-top: 3px; cursor: help; }
-/* Onglets Navire et Argent : quatre cases sur la largeur. */
-:is(.ship-page, .money-page) > .ship-stats { grid-template-columns: repeat(4, 1fr); }
-.pact-tab > .ship-stats { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+/* Onglet Argent : quatre cases sur la largeur. Navire et Actionnaires : autant qu'il y en a. */
+.money-page > .ship-stats { grid-template-columns: repeat(4, 1fr); }
+:is(.ship-page, .pact-tab) > .ship-stats { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
 /* Appareiller : les ports utiles d'abord, le reste derrière « Tous les ports » (panel-ship.js departTab). */
 .dest-list.short .far { display: none; }
 .dest-list.short { max-height: none; }
@@ -3086,13 +3070,14 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .war-launch:disabled { cursor: default; color: #8d8573; transform: none; }
 .war-launch:disabled .war-card-ic { background: radial-gradient(circle at 38% 30%, #b98f88 0 9%, #7d4a44 30%, #5a2f2b 70%, #452320); box-shadow: 0 0 0 3px #2f353b, 0 0 0 4px #8b9197; }
 .war-foot { grid-column: 1; grid-row: 2; font-size: 11.5px; }
-/* « Forcer une vente » (ui/forcedsale.js) : les navires du concurrent, trois lignes visibles, le début de la suivante (il y en a d'autres)
-   et le reste au défilement, pour que la feuille garde sa hauteur. */
+/* Les listes des outils (ui/owntools.js, ui/investors.js) : trois lignes visibles, le début de la suivante (il y en a d'autres) et le
+   reste au défilement, pour que la feuille garde sa hauteur. */
 .war-ships { display: grid; align-content: start; gap: 4px; height: 128px; overflow-y: auto; padding-right: 6px; scrollbar-gutter: stable; }
 .war-ship { display: grid; grid-template-columns: minmax(0, 1fr) auto 190px 92px; align-items: center; gap: 4px 12px; min-height: 36px; box-sizing: border-box; padding: 3px 12px; text-align: left; border: 1px solid var(--line-2); border-radius: 8px; background: var(--paper-2); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
 .war-ship:hover:not(:disabled):not(.on) { border-color: var(--teal); }
 .war-ship:disabled { opacity: 0.6; cursor: default; }
 .war-ships:is([data-of="cargaisons"], [data-of="duel"]) { height: auto; min-height: 128px; } .war-ships:is([data-of="cargaisons"], [data-of="duel"]) .war-ship { opacity: 1; grid-template-columns: minmax(0, 1fr) auto 190px 0; } /* en cours (ui/owntools.js) : tout se lit */
+.war-ships[data-of="investisseurs"] .war-ship { opacity: 1; grid-template-columns: minmax(0, 1fr) 0 190px 0; column-gap: 8px; } .war-ships[data-of="investisseurs"] .war-ship-why { color: var(--muted); } /* la taille avant et après, puis la chance du vote ou ce qui manque */
 .war-ships[data-of="records"] .war-ship { grid-template-columns: minmax(0, 1fr) auto 236px 84px; }
 .war-ship.on { background: var(--war-pick); border-color: var(--war-pick-edge); color: var(--war-pick-ink); }
 /* Une ligne sans rien à sa droite que le prix (les coups de la famille) : ce que fait le coup, sur deux lignes. */
@@ -3109,7 +3094,6 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .war-ship-pts { font-weight: 700; } .war-ship-why { font-style: italic; }
 .war-ship-price { text-align: right; font-variant-numeric: tabular-nums; }
 .war-pays { padding-top: 5px; font-size: 13.5px; line-height: 1.35; }
-.war-against .btn { justify-self: start; margin-top: 3px; }
 .war-table.narrow .war-order { grid-template: auto / minmax(0, 1fr); }
 .war-table.narrow .war-order > * { grid-area: auto; }
 /* ---------- Classement de la médaille 🚩 (ui/rivals.js rankingTab) : portraits, puis les portes du rachat ---------- */
@@ -3118,17 +3102,12 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .rank-card.mine { background: #fff; border-color: var(--vic-line); }
 .rank-card.out { opacity: 0.6; }
 .rank-card .rank { flex: none; align-self: center; width: 20px; font-family: var(--stencil); font-size: 21px; text-align: center; color: var(--ink-2); }
-.rank-card:has(.rank-door[open]) .rank { align-self: flex-start; margin-top: 18px; }
 .rank-card .leader-face { border: 2px solid var(--vic-edge); border-radius: 4px; }
 .rank-card > .grow { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
 .rank-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; line-height: 1.1; }
 .rank-who { font-size: 12.5px; color: var(--muted); cursor: help; }
 .rank-worth { font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rank-card > .grow > .tag { justify-self: start; }
-.rank-between { font-size: 12.5px; line-height: 1.35; color: var(--ink-2); } /* « Entre vous » (sim/leadersay.js betweenYou) */
-.rank-door { margin: 0; }
-.rank-door > summary { padding: 2px 0; color: var(--ink); font-weight: 500; }
-.rank-door > :not(summary) { margin-top: 8px; }
 .race-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .race-top h3 { margin: 0; cursor: help; }
 .bid-banner { background: #f8e3dc; border: 1px solid #d79a86; border-radius: 8px; padding: 8px 10px; }
@@ -3137,12 +3116,15 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .sale-box .grow { flex: 1; min-width: 0; }
 .sale-box .btn { flex: none; }
 .rank-chest { font-size: 13px; cursor: help; }
-/* Les exploits de la légende (ui/stunts.js) : une carte par exploit, et une étiquette par exploit sur la carte de chaque compagnie. */
-.trophy-grid:has(.stunt-card) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.trophy-grid:has(.stunt-card:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.stunt-ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: var(--paper); border: 1px solid var(--line-2); }
-.stunt-line, .stunt-seas, .stunt-docks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; }
-.stunt-line .tag, .stunt-seas .tag { margin: 0; }
+/* Les exploits de la légende (ui/stunts.js) : dans votre cadre, une image chacun (ui/stuntart.js) ; une étiquette par exploit sur la carte de chaque compagnie. */
+.stunt-board { padding: 2px 10px 10px; } .stunt-board h3 { margin: 4px 2px 5px; cursor: help; }
+.stunt-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.stunt-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding-bottom: 6px; border: 2px solid #7c4f26; border-radius: 8px; overflow: hidden; text-align: center; background: var(--paper); cursor: help; } .stunt-tile.won { border-color: #c9921f; background: color-mix(in srgb, #e0b14a 20%, var(--paper)); }
+.stunt-pic { position: relative; width: 100%; height: 104px; overflow: hidden; background: #0b1630; } .stunt-pic canvas { display: block; image-rendering: pixelated; } canvas.still-pic { width: 100%; height: 100%; }
+.stunt-tile > b { margin-top: 3px; padding: 0 4px; font-size: 13.5px; line-height: 1.15; } .stunt-goal { padding: 0 6px; font-size: 12.5px; line-height: 1.2; color: var(--ink-2); } .stunt-tile > .road-cap { width: calc(100% - 20px); margin-top: 3px; } .stunt-tile > .small { margin-top: 2px; }
+.stunt-stamp { position: absolute; right: 6px; bottom: 7px; padding: 2px 8px; border: 2px solid #fff; border-radius: 5px; font-family: var(--stencil); font-size: 15px; color: #fff; background: rgba(44, 122, 75, 0.9); transform: rotate(-4deg); }
+.stunt-line, .stunt-docks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; } .stunt-docks { justify-content: center; }
+.stunt-line .tag { margin: 0; }
 .stunt-docks .chip { padding: 2px 8px; font-size: 11.5px; border-radius: 10px; }
 .bid-wait { margin-top: 3px; padding: 3px 7px; border-radius: 6px; background: #fbf1d6; border: 1px solid #e0c78a; }
 /* Rachats : la jauge de taille (dix tuiles au médaillon de l'acheteur, le repère du seuil au bout), le prix et le bouton
@@ -3541,13 +3523,8 @@ span.juke-btn { cursor: default; border-style: dashed; }
 /* Papiers réécrits (ui/shady.js papersCard) : la réplique du gang, et la piste écrite en petit au bas de la fenêtre. */
 .mafia-say { font-style: italic; color: #5b3a8c; margin: 6px 0 10px; }
 .papers-note { color: var(--muted); font-size: 11.5px; margin: 12px 0 0; padding-top: 8px; border-top: 1px dashed var(--line); }
-.mafia-country { margin: 12px 0; }
-.mafia-country-title { display: flex; align-items: center; gap: 6px; font-weight: 800; margin-bottom: 6px; }
 .mafia-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .mafia-grid .mafia-card { margin-bottom: 0; }
-.mafia-four { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
-.mafia-four .mafia-country { margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); }
-.mafia-four .mafia-grid { grid-template-columns: minmax(0, 1fr); }
 .mafia-card.compact { padding: 8px 10px; }
 /* Le partenariat du gang (ui/mafia.js gangCutLine, partnerLine) : la ligne dans un cadre aux couleurs de la Mafia hors de sa
    carte (carte de la cargaison, bilan du négoce, fenêtre d'achat), demande du propriétaire 2026-12-22 ; dans la carte du
@@ -3765,22 +3742,14 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .crew-due:is(:hover, :focus-visible) { border-color: var(--star); }
 
 /* ---------- Le Trident des Sept Mers (ui/challenge.js, ui/challengefilm.js) ---------- */
-/* La fenêtre du défi : l'hôte et sa phrase sur sa couleur, la règle, puis ce que l'on fait à gauche et le classement à droite. */
+/* La fenêtre de l'hôte de passage (ui/guestgames.js) : sa phrase sur sa couleur, et presque rien. Celle des autres : « La course », plus bas. */
 .dialog.tri-dialog { width: min(1240px, 100%); }
 .tri { display: flex; flex-direction: column; gap: 14px; }
 .tri-top { display: grid; grid-template-columns: auto minmax(0, 1fr) 300px; gap: 18px; align-items: center; padding: 14px 16px; border-radius: 12px; background: color-mix(in srgb, var(--host) 16%, var(--paper-2)); border-left: 6px solid var(--host); }
 .tri-say p { margin-top: 8px; }
 .tri-who { font-weight: 800; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.tri-game { font-family: var(--stencil); font-size: 32px; line-height: 1.1; letter-spacing: 0.02em; color: var(--ink); }
 .tri-side { display: flex; flex-direction: column; gap: 8px; }
-.tri-prize { display: flex; flex-direction: column; gap: 1px; padding: 9px 12px; border: 1px solid #b07a14; border-radius: 10px; background: #fdf6e2; color: #3a2c10; }
-.tri-prize small { font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; font-size: 11px; color: #8a5f12; }
-.tri-prize b { font-size: 16px; line-height: 1.2; }
 .tri-when { font-size: 13px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.tri-rules { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.45; }
-.tri-cols { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); gap: 22px; align-items: start; }
-.tri-cols h3 { margin: 12px 0 6px; }
-.tri-cols h3:first-child { margin-top: 0; }
 .tri-do { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .tri-do > .btn { align-self: flex-start; }
 .tri-do p { margin: 2px 0; }
@@ -3790,12 +3759,11 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-art { display: block; width: 84px; line-height: 0; border-radius: 6px; overflow: hidden; background: var(--paper-2); }
 .tri-art > * { width: 100%; height: auto; }
 .tri-name { font-family: var(--stencil); font-size: 17px; letter-spacing: 0.03em; line-height: 1.15; }
-.tri-flags, .tri-ports, .tri-pins { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tri-flags, .tri-ports { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tri-flag { width: 34px; line-height: 0; border: 1px solid var(--line-2); }
 .tri-flag > * { width: 100%; height: auto; }
 .tri-port { border: 1px solid var(--line-2); background: var(--paper-2); border-radius: 999px; padding: 3px 11px; font: inherit; font-size: 13px; color: var(--ink); }
 .tri-port:hover { border-color: var(--navy); }
-.tri-pins { gap: 12px; padding: 4px 2px 8px; }
 .tri-pin { position: relative; width: 24px; height: 30px; border-left: 3px solid var(--ink-2); }
 .tri-pin::before { content: ''; position: absolute; left: 0; top: 0; width: 21px; height: 14px; background: var(--c); clip-path: polygon(0 0, 100% 0, 78% 50%, 100% 100%, 0 100%); }
 .tri-pin.left { opacity: 0.42; }
@@ -3809,7 +3777,6 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-plant input { width: 24px; height: 24px; margin: 0; accent-color: var(--navy); }
 .tri-plant-text { display: flex; flex-direction: column; gap: 1px; }
 .tri-plant-text b { font-size: 15.5px; }
-.tri-row.tri-stopport { grid-template-columns: minmax(0, 1fr) auto; margin-left: 24px; }
 .tri-late { display: flex; flex-direction: column; gap: 1px; margin: 8px 0; padding: 8px 12px; border: 1px solid var(--bad); border-radius: 8px; background: color-mix(in srgb, var(--bad) 9%, var(--paper)); color: var(--bad); font-size: 14.5px; }
 .tri-line { font-size: 13.5px; padding: 5px 10px; margin: 6px 0; border-radius: 8px; border: 1px solid #d9b968; background: #fdf6e2; color: #3a2c10; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .tri-line .muted { color: #7a673c; }
@@ -3834,8 +3801,6 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-piece.sea { opacity: 0.75; }
 .tri-pts { grid-row: span 3; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #d9a13a; color: #2c2008; font-size: 17px; font-variant-numeric: tabular-nums; }
 .tri-do > .tri-port { align-self: flex-start; justify-self: start; }
-.tri-works { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
-.tri-work { display: flex; flex-direction: column; gap: 2px; padding: 8px 11px; border: 1px dashed var(--line-2); border-radius: 10px; }
 .tri-prices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 18px; }
 .tri-price { display: grid; grid-template-columns: minmax(0, 1fr) auto 14px minmax(74px, auto); gap: 8px; align-items: center; padding: 3px 2px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .tri-price > .tri-port { justify-self: start; }
@@ -3869,6 +3834,92 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .tri-suspect.on { border-color: var(--navy); box-shadow: inset 4px 0 0 var(--navy); }
 .tri-out { text-decoration: line-through; }
 .tri-suspect > .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* La course de l'été (ui/summerstage.js, ui/tridentrace.js ; choix du propriétaire, 2027-01-01) : la mer et les plaques des compagnies en
+   haut, la règle et le prix sur deux écriteaux, puis les cartes des navires (ui/summerkit.js shipCard). Le dessin fait 1240 pixels de large. */
+.dialog.tw-dialog { width: min(1246px, 100%); padding: 0; overflow: hidden auto; border: 3px solid #1b1030; border-radius: 12px; }
+.tw-dialog > .dialog-buttons { margin: 0 20px 12px; }
+.tw-scene { position: relative; width: 1240px; overflow: hidden; border-bottom: 3px solid #e8b84a; }
+.tw-scene > canvas { position: absolute; left: 0; top: 0; display: block; image-rendering: pixelated; }
+.tw-sea { position: relative; }
+.tw-host { position: absolute; left: 16px; top: 13px; }
+.tw-host canvas { box-shadow: 0 0 0 2px #120b1e, 0 0 0 5px #e8b84a, 0 0 0 6px #fff0b8, 0 0 0 8px #120b1e; }
+.tw-say { position: absolute; left: 208px; top: 52px; max-width: 760px; }
+.tw-say b { display: block; font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: color-mix(in srgb, var(--host) 70%, #17222c); }
+.tw-say.tri-say p { margin: 0; padding: 9px 16px; font-size: 17px; }
+.tw-plate { position: absolute; left: 20px; display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 318px; height: 68px; padding: 0 10px 0 7px; border-radius: 7px; color: #fff; background: linear-gradient(rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.22)), color-mix(in srgb, var(--co) 70%, #101a22); box-shadow: 0 0 0 2px #120b1e, 0 3px 6px rgba(10, 5, 20, 0.5), inset 0 2px rgba(255, 255, 255, 0.22); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.tw-plate.me { box-shadow: 0 0 0 2px #120b1e, 0 0 0 5px #e8b84a, 0 0 0 6px #120b1e, 0 3px 8px rgba(10, 5, 20, 0.6), inset 0 2px rgba(255, 255, 255, 0.22); }
+.tw-plate i { min-width: 24px; font: 700 26px/1 var(--stencil); text-align: center; }
+.tw-plate .leader-face { flex: none; width: var(--face, 64px) !important; height: var(--face, 64px) !important; image-rendering: auto; }
+.tw-plate .leader-face + .leader-face { margin-left: -6px; }
+.tw-plate > span { min-width: 0; display: grid; line-height: 1.15; }
+.tw-plate b { font-family: var(--stencil); font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tw-plate.team { --face: 52px; gap: 8px; }
+.tw-plate.team b { font-size: 14.5px; }
+.tw-plate small { font-size: 13.5px; font-weight: 600; }
+.tw-plate small.more { font-size: 12px; opacity: 0.85; }
+.tw-left { position: absolute; display: grid; justify-items: center; transform: translateX(-50%); color: #fff5dc; font-size: 15px; font-weight: 700; text-shadow: 0 1px 0 #120b1e, 0 0 5px #120b1e, 0 0 5px #120b1e; white-space: nowrap; }
+.tw-left b { font-family: var(--stencil); font-size: 30px; line-height: 1; }
+.tw-signs { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 20px; padding: 0 20px 14px; }
+.tw-title, .tw-win { box-sizing: border-box; min-height: 118px; border: 3px solid #e8b84a; outline: 2px solid #120b1e; background: #1b1030; color: #fff5dc; box-shadow: 0 3px 10px rgba(10, 5, 20, 0.6); }
+.tw-title { padding: 7px 18px 9px; text-align: center; }
+.tw-title small { display: block; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; color: #d9cbe6; }
+.tw-title b { display: block; font-family: var(--stencil); font-size: 36px; line-height: 1.05; letter-spacing: 0.02em; color: #ffd877; }
+.tw-title p { margin: 2px 0 0; font-size: 16.5px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.tw-title p.soft { font-size: 14px; font-weight: 500; color: #d9cbe6; }
+.tw-win { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; }
+.tw-win[title] { cursor: help; }
+.tw-win canvas { flex: none; width: 84px; height: 84px; image-rendering: pixelated; }
+.tw-win span { display: grid; }
+.tw-win small { font-size: 13px; font-weight: 700; color: #d9cbe6; }
+.tw-win b { font-family: var(--stencil); font-size: 21px; line-height: 1.1; color: #ffd877; }
+/* Dessous : tout prend la largeur, les cartes des navires vont par deux. */
+.tri-do.tw-do { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; align-items: center; padding: 12px 20px 14px; }
+.tw-do > * { grid-column: 1 / -1; }
+.tw-do > .tw-ship:not(.wide), .tw-do > .tri-row, .tw-do > .tw-sums { grid-column: auto; }
+.tw-sums { display: grid; gap: 4px; padding: 0 6px; }
+.tw-do .tri-clues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 34px; }
+.tw-do .tri-clues li { margin: 0; }
+.tw-do .tri-prices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tri-votes { display: flex; align-items: baseline; gap: 10px; }
+.tw-do > .btn { justify-self: start; }
+.tw-do > h3 { margin: 6px 0 0; }
+.tw-do > h3:first-child { margin-top: 0; }
+.tw-do > h3[title], .tw-head[title] > h3 { cursor: help; }
+.tw-do .tri-fill .bar { height: 16px; border: 2px solid var(--ink-2); border-radius: 9px; background: var(--paper-2); }
+.tw-do .tri-fill .bar > span { border-radius: 0; }
+.tw-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin-top: 6px; }
+.tw-do > .tw-head:first-child { margin-top: 0; }
+.tw-head h3 { margin: 0; }
+.tw-head > span { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tw-gap { width: 12px; }
+.tw-ship { display: grid; grid-template-columns: minmax(0, 1fr) minmax(132px, auto) auto; align-items: center; gap: 10px; min-height: 64px; box-sizing: border-box; padding: 6px 8px 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.tw-ship.on { border-color: var(--co, var(--line)); box-shadow: inset 4px 0 0 var(--co, var(--line)); }
+.tw-go { min-width: 0; }
+.tw-named { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; }
+.tw-named b { font-family: var(--stencil); font-size: 17px; line-height: 1.1; }
+.tw-named small { font-size: 13px; color: var(--ink-2); }
+.tw-line { position: relative; display: block; height: 30px; margin-right: 6px; background: radial-gradient(circle, var(--co) 1.6px, transparent 2px) 0 100% / 9px 9px repeat-x; }
+.tw-line.still { background: none; }
+.tw-art { position: absolute; bottom: 2px; left: calc(var(--done) * (100% - 84px)); width: 84px; line-height: 0; }
+.tw-art > * { width: 100%; height: auto; }
+.tw-to { display: grid; line-height: 1.25; font-size: 15px; white-space: nowrap; }
+.tw-to small { font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tw-to small.neg { color: var(--bad); font-weight: 700; }
+.tw-port { padding: 0; border: 0; background: none; font: inherit; font-size: 15.5px; font-weight: 700; text-align: left; color: var(--ink); cursor: var(--cursor-click); }
+.tw-port:is(:hover, :focus-visible) { text-decoration: underline; }
+.tw-side { min-width: 0; text-align: right; }
+.tw-ship:not(.wide) .tw-side > .tri-go { max-width: 210px; }
+.tw-side:empty { display: none; }
+.tw-no { font-size: 13px; color: var(--muted); }
+.tw-plant { display: flex; align-items: center; gap: 8px; width: 170px; min-height: 44px; box-sizing: border-box; padding: 3px 8px; border: 2px solid #d9b968; border-radius: 9px; background: #fdf6e2; color: #3a2c10; text-align: left; cursor: var(--cursor-click); }
+.tw-plant.no { border-style: dashed; border-color: var(--line-2); background: var(--paper-2); color: var(--ink-2); }
+.tw-plant:hover { border-color: var(--navy); }
+.tw-plant input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--navy); }
+.tw-plant .tri-pin { flex: none; height: 26px; margin-right: 2px; }
+.tw-plant > span:last-child { display: grid; line-height: 1.15; }
+.tw-plant b { font-size: 15.5px; }
+.tw-plant small { display: flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.tw-ship.tri-stopport { grid-template-columns: minmax(0, 1fr) auto; margin-left: 24px; }
 /* Viser un point de la mer (ui/aim.js) : la bande en haut de la carte, puis le prix du détour au milieu de l'écran, sans
    voile : la carte glisse quand la fenêtre cacherait le point choisi (choix du propriétaire, 2026-12-31). */
 .aim-bar { position: fixed; z-index: 31; left: 50%; transform: translateX(-50%); top: calc(var(--hud-h) + var(--safe-t) + 60px); display: flex; align-items: center; gap: 14px; padding: 9px 12px 9px 18px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: var(--shadow); font-size: 16px; font-weight: 600; }
@@ -4055,3 +4106,205 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .loan-keep { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .loan-auto:not(.on) .loan-keep { opacity: 0.55; }
 .loan-auto .seg button.active { background: var(--navy); color: #fff; }
+/* ---------- Une concurrente à vendre (page 🚩, ui/companylot.js) : son quai, sa plaque, son étiquette de prix ---------- */
+.lot { --co-deep: color-mix(in srgb, var(--co) 72%, #101a22); position: relative; display: flex; flex-direction: column; margin-block: 7px; border: 3px solid var(--co-deep); border-radius: 11px; overflow: hidden; background: color-mix(in srgb, var(--co) 13%, var(--paper-2)); box-shadow: 0 3px 7px rgba(20, 30, 40, 0.22); }
+.lot-view { position: relative; height: 140px; overflow: hidden; background: #8fb4cc; }
+.lot-view canvas { display: block; image-rendering: pixelated; }
+button.lot-plate { width: 100%; border: 0; font: inherit; text-align: left; cursor: pointer; }
+button.lot-plate .lot-has::after { content: '▾'; font-size: 13px; opacity: 0.85; }
+.unfolded > .lot-plate .lot-has::after { content: '▴'; }
+.lot-plate { display: flex; align-items: center; gap: 9px; padding: 4px 12px 4px 10px; color: #fff; background: linear-gradient(rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.2)), var(--co-deep); box-shadow: inset 0 2px rgba(255, 255, 255, 0.22), inset 0 -2px rgba(0, 0, 0, 0.28); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
+.lot-plate .badge-wrap { line-height: 0; }
+.lot-plate > b { font-family: var(--stencil); font-size: 20px; line-height: 1.2; letter-spacing: 0.02em; }
+.lot-has { display: flex; align-items: center; gap: 10px; margin-left: auto; font-size: 14px; font-variant-numeric: tabular-nums; }
+/* L'étiquette de prix pend à une ficelle, en haut de l'image ; elle se balance sous la souris. */
+.lot-tag { position: absolute; top: 14px; right: 18px; cursor: help; transform-origin: 50% -14px; filter: drop-shadow(0 2px 2px rgba(20, 20, 10, 0.4)); }
+.lot-tag::before { content: ''; position: absolute; z-index: 1; left: 50%; top: -16px; width: 2px; height: 22px; margin-left: -1px; background: #7a5a34; }
+.lot-card { display: grid; justify-items: center; width: 92px; text-align: center; padding: 19px 9px 8px; color: #24180a; background: radial-gradient(circle at 50% 9px, #7a5a34 2px, #c79a4a 2.5px 4.5px, transparent 5px), linear-gradient(100deg, #fdf4da, #ecd9ab); clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% 100%, 0 100%, 0 13px); }
+.lot-card b { white-space: nowrap; font-family: var(--stencil); font-size: 18px; line-height: 1.1; }
+.lot-card span { font-size: 12px; line-height: 1.15; color: #6b5332; }
+.lot-tag:hover { animation: lot-sway 1.1s ease-in-out; }
+@keyframes lot-sway { 25% { transform: rotate(5deg); } 60% { transform: rotate(-3deg); } 85% { transform: rotate(1deg); } }
+.lot-foot { display: flex; align-items: center; gap: 12px; padding: 8px 12px 6px 10px; }
+.lot-foot .leader-face { flex: none; border: 2px solid var(--line-2); border-radius: 4px; }
+.lot-foot .btn { flex: none; }
+.lot-boss { flex: 0 1 196px; min-width: 0; font-size: 12.5px; line-height: 1.25; cursor: help; }
+.lot-boss > div:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lot-boss span { color: var(--muted); }
+.lot-road { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.lot-road .vic-bar { flex: 1; }
+.lot-lamps { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.lot-foot .lot-lamps { flex: 1; justify-content: flex-end; gap: 4px; } .lot-foot > .lot-lamps .lot-lamp { padding-right: 7px; font-size: 12.5px; }
+.lot-lamp { --l: var(--flag-bad); display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px 1px 3px; border-radius: 11px; font-size: 13px; font-weight: 600; white-space: nowrap; background: color-mix(in srgb, var(--l) 13%, transparent); }
+.lot-lamp.on { --l: var(--flag-good); }
+.lot-lamp i { display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; font: 800 11px/1 sans-serif; color: #fff; background: var(--l); }
+.lot-made { flex: none; font-family: var(--stencil); font-size: 16px; }
+.lot-note { padding: 0 12px 7px; font-size: 13px; color: var(--ink-2); }
+.lot-warn { padding: 0 12px 6px; font-size: 13px; color: var(--warn, #9a5b00); font-weight: 600; }
+.rank-between { line-height: 1.35; color: var(--ink-2); } /* « Entre vous » (sim/leadersay.js betweenYou) */
+.lot-claim { padding: 0 10px 9px; } .lot-claim .rival-break { margin-top: 0; }
+.lot-more { display: grid; gap: 8px; padding: 9px 12px 9px; border-bottom: 1px solid var(--line); background: var(--paper); font-size: 13px; }
+.lot.sold .lot-view { height: 92px; }
+/* La fenêtre de l'offre (ui/companyoffer.js) : la même compagnie en grand, le prix qu'on tire le long du rail, ses navires dessinés. */
+.dialog.deal-box { padding: 0; width: min(820px, 100%); overflow: hidden auto; }
+.deal { --co-deep: color-mix(in srgb, var(--co) 72%, #101a22); display: grid; grid-template-columns: minmax(0, 1fr); background: color-mix(in srgb, var(--co) 9%, var(--paper)); }
+.deal > * { margin: 0 20px; }
+.deal > .deal-view { height: 196px; margin: 0; }
+.deal > h2.lot-plate { margin: 0; padding: 6px 20px; }
+.deal h2.lot-plate b, .deal h2.lot-plate b * { color: inherit; } .deal h2 b { font-size: 24px; line-height: 1.2; font-weight: 700; }
+.deal-offer { display: flex; align-items: stretch; gap: 22px; padding: 16px 0 12px; }
+.deal-rail-box { position: relative; flex: 1; min-width: 0; }
+.deal-rail { --tw: 104px; position: relative; height: 72px; }
+.deal-track { position: absolute; left: calc(var(--tw) / 2 - 4px); right: calc(var(--tw) / 2 - 4px); top: 3px; height: 9px; border-radius: 5px; background: linear-gradient(90deg, transparent calc(var(--top) * 100%), var(--paper-3) 0), repeating-linear-gradient(120deg, transparent 0 5px, rgba(0, 0, 0, 0.16) 5px 7px), var(--heat); background-size: auto; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), 0 1px rgba(255, 255, 255, 0.6); }
+.deal-rail .lot-tag { top: 10px; right: auto; left: calc(var(--k) * (100% - var(--tw))); width: var(--tw); pointer-events: none; transform-origin: 50% -4px; }
+.deal-rail .lot-tag::before { top: -9px; height: 16px; }
+.deal-rail .lot-card { width: auto; padding: 21px 6px 10px; }
+.deal-rail .lot-card b { font-size: 21px; }
+.deal-rail input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: grab; }
+.deal-rail input:active { cursor: grabbing; }
+.deal-rail input::-webkit-slider-thumb { -webkit-appearance: none; width: var(--tw); height: 72px; }
+.deal-rail input { -webkit-appearance: none; appearance: none; }
+.deal-rail input::-moz-range-thumb { width: var(--tw); height: 72px; border: 0; }
+.deal-rail input:focus-visible ~ *, .deal-rail:has(input:focus-visible) .lot-card { outline: 2px solid var(--navy); }
+.deal-ends { position: absolute; inset: 19px 0 auto; display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.deal-ends > span { display: grid; width: 104px; justify-items: center; } .deal-ends b { font-weight: 600; } .deal-ends small { font-size: 12px; color: var(--muted); }
+.deal-ends .shut b { color: var(--muted); text-decoration: line-through; } .deal-ends .shut small { white-space: nowrap; color: var(--warn, #9a5b00); }
+.deal-vote { flex: none; display: grid; align-content: center; justify-items: center; min-width: 132px; padding: 4px 14px; border-left: 1px solid var(--line-2); font-size: 14px; color: var(--ink-2); cursor: help; }
+.deal-vote b { font-family: var(--stencil); font-size: 40px; line-height: 1; }
+.deal-fleet-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; } .deal-fleet-head b { margin-right: auto; cursor: help; }
+.deal-ships { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 7px; max-height: calc(36 * var(--vh)); overflow-y: auto; }
+.deal-ship { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 4px 9px 5px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--paper-2); font: inherit; font-size: 12px; text-align: left; color: var(--muted); cursor: pointer; }
+.deal-ship-art { grid-column: 1 / -1; height: 42px; display: grid; align-items: end; overflow: hidden; }
+.deal-ship .nm { overflow: hidden; font-size: 14px; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; } .deal-ship-age { grid-column: 1 / -1; }
+.deal-ship-price { align-self: center; font-size: 13px; color: var(--ink-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+.deal-ship.sold { background: var(--paper-3); } .deal-ship.sold .deal-ship-art { opacity: 0.35; filter: grayscale(1); }
+.deal-ship.sold .nm { text-decoration: line-through; } .deal-ship.sold .deal-ship-price { color: var(--good); } .deal-ship.sold .deal-ship-price::before { content: '+'; }
+.deal-title { margin-top: 12px; font-family: var(--stencil); font-size: 16px; }
+.deal-after { display: flex; flex-wrap: wrap; gap: 3px 20px; font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.deal-after b { color: var(--ink); } .deal-after b.warn-text { color: var(--warn, #9a5b00); } .deal-after i { margin: 0 4px; font-style: normal; color: var(--muted); }
+.deal-foot { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 12px 20px; font-size: 13.5px; line-height: 1.35; border-top: 1px solid var(--line-2); background: var(--paper-2); }
+.deal > .deal-foot { margin: 12px 0 0; }
+.deal-foot .grow { flex: 1; min-width: 0; } .deal-foot .btn { flex: none; }
+/* Les trois autres routes (ui/roadlot.js) : votre quai en grand, ce qu'on y gagne pendu dans l'image, les concurrentes en petit. */
+.road-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-bottom: 14px; }
+.lot.road .lot-view { height: 190px; }
+.road-rank { min-width: 15px; font-family: var(--stencil); font-size: 20px; text-align: center; opacity: 0.9; }
+.road-main { flex: 1; min-width: 0; display: grid; gap: 5px; } .lot-foot .road-main .lot-lamps { justify-content: flex-start; } .road-main .lot-road { margin: 0; }
+/* Les colonnes : les mêmes dans l'image et chez chaque concurrente, pour se lire de haut en bas. */
+.road-cols { display: grid; grid-template-columns: 14% repeat(var(--n), minmax(0, 1fr)); column-gap: 3px; padding: 6px 8px 7px; }
+.road-hang { position: absolute; inset: 0; padding-block: 0; }
+.road-cell { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0; border: 0; border-radius: 6px; background: none; font: inherit; color: inherit; text-align: center; }
+button.road-cell { cursor: pointer; } .road-star { cursor: help; }
+.road-hang button.road-cell:hover :is(.deed-medal, .road-cup) { transform-origin: 50% 0; animation: lot-sway 1.1s ease-in-out; }
+.road-name { display: grid; justify-items: center; gap: 1px; font-size: 11px; letter-spacing: -0.015em; line-height: 1.12; font-weight: 600; font-variant-numeric: tabular-nums; } .road-name b { font-size: 12.5px; font-weight: 800; }
+.road-hang .road-name { min-width: 54px; margin-top: 3px; padding: 2px 1px 3px; border-radius: 4px; color: #fff; background: rgba(16, 26, 36, 0.78); } .road-hang:not(.road-shelf) .road-name > span:lang(en) { font-size: 10.3px; letter-spacing: -0.025em; } /* « Whistleblower » tient dans sa case */
+.road-cell.picked .road-name { box-shadow: 0 0 0 2px var(--gold, #e0b14a); border-radius: 4px; }
+.road-cell .deed-medal { display: block; } .road-cell .deed-medal:not(.on) :is(.deed-ribbon, .deed-disc:not(.lit)), .road-cup:not(.on) i:not(.lit) { filter: grayscale(1) brightness(1.3) contrast(0.7); opacity: 0.72; }
+.road-cell .lit { clip-path: inset(calc(100% - var(--f)) -4px -4px -4px); }
+.road-hang .deed-medal { width: 50px; height: 88px; filter: drop-shadow(0 2px 2px rgba(10, 20, 30, 0.45)); }
+.road-hang .deed-ribbon { left: 15px; width: 20px; height: 46px; clip-path: none; } .road-hang .deed-disc { left: 0; top: 38px; width: 50px; height: 50px; } .road-hang .deed-disc svg { width: 35px; height: 35px; }
+/* Une concurrente : un bandeau, puis ses colonnes. */
+.road-row .lot-plate { gap: 6px; padding: 2px 10px 2px 6px; } .road-row .lot-plate > b { font-size: 15px; letter-spacing: 0; } .road-row .lot-plate .nm { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.road-boss { flex: none; font-size: 12.5px; opacity: 0.92; cursor: help; } .road-row .lot-plate .lot-road { flex: 1; min-width: 110px; margin: 0 0 0 10px; } .road-row .lot-plate .lot-road b { font-size: 13px; }
+.road-who { display: grid; place-items: center; min-width: 0; cursor: help; } .road-who .leader-face { flex: none; border: 2px solid var(--line-2); border-radius: 4px; }
+.lot-plate .road-score { flex: none; margin-left: 6px; font-size: 12.5px; } .road-score b { font-size: 15px; }
+/* « Gagnés seulement » (ui/roadlot.js) : toutes les médailles avancent de --go colonnes vers la droite, celles qui manquent sortent de l'image ; la première
+   à partir est au bout du côté où l'on va. --since : le temps passé depuis le clic. */
+.road-hang { --x: calc(var(--go) * (100% + 3px) - 7px); --t: 720ms; } .road-hang:is(.leave, .gone) .road-cell { transform: translateX(var(--x)); } .road-hang.gone .far { visibility: hidden; } .road-hang.leave .far { animation-name: road-out !important; animation-fill-mode: both !important; } .road-hang:is(.leave, .back) .road-cell { pointer-events: none; }
+.road-hang.leave .road-cell { --d: calc((var(--n) - 1 - var(--i)) * 38ms - var(--since)); animation: road-go var(--t) var(--d) cubic-bezier(0.5, 0, 0.25, 1) backwards; } .road-hang.back .road-cell { --d: calc(var(--i) * 38ms - var(--since)); animation: road-come var(--t) var(--d) cubic-bezier(0.5, 0, 0.25, 1) backwards; }
+.road-hang:is(.leave, .back) .deed-medal { transform-origin: 50% 0; animation: road-trail calc(var(--t) + 420ms) var(--d) ease-in-out both; } .road-hang.back .deed-medal { --turn: -1; }
+@keyframes road-go { from { transform: none; } } @keyframes road-out { from { transform: none; } 99% { visibility: visible; } to { transform: translateX(calc(var(--x) + 12px)); visibility: hidden; } } @keyframes road-come { from { transform: translateX(var(--x)); } }
+@keyframes road-trail { 24% { transform: rotate(calc(var(--turn, 1) * 15deg)); } 55% { transform: rotate(calc(var(--turn, 1) * -9deg)); } 76% { transform: rotate(calc(var(--turn, 1) * 4deg)); } 90% { transform: rotate(calc(var(--turn, 1) * -1.5deg)); } }
+/* Une capsule : la barre dans son cadre, le nombre écrit dedans. */
+.road-cap { position: relative; display: block; box-sizing: border-box; width: 100%; max-width: 168px; height: 17px; border: 1.5px solid #10202c; border-radius: 9px; overflow: hidden; background: #31414d; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.28); }
+.road-cap i { position: absolute; inset: 0 auto 0 0; width: var(--f); border-radius: 7px 3px 3px 7px; background: linear-gradient(rgba(255, 255, 255, 0.34), transparent 45%, rgba(0, 0, 0, 0.16)), var(--cap, #2f7bd8); }
+.road-name .road-cap b, .road-cap b { position: relative; display: block; overflow: hidden; padding: 0 5px; font-size: 11.5px; font-weight: 800; line-height: 14px; letter-spacing: 0; text-align: center; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.75); }
+.victory-page .vic-bar.vic-road { height: 15px; box-sizing: border-box; border: 1.5px solid #10202c; border-radius: 9px; background: #31414d; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.28); } .victory-page .vic-bar.vic-road > span { border-radius: 7px 3px 3px 7px; background-image: linear-gradient(rgba(255, 255, 255, 0.34), transparent 45%, rgba(0, 0, 0, 0.16)); } .victory-page .vic-road .vic-mark { background: rgba(255, 255, 255, 0.72); }
+.victory-page :is(.deed-card, .trophy-card) :is(.rec-bar, .vic-bar) { height: 11px; box-sizing: border-box; border: 1.5px solid #10202c; border-radius: 6px; background: #31414d; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45); }
+.road-extra { padding: 0 10px 8px; } .road-row { margin-block: 4px; } .road-row .deed-medal { zoom: 0.86; }
+.road-card { padding: 0 10px 9px; } .road-card > * { background: var(--paper); } .road-notes-foot { display: flex; flex-wrap: wrap; gap: 0 22px; padding: 0 12px 8px; } .road-notes-foot p { margin: 0; }
+/* Les trophées sur leur planche. */
+.road-top { position: relative; display: grid; place-items: end center; width: 100%; height: 68px; padding-bottom: 7px; } .road-top::after { content: ''; position: absolute; inset: auto -3px 0; height: 8px; background: linear-gradient(#c08a4e, #7c4f26); box-shadow: 0 3px 3px rgba(10, 20, 30, 0.3); }
+.road-cup { position: relative; display: block; line-height: 0; } .road-cup i.lit { position: absolute; inset: 0; } .road-cup svg { width: 46px; height: 61px; }
+.road-top em { position: absolute; z-index: 1; right: calc(50% - 38px); bottom: 12px; padding: 1px 5px; border-radius: 8px; font: 800 11px/1.3 var(--sans, sans-serif); color: #fff; background: #8a5a1c; }
+.road-shelf .road-name { width: 100%; box-sizing: border-box; } .road-of { font-size: 12px; font-weight: 700; } .road-perk { font-size: 11.5px; font-weight: 600; color: var(--flag-good); } :is(.road-hang, .road-case) .road-perk { color: #ffdf8a; } .road-name > .road-cap { margin-top: 2px; } .road-name .neg { color: var(--neg, #a33); } .road-hang .road-name .neg { color: #ffb3a6; }
+/* « Compagnie légendaire » : les dix trophées debout sur le quai (ui/stuntart.js quayStone), leurs plaques sur le mur de pierre. */
+.victory-page[data-vic="legend"] .lot-view { height: auto; } .road-sea { height: 196px; overflow: hidden; } .road-quay { position: relative; display: flow-root; } .road-quay > .still-pic { position: absolute; inset: 0; }
+.road-hang.road-stand { --x: calc(var(--go) * (100% + 3px)); position: relative; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin-top: -62px; padding: 0 6px 8px; }
+.road-stand .road-cup:not(.on) i:not(.lit) { opacity: 0.88; } .road-stand .road-top { padding-bottom: 0; filter: drop-shadow(0 2px 2px rgba(10, 20, 30, 0.5)); } .road-stand .road-top::after { display: none; } .road-stand .road-top em { bottom: 4px; } .road-stand .road-top em.who { right: auto; left: calc(50% - 40px); } .road-stand .road-name { flex: 1; align-content: start; width: 100%; box-sizing: border-box; margin-top: 10px; padding: 3px 3px 5px; } .road-stand .road-name > :last-child { align-self: end; } .road-stand .road-name { grid-template-rows: auto 1fr; }
+.road-hang.road-stand .road-name { background: rgba(16, 26, 36, 0.9); }
+.road-hang.road-stand button.road-cell:hover .road-cup { transform-origin: 50% 100%; }
+.road-row .road-shelf .road-name { margin-top: 4px; }
+/* La vitrine des records libres. */
+.road-case { margin-block: 7px; border: 5px solid #7c4f26; border-radius: 8px; padding: 6px 8px 8px; color: #f3ead6; background: linear-gradient(115deg, rgba(255, 255, 255, 0.13) 0 18%, transparent 18% 24%, rgba(255, 255, 255, 0.08) 24% 31%, transparent 31%), linear-gradient(#22384a, #16242f); box-shadow: inset 0 0 0 2px #c08a4e, 0 3px 7px rgba(20, 30, 40, 0.25); }
+.road-case h3 { margin: 2px 4px 0; color: #f0c86a; cursor: help; }
+.road-case > .road-shelf { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); column-gap: 3px; margin-top: 4px; } .road-case .road-name { margin: 4px 0 2px; padding: 1px 6px 2px; } .road-case .road-card { padding: 6px 0 2px; color: var(--ink); } .road-case > p { margin: 5px 4px 0; }
+/* L'ombre, de nuit (ui/roadlot.js shadowRoad) : quatre arrière-salles (ui/gangrooms.js), l'avis de recherche, le petit compas. La page change les couleurs
+   de base pour elle seule : tout ce qui s'y pose est donc sombre, de jour comme en mode sombre. */
+.victory-page[data-vic="shadow"] { --paper: #1d1630; --paper-2: #261d3d; --paper-3: #33274f; --ink: #f1ebfa; --ink-2: #cdc2e0; --muted: #a79bbf; --line: #3b2f58; --line-2: #55457a; --vic-text: #c9b2f2; --vic-line: #8f63d6; --good: #7fce9c; --warn: #f2b866; --flag-good: #6fc492; --flag-bad: #e0705a; color: var(--ink); }
+.panel-body:has(.victory-page[data-vic="shadow"]) { background: linear-gradient(#171026, #0f0a1a); }
+.victory-page[data-vic="shadow"] .lot { background: color-mix(in srgb, var(--co) 15%, #171026); } .victory-page[data-vic="shadow"] .lot-view { height: auto; background: none; }
+.rooms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; background: #07050d; }
+.room { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; font: inherit; color: #f1ebfa; background: #120c20; } button.room { cursor: pointer; } button.room:hover .still-pic { filter: brightness(1.16); } button.room.picked { box-shadow: 0 0 0 3px #e0b14a; z-index: 1; }
+.room-view { position: relative; display: block; height: 184px; overflow: hidden; background: #0a0714; } .room-star { position: absolute; top: 6px; left: 7px; line-height: 0; filter: drop-shadow(0 0 6px rgba(10, 5, 25, 0.9)); } .room-star svg { width: 42px; height: 42px; }
+.room-table { position: absolute; inset: auto 0 4px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; } .room-table em { justify-self: center; align-self: end; margin-left: 32px; padding: 0 4px; border-radius: 8px; font: 800 12px/1.3 var(--sans, sans-serif); color: #fff; background: #5b3a8c; box-shadow: 0 0 0 1.5px #c9b2f2; }
+.room-plate { flex: 1; display: grid; align-content: start; justify-items: center; gap: 1px; padding: 5px 4px 6px; font-size: 13.5px; line-height: 1.2; border-top: 2px solid #8f63d6; background: linear-gradient(#35225a, #22153c); } .room-plate b { font-size: 14.5px; } .room-plate .on { color: #ffdf8a; font-weight: 700; } .room-plate .neg { font-size: 12px; color: #ff9a8a; }
+.road-row .room { min-height: 96px; border-radius: 5px; overflow: hidden; cursor: help; } .road-row .room-view { flex: 1; height: auto; } .road-row .room-view canvas { position: absolute; inset: 0; } .road-row .room-star { top: 4px; left: 4px; } .road-row .room-star svg { width: 32px; height: 32px; } .room-left { position: absolute; right: 4px; bottom: 4px; padding: 1px 6px; border-radius: 8px; font-size: 12px; background: rgba(18, 10, 34, 0.86); } .room-left.on { color: #ffdf8a; }
+.wanted { position: relative; flex: none; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: 94px; box-sizing: border-box; padding: 5px 6px 7px; color: #2b1a0a; background: radial-gradient(circle at 12% 88%, rgba(90, 50, 10, 0.34), transparent 40%), radial-gradient(circle at 92% 8%, rgba(90, 50, 10, 0.3), transparent 36%), linear-gradient(160deg, #efdcae, #cfae70); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.5); transform: rotate(-1.6deg); cursor: help; }
+.wanted::before { content: ''; position: absolute; top: 3px; left: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f4f4f4, #5a5a60); } .wanted > b { margin-top: 5px; font-family: var(--stencil); font-size: 12.5px; line-height: 1.3; text-transform: uppercase; } :lang(en) .wanted > b { font-size: 15px; line-height: 1.1; } .lot-foot .wanted .leader-face, .road-who .wanted .leader-face { border: 2px solid #5a3a1a; border-radius: 0; filter: sepia(0.55) contrast(1.05); } .wanted > span:not(.road-cap) { font-size: 11.5px; font-weight: 700; line-height: 1.25; } .wanted .road-cap { --cap: #8c2a20; }
+.wanted em { position: absolute; top: 54%; left: -5px; right: -5px; padding: 1px 0; border: 2.5px solid #b3261e; border-radius: 4px; font-family: var(--stencil); font-style: normal; font-size: 14px; line-height: 1.15; text-align: center; text-transform: uppercase; color: #b3261e; background: rgba(247, 232, 196, 0.86); transform: rotate(-11deg); }
+.road-who .wanted { width: 78px; padding: 2px 5px 5px; } .road-who .wanted > b { margin-top: 4px; font-size: 10.5px; } .road-who .wanted > span:not(.road-cap) { display: none; } .road-who .wanted .road-cap { height: 15px; margin-top: 3px; } .road-who .wanted .road-cap b { font-size: 10.5px; line-height: 12px; } .road-who .wanted em { font-size: 11px; }
+.room-fall { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: help; } .room-fall b { font-family: var(--stencil); font-size: 18px; } .room-dial { width: 168px; height: 42px; border: 1.5px solid #c9b2f2; border-radius: 6px; overflow: hidden; } .room-state { display: grid; gap: 4px; }
+.room-gangs { padding: 8px; border-radius: 8px; } .room-gangs .mafia-grid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); } .room-gangs .mafia-legend { margin: 8px 0 0; }
+.road-evil .road-cap { --cap: #8f63d6; } .road-evil { border-color: #3a2a55; background: linear-gradient(115deg, rgba(255, 255, 255, 0.09) 0 18%, transparent 18% 24%, rgba(255, 255, 255, 0.05) 24% 31%, transparent 31%), linear-gradient(#2a1c44, #150d26); box-shadow: inset 0 0 0 2px #7a5cae, 0 3px 7px rgba(0, 0, 0, 0.4); } .road-evil h3 { color: #d9c4ff; } .road-top em.who { padding: 1px; line-height: 0; border-radius: 50%; background: #fff; }
+/* La valeur nette de chacune (ui/worthchart.js) : la mer monte à la taille qui se rachète, chaque ligne finit par sa compagnie. */
+.worth-chart { position: relative; margin: 6px 0 12px; border: 1px solid var(--line-2); border-radius: 9px; background: var(--paper-2); }
+.worth-svg { display: block; width: 100%; height: auto; }
+.worth-svg .shoal { stop-color: #a9d8e2; stop-opacity: 0.62; }
+.worth-svg .deep { stop-color: #3f86ab; stop-opacity: 0.66; }
+.worth-svg .wave { fill: none; stroke: #e9f8fb; stroke-opacity: 0.5; stroke-width: 1.2; }
+.worth-svg .lap { fill: none; stroke: #e9f8fb; stroke-opacity: 0.3; stroke-linejoin: round; }
+.worth-svg .foam { fill: none; stroke: #2f7ca3; stroke-width: 2.6; stroke-linejoin: round; }
+.worth-svg .glint { fill: none; stroke: #fff; stroke-width: 2; stroke-opacity: 0.85; stroke-dasharray: 46 254; stroke-linecap: round; stroke-linejoin: round; }
+.worth-svg .puff { fill: #5c6771; } .worth-svg .p1 { fill: #a3abb1; }
+.worth-svg .front { fill: none; stroke: #1b2228; stroke-width: 3.2; stroke-linejoin: round; }
+.worth-svg .flash { fill: #dfeaff; opacity: 0; }
+.worth-svg .bolt { fill: #ffd83d; stroke: #1b2228; stroke-width: 1.1; stroke-linejoin: round; paint-order: stroke; }
+.worth-svg .says { font-size: 12.5px; font-weight: 700; paint-order: stroke; stroke-width: 3.5px; stroke-linejoin: round; }
+.worth-svg .says.sea { fill: #0f4a66; stroke: #b9dbe4; stroke-opacity: 0.85; }
+.worth-svg .says.sky { fill: var(--ink); stroke: var(--paper-2); stroke-opacity: 0.9; }
+.worth-svg.alive .wave { animation: worth-drift 9s linear infinite; animation-delay: var(--phase); }
+.worth-svg.alive .glint { animation: worth-glint 7.5s linear infinite; animation-delay: var(--phase); }
+.worth-svg.alive .bolt { animation: worth-bolt 5s linear infinite; animation-delay: calc(var(--phase) - var(--turn)); }
+.worth-svg.alive .flash { animation: worth-flash 5s linear infinite; animation-delay: var(--phase); }
+@keyframes worth-drift { to { transform: translateX(40px); } }
+@keyframes worth-glint { to { stroke-dashoffset: -300; } }
+@keyframes worth-bolt { 0%, 3% { fill: #fff; stroke-width: 2.6; } 5% { fill: #ffd83d; } 7%, 10% { fill: #fff; stroke-width: 2.6; } 18%, 100% { fill: #ffd83d; stroke-width: 1.1; } }
+@keyframes worth-flash { 0%, 3% { opacity: 0.28; } 6% { opacity: 0.04; } 8% { opacity: 0.2; } 20%, 100% { opacity: 0; } }
+.worth-svg .grid { stroke: var(--line); stroke-opacity: 0.8; }
+.worth-svg .zero { stroke: var(--line-2); }
+.worth-svg .axis { fill: var(--muted); font-size: 11.5px; }
+.worth-svg .halo { fill: none; stroke: var(--paper-2); stroke-width: 5; stroke-opacity: 0.75; stroke-linejoin: round; }
+.worth-svg .line { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.worth-svg .line.mine { stroke-width: 3.4; }
+.worth-svg .lead { fill: none; stroke: var(--line-2); }
+.worth-svg .dot { stroke: var(--paper-2); stroke-width: 2; }
+.worth-svg .aim { stroke: var(--ink-2); stroke-width: 1; }
+.worth-end { position: absolute; display: flex; align-items: center; gap: 6px; transform: translateY(-50%); font-size: 12px; line-height: 1.15; white-space: nowrap; pointer-events: none; }
+.worth-end > span:last-child { display: grid; }
+.worth-end span span { overflow: hidden; max-width: 132px; text-overflow: ellipsis; color: var(--ink-2); font-size: 11.5px; }
+.worth-end b { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.worth-end .badge-wrap, .worth-gone .badge-wrap { max-width: none; line-height: 0; }
+.worth-gone { position: absolute; transform: translate(-50%, -50%); }
+.worth-gone i { position: absolute; left: 50%; bottom: 100%; width: 1.5px; height: 15px; background: var(--ink-2); }
+.worth-gone i::after { content: ''; position: absolute; left: 1.5px; top: 0; width: 13px; height: 8px; background: var(--by); }
+.worth-tip { position: absolute; top: 8px; z-index: 2; margin-left: 9px; padding: 6px 10px; border-radius: 7px; background: var(--paper); border: 1px solid var(--line-2); box-shadow: 0 2px 6px rgba(20, 30, 40, 0.2); font-size: 12.5px; line-height: 1.35; white-space: nowrap; pointer-events: none; }
+.worth-tip.left { transform: translateX(calc(-100% - 18px)); }
+.worth-row { display: flex; align-items: center; gap: 7px; }
+.worth-row i { width: 13px; height: 3px; border-radius: 2px; }
+.worth-tip b { min-width: 62px; font-variant-numeric: tabular-nums; }
+.setup-card .list + div:has(> .worth-chart) { margin-top: 16px; }
+.worth-key { display: flex; gap: 16px; font-size: 12.5px; color: var(--ink-2); }
+.worth-key > span { display: inline-flex; align-items: center; gap: 6px; }
+.worth-key i { display: inline-block; width: 18px; height: 11px; }
+.worth-key i.sea { border-top: 3px solid #2f7ca3; background: #9fcbd8; }
+.worth-key i.sky { border-bottom: 3px solid #1b2228; background: #68737d; }

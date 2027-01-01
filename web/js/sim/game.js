@@ -12,7 +12,7 @@ import * as act from './actions.js';
 import { matchesAlert } from './brokeralerts.js';
 import {
   book, news, emptyBook, bookTotal, closeStock, companyOf, shipsOf, ownShips, isIdle, netWorth, loanRate,
-  changeTrust, changeVirtue, earnVirtue, TRUST, START_TRUST, startVirtue, slowVirtue, VIRTUE_SOURCES, createShip, shipLog, takeCrew, portName, removeShip, contractById, pickShipName, costStat,
+  changeTrust, changeVirtue, earnVirtue, TRUST, START_TRUST, startVirtue, slowGain, slowMiles, VIRTUE_SOURCES, createShip, shipLog, takeCrew, portName, removeShip, contractById, pickShipName, costStat,
   shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET, creditLimit, creditRoom, isEmpty, hasCargo,
 } from './core.js';
 import { dailyEvents, dailyStorms, moveStorms, weatherAt, embargoDaily, embargoMonthly } from './events.js';
@@ -77,10 +77,10 @@ import { brawlDaily } from './brawl.js';
 import { stuntsCheck, tourArrived, tourUnload } from './stunts.js';
 import { maybeBigOffer, bigCargo, bigDaily } from './bigjob.js';
 import { honoursDaily, armadaHour, useMoralCredit, moralCredit, onDelivered, onPortDeal, onStain, onEliminated, onAid, onVoyageProfit, onTripPaid, DEEDS, HONOURS } from './honours.js';
-import { levelsDaily, victoryDaily } from './victory.js';
+import { levelsDaily, victoryDaily, victoryOn, navyWon, VICTORY, VICTORY_INFO } from './victory.js';
 import { advisorsDaily, newAdvisor } from './advisors.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
-import { forcedSales, aiForcedSale } from './forcedsale.js';
+import { investorsDaily, aiCallInvestors } from './investors.js';
 import { shadowDaily } from './shadow.js';
 import { depotMonthly, liquidateDepot } from './depot.js';
 import { AI_LEANINGS } from './ai.js';
@@ -184,7 +184,7 @@ export function newGame(opts, ctx) {
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human, mood: c.mood || null,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.min(START_TRUST, startVirtue(flag)), confidence: START_TRUST, virtue: startVirtue(flag),
-      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, autoFuel: { fuel: null, elec: null }, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, autoRepay: 0, creditOn: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, stunts: null, hostileSeen: false,
+      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, autoFuel: { fuel: null, elec: null }, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, autoRepay: 0, creditOn: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, stunts: null, repNavy: null, hostileSeen: false,
       harbours: [], guests: [], // les ports gagnés chez Petruța (sim/trident/prizes.js) ; ceux de ses associées, un été (pairs.js)
       mandate: null, // la parole de Grace : un an de contrats du Conseil maritime (sim/trident/mandate.js)
       sealBroken: false, // sa cargaison confidentielle vendue à un gang (sim/trident/elsewhere.js)
@@ -411,7 +411,6 @@ function stepHour(state, ctx, rng, notes) {
   for (const ship of [...state.ships]) safely(ctx, () => shipHour(state, ctx, rng, ship, notes));
   for (const o of [...state.orders]) if (o.due <= state.t) deliverOrder(state, rng, o, notes);
   boardSales(state, ctx, notes); // le navire que le conseil vend après une promesse rompue part dès qu'il est libre (sim/pact.js), avant tout nouvel ordre
-  forcedSales(state, notes); // ventes forcées du QG stratégique (sim/forcedsale.js) : la réponse au bout d'une semaine, puis le navire change de compagnie, cales vides
   const say = (kind, ship, text) => note(state, notes, kind, ship, text);
   for (const ship of state.ships) safely(ctx, () => {
     const c = companyOf(state, ship);
@@ -585,6 +584,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   }
 
   const age = eco.ageYears(state, ship);
+  if (!T.sail) v.slow = slowMiles(v.slow, Math.min(step, Math.max(0, route.nm - v.progress)), v.speed, T.speed); // la vertu de l'allure économique, mille par mille
   v.progress += step;
   // Un point choisi vient de passer (sim/waypoints.js) : le rendez-vous des pirates (sim/supplies.js), une épave (sim/deadship.js), ou le défi de l'été.
   if (v.spots?.length) for (const s of spotsPassed(v)) { if (s.k === 'supply') supplyMet(state, rng, ship, notes, note); else if (s.k === 'wreck') wreckReached(state, ship, s, notes, note); else tridentPassed(state, ship, s, notes); }
@@ -781,8 +781,8 @@ function arrive(state, ctx, ship, notes, rng) {
   if (S) S.cond = ship.voyage.startCond ?? ship.condition; // un seul voyage : l'assureur regarde l'état au premier départ
   tourArrived(state, ship, ctx.shipRoute(ship), !!S); // l'exploit « Le tour du monde sans canal » (sim/stunts.js)
   const ord = voyageOrder(state, ship), departT = ship.voyage.departT; // ordre des mers et mesures du conseil du jour du départ : amende d'embargo et inspection s'y tirent (règle n° 1)
-  // Allure économique : moins d'émissions, un peu de vertu (selon le ralentissement et la longueur du voyage).
-  const sv = T.sail ? 0 : slowVirtue(company, ship.voyage.speed, T.speed, (ship.voyage.nm || 0) / (24 * ship.voyage.speed));
+  // Allure économique : moins d'émissions, un peu de vertu (selon le ralentissement, mille par mille, et la longueur du voyage).
+  const sv = slowGain(company, ship.voyage.slow);
   if (sv > 0) changeVirtue(company, sv, 'allure économique');
   // Navire électrique : de la vertu pour chaque mois passé en mer (data/tech.js ELECTRIC.virtue).
   if (isElectric(ship)) earnVirtue(company, ELECTRIC.virtue * ((state.t - ship.voyage.departT) / (30 * D)), 'navire électrique');
@@ -997,8 +997,9 @@ function deliverContract(state, ship, rng, notes) {
   const full = !c.charity?.granary && charityDelivered(state, company, ship, c, penalty > 0); // aide d'urgence : réputation et bonne presse
   if (full) note(state, notes, 'charity', ship, `Vous avez servi en entier l'appel de ${c.charity.name} à ${portName(c.to)} : ses ${full} livraisons comptent ${HONOURS.aidFull} fois pour « ${DEEDS.aide.name} ».`);
   const helped = navyDelivered(state, company, c, penalty > 0, notes); // une cargaison promise à la marine (sim/navy.js)
-  if (helped) note(state, notes, 'info', ship, helped.all
-    ? `L'opération de la marine a réussi grâce à vous (${navyName(helped.op)}) : le calme pour ${NAVY.gone} jours, et ${NAVY.order} points de cap moral.`
+  if (helped) note(state, notes, 'info', ship, helped.all && company.repHold && victoryOn(state, 'reputation')
+    ? `L'opération de la marine a réussi grâce à vous (${navyName(helped.op)}) : le calme pour ${NAVY.gone} jours, et ${NAVY.order} points de cap moral. Pour « ${VICTORY_INFO.reputation.name} » : ${navyWon(company)} sur ${VICTORY.repNavy}.`
+    : helped.all ? `L'opération de la marine a réussi grâce à vous (${navyName(helped.op)}) : le calme pour ${NAVY.gone} jours, et ${NAVY.order} points de cap moral.`
     : `Cargaisons arrivées pour la marine (${navyName(helped.op)}) : ${navyDone(helped.op)} sur ${helped.op.cargoes.length}. Les autres d'ici le ${formatDate(helped.op.until, true)}.`);
   if (c.councilTo) { // portée ailleurs (sim/trident/elsewhere.js) : ni à l'heure ni en retard aux yeux du marché
     deliveredElsewhere(state, company, c, rng);
@@ -1140,6 +1141,7 @@ function dailyWorld(state, ctx, rng, notes) {
   warDaily(state, notes, rng); // QG stratégique (sim/warroom.js) : fuites, coups, enquêtes, gages, défenses
   plotsDaily(state, notes); // messages différés de la journée
   takeoverDaily(state, notes, ctx, rng); // offres de rachat (vote des actionnaires), compagnies rachetables prévenues
+  investorsDaily(state, notes); // leurs investisseurs repartent au bout de trois mois (sim/investors.js)
   chestDaily(state, rng, notes); // une compagnie en difficulté à vendre, une fois par an (sim/chest.js)
   shadowDaily(state, notes); // liste noire internationale
   iceDaily(state, notes);
@@ -1211,7 +1213,7 @@ function dailyCompany(state, ctx, rng, company, notes) {
     if (Math.round(state.t / D) % 30 === 15) { // une fois par mois : coups bas, QG stratégique, une défense (un dixième de la caisse au plus)
       aiPlots(state, rng, company); aiWar(state, rng, company); aiDefence(state, company, { room: company.cash * 0.1 });
     }
-    if (Math.round(state.t / D) % 30 === 20) { aiTakeover(state, rng, company, notes); aiForcedSale(state, company); }
+    if (Math.round(state.t / D) % 30 === 20) { aiCallInvestors(state, company, notes); aiTakeover(state, rng, company, notes); }
   }
 }
 function dailyClose(state, ctx, rng, notes) {

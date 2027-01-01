@@ -143,7 +143,8 @@ limit, a brass handle on today's loan. Pull right = borrow, left = repay, by rou
 the cash follow while you pull, nothing is done before the key under the bar. Cargo loans take their share at the left end (brown, hatched), the zone
 above 85 % is orange with its rate printed. The pull is `app.form.loanWant`, never saved.
 - **Borrowing is signed**: `.btn.sign` is a credit contract on pale blue cheque paper with a fountain pen; once `app.act` has gone through, a copy of it is signed for 1.7 s
-  in time with `sons/signature.mp3` (his file; `STROKES` in `ui/signature.js` = the three strokes and when each is heard, change both together).
+  in time with `sons/signature.mp3` (his file; `STROKES` in `ui/signature.js` = the three strokes and when each is heard, change both together). The cash tiles roll only once it has finished. Silent from v0.114 to v0.116: the
+  file was in `SAMPLES`, but `play()` in `ui/audio.js` had no line for it. A recorded sound needs both, and `tests/qa-bugs.test.mjs` now checks it.
 - **Repaying** is a plain navy key, no sound.
 - **« Se rembourse tout seul le 1er »**: the switch and 1 / 2 / 3 months of costs, with the sum kept.
 
@@ -255,8 +256,8 @@ master): the promises are shares of the company's own assets, or reputation poin
   2026-12-24 (`stock` line, « Books » above). A cargo bought in June and sold in July only puts its margin on the new year.
   Live readings (the card, the top-bar pill, the alert, the Office preview at the start of a year) add the current month
   (`bookNow`); booked readings (the March letter's pace, the meeting's verdict and grid, `yearStats`, what computer players
-  read) take the closed months. The promise card says what it counts in (« Compté dedans : la marchandise achetée et pas
-  encore vendue… », `stockLine` in `ui/pact.js`). Damaged cargo still counts at its full price until sold.
+  read) take the closed months. The promise card says what it counts in on the hover of « where you stand » (« Compté dedans : la marchandise achetée et pas
+  encore vendue… », `promiseCard` in `ui/pact.js`). Damaged cargo still counts at its full price until sold.
 - **Verdicts** (`gradeOf`, `outcome`; on screen `GRADE_NAMES` « tenue », « à la limite », « rompue »: « à la limite »
   since 2026-12-21, owner: « "juste" in french is not the best term. What you mean is "a la limite" »; English
   « borderline »): kept = 100 % (90 % at reputation 70+, `repKept`), the limits stand. Short = 75–99 %
@@ -284,7 +285,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   the meeting avoids it and that price is the player's. Which ship: the player names it in the meeting window
   (`saleBlock` in `ui/pact.js`: one chip per ship, cheapest first, at today's resale price; the one the board would take
   is ticked first); with no answer the board takes the last ship bought (`boardPick`). The named ship is held
-  (`pact.sale` = `{ id, name, t }`, `boardHeld`): it finishes what it carries and takes nothing more (`heldWhy`, shared with a ship sold by force, [14](14-rivalry-takeovers.md); in
+  (`pact.sale` = `{ id, name, t }`, `boardHeld`): it finishes what it carries and takes nothing more (`heldWhy`; in
   `acceptContract`, `buyCargo`, `buyDubious`, the warehouse `loadWhy`, black jobs `jobFor` and `acceptBig`; `launch` lets it sail only with cargo on board;
   `sellShip` is refused), and it is sold the first hour it is in port or laid up, free, with empty holds
   (`boardSales`, called every hour by `stepHour` before the ships get new orders; a ship idle in port goes the next
@@ -336,7 +337,9 @@ master): the promises are shares of the company's own assets, or reputation poin
   `sim/pact.js`, `promiseCard` / `trackText` in `ui/pact.js`): Office → Actionnaires shows the promise card, tinted « en
   bonne voie » / « à la limite » / « en retard » (at the year's pace; the dividend against today's cash, amber until
   March), with a gauge, a mark where the promise should be today, and what is left (« il reste 311 k$ à faire en 8 mois,
-  environ 39 k$ par mois »). The same line stays in the important notifications all year (`ui/alerts.js`: information
+  environ 39 k$ par mois »). *Fewer lines* (design review of 2027-01-01, « agreed »; seven before): the goal, the gauge, where you stand, « Tenue : 2
+  tentatives de rachat » for a takeover promise, « Rompue : … ». « À prévoir fin juin » shows only for a profit that heads for broken (a
+  dividend already says what is missing). On hover: the share of the assets, what the mark is, the goods counted in, the whole price of a broken promise. The same line stays in the important notifications all year (`ui/alerts.js`: information
   while on track, to watch when à la limite or behind, urgent when behind in the last quarter), replaced by the amount to
   set aside from March for a money promise. And a box of its own in the top bar (`paintHudPact` in `ui/pact.js`,
   `#hud-pact` in `index.html`, painted by `main.js` with the date; owner 2026-12-21: « the goal of this value under the
@@ -347,7 +350,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   behind (`PACT.letters`, note `pactLetter`, letter film). The important notifications also hold a meeting waiting for
   an answer and a fleet past the limit.
   *The ship a broken promise would cost* (rule 1: said before the decision, with the way out). `missText(state, c)`, the
-  line « Promesse rompue : … » of the promise card, of both letters and of the important notifications when the
+  hover of the promise card's line « Rompue : limite de 4 navires (au-delà, le conseil en vend un), confiance −5 », and a sentence of both letters and of the important notifications when the
   promise is not on track, ends with it: « Avec 8 navires le jour de la réunion, le conseil en vendrait un, celui que
   vous désignerez, et garderait le prix » when today's fleet is above the limit the promise would fall back to, else the
   rule in one sentence (« Avec plus de 4 navires le jour de la réunion… »). The binding-promise question says it for the
@@ -368,7 +371,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   make-good of a profit heading for broken; red when cash doesn't cover it) in place of the « behind » line; the
   Office → Actionnaires card shows the same « À prévoir fin juin » line all year (`provisionLine` in `ui/pact.js`). Every purchase shows the
   cut the next ship would bring (`ui/fleetcost.js` `fleetFee` / `fleetHint`), the rival card shows a rival's pact and the
-  buyout window the fleet against the limit (`ui/rivals.js`).
+  offer window the fleet against the limit (`ui/companyoffer.js`).
 - **Old saves** (`legacyPact` in `fillDefaults`): the limit is today's fleet (at least 4) and the bank lends on the old
   rule until the first June meeting, which opens the first pact from there.
 - **Computer players**: a rival without a leader (older saves, balance tests) uses `aiPick`: the highest tier it would
@@ -464,3 +467,5 @@ above say how the code does it). Keep them up to date with the code like the res
   before the 20 % overdraft, and « heavy debt costs more » (picked over the same thing without the 3 points). Borrowing is signed, buying is not: « I would
   probably like the signing buttons to borrow, the ones we dismissed to buy. can you make them look like you are signing a credit contract? », then « we need a
   signing sound » (his recording). « Emprunter X et acheter » stays a buying key: it buys.
+- The signed promise (design review of 2027-01-01: « seven lines in Shareholders, with "attempt(s)" in it », « agreed »): four lines and the gauge, six when it also has a price or a takeover to tell, the rest on
+  hover, and takeover attempts counted in plain words (`attempts` in `sim/pact.js`).
