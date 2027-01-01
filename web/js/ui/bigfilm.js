@@ -209,7 +209,7 @@ export const block = (g, x, y, s, a, b, w, h, c) => { const top = Math.round(y +
 export const SKINS = ['#e8b98f', '#a86f4c', '#f0c8a0', '#8d5a3b', '#c68a5e', '#e0aa80'];
 export const dark = (c, k = 0.7) => keep(`d${c}${k}`, () => mixc(c, '#0c0a14', 1 - k));
 export const lite = (c, k = 0.3) => keep(`h${c}${k}`, () => mixc(c, '#fff4dc', k));
-function limb(g, x0, y0, x1, y1, w, c) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); g.fillStyle = c; for (let i = 0; i <= n; i++) g.fillRect(Math.round(x0 + (x1 - x0) * i / n - w / 2), Math.round(y0 + (y1 - y0) * i / n - w / 2), w, w); }
+export function limb(g, x0, y0, x1, y1, w, c) { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); g.fillStyle = c; for (let i = 0; i <= n; i++) g.fillRect(Math.round(x0 + (x1 - x0) * i / n - w / 2), Math.round(y0 + (y1 - y0) * i / n - w / 2), w, w); }
 // Au-dessus de FINE pixels par unité, chacun a son visage et ses habits, en demi-blocs posés sur les gros (choix du propriétaire, 2026-12-30 :
 // « rework most of the characters this way ») ; plus petit, les blocs seuls. P : (x, y, l, h, couleur) en unités de s, l'axe du corps à 0,5.
 export const FINE = 2.4, CROWN = ['#f0ece0', '#1a2440', '#f2cf4a'];

@@ -1,7 +1,7 @@
 // Les quatre pays de gang en grand écran (Iran, Venezuela, Russie, Corée du Nord) : le port de nuit, la salle, le grand patron du pays,
 // et l'étoile de confiance. Toujours des types, jamais une personne réelle. Pour biggang.js.
 import { hash, R } from './pixel.js';
-import { dark, orb, shine, steam, GH, GW, keep, sheet, grad, starry, calm, lite, human, SKINS, wire } from './bigfilm.js';
+import { dark, orb, shine, steam, GH, GW, keep, sheet, grad, starry, calm, lite, human, limb, SKINS, wire } from './bigfilm.js';
 import { eyes, shutEyes } from './bigcast.js';
 
 // ---------- Les pays ----------
@@ -57,23 +57,33 @@ export function starBadge(g, t, x, y, r, n, { dim = false, new: at = null } = {}
 const CHIEF = {
   IR: { k: 4, coat: '#e6dcc3', hair: '#ececec', beard: '#f4f2ec', shirt: '#2b2b30' }, VE: { k: 1, coat: '#f0ece0', hair: '#14100c', shirt: '#f0ece0', stache: '#14100c', chain: true },
   RU: { k: 2, coat: '#26262c', bald: true, shirt: '#1e1e22', fur: '#a89480' }, KP: { k: 5, coat: '#6a6e66', cap: '#4a524a', shirt: '#d8d8d0', specs: true } };
-// Le visage dur des arrière-salles (propriétaire, 2027-01-01, sur l'avis « the four chiefs look surprised, not dangerous [...] Half-closed eyes and no teeth ») :
-// les paupières tombent à moitié, les sourcils plongent vers le nez, la bouche reste fermée ; content (smile), un seul coin remonte.
-function hardFace(P, S, B, smile) {
-  const brow = B.beard || B.hair || '#4a342a', lid = dark(S, 0.82), line = dark(S, 0.34);
+// Dans les arrière-salles (ui/gangrooms.js ; propriétaire, 2027-01-01 : « draw them from behind. looking at the window. make them face you only when they are
+// family. Then their drawing needs to be neither threatening, nor nice. Just make them look like they recognize you ») : de dos, puis ce visage-ci.
+// Calme, il vous regarde et vous remet : paupières au repos, prunelles sur vous, un sourcil à peine levé, la bouche fermée et droite.
+function knowingFace(P, S, B) {
+  const brow = B.beard ? '#d8d4cc' : B.hair || '#4a342a', line = dark(S, 0.4);
   for (const d of [-1, 1]) { const at = (a, w) => (d < 0 ? 0.5 - a - w : 0.5 + a), Q = (a, b, w, h, c) => P(at(a, w), b, w, h, c); // a : depuis le nez
-    Q(0.3, -22.4, 2, 2.6, S); Q(0.4, -22.2, 1.8, 1.1, lid); Q(0.5, -21.1, 1.6, 0.8, '#e9e2d6'); Q(0.9, -21.1, 0.8, 0.8, '#1c1216'); Q(0.4, -21.3, 1.8, 0.35, line); Q(0.5, -20.1, 1.5, 0.3, dark(S, 0.72));
-    Q(0.2, -22.2, 0.8, 0.7, brow); Q(0.8, -22.6, 0.9, 0.7, brow); Q(1.5, -23, 1, 0.7, brow); }
-  P(0.3, -22, 0.4, 0.9, dark(S, 0.7)); if (B.beard) return;
-  const lip = dark(S, 0.36), dim = dark(S, 0.72), m = B.stache ? 0.3 : 0; P(-1, -18.8 + m, 3, 0.35, lip); // un trait
-  if (smile) { P(1.9, -19.1 + m, 0.7, 0.4, lip); P(2.6, -19.5 + m, 0.35, 0.8, dim); } else for (const e of [-1.4, 2]) P(e, -18.55 + m, 0.4, 0.5, dim);
+    Q(0.3, -22.8, 2, 3.1, S); Q(0.5, -21.7, 1.6, 1.1, '#f4eee4'); Q(0.8, -21.7, 0.9, 1.1, '#2a1a18'); P(at(0.8, 0.9) + 0.1, -21.6, 0.3, 0.35, '#fff8ec'); Q(0.45, -21.95, 1.7, 0.3, line); Q(0.4, d > 0 ? -22.9 : -22.65, 1.8, 0.45, brow); }
+  if (!B.beard) { const m = B.stache ? 0.35 : 0; P(-1, -19.1 + m, 3, 0.9 - m, S); P(-0.7, -18.75 + m / 2, 2.4, 0.35, dark(S, 0.5)); } // un trait
 }
-export function chief(g, t, x, y, s, f, p = {}) { // p : voir human ; sa boisson et ses mains viennent du film ; smile : il sourit ; shut : les yeux fermés ; hard : le visage dur
+// De dos, à sa fenêtre, les mains croisées dans le dos : la nuque, le col et la coiffure de chacun.
+export function fromBehind(g, x, y, s, f) {
+  const B = CHIEF[f], S = SKINS[B.k], P = (a, b, w, h, c) => R(g, Math.round(x) + a * s, Math.round(y) + b * s, w * s, h * s, c), C = [dark(B.coat), lite(B.coat, 0.12)];
+  human(g, x, y, { s, k: B.k, coat: B.coat, legs: '#1b1b1f', hat: 'bare', hair: B.hair || S, back: true, arms: [null, null], fine: true });
+  for (const d of [0, 1]) { const e = d ? 1 : -1, X = (v) => x + (0.5 + e * v) * s; limb(g, X(3.6), y - 15.4 * s, X(5.2), y - 11.8 * s, 3 * s, C[d]); limb(g, X(5.2), y - 11.8 * s, X(1.2), y - 10 * s, 2.5 * s, dark(C[d], 0.88)); }
+  P(-0.9, -11, 2.8, 1.9, S); P(-0.9, -10.1, 2.8, 0.3, dark(S, 0.66)); P(0.3, -11, 0.3, 0.9, dark(S, 0.76)); // une main dans l'autre
+  if (B.beard) for (const e of [-2.5, 2.9]) P(e, -20, 0.6, 2, B.beard); // la barbe dépasse de chaque côté de la nuque
+  if (B.chain) for (let i = 0; i < 4; i++) P(-1.2 + i * 0.9, -17.6 + (i % 3 ? 0.3 : 0), 0.7, 0.6, '#f2c94c');
+  if (B.stache) { P(-2.2, -20.4, 5.4, 0.9, B.hair); P(-1, -24.6, 2.4, 0.4, '#5c5048'); for (const e of [-1.2, 0.3, 1.8]) P(e, -23.6, 0.3, 3.4, '#2c2622'); } // peigné en arrière
+  if (B.bald) { P(-2, -23.4, 5, 4.4, S); P(-2, -23.4, 0.7, 4.4, dark(S, 0.84)); P(-1.3, -19, 3.6, 0.4, dark(S, 0.84)); }
+  if (B.fur) { P(-3.6, -18.6, 8.2, 3.2, B.fur); P(-4.4, -17.8, 9.8, 2.2, B.fur); for (let i = 0; i < 24; i++) P(-4.1 + (i % 8) * 1.2, -18.2 + Math.floor(i / 8) * 0.9 + (i % 2) * 0.3, 0.5, 0.6, i % 3 ? '#d8c8b4' : dark(B.fur, 0.8)); }
+  if (B.cap) { P(-2, -22.6, 5, 3.9, '#241f20'); P(-1.5, -18.7, 4, 0.7, '#241f20'); for (const e of [-0.8, 0.5, 1.8]) P(e, -22, 0.3, 3, '#38302f'); P(-3, -25.6, 7, 2.6, B.cap); P(-3, -25.6, 7, 0.6, lite(B.cap, 0.2)); P(-2.6, -23.2, 6.2, 0.9, dark(B.cap, 0.7)); for (const e of [-2.6, 3]) P(e, -21.8, 0.6, 0.4, '#14161c'); P(-1.6, -17.5, 4.2, 0.9, dark(B.coat, 0.8)); }
+}
+export function chief(g, t, x, y, s, f, p = {}) { // p : voir human ; sa boisson et ses mains viennent du film ; smile : il sourit ; shut : les yeux fermés ; knows : il vous remet
   const B = CHIEF[f], S = SKINS[B.k]; human(g, x, y, { s, k: B.k, coat: B.coat, legs: '#1b1b1f', hat: 'bare', hair: B.bald || B.cap ? S : B.hair, ...p }); const P = (a, b, w, h, c) => R(g, Math.round(x) + a * s, Math.round(y) + b * s, w * s, h * s, c); if (p.back) return;
-  if (f !== 'KP') { P(-5, -16.4, 2, 7, dark(B.coat, 0.85)); P(4, -16.4, 2, 7, lite(B.coat, 0.1)); } P(-1, -17, 3, 3, B.shirt); if (p.shut) shutEyes(g, x, y, s, S); else if (!p.hard) eyes(g, x, y, s, p.look || 0, 0.2);
-  if (B.beard) { P(-2, -19.6, 5, 2.6, B.beard); P(-1.4, -17.2, 3.8, 1.8, B.beard); if (!p.hard) for (const e of [-2, 1]) P(e, -22.8, 1.9, 0.7, B.beard); P(-0.2, -18.8, 1.6, 0.5, '#8c4a3c'); P(-3, -24.4, 7, 1.6, B.hair); } else if (!p.hard) { P(-2, -22.9, 1.9, 0.6, B.hair || '#5a4034'); P(1, -22.9, 1.9, 0.6, B.hair || '#5a4034'); P(-0.8, -18.9, 3, p.smile ? 0.9 : 0.5, p.smile ? '#ffffff' : '#6a2a24'); }
-  if (p.hard) hardFace(P, S, B, p.smile);
-  if (B.stache) P(-1.6, -19.7, 4.4, 0.9, B.stache); if (B.hair && f === 'VE') { P(-2.6, -24.8, 6, 2, B.hair); P(-1.6, -24.6, 2.4, 0.5, '#5c5048'); } if (B.bald) { P(-1.6, -24, 4.4, 1.2, S); P(-1, -23.7, 1.4, 0.6, '#fff0e0'); }
+  if (f !== 'KP') { P(-5, -16.4, 2, 7, dark(B.coat, 0.85)); P(4, -16.4, 2, 7, lite(B.coat, 0.1)); } P(-1, -17, 3, 3, B.shirt); if (p.shut) shutEyes(g, x, y, s, S); else if (!p.knows) eyes(g, x, y, s, p.look || 0, 0.2);
+  if (B.beard) { P(-2, -19.6, 5, 2.6, B.beard); P(-1.4, -17.2, 3.8, 1.8, B.beard); if (!p.knows) for (const e of [-2, 1]) P(e, -22.8, 1.9, 0.7, B.beard); P(-0.2, -18.8, 1.6, 0.5, '#8c4a3c'); P(-3, -24.4, 7, 1.6, B.hair); } else if (!p.knows) { P(-2, -22.9, 1.9, 0.6, B.hair || '#5a4034'); P(1, -22.9, 1.9, 0.6, B.hair || '#5a4034'); P(-0.8, -18.9, 3, p.smile ? 0.9 : 0.5, p.smile ? '#ffffff' : '#6a2a24'); }
+  if (B.stache) P(-1.6, -19.7, 4.4, 0.9, B.stache); if (B.hair && f === 'VE') { P(-2.6, -24.8, 6, 2, B.hair); P(-1.6, -24.6, 2.4, 0.5, '#5c5048'); } if (B.bald) { P(-1.6, -24, 4.4, 1.2, S); P(-1, -23.7, 1.4, 0.6, '#fff0e0'); } if (p.knows) knowingFace(P, S, B);
   if (B.fur) { P(-4.4, -18, 3.4, 3, B.fur); P(1.8, -18, 3.4, 3, B.fur); for (let i = 0; i < 12; i++) P((i < 6 ? -4.4 : 1.8) + (i % 3) * 1.2, -18 + (i % 2) * 1.4, 0.5, 0.8, '#d8c8b4'); } if (B.chain) { for (let i = 0; i < 5; i++) P(-1.6 + i, -16.4 + (i === 2 ? 2 : i % 2 ? 1.4 : 0.4), 0.9, 0.9, '#f2c94c'); P(0, -13.6, 1.2, 1.4, '#f2c94c'); }
   if (B.cap) { P(-3, -25.6, 7, 2.6, B.cap); P(-3, -25.6, 7, 0.6, lite(B.cap, 0.2)); P(-3.4, -23.2, 7.8, 0.9, dark(B.cap, 0.7)); P(0, -24.8, 1, 1, '#c8a040'); } if (B.specs) for (const e of [-2, 0.7]) { P(e, -22.6, 2.3, 0.4, '#20242c'); P(e, -20.2, 2.3, 0.4, '#20242c'); P(e, -22.6, 0.3, 2.6, '#20242c'); P(e + 2, -22.6, 0.3, 2.6, '#20242c'); }
 }
