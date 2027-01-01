@@ -336,6 +336,7 @@ function fillDefaults(state) {
     if (c.advisor) {
       const A = c.advisor;
       A.watches ??= {}; A.warned ??= null; A.cheers ??= null; A.glad ??= []; A.struck ??= 0; A.year ??= null; A.wheels ??= null;
+      if (A.route?.key === 'badges') A.route.key = 'coup'; // « 2 hauts faits, un record » n'est plus sur la route de Leo (0.117) : la suivante
       delete A.watch; // les concurrents à 75 % : la mise en garde « rival »
     }
     c.depot ??= null; // entrepôt du port d'attache (sim/depot.js)

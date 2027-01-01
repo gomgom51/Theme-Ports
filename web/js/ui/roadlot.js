@@ -3,7 +3,7 @@
 // sur les mêmes colonnes. Ce qui manque est gris et se colore de bas en haut à mesure qu'on avance, avec son %.
 // La légende se montre autrement (propriétaire, 2027-01-01) : un record n'existe qu'une fois. Chaque trophée est donc chez qui le tient, sur votre
 // planche ou sur la sienne, et les libres dans la vitrine, avec où vous en êtes. Un clic sur une médaille ou un trophée ouvre sa carte sur place.
-import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, hon, deedCount, recordHolder, recordsHeld, recordWeight, legendCount, badgePlaces, duelOf, openProof } from '../sim/honours.js';
+import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, hon, deedCount, recordHolder, recordsHeld, recordWeight, legendCount, duelOf, openProof } from '../sim/honours.js';
 import { VICTORY, roadPct, shadowLead } from '../sim/victory.js';
 import { missionsLeft, recordReach } from '../sim/closeness.js';
 import { DARK_FLAGS, starIn } from '../sim/mafia.js';
@@ -85,8 +85,8 @@ const blank = () => h('span.road-cell.blank', [h('span.road-top', [h('i.road-emp
 // Les cinq places d'une compagnie (davantage si elle en tient plus) ; ce qui reste vide : chez vous des places à remplir (la vitrine est juste
 // dessous), chez une concurrente les records dont elle est le plus près, en gris, avec son %.
 function shelfOf(state, c, open, note, chase = false) {
-  const ids = recordsHeld(state, c.id), stars = badgePlaces(state, c), used = ids.reduce((a, id) => a + recordWeight(id), 0) + stars, left = Math.max(0, VICTORY.legendRecords - used);
-  return [...ids.map((id) => stand(open, id, 1, note(id), 'on')), ...Array.from({ length: stars }, () => h('span.road-cell.on', { title: 'Deux hauts faits ou méfaits comptent ici pour un record.' }, [h('span.road-top', [h('span.deed-medal.on', [h('span.deed-ribbon'), h('span.deed-disc', '★')])]), h('span.road-name', h('span', '2 distinctions'))])),
+  const ids = recordsHeld(state, c.id), left = Math.max(0, VICTORY.legendRecords - legendCount(state, c));
+  return [...ids.map((id) => stand(open, id, 1, note(id), 'on')),
     ...(chase ? RECORD_IDS.filter((id) => !ids.includes(id)).map((id) => ({ id, f: recordReach(state, id, c) })).sort((a, b) => b.f - a.f).slice(0, left).map(({ id, f }) => cell(open, id, null, about(RECORDS[id]), [h('span.road-top', [cup(record(id), f)]), h('span.road-name', [h('span.road-of', RECORDS[id].name), capsule(f, pc(f))])]))
       : Array.from({ length: left }, blank))];
 }

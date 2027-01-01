@@ -151,7 +151,6 @@ Key cross-links (each is explained in the target file):
 | The customs bribe: envelopes and odds, the seas, the hunt and the gang's stars, the year of memory, price rise, search factor, gauge that replaces the officers | `BRIBE` in `sim/bribe.js` |
 | What respect brings every company: the trusted carrier's pay by step (60, 70, 80, 90) and the monthly lift of the compass under 60 | `TRUSTED.steps` in `sim/clients.js`; `ORDER.lift` in `sim/order.js` |
 | A parcel found: the fine and the virtue of the year's first catch, then of the next ones, and the floor | `SEIZURE` in `sim/shady.js` |
-| Deeds and misdeeds that count as a record for the legend (how many for one, how many times) | `BADGES` in `sim/honours.js` |
 | Denouncing a shipper: virtue of the first one, how much each repeat since 1 January loses (half), its lift to the order of the seas | `DENOUNCE_REP`, `DENOUNCE_WEAR` (`k`) in `sim/clients.js`; `ORDER.moves.denounce` in `sim/order.js` |
 | The embargo fine: share of what the ship traded, floor, ceiling, cut under a flag that does not enforce | `SANCTION` in `sim/shady.js` |
 | Virtue lost when an embargo fine falls | `SANCTION_VIRTUE` in `sim/shady.js` |

@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-570 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+568 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -207,14 +207,6 @@ Les quatre routes des nouveaux experts (sim/brains/planner.js), une par victoire
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
 | `ROADS` | the subject of the file, just above | `domination`, `reputation`, `legend`, `shadow` |
-
-### `sim/brains/roads/legend.js`
-
-« Compagnie légendaire », nouvel expert (sim/brains/planner.js) : cinq places de record tenues six mois (règles : sim/victory.js, sim/honours.js RECORDS)
-
-| Setting | What it does (the comment in the code) | Parts |
-|---|---|---|
-| `GRUDGE` (inside this file only) | ce que coûte un chargeur dénoncé (ses contrats pendant quatre mois), en part du bénéfice d'un mois |  |
 
 ### `sim/brains/roads/master.js`
 
@@ -595,7 +587,6 @@ Hauts faits, records et méfaits
 | `DEEDS` | Les hauts faits : comment chacun se gagne (progress) et l'avantage qu'il donne (perk ; ses nombres : PERKS, sim/perks.js) | `aide`, `sanstache`, `fideles`, `alerte`, `mainspropres`, `ecole`, `merspropres`, `pavois`, `pirates` |
 | `RECORDS` | value : meilleure valeur de la compagnie ; binary : une collection, au premier qui la complète (son seuil) : il la garde tant que sa compagnie existe, quoi que fassent les autres (checkRecords) ; missing : ce… | `armada`, `villes`, `coup`, `ponctuel`, `glace`, `produits`, `ports`, `familles`, `avenir`, `capitaine` |
 | `EVIL` | Les méfaits : de même, du côté de l'ombre | `couteau`, `passeur`, `embargo`, `marionnettiste`, `ennemi`, `fossoyeur` |
-| `BADGES` | Deux hauts faits ou méfaits tenus (per) valent un record pour la légende, places fois au plus (idée du propriétaire 2026-12-25 : « Should we make 2 deeds / misdeeds count as records for legend? ») : elle… | `per`, `places` |
 
 ### `sim/hurricanes.js`
 

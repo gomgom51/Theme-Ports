@@ -286,7 +286,6 @@ export const PRAISE = {
   'step:goods': { leo: 'Toutes ces marchandises, déjà ! Un athlète complet. Je n\'en ai connu qu\'un autre. Devinez qui.' },
   'step:cities': { leo: 'Encore un appel d\'offres gagné ! Les villes vous réclament par votre nom, maintenant. Saluez le public, et on retourne sur la piste.' },
   'step:families': { leo: 'Toutes ces familles de navires ! Vous gagnez dans toutes les disciplines. Je suis presque jaloux.' },
-  'step:badges': { leo: 'Tous ces hauts faits réunis comptent pour un record ! Gagné sans battre personne. Je n\'y avais jamais pensé. Respect.' },
   'step:coup': { leo: 'Le plus gros bénéfice jamais fait en un seul voyage, et il est à vous ! Tout le monde debout. On le repassera à la télévision.' },
   'step:stunts': { leo: 'Tous les exploits réussis ! J\'ai vu des légendes trembler à la moitié de ça. Magnifique.' },
   'step:parcels': { viktor: 'Vos premiers colis discrets sont livrés, payés, oubliés. Certains de mes élèves ont eu les mains moites bien plus longtemps.' },
