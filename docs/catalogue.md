@@ -1,6 +1,6 @@
 # Catalogue of changes
 
-Every change made to the game, from the first playable build (22 November 2026) to v0.116 (31 December 2026), sorted by
+Every change made to the game, from the first playable build (22 November 2026) to v0.117 (1 January 2027), sorted by
 part of the game, with what still stands today.
 
 Three documents, three questions:
@@ -128,6 +128,7 @@ that the release replaces.
 | v0.114 | 30 Dec | Screens with fewer words, each ship on her route in the fleet page, a loan in one bar that you sign, crew training that takes time, a logo per shipper, tidier code |
 | v0.115 | 31 Dec | Films with finer people and the captain you picked, a woman captain, crews that outlive their ship, a year of council contracts for Grace's Trident, a granary that counts the grain you sell, unpaid aid, advisors who add something |
 | v0.116 | 31 Dec | Goods with unstable prices, paid calls to Max Mako and Viktor Grom, an embargo erased with a dead ship's number, captains who find their own work, a stop on the way for the Trident, a new Scenes page |
+| v0.117 | 1 Jan | The takeover page, the four victory pages and the Trident's summer window drawn as places; Respect won with the navy, investors for Sole Master, lines that come at the right moment |
 
 v0.100 was first published the same day as v0.062: same game, renamed.
 
@@ -138,11 +139,11 @@ The short history of the rules that moved the most. If you remember an old versi
 | Rule | How it moved | Today |
 |---|---|---|
 | Winning as « Seul maître à bord » | Start: outlast or buy every rival<br>v0.026: buy or ruin one, outweigh all the others together, hold 24 months<br>v0.046: hold 8 of 16 sea regions for 6 months<br>v0.049: 4 of 7 seas, in tonnes, one sea per office level, once a sea sees 100 000 t<br>v0.050: local shipowners replace the 100 000 t floor<br>v0.051: 5 seas, the floor is back<br>v0.053: dues for holding several seas<br>v0.054: held 12 months | Since v0.055: no more seas. Buy or break every rival, blacklisted ones included, from office level 3. Since v0.110 a war chest helps to pay for it |
-| Winning as « La plus respectée » | Start: a perfect reputation held 6 months<br>v0.030: each deed lifts the trust target<br>v0.037: office level 3 instead of 4<br>v0.051: under 100, 30 days to get back (it was « never under 95 »); the council can back you | Reputation 100, five deeds and office level 3, then six months at 100 with that 30-day grace. « Semer le doute » (v0.058) makes the clock wait, and since v0.110 it only runs while the moral compass is at 75 or more |
-| Winning as « Compagnie légendaire » | v0.016: three records swapped for ones you go after<br>v0.029: five records kept 6 months; a record held « on paper » can be taken back<br>v0.057: only real voyages count, and one rule: do more than the holder<br>v0.104: a contested record stops the clock only under five safe places<br>v0.107: two deeds or misdeeds count as one record, twice at most | Five records of ten (nine before v0.108) kept six months. « Toutes les escales » and « Tout l'avenir à bord » count as two. Since v0.100 four collections stay with the first company to complete them. A sixth record protects the countdown (v0.104). Since v0.110 the win also asks for three stunts |
+| Winning as « La plus respectée » | Start: a perfect reputation held 6 months<br>v0.030: each deed lifts the trust target<br>v0.037: office level 3 instead of 4<br>v0.051: under 100, 30 days to get back (it was « never under 95 »); the council can back you<br>v0.110: the six months only count with the moral compass at 75<br>v0.117: two navy operations instead of the compass | Reputation 100, five deeds and office level 3, then six months at 100 with that 30-day grace. « Semer le doute » (v0.058) makes the clock wait. Two navy operations, three cargoes each, won since the countdown started |
+| Winning as « Compagnie légendaire » | v0.016: three records swapped for ones you go after<br>v0.029: five records kept 6 months; a record held « on paper » can be taken back<br>v0.057: only real voyages count, and one rule: do more than the holder<br>v0.104: a contested record stops the clock only under five safe places<br>v0.107: two deeds or misdeeds count as one record, twice at most<br>v0.117: records only | Five records of ten (nine before v0.108) kept six months. « Toutes les escales » and « Tout l'avenir à bord » count as two. Since v0.100 four collections stay with the first company to complete them. A sixth record protects the countdown (v0.104). Since v0.110 the win also asks for three stunts |
 | Winning as « La flotte fantôme » | Start: the international blacklist, then holding a shadow fleet for years<br>v0.033: blacklist, a dark job from each embargoed country, order of the seas down to 10<br>v0.037: ✮4 in each of the four countries, held 6 months<br>v0.104: a contact falls only on a company at ✮4 everywhere, once per country | As in v0.037. Bringing down a gang contact (v0.058) makes the clock wait, once per country (v0.104) |
 | Buying a rival | Start: net worth plus a reputation markup, in cash<br>v0.026: 2.5 times its size, office level 5, one a year<br>v0.048: an offer of +20 to +100 %, a 3 % fee, the shareholders vote 7 days later<br>v0.051: reputation above 85 protects much more<br>v0.104: twice its size, infamy counts up to 100, attempts kept until used<br>v0.107: a buyer's reputation above 50 cancels a blacklisted target's infamy | Twice its size, the same offer and vote, from office level 3 and only with buyout attempts granted by your own board (v0.055) |
-| Acting against a rival | Start: paid pirates, bought officials, sabotage, smears and other dirty tricks<br>v0.032: campaigns on three fronts, in three steps, with a parry | War room moves since v0.058: five, each aimed at one victory path. Since v0.108 a second row, one tool for each of your own victories (the forced sale of v0.107 is one of them); « Libérer un port » became « Appeler la marine » in v0.110 |
+| Acting against a rival | Start: paid pirates, bought officials, sabotage, smears and other dirty tricks<br>v0.032: campaigns on three fronts, in three steps, with a parry | War room moves since v0.058: five, each aimed at one victory path. Since v0.108 a second row, one tool for each of your own victories (Sole Master's is « Appeler des investisseurs » since v0.117, the forced sale before); « Libérer un port » became « Appeler la marine » in v0.110 |
 | How big a fleet can get | Start: no limit<br>v0.033: twelve ships free, each one beyond costs more<br>v0.053: the shareholders' pact, 4 ships in year 1 and promises to grow<br>v0.056: first promise at the end of June of year 1 | Both rules together, with higher goals since v0.100. A broken promise costs 1, 2 or 3 ships in the next pact, and since v0.101 the board sells one ship if you are over the limit at the meeting |
 | What the bank lends | Start: 60 % of the fleet's value<br>v0.026: 14 days' notice before a seizure<br>v0.053: 20 / 30 / 45 / 60 % by promise | 30 / 40 / 50 / 60 % (v0.056). « Sans tache » adds 10 %; on the blacklist, 40 or 60 % (v0.057) |
 | Who gets trust | Start: a gain per delivery<br>v0.012: a target compared with your rivals<br>v0.030: deeds lift it<br>v0.038: brand-new ships lift it | The target rule. Everyone starts at 50 since v0.100 |
@@ -204,16 +205,20 @@ How it works today: [15-victories-honours.md](mechanics/15-victories-honours.md)
 | v0.100 | Victory percentage in fixed points: 0 to 75 % is getting ready, 75 to 100 % is the last stage. It only falls when something is really lost | |
 | v0.103 | Eight lamps around each medal show the progress, one lamp for 12.5 % | |
 | v0.104 | An inquiry stops the legend's countdown only when it leaves fewer than five safe record places | |
-| v0.107 | « Compagnie légendaire »: two deeds or misdeeds held count as one more record, twice at most | |
+| v0.107 | « Compagnie légendaire »: two deeds or misdeeds held count as one more record, twice at most | Taken out in v0.117: records only |
 | v0.107 | « La plus respectée »: ten on-time contracts give back the trust an official doubt took, so the six months start again sooner | |
 | v0.108 | The Legend still asks for five records, now out of ten | |
 | v0.108 | One tool per victory in the War room (section 7) | |
 | v0.110 | « Seul maître à bord »: once a year from the third year, a company in trouble for sale at half its value; its whole value goes to a war chest that only pays for takeovers, and makes you bigger only when you attack | |
-| v0.110 | « La plus respectée »: the six months only count while the moral compass is at 75 or more; below, the count waits | |
+| v0.110 | « La plus respectée »: the six months only count while the moral compass is at 75 or more; below, the count waits | Replaced in v0.117 by two navy operations |
 | v0.110 | « Compagnie légendaire »: three stunts out of four, drawn when the six months start; the win asks for both | |
-| v0.110 | The four victory pages share one look: the medal's moving material, a strip of the War room's console, the same race cards | |
+| v0.110 | The four victory pages share one look: the medal's moving material, a strip of the War room's console, the same race cards | Drawn as places in v0.117, under the same top |
 | v0.110 | *Fix:* the « War room » button of the « Seul maître à bord » page opened the room on another tool | |
 | v0.112 | *Fix:* « Contest a record » and « Sow doubt » did not really hold the leader's win | |
+| v0.117 | « La plus respectée » no longer reads the moral compass: two navy operations of three cargoes each, won once the countdown has started, or after the six months. One won stays won | |
+| v0.117 | « Compagnie légendaire » counts records only | |
+| v0.117 | The four victory pages are places: companies for sale with their price tag, medals over your harbour, trophies on your quay, the back rooms of the four Mafia bosses. A toggle leaves only what you hold | |
+| v0.117 | The net worth graph shows who is small enough to be bought and who can buy you | |
 
 ## 4. Deeds, records, misdeeds and the Salon naval
 
@@ -300,6 +305,7 @@ How it works today: [13-reputation.md](mechanics/13-reputation.md).
 | v0.105 | Two named bars in the top bar, and a gold star with your reputation at the end of the shorter one; pointing at them tells what each one changes, what moved it and what it costs or pays | |
 | v0.107 | Shippers pay more from 60 of reputation: 1 %, then 2, 3 and 5 % at 70, 80 and 90 | |
 | v0.107 | Reports of shippers start fresh every 1 January: full value, half, a quarter. *Fix:* over the last 365 days, a company that kept reporting never got the full value back | |
+| v0.117 | Slow sailing earns virtue for every mile, at the speed it was sailed. *Fix:* only the speed at arrival was read | |
 
 ## 6. Order of the seas and maritime council
 
@@ -373,11 +379,11 @@ How it works today: [14-rivalry-takeovers.md](mechanics/14-rivalry-takeovers.md)
 | v0.105 | The War room redrawn, the same room a bit fancier: ten painted versions, a live table, objects for the three defences, a push button to launch | |
 | v0.105 | Buyout attempts: clearer words, they are handed over when the next promise is signed. Same rule | |
 | v0.105 | *Fix:* the buyout window warned about a finance hub's fine for the wrong offer | |
-| v0.107 | « Forcer une vente », a sixth War room move: a rival's ship at 5 times its value, 10 virtue, and scared shareholders at your next offer. The rival has a week to keep it | |
+| v0.107 | « Forcer une vente », a sixth War room move: a rival's ship at 5 times its value, 10 virtue, and scared shareholders at your next offer. The rival has a week to keep it | Replaced in v0.117 by « Appeler des investisseurs » |
 | v0.107 | In the vote on a blacklisted company, each point of the buyer's reputation above 50 cancels one point of its infamy | |
 | v0.107 | The trust taken by an official « Semer le doute » is owed back over the target's next ten on-time contracts | |
 | v0.107 | *Fix:* after « Lancer » with the game paused, the War room's buttons still answered with the old choice | |
-| v0.108 | « Pour votre propre victoire », a second row in the War room, open to every player: « Forcer une vente » and « Coups de la famille » move there, same rules | |
+| v0.108 | « Pour votre propre victoire », a second row in the War room, open to every player: « Forcer une vente » and « Coups de la famille » move there, same rules | The forced sale left in v0.117 |
 | v0.108 | « Libérer un port »: 5 % of your value to the police of one of 15 gang ports, then 4 aid cargoes in 4 months. All in, the gang is gone for a year and you gain up to about 20 virtue; one missing, the money is lost | |
 | v0.108 | « Rouvrir un record »: 5 % of your value and one of your size records as a guarantee. The first of the two companies to prove the rival's record again in 6 months keeps it | |
 | v0.109 | Your tridents stand in the War room: from the first one a long console replaces the four chairs, one place per host, the great Trident in the middle with the record « Le grand capitaine » | |
@@ -388,6 +394,8 @@ How it works today: [14-rivalry-takeovers.md](mechanics/14-rivalry-takeovers.md)
 | v0.116 | Family moves: « Code of silence » stops every good deed from raising the compass for six months, « Customs on the payroll » covers parcels too, and a lost ✮4 takes two months off the running moves instead of ending them. One short line each; « Appeler la famille » in French | |
 | v0.116 | *Fix:* a War room move played against you said what « it » lost, not what you lose, with the date twice | |
 | v0.116 | *Fix:* a bankrupt player who keeps watching read « Your size: ×NaN theirs » on the Sole Master page | |
+| v0.117 | « Appeler des investisseurs »: once a year from the third year, 5 % of your worth brings half your worth more in size for 90 days, and pays what you lack for one takeover; paid back the same day, the rest on your debt | |
+| v0.117 | The offer window shows the company, what it costs, what you keep and the ships to sell on; with investors, your debt after and your credit limit | |
 
 ## 8. Money: bank, shareholders, taxes, costs
 
@@ -447,6 +455,8 @@ How it works today: [12-finance-bank.md](mechanics/12-finance-bank.md).
 | v0.114 | Below zero, your free credit pays first, at the loan's rate; the 20 % overdraft begins once no credit is left | |
 | v0.114 | The loan can repay itself on the 1st, keeping 1, 2 or 3 months of costs and the money promised to the shareholders. Off by default | |
 | v0.114 | *Fix:* repaying « all » left the company overdrawn at 20 % the next day while its credit stayed free | |
+| v0.117 | The signed promise in four lines and its gauge, the rest on hover | |
+| v0.117 | *Fix:* signing a loan was silent since v0.114; « attempt(s) » written properly | |
 
 ## 9. Contracts and shippers
 
@@ -717,6 +727,7 @@ How it works today: [08-voyages-routing-ice.md](mechanics/08-voyages-routing-ice
 | v0.116 | Before you set sail, from a 10 % chance of being stopped, Viktor Grom says if you will be, and by whom: right 95 % of the time, for one crew point, 10 % of the worst danger's cost and 1 point off the compass | |
 | v0.116 | Wrecks on the map can be clicked, and a ship sent to dive on one for two days (section 15) | |
 | v0.116 | *Fix:* a ship whose ransom was left unanswered sailed on after a year, and paying then took the money for nothing | |
+| v0.117 | The Voyage page shows the ship on her route and the same speed strip as in port, with the virtue to come | |
 
 ## 15. Embargo, parcels, dark jobs, the Mafia
 
@@ -814,6 +825,7 @@ How it works today: [02-ports-and-flags.md](mechanics/02-ports-and-flags.md), [0
 | v0.116 | Unstable prices: five trade wars and an uncertain winter, on goods no event touched before. The price moves three times more each day, up or down; a window warns before you buy; regular lines ask, captains never buy | |
 | v0.116 | A ship on her way can stop for four of the Trident's games with her cargo aboard, then sail on; only the usual late fee applies | |
 | v0.116 | « Ten flags »: every delivery plants a flag, a ticked box saves it for later when unticked. « Two cities, one harbour »: every delivery is a vote. *Fix:* a delivery whose box was not ticked counted for nothing | |
+| v0.117 | The Trident's summer window is a race for its nineteen games: one ship per company, in the order of the ranking, the days left in the water, « too late » in red. Same rules | |
 
 ## 17. Computer players
 
@@ -858,6 +870,8 @@ How it works today: [16-ai.md](mechanics/16-ai.md).
 | v0.115 | Their crews outlive their ships too. *Fix:* aid to a country under embargo counted as embargo trade for them | |
 | v0.115 | The leader who wins the Trident brags on the evening's card, eighty lines; 87 older lines lose their pet words, and speak to the woman captain as a woman | |
 | v0.116 | They count unstable prices in their risk margin, stop on the way for the Trident when it is worth the days, and those on the shadow side dive on wrecks and erase embargo marks. They never ring Max or Viktor | |
+| v0.117 | Leaders answer a War room move you signed, by the next day, three answers each | |
+| v0.117 | They weigh the two navy operations of Respect, pay for one when the free calls would come too late, and call the investors when nothing can be bought without them | |
 
 ## 18. Advisors, first game, letters
 
@@ -913,6 +927,8 @@ How it works today: [15-victories-honours.md](mechanics/15-victories-honours.md)
 | v0.115 | Each January from the second year, the advisor asks if you still need your training wheels: a simple tip a month, or none; a switch at the foot of the page | |
 | v0.116 | Each advisor appears for their specialty, whichever you picked: Viktor before a risky trip, Grace for an aid one of your ships can reach, Leo at the ship show, Petruța and Viktor for crew training | |
 | v0.116 | About forty French sentences fit both captains | |
+| v0.117 | A line that waited 15 days is dropped; warnings and Grace's aid are read again at their turn; an advisor you replaced falls silent. *Fix:* lines came one to eight weeks late | |
+| v0.117 | Leo speaks of the film they will make about you, 41 lines; new lines for Viktor, Petruța, Max Mako and Grace; Viktor on your rising virtue; six greetings for Augustin | |
 
 ## 19. Screens, menus, time
 
@@ -1139,6 +1155,7 @@ How it works today: [conventions.md](conventions.md) and [01-architecture.md](me
 | v0.115 | 133 of the 147 event films drawn again, with finer people and items; they show the captain you picked. *Fix:* a thin line of background across necks and caps at some window sizes | |
 | v0.115 | A goodbye film when a ship is sold and her crew stays, small, with her horn | |
 | v0.116 | Seven films: five trade wars, the uncertain winter, the dive on a wreck | |
+| v0.117 | The four Mafia bosses painted, from behind, then seated with a greeting per country | |
 
 ## 22. Music, sounds, hidden voices
 
@@ -1195,6 +1212,7 @@ The songs and their prompts: [musique-suno.md](musique-suno.md). The full credit
 | v0.114 | The date tile is heard at every speed (speed 1 only before); a pen signs the bank loan | |
 | v0.114 | More hidden names, with their voices. *Fix:* a few hidden names recognised you, then stayed silent | |
 | v0.116 | The songs of the endings and of the credits play even with the music off; silent only when all the sound is cut. *Fix:* « Watch the film again » played over the credits' song; a finished song started again on coming back to the window | |
+| v0.117 | *Fix:* the fountain pen of the bank's credit contract is heard | |
 
 ## 23. Saves, English version, code and test tools
 
@@ -1268,6 +1286,9 @@ Real saves kept from v0.008 on are loaded again at every test run. The save form
 | v0.115 | The grain Grace handed out in the granary's window, and its pay | Grain you buy, sold at a fixed price |
 | v0.115 | The 45 % of the trip paid for emergency aid | Unpaid; « Helping Hand » still gets the whole trip |
 | v0.116 | The box to tick for a flag or a vote in Petruța's two games | Every delivery counts; a box to untick saves a flag |
+| v0.117 | « Forcer une vente » | « Appeler des investisseurs » |
+| v0.117 | Two deeds or misdeeds for a record, in the Legend's count | Five records |
+| v0.117 | The compass at 75 for Respect's six months | Two navy operations |
 
 ## 25. Rules still waiting for a balance test
 
@@ -1311,3 +1332,4 @@ was measured, and when, is in [balance/history.md](balance/history.md).
 | Crew training of 5 then 10 days; the 3 points of a heavy debt, the free credit that pays below zero, the loan that repays itself | v0.114 |
 | Grain bought and sold for the granary at a fixed price, unpaid emergency aid, the maritime council's contracts and confidential cargo, crews that outlive their ship | v0.115 |
 | Unstable prices, the calls to Max Mako and Viktor Grom, the dead ship's number, captains who look for work and trade without a limit, the stop on the way for the Trident, the new flags and votes, the family moves | v0.116 |
+| Respect with two navy operations and no compass, the Legend on records only, the investors, virtue for every slow mile, the 15 days of a line | v0.117 |

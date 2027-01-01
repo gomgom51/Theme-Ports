@@ -7,14 +7,13 @@ import { haversineNm, makeRoute } from '../sim/routing.js';
 import { orderK } from '../sim/order.js';
 import { piracyNow, piracyRisk } from '../sim/piracy.js';
 import { dropStop, goesTo, stopAt, stopBlock, stopPorts, stopQuote, stopTimes, stopWhy } from '../sim/trident/stop.js';
-import { artForShip } from './shipart.js';
 import { darkLines, grudgeLine } from './dark.js';
 import { h, date, days, dialog, money, tips, tonnes } from './dom.js';
 import { portStormText } from './hurricane.js';
 import { piracyLine } from './piracy.js';
 import { portRiskLines, spillLine } from './risk.js';
 import { shadyLines } from './shady.js';
-import { line, row, sumLine, whereIs } from './summerkit.js';
+import { line, shipCard, sumLine } from './summerkit.js';
 import { sign, signBad, signsEl } from './tile.js';
 
 const MOST = 3, LOOK = 6; // lignes montrées ; navires dont on calcule la route, les plus proches à vol d'oiseau
@@ -88,7 +87,7 @@ const stopText = (T) => `escale à ${portName(T.port)} le ${date(T.reach, true)}
 // side(ship) : ce qui se montre à côté du bouton ; many : plusieurs ports pour un même navire, montré juste au-dessus.
 export function stopRows(app, ships, ports, redraw, { offer = true, what = null, worth = null, side = null, many = false } = {}) {
   const { state, ctx } = app, going = ships.map((s) => ({ s, T: stopTimes(state, ctx, s) })).filter((x) => x.T);
-  const out = going.map(({ s, T }) => row(state, s, stopText(T), h('div.tri-go', [side?.(s), resumeButton(app, s, redraw)]), 'on'));
+  const out = going.map(({ s, T }) => shipCard(app, s, stopText(T), h('div.tri-go', [side?.(s), resumeButton(app, s, redraw)]), 'on wide'));
   if (!offer || !ports.length) return out;
   // À vol d'oiseau d'abord : la route d'un navire en mer se cherche, on ne le fait que pour les plus proches.
   const aside = ships.filter((s) => !s.stop && !stopBlock(state, s)).map((s) => {
@@ -102,12 +101,11 @@ export function stopRows(app, ships, ports, redraw, { offer = true, what = null,
     return all.sort((a, b) => net(b) - net(a)).slice(0, many ? MOST : 1);
   });
   if (!many) best.sort((a, b) => a.q.reach - b.q.reach);
-  return [...out, ...best.slice(0, MOST).map(({ s, p, q }) => h('div.tri-row', { class: many ? 'tri-stopport' : null }, [
-    many ? null : h('span.tri-art', { html: artForShip(state, s, { sky: false, slot: 'thumb' }) }),
-    h('div.tri-row-main', [many ? h('div.tri-name', portName(p)) : h('div.tri-name', { 'data-no-tr': '' }, s.name), many ? null : h('div.small.muted', whereIs(state, s)), what ? h('div.small', what(p)) : null, stopSigns(s, q)]),
-    h('div.tri-go.tri-stopgo', [side?.(s), h('button.btn.small.primary', { title: 'Sur la carte, un double clic sur ce port fait la même chose pour le navire choisi.', onclick: async () => { if (await askStop(app, s, p)) redraw?.(); } }, ports.length > 1 && !many ? `S'arrêter à ${portName(p)}` : 'S\'y arrêter en chemin'),
-      h('span.small.muted', { title: costTip(q) }, `sur place le ${date(q.reach, true)} · voyage +${days(q.days)} · coût ${money(q.cost)}`)]),
-  ]))];
+  return [...out, ...best.slice(0, MOST).map(({ s, p, q }) => {
+    const about = [what ? h('small', what(p)) : null, stopSigns(s, q)], go = h('div.tri-go.tri-stopgo', [side?.(s), h('button.btn.small.primary', { title: 'Sur la carte, un double clic sur ce port fait la même chose pour le navire choisi.', onclick: async () => { if (await askStop(app, s, p)) redraw?.(); } }, ports.length > 1 && !many ? `S'arrêter à ${portName(p)}` : 'S\'y arrêter en chemin'),
+      h('span.small.muted', { title: costTip(q) }, `sur place le ${date(q.reach, true)} · voyage +${days(q.days)} · coût ${money(q.cost)}`)]);
+    return many ? h('div.tw-ship.wide.tri-stopport', [h('div.tw-named', [h('b', portName(p)), ...about]), go]) : shipCard(app, s, about, go, 'wide');
+  })];
 }
 // Sur la page du navire : l'escale qui l'attend, et de quoi y renoncer.
 export function stopLine(app, ship) {

@@ -13,6 +13,8 @@
 // - la saveur est facultative : après le geste, cinq mots au plus, jamais une histoire de sa vie. Sans elle, le conseil reste
 //   entier ; un conseil sur deux n'en a pas ;
 // - le caractère est dans le ton, et dans ce que chacun regarde en premier ;
+// - des phrases entières, avec un verbe, reliées à ce qui vient d'être dit : pas de chute en deux mots (le propriétaire, 2027-01-01 :
+//   « nominal sentences without context sound reall yAI ») ;
 // - un risque se dit avant la décision, jamais après (règle n° 1) ;
 // - jamais un prêt quand la caisse est vide ou que le fret baisse (cash, noBuy) ; jamais un geste impossible aujourd'hui sans
 //   dire ce qui manque ; jamais « achetez N navires » ; jamais une couleur ou un écran qui a changé depuis ;
@@ -107,7 +109,7 @@ export const ADVISOR_LINES = {
     offerTry: 'Promettez des rachats en juin, capitaine ! Votre proie est à portée, il manque juste une tentative !',
     offer: (x) => `Offrez au-dessus du prix, capitaine : ${x.share} de plus, environ ${x.n} points de chance au vote ! Faites-les rougir !`,
     break: 'Brisez les plus gros, capitaine : frappez leurs affaires jusqu\'à leur limite de dette, puis déposez votre créance !',
-    force: (x) => `Forcez la vente d'un navire de ${x.r}, capitaine : ses actionnaires prendront peur avant votre prochaine offre !`,
+    invest: (x) => `Des investisseurs posent ${x.sum}, capitaine : ${x.r} est à notre portée ! Ils prennent ${x.fee} d'avance, gagné ou perdu !`,
     door: 'Votre dette sous votre limite, capitaine, toujours ! Au-dessus, un concurrent nous brise sans vote. Protégez le menton !',
     ownDebtOver: (x) => `Remboursez tout de suite, capitaine ! Votre dette dépasse votre limite, et ${x.r} peut nous briser ! Sortez des cordes !`,
     ownDebt: (x) => `Remboursez, capitaine ! Votre dette approche de votre limite. Au-dessus, ${x.r} nous brise, et je refuse de voir ça !`,
@@ -149,10 +151,11 @@ export const ADVISOR_LINES = {
     denounceMore: (x) => `Dénoncez aussi les prochains : ${x.k} sur ${x.n}. À ${x.n}, leurs mauvais tours se voient avant de signer !`,
     denounce: (x) => `Dénoncez chaque chargeur qui vous triche : la vertu 💚 monte, et ${x.n} dénonciations font un haut fait !`,
     aidNow: (x) => `Livrez cette aide, même sans paie : des gens attendent, la vertu 💚 monte, ${x.n} font un haut fait !`,
-    navy: (x) => `Appelez la marine au QG stratégique : ${x.n} cargaisons à livrer, et le cap moral monte de ${x.k} points !`,
+    navy: (x) => `Appelez la marine au QG stratégique : ${x.n} cargaisons livrées, et c'est une des ${x.k} opérations qu'il nous faut !`,
     navyCall: (x) => `Répondez à la marine avant le ${x.date}, au QG stratégique : ${x.n} cargaisons à porter, au fret d'habitude !`,
     navyNow: (x) => `Livrez les cargaisons de la marine avant le ${x.date} : il en reste ${x.n}, et toutes comptent !`,
-    navyStep: (x) => `Aidez la marine quand elle appelle : ${x.n} cargaisons livrées, et le cap moral monte de ${x.k} points !`,
+    navyStep: (x) => `Aidez la marine quand elle appelle : ${x.n} cargaisons livrées font une opération, et il nous en faut ${x.k} !`,
+    navyWait: (x) => `Montez d'abord à 100, au niveau ${x.lv} : nos ${x.n} opérations avec la marine ne comptent qu'ensuite !`,
     aid: (x) => `Répondez au prochain appel à l'aide : ${x.n} font un haut fait, et les suivants paient plein tarif !`,
     show: (x) => `Réparez votre plus beau navire et inscrivez-le au salon naval : ${x.n} Pavillons d'honneur font un haut fait !`,
     grow: (x) => (x.left ? `Échangez un petit navire contre un plus gros : encore ${x.left} jusqu'au niveau ${x.n}. Gardez les équipages qui apprennent !`
@@ -198,48 +201,55 @@ export const ADVISOR_LINES = {
     far: (x) => (x.here ? `Ici, ${x.r} a une belle avance.` : `${x.r} a une belle avance.`),
   },
 
-  // LEO, ancien champion, « Compagnie légendaire ». Regarde d'abord les records : qui les tient, et l'écart. Sûr de lui ; il se
-  // compare à vous en trois ou quatre mots, sans ouvrir par « Moi, ». Jamais : une histoire de sa vie, une leçon de vertu, une
-  // vantardise qu'on prendrait pour une règle.
+  // LEO, ancien champion, « Compagnie légendaire ». Regarde d'abord les records : qui les tient, et l'écart. Il voit déjà le film qu'on
+  // fera de VOTRE carrière : le public, le méchant, le suspense, et il aime les machines (choix du propriétaire, 2027-01-01 : « I feel leo
+  // should have something else but always talking about him », « you can use techy stuff as well »). De lui, rarement. Jamais : une
+  // histoire de sa vie, une leçon de vertu, une plaisanterie sur la confiance ou la vertu perdue (on l'entend trop souvent).
   leo: {
-    win: (x) => `Des stades portent mon nom. Maintenant, je vous entraîne. Il faut ${x.n} records à la fois, tenus ${x.m} mois. Chaussures aux pieds.`,
+    win: (x) => `Des stades portent mon nom. Maintenant, je vous entraîne. Tenez ${x.n} records à la fois pendant ${x.m} mois, et on fera un film sur vous.`,
     timeLate: 'Livrez à l\'heure à chaque fois : un seul retard remet la série à zéro. Respirez, on recommence.',
-    timeOk: 'Livrez à l\'heure, à chaque fois : la plus longue série est un record. Je m\'entraînais comme on respire.',
+    timeOk: 'Livrez à l\'heure, à chaque fois : la plus longue série est un record. Le public adore les séries.',
     loaded: 'Vérifiez qu\'une cargaison attend à l\'arrivée avant de signer. Un champion ne joue pas devant des sièges vides.',
-    chase: 'Visez d\'abord les collections : ports, marchandises, familles. Le premier qui les complète les garde. Comme moi.',
+    chase: 'Gardez la tête dans les collections : ports, marchandises, familles. Le premier qui en complète une la garde pour toujours.', // mots du propriétaire (2027-01-01) : au départ, tout le monde est premier
     ports: (x) => `À paie égale, allez dans un port nouveau où une cargaison attend : les ${x.n} comptent pour deux records.`,
     goods: (x) => `À paie égale, portez une marchandise nouvelle : ${x.n} font un record. Un champion sait tout jouer.`,
     cities: (x) => `Répondez aux appels d'offres des villes : ${x.n} gagnés font un record. Elles crieront votre nom.`,
-    families: (x) => `Prochain navire : une famille que vous n'avez pas. ${x.n} font un record. Je polis encore le mien.`,
+    families: (x) => `Prenez votre prochain navire dans une famille que vous n'avez pas : ${x.n} familles font un record.`,
     june: 'En juin, promettez ce que vous tiendrez à coup sûr : des places s\'ouvrent. Promettez petit, jouez grand.',
     wheels1: 'Une saison. J\'ai jeté mes petites roues au bout d\'une semaine. Vous gardez les vôtres ?',
     wheels2: (x) => `${x.n} saisons. Aucun champion n'a gagné avec des petites roues. Vous gardez les vôtres ?`,
     wheels3: 'Même question qu\'en janvier dernier. Même blouson, aussi. Toujours des petites roues ?',
-    wheelsOff: 'Enfin. Elles restent au bas de ma page, comme mon premier blouson. Personne ne le remet.',
+    wheelsOff: 'Bien, je coupe le tutoriel. Vous le retrouverez au bas de ma page, en cas de besoin.',
     cash: 'Achetez comptant, pas à crédit : le fret baisse. On ne court pas avec des poids aux chevilles.',
     noBuy: 'N\'achetez rien tant que la caisse est vide : remplissez vos navires. Toute grande carrière a cette scène.',
     big: 'Échangez vos petits navires contre de plus gros : les autres records vont aux grandes flottes. Catégorie supérieure, maintenant.',
-    badges: (x) => `Visez « ${x.p} », votre haut fait le plus proche : ${x.n} valent un record. Le jury compte tout.`,
     haul: (x) => `Remplissez votre plus gros navire pour une longue route : ${x.sum} en un voyage font un record. Grand spectacle.`,
     gap: (x) => (x.p ? `Visez « ${x.p} », votre record le plus proche. Il en faut ${x.n}. Prévoyez un grand mur.` : `Ouvrez la médaille 🏆 et visez le record le plus proche. Il en faut ${x.n}. Prévoyez un grand mur.`),
-    stunts: (x) => `Préparez votre flotte : ${x.n} exploits vous attendent au départ du compte à rebours. J'adorais ça.`,
-    stuntPhoto: (x) => `Réunissez ${x.n} navires dans le même port, le même jour. Moi, la photo était parfaite.`,
-    stuntSun: (x) => `Placez un navire au port dans chacune des ${x.n} mers, le même jour. Chez moi, toujours midi.`,
-    stuntTour: 'Lancez un navire autour du monde, sans canal, une cargaison livrée à chaque escale. J\'en faisais deux.',
-    stuntFight: 'Laissez vos équipages à quai près des rivaux : une bagarre gagnée suffit. Mes marins gagnaient toujours.',
+    stunts: (x) => `Préparez votre flotte : ${x.n} exploits vous attendent au départ du compte à rebours. Tout le monde regardera.`,
+    stuntPhoto: (x) => `Réunissez ${x.n} navires dans le même port, le même jour, et votre film aura son affiche.`,
+    stuntSun: (x) => `Placez un navire au port dans chacune des ${x.n} mers, le même jour. Il sera midi quelque part.`,
+    stuntTour: 'Lancez un navire autour du monde, sans canal, une cargaison livrée à chaque escale. On en parlera longtemps.',
+    stuntFight: 'Laissez vos équipages à quai près des rivaux : une bagarre gagnée suffit. Vos marins font leurs propres cascades.',
     hold: 'Surveillez le rival le plus proche de vos records, et faites-en plus que lui. Une finale se défend.',
     reopen: (x) => `Rouvrez « ${x.p} » au QG stratégique : refaites la preuve avant ${x.r}, et ce record est à vous.`,
     reopenNow: (x) => `Refaites la preuve de « ${x.p} » avant ${x.r} : la première des deux garde le record.`,
     lostTo: (x) => `Reprenez le record « ${x.p} » : ${x.r} vous l'a pris, faites encore mieux. Les champions adorent les revanches.`,
     lost: (x) => `Refaites le record « ${x.p} » : il n'est plus à vous. Les champions adorent les revanches.`,
     oneWay: 'Retour à vide, mais déjà payé par son contrat. Même les champions rentrent au vestiaire.',
-    lossTrust: (x) => `${x.n} points de confiance perdus (${x.why}). Moi, jamais.`,
-    lossVirtue: (x) => `${x.n} points de vertu perdus (${x.why}). Moi, jamais.`,
+    lossTrust: (x) => `Vous avez perdu ${x.n} points de confiance (${x.why}).`,
+    lossVirtue: (x) => `Vous avez perdu ${x.n} points de vertu (${x.why}).`,
+    // Deux causes dites en entier, avec les mots du propriétaire (2027-01-01) ; net : toute la baisse du mois (les autres causes : SHARED.fall)
+    fall: {
+      'retards': (x) => `Prenez des contrats avec quelques jours de marge. Vous avez perdu ${x.net} points de confiance (vos livraisons rament).`,
+      'pétrole': () => 'Misez sur les navires à céréales, à café, à fruits ou à bois plutôt que sur les pétroliers. Le pétrole pèse lourd sur votre vertu, ces temps-ci.',
+    },
     brokeIdle: 'N\'achetez rien, et prenez un contrat court là où un navire attend déjà. Debout, le public attend.',
     brokeLoaded: (x) => `Faites partir le ${x.s} plus lentement, mais à l'heure : moins de carburant, l'argent rentre. Debout, le public attend.`,
     brokeSea: (x) => `N'achetez rien avant la prochaine livraison : ${x.rate} par an. Toute grande carrière a cette scène. Debout.`,
     lead: (x) => `Elle mène vers « ${x.p} ». Pour l'instant.`,
-    hit: 'J\'ai connu ça.',
+    // Un coup reçu : sa fin, et une autre quand le coup arrête votre compte à rebours (sim/advisors.js warHits)
+    hit: 'Les héros ne gagnent pas avant d\'avoir battu le méchant une dernière fois.', // mots du propriétaire (2027-01-01)
+    hitHold: 'Votre film manquait de suspense.',
     road: (x) => `Voyez ${x.who} pour « ${x.p} » : vous y êtes dans la course.`,
     lag: { 'Records détenus': (x) => (x.k === 1 ? `${x.r} a 1 record, vous ${x.n}. Inadmissible. Allez chercher « ${x.p} », le plus proche.` // mots du propriétaire (2026-12-30)
       : `${x.r} a ${x.k} records, vous ${x.n}. Inadmissible. Allez chercher « ${x.p} », le plus proche.`) },
@@ -299,6 +309,10 @@ export const ADVISOR_LINES = {
     // Ce que le coup arrête ; le nom de la victoire seulement quand il est trop tôt pour le jouer (early).
     lead: (x) => (x.early ? `Elle mène vers « ${x.p} ». Dommage.` : x.kind === 'domination' ? 'Sa prochaine offre y perdra. Dommage.' : 'Son compte à rebours attendra. Dommage.'),
     hit: 'Vous comptez, enfin.',
+    // Dans la lettre du mois, quand la vertu monte (sim/letter.js viktorWord).
+    virtue1: 'On dit que vous avez bon cœur. C\'est un mal nécessaire. Ne vous habituez pas.',
+    virtue2: 'De la vertu, encore. Au début, tout le monde en a besoin. Je regarderai ailleurs.',
+    virtue3: 'Encore de la vertu. J\'espérais que ça vous passerait.',
     road: (x) => `Voyez ${x.who} pour « ${x.p} » : vous y êtes dans la course.`,
     lag: {
       'Sur la liste noire': (x) => (x.k === 1 ? `Encore ${x.left} d'infamie avant la liste noire : une affaire noire suffit. ${x.r} est loin devant. Évidemment.`
@@ -369,8 +383,6 @@ export const SHARED = {
     vote: (x) => `Offrez ${x.share} de plus : votre prochaine offre est barrée, ${x.n} points de chance perdus.`,
     contact: (x) => `Faites ${x.k} missions pour le gang que vous avez perdu, et son étoile revient.`,
     contactHold: (x) => `Vite, ${x.k} missions pour le gang que vous avez perdu : votre compte à rebours attend.`,
-    sale: (x) => `Payez ${x.sum} à l'équipage du ${x.ship} cette semaine, ou laissez-le partir à moitié prix.`,
-    salePoor: (x) => `Trouvez ${x.sum} cette semaine pour garder le ${x.ship} : empruntez, ou vendez un autre navire.`,
     reopen: (x) => `Refaites la preuve de « ${x.p} » avant ${x.r} : la première garde ce record.`,
     business: (x) => `Gardez votre dette sous votre limite : on frappe vos affaires, environ ${x.sum} de pertes.`,
   },

@@ -60,8 +60,8 @@ Read the bullet for what you are changing before you start; a change to one of t
   other side of the map, and the line then crosses the whole screen.
   The side panel can't be dragged wider than on a 16:9 screen of the same height. Write `calc(N * var(--vw))` / `var(--vh)` instead of `vw` / `vh`, convert screen coordinates with `localRect()` /
   `viewport()` before positioning an element, and size a canvas with `pixelRatio()`; the map stays `.unzoom` and scales its own drawings.
-- The four victory pages share one layout, coloured by the victory: header with the medal's moving material, strip of the War room's console, race cards
-  (owner's pick 2026-12-27, `victoryHead`, `raceList`; [15](mechanics/15-victories-honours.md) « The victory pages »); never a picture that gives the ending away.
+- The four victory pages share one layout, coloured by the victory: header with the medal's moving material, strip of the War room's console, race
+  (owner's pick 2026-12-27, `victoryHead`; the companies in pictures since 2027-01-01, each in one frame of its own colour so that one sees who goes with which picture; [15](mechanics/15-victories-honours.md) « The victory pages »); never a picture that gives the ending away.
 - The advisor's page (owner's pick 2026-12-28, « B: the sea chart ») takes the top of the victory pages, then a painted chart that stays the
   same by day and by night (`sea-…` in `OBJECTS`, `ui/darkmode.js`): `ui/seachart.js`, [15](mechanics/15-victories-honours.md) « The advisor's page ».
 - The sunset of the opening film stays behind the title, new game, load and end screens (owner's pick 2026-12-24, `ui/sunsetback.js`).
@@ -160,8 +160,10 @@ Read the bullet for what you are changing before you start; a change to one of t
   the other; a wooden plank with its hatch (`.btn.stow`, 2026-12-24) only for « Cacher à bord » in the discreet offers. The small ✕ ✎ ❮ ❯ ← (`.icon-btn`, `.dialog-close`) are the same keys. The relief is drawn inside the button's box, so no frame
   cuts it. Another colour or size goes through the variables `--key`, `--key-rim`, `--key-lit`, `--key-over`, `--key-flat`, `--by`,
   `--bx`, never through `background`, `border-color` or `padding`; night values in `dark.css`. Tabs, filters and settings (`.chip`) and
-  switches (`.seg`) stay flat, navy when chosen, the goods of Markets and Ports included (no yellow for a choice). A setting with two states shows both,
-  the running one in navy (owner's pick 2026-12-29, language and music): never one button that names now what runs, now what a click would start. What pays, borrows or sells is
+  switches (`.seg`) stay flat, navy when chosen, the goods of Markets and Ports included (no yellow for a choice). One exception: « Buy | Sell » on the slate of Markets, orange and blue like its prices on the map
+  (owner, 2027-01-01: « buy and sell have the same color so... you could be mislead »). A setting with two states shows both,
+  the running one in navy (owner's pick 2026-12-29, language and music): never one button that names now what runs, now what a click would start. A yes / no option on a page is a sliding switch,
+  its name on the left, under the picture or above the list it filters (`toggle`, owner 2027-01-01: « should look like a ui toggle button situated under the image », the Trade tab's embargo option too), never on a picture. What pays, borrows or sells is
   never a `.chip`: fuel, borrow, repay, survey, depot stock. Not concerned: the War room, the control panel, the top ribbon, the newspaper.
 - **Spending money** (owner, 2026-12-27: « something that feels like you spend your money well », « I dont think we need another color for when you
   borrow. you still buy »; look picked 2026-12-29, replacing the pale blue contract of v0.110: « the new buying button doesnt really look good »):

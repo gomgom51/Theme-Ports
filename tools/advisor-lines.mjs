@@ -23,8 +23,9 @@ const BOOK = {
 
 const NAMES = { r: 'Thalassa', o: 'Boréalis', s: 'Mistral', p: 'Zanzibar', who: 'Petruța' };
 registerNames(Object.values(NAMES));
-const X = { ...NAMES, n: 12, k: 5, m: 6, lv: 3, need: '2,5', have: '1,8', sum: '12 M$', share: '10 %', rate: '20 %', date: '3 mars 2031', why: 'retards', ship: 'Mistral', kind: 'legend',
+const X = { ...NAMES, n: 12, k: 5, m: 6, lv: 3, need: '2,5', have: '1,8', sum: '12 M$', fee: '3 M$', share: '10 %', rate: '20 %', date: '3 mars 2031', why: 'retards', ship: 'Mistral', kind: 'legend',
   v: 38, low40: 40, over60: 60, d: 12, pct: '72 %', strict: '55 %', soon: 'juillet 2028', late: 'juillet 2029', when: 'juillet 2029', cost: '1,2 M$', day: '9 000 $', cut: '6 %', step: '250 k$', free: 12, black: 80, cap: 55, wake: 40, order: 75, hold: 6, up: 5, was: '1,9', w: 'La trésorerie', left: '12 M$', gap: '12 M$' };
+X.net = 4; // toute la baisse du mois (sim/advisors.js fallSay)
 // Des noms du jeu à la place des noms d'exemple, là où la parole en dit un, et ses autres formes (un chiffre qui manque, un seul au lieu de plusieurs).
 const HONOUR = 'L\'ami des villes', STEP = 'Échanger pour plus gros', LANDS = Object.values(EMBARGOED).map((E) => E.at);
 const WITH = { image: { p: HONOUR, sum: '3,2 M$' }, gap: { p: HONOUR }, threeLast: { p: LANDS[3] }, threeTwo: { p: LANDS[1], o: LANDS[2] } };
@@ -36,12 +37,15 @@ const LAGS = {
 };
 // Les paroles que le propriétaire a écrites lui-même (2026-12-30) : ses mots passent avant la limite, au nombre de mots qu'elles ont.
 const HIS = { 'max loin Concurrents éliminés': 19, 'petruta oneWay': 22, 'petruta garde weak (première fois)': 20 };
+// Ceux de Leo (2027-01-01) : la fin d'un coup reçu s'ajoute à la limite ; un compte à rebours arrêté est un grand moment.
+const HIS_TAIL = { leo: ADVISOR_LINES.leo.hit.split(' ').length };
+Object.assign(HIS, { 'leo fall pétrole': 27, 'leo chase': 19 });
 const say = (v, x = {}) => (typeof v === 'function' ? v({ ...X, ...x }) : v);
 
 // Toutes les paroles d'un conseiller : [clé, texte].
 function linesOf(id) {
   const L = ADVISOR_LINES[id], out = [];
-  const TAILS = new Set(['fall', 'block', 'lead', 'lossTrust', 'lossVirtue', 'hit', 'far', 'road', 'lag']); // dits après ou avec un autre morceau
+  const TAILS = new Set(['fall', 'block', 'lead', 'lossTrust', 'lossVirtue', 'hit', 'hitHold', 'far', 'road', 'lag']); // dits après ou avec un autre morceau
   for (const [key, v] of Object.entries(L)) if (!TAILS.has(key)) out.push([key, say(v, WITH[key]), ...(key.startsWith('win') ? [PRAISE_WORDS] : [])], ...(ALSO[key] ? [[`${key} (autre forme)`, say(v, ALSO[key])]] : []));
   const join = (key, ...parts) => out.push([key, parts.join(' ')]);
   for (const kind of Object.keys(SHARED.block)) {
@@ -53,7 +57,11 @@ function linesOf(id) {
     if (typeof v === 'function') { join(`fall ${why}`, say(v)); continue; }
     for (const loss of ['lossTrust', 'lossVirtue']) join(`fall ${why} (${loss})`, v, say(L[loss], { why: SHARED.fallUp[why] ? 'retards' : why === 'retour vers votre cible' ? 'fiabilité face aux autres' : why === 'bonus' ? 'un bonus s\'efface' : why }));
   }
-  for (const [key, v] of Object.entries(SHARED.hit)) join(`hit ${key}`, say(v), say(L.hit));
+  for (const [key, v] of Object.entries(SHARED.hit)) {
+    const hold = key.includes('Hold') && L.hitHold; // comme sim/advisors.js warHits
+    join(`hit ${key}`, say(v), say(hold || L.hit));
+    if (HIS_TAIL[id]) out.at(-1).push(hold ? PRAISE_WORDS : WORDS + HIS_TAIL[id]);
+  }
   join('far (autre chemin)', say(L.road), say(L.far, { here: true }));
   for (const [part, v] of Object.entries(L.lag || {})) for (const x of LAGS[part]) out.push([`loin ${part}`, say(v, x)]);
   for (const [path, moves] of Object.entries(SHARED.lag)) for (const [part, v] of Object.entries(moves)) join(`far ${path} ${part}`, say(v), say(L.far));

@@ -5,7 +5,7 @@ import { h, money, pctOf, num, numMax1, date, dialog, confirmBox, fold, plural, 
 import { statSub } from './panel-kit.js';
 import {
   PACT, PACT_KINDS, KIND_NAMES, GRADE_NAMES, outcome, tierGives, goalOf, lastYear, track, pickPact, missText, gapText,
-  yearStats, cutShare, pactRoom, provision, buysFor, fewer, saleDue, meetingShips, boardPick, meetingYear,
+  yearStats, cutShare, pactRoom, provision, buysFor, attempts, fewer, saleDue, meetingShips, boardPick, meetingYear,
 } from '../sim/pact.js';
 import { shipsOf, assetWorth, bankShare, tradeStock, portName } from '../sim/core.js';
 import { salePrice } from '../sim/economy.js';
@@ -87,8 +87,7 @@ const cutRule = () => `Chaque navire au-delà de la limite prend ${pctOf(PACT.cu
 export function provisionLine(v) {
   if (v.kind === 'dividend') return `À prévoir fin juin : le dividende promis, ${money(v.need)} (trésorerie aujourd'hui ${money(v.cash)}).`;
   if (v.save) return `À prévoir fin juin : environ ${money(v.save)} pour sauver la promesse (à ce rythme, ${money(v.have)} sur ${money(v.need)}).`;
-  if (v.grade === 'broken') return `À prévoir fin juin : rien, le conseil ne rachète pas une promesse après une promesse à la limite (à ce rythme, ${money(v.have)} sur ${money(v.need)}).`;
-  return `À prévoir fin juin : rien, à ce rythme (${money(v.have)} sur ${money(v.need)}).`;
+  return `À prévoir fin juin : rien, le conseil ne rachète pas une promesse après une promesse à la limite (à ce rythme, ${money(v.have)} sur ${money(v.need)}).`;
 }
 // La promesse en cours, à suivre toute l'année (sim/pact.js track) : l'objectif en argent, la jauge (ce qui est fait,
 // le trait du rythme du jour), ce qu'il reste à faire par mois, la couleur de ce qui s'annonce, ce qu'il faudra payer,
@@ -135,25 +134,26 @@ export function paintHudPact(app, c) {
   hud.show(t ? { key, turn: step.n, fill: [ratio, HUD_FILL[t.tone]], lines: [[{ t: tr(HUD_NAMES[P.kind]) }], [{ t: tr(have), w: 800 }, { t: tr(`sur ${need}`), w: 600 }]] }
     : { key, turn: step.n, icon: '💼', lines: broken(tr('Promesse à choisir')) }, fresh);
 }
+// La promesse signée, en peu de lignes (choix du propriétaire, 2027-01-01 : sept lignes avant). Écrits : l'objectif, la jauge, où vous en
+// êtes, ce qu'elle rapporte et ce qu'elle coûte. Au survol : la part des actifs, le trait de la jauge, la marchandise comptée, le détail
+// d'une promesse rompue. Ce qu'il faut mettre de côté ne s'écrit que quand la promesse s'annonce rompue (un dividende : déjà dans « où vous en êtes »).
+const GOAL_SAY = { profit: 'de bénéfice du 1er juillet au 30 juin', dividend: 'versés à la réunion de fin juin' };
 function promiseCard(state, c) {
   const P = c.pact, t = track(state, c), v = provision(state, c), [big, small] = goalFace(P.kind, P.tier, P.start.worth, P.hold, false, P.deal?.ask);
-  const pace = t.hold || t.kind === 'dividend' ? null : t.elapsed, [now, todo] = trackText(t);
+  const pace = t.hold || t.kind === 'dividend' ? null : t.elapsed, [now, todo] = trackText(t), stock = P.kind === 'profit' ? tradeStock(state, c.id) : 0;
+  // La marchandise que compte le bénéfice promis, comme tous les comptes (sim/core.js closeStock).
+  const counted = stock ? `Compté dedans : la marchandise achetée et pas encore vendue (en cale et à l'entrepôt), à son prix d'achat, ${money(stock)} aujourd'hui.` : null;
   return h('div.pact-track', { class: t.tone }, [
     h('div.pt-head', [h('span.pb-icon', KIND_ICONS[P.kind]), h('b', `Votre promesse : ${KIND_NAMES[P.kind]}, ${TIER_NAMES[P.tier]}`), h('span.pb-tag', TRACK_TAGS[t.tone])]),
-    h('div.pt-goal', [h('b.pb-big', { class: `t${P.tier}` }, big), h('span', ` ${small} · jugée fin juin ${meetingYear(state)}`)]),
-    h('div.pt-meter', [
+    h('div.pt-goal', { title: tips([small, `Jugée fin juin ${meetingYear(state)}.`]) }, [h('b.pb-big', { class: `t${P.tier}` }, big), ' ', h('span', GOAL_SAY[P.kind] || (P.kind === 'honours' ? plural(t.need, 'distinction', 'distinctions') : small))]),
+    h('div.pt-meter', { title: pace != null ? `Le trait sur la jauge : où il faudrait en être aujourd'hui (${pctOf(pace)} de l'exercice passé).` : null }, [
       h('span', { style: { width: `${Math.max(0, Math.min(1, t.ratio)) * 100}%` } }), pace != null ? h('i', { style: { left: `${pace * 100}%` } }) : null]),
-    h('div.pt-now', [h('b', now), h('span', ` · ${todo}.`)]),
-    pace != null ? h('div.pt-pace.muted', `Le trait sur la jauge : où il faudrait en être aujourd'hui (${pctOf(pace)} de l'exercice passé).`) : null,
-    P.kind === 'profit' ? stockLine(tradeStock(state, c.id)) : null,
-    P.reward === 'buys' ? h('div.card-sub', `Elle vous rapporte des rachats : tenue, ${buysFor('kept', P.tier)} tentative(s) de rachat accordée(s) à la réunion, gardées tant qu'elles ne servent pas ; à la limite, une de moins ; rompue, aucune.`) : null,
-    v ? h('div.card-sub', { class: v.cash < v.pay ? 'warn-text' : '' }, provisionLine(v)) : null,
-    h('div.card-sub.muted', missText(state, c)),
+    h('div.pt-now', { title: counted }, [h('b', now), h('span', ` · ${todo}.`)]),
+    v?.kind === 'profit' && v.grade === 'broken' ? h('div.card-sub', { class: v.cash < v.pay ? 'warn-text' : '' }, provisionLine(v)) : null,
+    P.reward === 'buys' ? h('div.card-sub', { title: 'À la limite, une de moins ; rompue, aucune. Elles se gardent tant qu\'elles ne servent pas.' }, `Tenue : ${attempts(buysFor('kept', P.tier))} à la réunion.`) : null,
+    h('div.card-sub.muted', { title: missText(state, c) }, `Rompue : limite de ${Math.min(P.prevLimit, P.limit)} navires (au-delà, le conseil en vend un), confiance −${PACT.brokenTrust}.`),
   ]);
 }
-// La marchandise que compte le bénéfice promis, comme tous les comptes (sim/core.js closeStock) : en cale et à l'entrepôt, à
-// son prix d'achat. Rien quand il n'y en a pas.
-const stockLine = (now) => (now ? h('div.card-sub.muted', `Compté dedans : la marchandise achetée et pas encore vendue (en cale et à l'entrepôt), à son prix d'achat, ${money(now)} aujourd'hui.`) : null);
 // Les douze promesses (genre × palier) : ce que chacune donnerait, et la couleur de ce qu'en dit l'exercice (clos à la
 // réunion, en cours dans l'onglet, porté à une année) : du vert sûr au rouge très risqué (sim/pact.js lastYear, toneOf).
 // pick : à la réunion, chaque case est un bouton ; sans lui, la même grille pour se préparer.
@@ -190,11 +190,11 @@ function tierHead(c, i, after, reward) {
   const ships = n <= 10 ? Array.from({ length: n }, (_, j) => h('span', { class: j >= after.base ? 'new' : null }, '🚢'))
     : [h('span', `🚢×${after.base}`), ...Array.from({ length: G.ships }, () => h('span.new', '🚢'))];
   const title = reward === 'buys'
-    ? `Navires sans part des actionnaires : ${after.base}, sans navire de plus. La banque prête ${pctOf(G.bank)} de la flotte. Tenue, la promesse vous vaudra ${G.buys} tentative(s) de rachat à la réunion suivante, à utiliser quand vous voulez.`
+    ? `Navires sans part des actionnaires : ${after.base}, sans navire de plus. La banque prête ${pctOf(G.bank)} de la flotte. Tenue, la promesse vous vaudra ${attempts(G.buys)} à la réunion suivante, à utiliser quand vous voulez.`
     : `Navires sans part des actionnaires : ${n}. La banque prête ${pctOf(G.bank)} de la flotte.`;
   return h('div.pb-tier', { class: `t${i}`, title }, [
     h('div.pb-tier-name', [h('i'), i === 2 ? h('i') : null, h('b', TIER_NAMES[i])]) /* sa mer : style.css */,
-    reward === 'buys' ? h('div.pb-tier-get', `${G.buys} tentative(s) de rachat si tenue`) : h('div.pb-ships', ships),
+    reward === 'buys' ? h('div.pb-tier-get', `${attempts(G.buys)} si tenue`) : h('div.pb-ships', ships),
     reward === 'buys' ? null : h('div.pb-tier-get', G.ships ? `${n} navires (+${G.ships})` : `${n} navires`),
     h('div.pb-tier-bank', `🏦 banque ${pctOf(G.bank)}`),
     // Ce que coûterait de la rompre : les navires gagnés repartent (ou les tentatives ne viennent pas).
@@ -300,7 +300,7 @@ export async function pactMeeting(app) {
           const words = kind == null
             ? `Aucune promesse : votre limite reste à ${o.base} navires, la banque prête ${pctOf(PACT.floor)} de la flotte, rien n'est jugé.`
             : rewardOn === 'buys'
-              ? `${KIND_NAMES[kind]}, ${TIER_NAMES[tier]} : ${goalText(kind, tier, start.worth, start.rep >= PACT.holdFrom)}. Pas de navire de plus : tenue, elle vous vaudra ${PACT.buys[tier]} tentative(s) de rachat à la réunion de fin juin ${year + 1}. Elle ne se change pas d'ici là. Rompue, aucune tentative, et le pacte suivant donne ${fewer(PACT.brokenShips[tier])} à chaque palier. ${risk}`
+              ? `${KIND_NAMES[kind]}, ${TIER_NAMES[tier]} : ${goalText(kind, tier, start.worth, start.rep >= PACT.holdFrom)}. Pas de navire de plus : tenue, elle vous vaudra ${attempts(PACT.buys[tier])} à la réunion de fin juin ${year + 1}. Elle ne se change pas d'ici là. Rompue, aucune tentative, et le pacte suivant donne ${fewer(PACT.brokenShips[tier])} à chaque palier. ${risk}`
               : `${KIND_NAMES[kind]}, ${TIER_NAMES[tier]} : ${goalText(kind, tier, start.worth, start.rep >= PACT.holdFrom)}. Elle ne se change pas avant la réunion de fin juin ${year + 1}. Rompue, votre limite revient à ${o.base} navires et le pacte suivant donne ${fewer(PACT.brokenShips[tier])} à chaque palier. ${risk}`;
           const now = gone ? `${words} Aujourd'hui, pour la promesse rompue, le conseil vend le ${gone.name} et garde le prix.` : words;
           if (!await confirmBox(kind == null ? 'Aucune promesse' : 'Promesse ferme', now, kind == null ? 'Ne rien promettre' : 'Promettre')) return;
@@ -354,7 +354,7 @@ function grantLine(v, o) {
   if (v?.reward !== 'buys') return null;
   const n = buysFor(o.grade, v.tier);
   return h('p', { class: n ? 'pos' : 'warn-text' }, n
-    ? `Votre promesse vous vaut ${n} tentative(s) de rachat, remise(s) à la signature de la prochaine promesse.`
+    ? `Votre promesse vous vaut ${attempts(n)}, à la signature de la prochaine promesse.`
     : 'Promesse rompue : aucune nouvelle tentative de rachat.');
 }
 // Le verdict de l'exercice clos, et le dédommagement s'il est possible.
@@ -392,7 +392,7 @@ export function pactLine(c) {
     h('span', P.kind ? `💼 Pacte : ${TIER_NAMES[P.tier]}, ${KIND_NAMES[P.kind]}` : '💼 Pacte : aucune promesse'),
     P.last ? h('span', ` · dernière promesse ${GRADE_NAMES[P.last.grade]}`) : null,
     P.watch ? h('span', ' · sous surveillance') : null,
-    P.buys ? h('span.warn-text', ` · ${P.buys} tentative(s) de rachat`) : null,
+    P.buys ? h('span.warn-text', [' · ', h('span', attempts(P.buys))]) : null,
     P.kind && P.reward === 'buys' ? h('span', ' · promet des rachats') : null,
   ]);
 }

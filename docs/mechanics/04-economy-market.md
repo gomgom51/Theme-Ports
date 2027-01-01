@@ -37,6 +37,9 @@ future goods still get a world price and port entries so cargo values work.
   coming daily `z` of one good (and the shared oil shock for crude and refined) for the days of the trip. `dailyMarketUpdate`
   takes the first one of each list before drawing its own, so the world really follows what he read; a list is deleted once
   empty. Nothing else changes in the step: no lean, the same law.
+- **Weekly record** (`recordHistory` in `sim/game.js`): `state.goodsHistory` keeps each good's world index, `{ t, world{good} }`,
+  for a year (`PRICE_WEEKS` 53), for the curve of Markets (`ui/marketslate.js`). It draws nothing at random and no rule reads it. A game saved
+  before it starts with an empty list: its curve begins the week it is loaded.
 - `market.cycle`: global freight cycle, `cycle −= cycle/400; += CYCLE.sd × z`, clamp ±`CYCLE.max`
   (0.3; events can push to ±0.45).
 - `market.freight[hold]` for the 10 `HOLD_TYPES`: mean-reverts (90 d) toward `FREIGHT_NORMAL × e^cycle`,

@@ -341,7 +341,7 @@ export function jobFor(state, ctx, ship, j) {
   if (jobLv(j) > starAt(company, j.from)) return no(`Il faut ✮${jobLv(j)} avec ${gangName(j.from)}.`);
   if (ship.status !== 'port' || ship.port !== j.from) return no(`Le navire doit être à quai à ${portName(j.from)}.`);
   if (ship.seized || ship.hijacked) return no('Le navire est retenu.');
-  const held = heldWhy(state, ship); // mis en vente par le conseil, ou vendu de force (sim/pact.js)
+  const held = heldWhy(state, ship); // mis en vente par le conseil (sim/pact.js)
   if (held) return no(held);
   if (ship.cargo || ship.dark) return no('Les cales doivent être vides : déchargez d\'abord.'); // un colis discret ne prend pas de place en cale : il voyage avec (choix du propriétaire 2026-12-09)
   if (sealedTransponder(ship)) return no('Transpondeur scellé : ce navire est suivi en permanence.');

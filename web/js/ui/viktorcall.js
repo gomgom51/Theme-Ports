@@ -19,10 +19,10 @@ const SAYS = {
   mark: (p) => `À ${p}, on lira votre tampon d'embargo. Il y a des quais où personne ne lit.`,
   papers: (p) => `À ${p}, on retrouvera l'ancien nom du navire. Ailleurs, on a la mémoire plus courte.`,
   gang: (p) => `Le gang de ${p} n'a rien oublié. Il prendra le navire. Allez ailleurs.`,
-  held: (p) => `Les inspecteurs de ${p} garderont le navire. Réparez-le avant, ou allez ailleurs.`,
+  held: (p) => `Les inspecteurs de ${p} garderont le navire. Ils s'attachent vite. Réparez-le avant, ou allez ailleurs.`,
   hull: (p) => `À ${p}, on contrôlera cette vieille coque. Il y a des quais moins curieux.`,
   cert: (p) => `À ${p}, on verra que le certificat est faux. Ailleurs, on ne regarde que la signature.`,
-  pirates: (p, guards) => (guards ? 'Des pirates, en route. Vos gardes ne suffiront pas. Changez de cap.' : 'Des pirates, en route. Ils monteront à bord. Prenez des gardes, ou un autre cap.'),
+  pirates: (p, guards) => (guards ? 'Des pirates sur la route. Vos gardes ne feront pas le poids. Changez de cap.' : 'Des pirates sur la route. Ils vont nous aborder. Renforcez votre équipage, ou évitez cette route.'), // mots du propriétaire (2027-01-01)
 };
 const CLEAR = (p) => `Personne ne vous attend à ${p}. Partez. Et vous ne m'avez jamais appelé.`;
 const oneIn = () => Math.round(1 / (1 - VIKTOR_CALL.right));
@@ -53,7 +53,7 @@ async function deal(app, ship, to, trip, q) {
   const sailor = [h('span', 'Un point d\'équipage :'), ' ', h('span', id ? SKILLS[id].name : 'pas encore attribué'), id ? ` ${from} → ${from - 1}` : null];
   const yes = await dialog({ title: 'Une place chez Viktor Grom', cls: 'viktor-deal', body: h('div', [
     h('div.viktor-head', [advisorPortrait('viktor', 132), h('div', [
-      h('p.max-say', 'J\'ai fait une place dans mon équipage. Donnez-moi un marin, et je vous dis si on vous arrête.'),
+      h('p.max-say', 'Est-ce que vous vous ferez prendre ? Je peux le savoir. Le prix, c\'est un de vos hommes, qui passe dans mon équipe.'), // mots du propriétaire (2027-01-01)
       h('p.small', `Votre marin change de bord et navigue désormais pour lui. La réponse de Viktor vaut pour ce voyage vers ${portName(to)} ; il se trompe une fois sur ${oneIn()}.`)])]),
     h('ul.cost-list', [
       line(id ? SKILLS[id].icon : '⭐', sailor, [canCaptain(ship) ? 'Votre capitaine reste à la barre.' : null, ...(canLine(ship) && pointsEarned(ship) <= XP_STEPS.length ? [' ', h('span', 'La ligne régulière se referme, le temps de regagner ce point.')] : [])]),

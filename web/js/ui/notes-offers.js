@@ -95,8 +95,9 @@ export const OFFER_NOTES = {
   // Un appel à l'aide que l'un de vos navires peut servir : Grace l'annonce, quel que soit votre conseiller (sim/specialty.js) ; sinon, et
   // pendant la première partie guidée, le message ordinaire.
   aid(app, n) {
-    const text = firstGame(app) ? null : graceAid(app.state, app.state.companies[n.company], n);
-    if (text) advisorSay(app, { company: n.company, advisor: 'grace', role: 'Conseil maritime', go: `aid:${n.port}`, text }); else say(app, n, { timeout: 9000 });
+    const call = () => graceAid(app.state, app.state.companies[n.company], n), text = firstGame(app) ? null : call();
+    // now : au moment de le dire, le navire et ses jours sont relus ; l'aide partie, elle se tait
+    if (text) advisorSay(app, { company: n.company, advisor: 'grace', role: 'Conseil maritime', go: `aid:${n.port}`, text, now: () => { const today = call(); return today && { text: today }; } }); else say(app, n, { timeout: 9000 });
   },
   // Appel d'offres : alerte seulement si l'un de vos navires peut le servir (il reste dans les nouvelles).
   tender(app, n) {

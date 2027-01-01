@@ -126,6 +126,10 @@ April, July and October. Time keeps running and it closes by itself after `SHOWN
 letter of a first game waits and pauses. Several humans: each reads theirs at the helm. ☰ → Partie → « Lettres et résumés »
 turns the letters and « Where you left off » off (`state.settings.noLetter`).
 
+With Viktor, a letter that says « La vertu monte » (month or quarter) carries a word of his under the rows, before the tip (`viktorWord` in `sim/letter.js`, `virtue1` to `virtue3` in
+`data/advisorlines.js`; owner 2027-01-01: he « understands that some compromises are necessary early game, but doesn't like it »). Each once per game, in order, then nothing; the second
+one excuses an early game and is skipped after `LETTER.early` (2) years; nothing once you are on the blacklist. A tip or a word written by an advisor you have since replaced is left out.
+
 ## The quarter, the year and the other summaries
 
 The owner, 2026-12-22: « A quaterly maybe? », then his pick « Add all five » on the samples

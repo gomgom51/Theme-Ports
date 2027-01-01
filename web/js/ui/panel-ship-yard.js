@@ -29,7 +29,7 @@ import { stat } from './panel-kit.js';
 import { shipStatusText } from './panel-ship-kit.js';
 import { portPlaque } from './portplaque.js';
 import { radarEl, shipStats } from './radar.js';
-import { shipRecap } from './recap.js';
+import { recapPeriod, shipRecap } from './recap.js';
 import { crewInfo, justWarn } from './risk.js';
 import { canSell, scrapButton, sellButton, sellNow } from './sellship.js';
 import { rolesEl } from './shiproles.js';
@@ -65,15 +65,14 @@ export function shipDetails(state, ship) {
 // qu'il a gagné, tout ce qui le change (construction, équipement, équipage), désarmer ou vendre, et son journal replié.
 export function shipPage(app, ship) {
   const { state } = app;
-  const hrs = ship.hours || {}, tot = (hrs.laden || 0) + (hrs.ballast || 0) + (hrs.port || 0) + (hrs.laidup || 0);
   return h('div.ship-page', [
     shipRecap(app, ship),
     shipDetails(state, ship),
     h('div.ship-stats', { title: 'Depuis l\'achat du navire.' }, [
       stat('Recettes', money(ship.earned)),
       stat('Dépenses', money(ship.spent)),
-      stat('Résultat', h('span', { class: ship.earned - ship.spent >= 0 ? 'pos' : 'neg' }, money(ship.earned - ship.spent, true))),
-      stat('En charge', tot ? pct(((hrs.laden || 0) / tot) * 100) : '—'),
+      // La carte du dessus le dit déjà quand elle compte depuis l'achat (choix du propriétaire, 2027-01-01).
+      recapPeriod(state, ship)?.bought ? null : stat('Résultat', h('span', { class: ship.earned - ship.spent >= 0 ? 'pos' : 'neg' }, money(ship.earned - ship.spent, true))),
     ]),
     ...thisShip(app, ship),
     ...layUpOrSell(app, ship),

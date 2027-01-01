@@ -12,7 +12,8 @@
 //   créance sur lui), seized (votre tuyau a fait saisir sa cargaison, il ne sait pas qui), bidOn (votre offre de rachat sur lui) ;
 // - il se vante : brag1, brag2 (les alertes officielles à 75 et 90 %, sim/victory.js : sa voix, pour tout le monde) ;
 // - depuis le 2026-12-29 : passed (il vous dépasse au classement), overtaken (vous le dépassez), took (il prend l'affaire que vous
-//   regardiez), tookShip (le navire), official (un coup du QG stratégique signé contre vous), lostTrident (vous
+//   regardiez), tookShip (le navire), official (un coup du QG stratégique signé contre vous), moveOn (le vôtre, signé
+//   contre lui : sa réponse, dite dans l'ordre), lostTrident (vous
 //   gagnez le Trident ; quand c'est lui, sa phrase du soir : data/leadertrident.js), bought (sa phrase dans le film de son achat).
 // Un mot doux n'est pas une voix (choix du propriétaire, 2026-12-30) : « mon très cher ami » trois fois ici, « querido » deux, le silence
 // « … » d'Hector quatre ; jamais comme signature. Des phrases entières, et une devise ne se répète pas. x.her : le joueur a choisi la
@@ -58,6 +59,11 @@ export const LEADER_LINES = {
       () => 'Vous allez trop bien. Je vous rends la chose un peu plus chère.',
       () => 'Ce coup-là porte mon nom. Chez moi, même les ennuis arrivent avec une carte de visite.',
       () => 'J\'ai payé cher pour vous gêner. Prenez-le comme un compliment.',
+    ],
+    moveOn: [
+      () => 'Vous m\'attaquez, et vous signez : quelle politesse. La prochaine fois, entrez. On servira le thé, et vous me direz votre prix.',
+      () => 'Ce que vous détériorez aujourd\'hui, je le rachète demain. Pas besoin de vous excuser.',
+      () => 'Vous vous donnez beaucoup de mal pour moi. Je suis touché. Mes avocats aussi, d\'ailleurs.',
     ],
     lostTrident: [
       () => 'Vous avez gagné. Donnez-moi un prix pour ce trident, n\'importe lequel.',
@@ -108,6 +114,11 @@ export const LEADER_LINES = {
       () => 'Je le fais à visage découvert, avec mon nom dessus. Vous allez trop vite.',
       () => 'C\'est signé de ma main. Je préviens toujours avant d\'avancer.',
       () => 'Je ne tends pas de pièges. Je me mets sur votre chemin, et je vous regarde en face.',
+    ],
+    moveOn: [
+      () => 'Vous avez signé. Merci. Les braconniers ne signaient jamais. Je sais maintenant de quel côté regarder.',
+      () => 'Vous m\'avez regardée en face avant de frapper. C\'est déjà ça.',
+      () => 'Un buffle blessé ne court pas : il attend dans l\'herbe haute. Je vous le dis parce que je vous vois.',
     ],
     lostTrident: [
       () => 'Bien joué. Vous l\'avez gagné en mer, pas derrière un bureau. Je respecte ça.',
@@ -160,6 +171,11 @@ export const LEADER_LINES = {
       () => 'Il n\'y a pas de mystère aujourd\'hui : c\'est moi, c\'est signé, et c\'est affectueux.',
       () => 'J\'aurais pu me cacher. J\'ai préféré que vous pensiez à moi.',
     ],
+    moveOn: [
+      () => 'C\'est donc votre signature. Ravissante. Je la garde parce que… voilà.',
+      () => 'Encore vous, et encore au grand jour. On va finir par croire que vous m\'aimez bien.',
+      () => 'J\'ai montré votre lettre à mes capitaines. Ils sont devenus très silencieux. Moi aussi.',
+    ],
     lostTrident: [
       () => 'Profitez de votre trident. L\'été revient tous les ans, et moi aussi.',
       () => 'On m\'a dit que vous aviez gagné. J\'ai posé mon verre très doucement.',
@@ -211,6 +227,11 @@ export const LEADER_LINES = {
       () => 'Vous allez recevoir une lettre de moi. J\'ai signé chaque page.',
       () => 'C\'est officiel. Il y a un tampon. J\'aime bien les tampons.',
       () => 'Ce coup est daté, signé, rangé. … Il reste de la place à côté pour le vôtre.',
+    ],
+    moveOn: [
+      () => 'Votre attaque est signée à l\'encre bleue. Je croyais qu\'il fallait du noir. J\'ai vérifié : les deux sont valables.',
+      () => 'J\'ai lu votre attaque jusqu\'au bout. Il y a une faute à la deuxième ligne. À part ça, c\'est bien fait.',
+      () => 'J\'ai rangé votre attaque entre une tempête et une grève. C\'est l\'ordre des dates.',
     ],
     lostTrident: [
       () => 'Vous avez le trident. Il y a une place vide sur mon étagère. Je l\'ai mesurée.',

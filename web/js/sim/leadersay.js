@@ -2,13 +2,13 @@
 // agissent contre vous, quand ils parent vos coups, ou quand ils les subissent », et ils se vantent près de la victoire).
 // Une note 'leader' part au joueur humain ; ui/advisors.js la fait dire dans la boîte qui parle, avec le portrait du
 // dirigeant (ui/leaders.js). Les paroles et les moments : data/leaderlines.js. Les crochets : sim/honours.js et sim/reopen.js (un
-// record pris), sim/warroom.js, sim/forcedsale.js et sim/reopen.js (QG stratégique : un coup signé, le premier coup sous la table
+// record pris), sim/warroom.js et sim/reopen.js (QG stratégique : un coup signé, le premier coup sous la table
 // sur ses navires, le scandale), sim/plots.js (tuyau à la douane), sim/takeover.js (offres de rachat, créances), sim/victory.js
 // (alertes à 75 et 90 % : la vantardise), sim/brains/counter.js (il se met à vous contrer), sim/actions.js (ce que vous regardiez,
 // et le film de ses achats), sim/trident.js (la nuit du Trident), leaderRanks ci-dessous (le classement).
 // Pas un disque rayé (règle des conseillers) : un coup parle une fois (son premier coup), jamais à chaque coup ; chaque phrase d'un
 // moment à trois phrases sert une fois par partie, puis il se tait sur ce moment ; et LEADER_TALK espace les paroles, sauf
-// pour ce qui ne revient pas souvent (LOUD : son offre, sa créance, ses alertes, le début de ses contres).
+// pour ce qui ne revient pas souvent (LOUD : son offre, sa créance, ses alertes, le début de ses contres) ou répond à votre signature.
 // Il se souvient (choix du propriétaire, 2026-12-29) : ce qui se passe entre lui et un joueur se garde, parole ou pas
 // (`ai.leader.past`), revient dans ses paroles (data/leadermemory.js) et sur sa carte au classement (betweenYou).
 import { HOURS_PER_DAY, formatDate, formatDay, monthName, rand01, yearOf } from './util.js';
@@ -21,7 +21,7 @@ import { TRIDENT_BRAGS } from '../data/leadertrident.js';
 // partie ; keep : combien de moments chacun garde en mémoire ; back : jusqu'où il remonte.
 export const LEADER_TALK = { gap: 20, apart: 7, quiet: 30, keep: 12, back: 370 };
 const D = HOURS_PER_DAY;
-const LOUD = new Set(['bid', 'claim', 'brag1', 'brag2', 'counter']);
+const LOUD = new Set(['bid', 'claim', 'brag1', 'brag2', 'counter', 'moveOn']);
 
 const rulers = (state) => state.companies.filter((c) => c.ai?.leader && !c.bankrupt);
 const players = (state) => state.companies.filter((c) => c.human && !c.bankrupt);
@@ -43,7 +43,8 @@ function words(state, L, to, event, facts) {
   const n = used[event] || 0;
   if (n >= lines.length) return null;
   used[event] = n + 1;
-  return lines[(Math.floor(rand01(state.seed, 'parole', L.id, event) * lines.length) + n) % lines.length](x);
+  const from = event === 'moveOn' ? 0 : Math.floor(rand01(state.seed, 'parole', L.id, event) * lines.length); // à votre signature, sa première réponse d'abord
+  return lines[(from + n) % lines.length](x);
 }
 // Un souvenir : l'inverse d'aujourd'hui s'il vous l'avait fait (turned), ou ce que vous lui aviez fait et sa réponse (then, now).
 const TURNED = { overtaken: 'passed', lostRecord: 'record', lostTrident: 'trident' };
@@ -79,13 +80,20 @@ export function leaderSay(state, from, to, event, x = {}, notes = null) {
   if (BETWEEN[event]) keep(L, to, { k: event, t: x.t ?? state.t, n: x.record ?? x.move ?? x.ship ?? x.port ?? null, said: !!text });
   if (!text) return false;
   L.said[to.id] = state.t;
-  (notes || (state.queuedNotes ??= [])).push({ kind: 'leader', company: to.id, leader: L.id, by: from.id, path: L.plan, event, text });
+  (notes || (state.queuedNotes ??= [])).push({ kind: 'leader', company: to.id, leader: L.id, by: from.id, path: L.plan, event, text, ...(event === 'moveOn' ? { title: x.move } : {}) });
   return true;
 }
 
-// Un coup du QG stratégique signé : le dirigeant qui le joue le dit au joueur visé ; celui qui le reçoit d'un joueur s'en souvient.
+// Un coup du QG stratégique signé : le dirigeant qui le joue le dit au joueur visé ; celui qui le reçoit d'un joueur lui répond aussitôt
+// (choix du propriétaire, 2027-01-01), le nom du coup au-dessus de sa phrase, et s'en souvient.
 export function leaderSigned(state, payers, target, move) {
   for (const id of payers) { leaderSay(state, state.companies[id], target, 'official', { move }); leaderSay(state, target, state.companies[id], 'moveOn', { move }); }
+}
+
+// Un coup sous la table qui s'ébruite : il sait enfin qui. Pas de signature, pas de réponse : il s'en souvient.
+export function leaderLearns(state, from, to, move) {
+  const L = from?.ai?.leader;
+  if (L && !from.bankrupt && to?.human && !to.bankrupt) keep(L, to, { k: 'moveOn', t: state.t, n: move, said: false });
 }
 
 // La nuit du Trident (sim/trident.js gala), pour ceux qui y ont tous les deux pris part (une ligne qui compte au tableau de l'été) :

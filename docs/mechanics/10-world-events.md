@@ -231,8 +231,7 @@ from its latest months, never below 0): one catch undoes two deliveries. Each mo
 **The neutral point: the world remembers** (owner's pick 2026-12-29, `ORDER.neutral`, `restOf`, `restMove`, `shiftRest`; saved as `seaOrder.rest`, 60 in
 an older save). Five major actions move it `step` (5) points to the side they push the gauge, on top of their own move: a maritime council measure when it
 begins and a navy operation completed (up), the pirates supplied and the shadow's yearly big job on the day of its event (down), Grace's Trident prize (the side
-she pushes). It stays there for good, always between `min` 45 and `max` 65, so inside Équilibre: from 65 a Respect player alone still needs two navy operations to
-pass 75. What stays at 60 on purpose: the middle of the six sliding rules, the lift of respected companies (so two of them can hold a world whose neutral
+she pushes). It stays there for good, always between `min` 45 and `max` 65, so inside Équilibre. What stays at 60 on purpose: the middle of the six sliding rules, the lift of respected companies (so two of them can hold a world whose neutral
 point has fallen), and the start of the Shadow's percentage. The last `keep` (6) moves are saved in `seaOrder.kept` ({t, why, cid, d, to}) for the month's window.
 Rule 1: each of the five says it before the choice (`restText` in `ui/seaorder.js`: council window, « Call the navy », supplying the pirates, the big job, Grace's
 prize; nothing when the point is at its limit). Computer players do not count it in their choices; it always goes the way of the move they already count. Not
@@ -287,10 +286,12 @@ waiting. NOT balance-tested.
 - **The last one wins**: supplying a sea the navy has cleaned brings the pirates back (`supplySea`), and the navy ends a supplied wave
   (`quietSea`). A supplied sea never adds to a wave already there: the stronger of the two counts.
 - **The navy's cargoes** (`navyPlan`): each fits the hold of one of your ships (`fill` 0.85) that can deliver it within 65 % of the time left
-  (`reach`), among manufactured goods, grain, machinery, trucks, fruit and refined oil (`goods`; refined oil only when it costs nothing to
-  « Mers propres », `oilDays`). They are ordinary contracts with `navy` set, reserved for you (`cargoOpen` in `sim/economy.js`), paid without
+  (`reach`), another ship each time, then one of them again from where she will have delivered, among manufactured goods, grain, machinery, trucks, fruit
+  and refined oil (`goods`; refined oil only when it costs nothing to « Mers propres », `oilDays`, and never for a company at reputation `REP_BASE_CAP` (95)
+  or more, or in its Respect countdown, `noOil`, because oil costs virtue when loaded; if its other ships cannot carry the three in time, oil comes back). They are ordinary contracts with `navy` set, reserved for you (`cargoOpen` in `sim/economy.js`), paid without
   dispute. They are not aid: no virtue, nothing for « Main tendue ». A lost one is offered again while time is left. One missing at the
   deadline: nothing changes there; late, it costs the trust of any late delivery.
+- **Two of them win « La plus respectée »** once its countdown has started (`VICTORY.repNavy`, [15](15-victories-honours.md)).
 - **A gang port freed** (`gangHere`, `state.gangsOut`): no parcels, stolen goods or rewritten papers there for anyone meanwhile.
 - A ship at sea keeps the risk of her departure day (rule 1), as for every pirate zone.
 - State: `state.navy` (`next`, `call`, `ops[]`), `state.supplies[]`, `state.piracy.quiet`. A « Libérer un port » still running in a save from before
@@ -511,7 +512,8 @@ screens count it from its announcement.
   and `intel.contractOffers` counts it from the ship's arrival. Old saves: `leg` null, fixed date as before.
   **Grace announces it** when one of your ships can serve it (`graceAid`, `aidWay` in `sim/specialty.js`; owner's ask 2026-12-31), in the
   talking box, whoever your advisor is: the cause, where the aid waits, which ship gets there first and in how many days; « Montrez-moi »
-  opens that call's card. No ship can go, a second call, or the guided first game: the ordinary message instead.
+  opens that call's card. Her three endings take turns, one per call (`company.aidWord`: the last call announced and its ending; asked again for the
+  same call, the same ending). No ship can go, a second call, or the guided first game: the ordinary message instead.
   Announced in news and as opportunity cards; the card lists only ships that can sign before the call closes
   (« Aucun navire à temps » when some could carry it but none gets there in time). No new disaster while the
   open-opportunity cap is reached (`oppsFull`, [06](06-trade-tenders-finance.md)); an open call takes one of its
@@ -623,7 +625,7 @@ above say how the code does it). Keep them up to date with the code like the res
 - Pirates against the navy (owner, 2026-12-27 18:28 UTC: « Could the job be... helping pirates? »; « We could also do the opposite of Shadow :
   require an order score to trigger the win Emergency calls, and law enforcement calls could be interesting. you could play a support role as a
   moving goods company for a big scale operation that move heavily the compass »; 2026-12-28 02:06 UTC: « ok for pirates help or fight we both agree.
-  the numbers look ok »): both sides weigh the same, 8 points.
+  the numbers look ok »): both sides weigh the same, 8 points. Since 2027-01-01 Respect asks for two operations, not for a compass value ([15](15-victories-honours.md)).
 - Drought beyond grain (owner, 2026-12-29: « drought only affects cereals? not meat, or coffee? », then « Does it make sense that these 2 products
   move too? »; picked « Yes, coffee and meat too »): grain moves most, coffee next, fruit and meat least, because in real life meat first gets
   cheaper (herds sold early), then dearer; the game sells fruit and meat as one good. Not measured.

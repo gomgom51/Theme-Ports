@@ -14,7 +14,7 @@ import { openLogbook } from './logbook.js';
 const D = 24;
 export const MONTH = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 const COST = {
-  rachats: ['🚩', 'Un rachat ou une vente forcée', 'Grosse dépense : un rachat ou une vente forcée'], reparations: ['🔧', 'Réparations, plus que d\'habitude', 'Grosse dépense : les réparations'],
+  rachats: ['🚩', 'Un rachat ou des investisseurs', 'Grosse dépense : un rachat ou des investisseurs'], reparations: ['🔧', 'Réparations, plus que d\'habitude', 'Grosse dépense : les réparations'],
   sinistres: ['⚠️', 'Amendes et dégâts', 'Grosse dépense : les amendes et les dégâts'], interets: ['🏦', 'Les intérêts de la banque pèsent', 'Grosse dépense : les intérêts de la banque'],
   siege: ['💼', 'Les frais de grande flotte pèsent', 'Grosse dépense : les frais de grande flotte'], actionnaires: ['💼', 'La part de vos actionnaires', 'Grosse dépense : la part de vos actionnaires'],
   entrepot: ['📦', 'L\'entrepôt coûte cher', 'Grosse dépense : l\'entrepôt'], ports: ['⚓', 'Ports et canaux, plus que d\'habitude', 'Grosse dépense : les ports et les canaux'],
@@ -66,9 +66,15 @@ export function monthRecap(company) {
 
 // Onglet Navire : ce qu'il a gagné cette année, ce qui l'a freiné, et les avaries graves à réparer.
 const FREE = { days: 15, held: 5, cost: 100000, empty: 0.4, wait: 0.15 }; // trop tôt pour juger ; à partir de quoi un frein se dit
+/** La période que raconte la carte (sim/periods.js ; bought : depuis l'achat), ou null quand il est trop tôt. */
+export function recapPeriod(state, ship) {
+  const Y = shipYear(state, state.companies[ship.owner], ship);
+  return Y?.n && (state.t - Y.from) / D >= FREE.days ? Y : null;
+}
 export function shipRecap(app, ship) {
-  const { state } = app, Y = shipYear(state, state.companies[ship.owner], ship), days = Y ? (state.t - Y.from) / D : 0;
-  if (!Y?.n || days < FREE.days) return null;
+  const { state } = app, Y = recapPeriod(state, ship);
+  if (!Y) return null;
+  const days = (state.t - Y.from) / D;
   const miles = Y.laden + Y.empty, held = Math.round(Y.held / 24), wait = Math.round(Y.wait / 24), cost = Y.fix + Y.harm, from = dateOf(Y.from);
   const drag = held >= FREE.held || cost >= FREE.cost ? letterRow('🔧', held >= FREE.held ? `${held} jours immobilisé` : 'Réparations et dégâts', held >= FREE.held ? 'chantier, inspection ou détention' : null, cost >= 1000 ? `−${money(cost)}` : null, 'neg', 'À droite : ce que ses réparations, ses amendes et ses dégâts ont coûté.')
     : miles && Y.empty / miles >= FREE.empty ? letterRow('🌊', `À vide sur ${pctOf(Y.empty / miles)} de ses milles`, 'cherchez-lui un chargement pour le retour')

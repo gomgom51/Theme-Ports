@@ -149,8 +149,8 @@ For the Trident only ([19](19-trident.md)): a ship with somewhere to go calls at
 
 ## Arrival sequence (`arrive`)
 
-1. Slow-steaming virtue (`slowVirtue`, only if speed ≤ 95 % of service, full at ≤ 75 %, scaled by
-   sea days up to 10); an electric ship earns `ELECTRIC.virtue` per month at sea.
+1. Slow-steaming virtue (`slowGain`): every mile counts at the speed it was sailed (`voyage.slow`, filled each hour by `slowMiles`; nothing
+   above 95 % of service, full at ≤ 75 %), scaled by sea days up to 10 ([13](13-reputation.md)); an electric ship earns `ELECTRIC.virtue` per month at sea.
 2. Port fee (paid to the rival who won that port at the Trident, `harbourOwner`, [19](19-trident.md)); automatic refuel for 2030+ ships (`autoFuel`, `actions.autoRefuel`: full tank, unless the price here is above
    the player's limit for the whole fleet, see [07](07-ships-crew-equipment.md); skipped, the ship's logbook says so); the trip record closes (a laden trip to or
    from a seasonal port counts for "Le brise-glace"). A call alone no longer serves a port: business does (`onPortDeal`

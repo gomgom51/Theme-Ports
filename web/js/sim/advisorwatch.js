@@ -14,7 +14,7 @@ import { netWorth, shipsOf, ownShips, shipYield, levelOf, portName, infamyTotal,
 import { BALLAST_HOLD, fixedDayCost } from './economy.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress } from './victory.js';
 import { hon, recordsHeld, recordHolder, RECORDS } from './honours.js';
-import { TAKEOVER, sizeRatio } from './takeover.js';
+import { TAKEOVER, alone, sizeRatio } from './takeover.js';
 import { BLACKLIST } from './shadow.js';
 import { LOW_RESPECT } from './lowrespect.js';
 import { TRUSTED } from './clients.js';
@@ -24,7 +24,7 @@ import { PIRACY_ZONES } from './piracy.js';
 import { inspectionThreshold } from './incidents.js';
 import { track, cutShare } from './pact.js';
 import { PERKS } from './perks.js';
-import { money, pct, pctOf, dec, monthsOf } from './format.js';
+import { money, pct, pctOf, dec } from './format.js';
 
 const D = HOURS_PER_DAY;
 const MONTH = 365 / 12 * D;
@@ -56,7 +56,7 @@ export const WATCH = {
   // rentabilité médiane de la flotte, ou en perte depuis l'achat.
   weak: { ships: 3, months: 6, share: 0.5 },
   infamy: { at: 40, viktor: 60 },
-  compass: { low: 45, grace: 80, back: 10, graceBack: 5, up: 5 }, // cap moral ; up : Viktor, de tant de points plus haut que son plus bas
+  compass: { low: 45, back: 10, up: 5 }, // cap moral ; up : Viktor, de tant de points plus haut que son plus bas
   rank: { days: 14 },     // une place perdue depuis tant de jours
   prey: { fall: 0.2, months: 6 }, // Max : votre poids face à la proie, en fois sa valeur
   record: { near: 0.1, back: 0.2 }, // Leo : un concurrent à moins de 10 % d'un de vos records
@@ -206,15 +206,14 @@ export const WATCHES = {
     return { bad: v >= (viktor ? WATCH.infamy.viktor : WATCH.infamy.at), good: false, x: { v, black: BLACKLIST.infamy, cap: Math.round(repCap(c)) }, go: 'misdeeds' };
   } },
   compass: { book: 'compass', armed: true, read(state, c, m) {
-    const v = orderOf(state), at = Math.round(v), id = c.advisor.id, x = { v: at, wake: WAKE, order: VICTORY.repOrder, hold: monthsOf(VICTORY.repHoldDays), hush: familyOn(state, 'silence') };
+    const v = orderOf(state), at = Math.round(v), id = c.advisor.id, x = { v: at, wake: WAKE, hush: familyOn(state, 'silence') };
     if (id === 'viktor') { // il le veut bas : de combien il est remonté depuis son plus bas
       m.top = m.on ? Math.max(m.top ?? v, v) : null;
       m.low = m.on && v <= m.top - WATCH.compass.up ? v : Math.min(m.low ?? v, v); // redescendu d'autant depuis sa phrase : on repart d'ici
       const up = Math.round(v - m.low);
       return { bad: up >= WATCH.compass.up, good: up < WATCH.compass.up, x: { ...x, up }, go: 'compass' };
     }
-    const grace = id === 'grace', low = grace ? WATCH.compass.grace : WATCH.compass.low, back = low + (grace ? WATCH.compass.graceBack : WATCH.compass.back);
-    return { bad: v < low, good: v >= back, x, go: 'compass' };
+    return { bad: v < WATCH.compass.low, good: v >= WATCH.compass.low + WATCH.compass.back, x, go: 'compass' };
   } },
   weak: { book: 'weak', glad: true, read(state, c, m) {
     const w = worstShip(state, c);
@@ -267,12 +266,12 @@ export const WATCHES = {
     // Votre poids face à chacun, relevé le 1er du mois, WATCH.prey.months mois en arrière.
     if (dateOf(state.t).getUTCDate() === 1) {
       m.past = (m.past || []).slice(-WATCH.prey.months);
-      m.past.push({ t: state.t, by: Object.fromEntries(rivalsOf(state, c.id).map((r) => [r.id, sizeRatio(state, c, r)])) });
+      m.past.push({ t: state.t, by: Object.fromEntries(rivalsOf(state, c.id).map((r) => [r.id, sizeRatio(state, alone(c), r)])) });
     }
     const then = m.past?.length > WATCH.prey.months ? m.past[0].by : null;
     const r = rivalsOf(state, c.id).sort((a, b) => netWorth(state, a.id) - netWorth(state, b.id))[0], was = r && then?.[r.id];
     if (was == null || levelOf(c) + 1 < TAKEOVER.minLevel) return null;
-    const have = sizeRatio(state, c, r);
+    const have = sizeRatio(state, alone(c), r); // sans ses investisseurs : ils ne restent que trois mois
     return { bad: have < TAKEOVER.size && have <= was - WATCH.prey.fall, good: have >= was + WATCH.prey.fall || have >= TAKEOVER.size, x: { r: r.name, have: dec(Math.max(0, have), 1), was: dec(was, 1) }, go: 'rank' };
   } },
   freight: { book: 'freight', read(state) {

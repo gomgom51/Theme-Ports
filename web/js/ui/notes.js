@@ -16,7 +16,7 @@ import { quietNote } from './firstgame.js';
 import { PLAIN, companyColor, front, noteShip, onSee, ownOf, parcelOf, sceneOpts, textOf } from './notekit.js';
 import { OFFICE_NOTES } from './notes-office.js';
 import { OFFER_NOTES } from './notes-offers.js';
-import { RIVAL_NOTES, saleThreat, warThreat } from './notes-rivals.js';
+import { RIVAL_NOTES, warThreat } from './notes-rivals.js';
 import { SHADOW_NOTES, bigJobThreat, supplyThreat } from './notes-shadow.js';
 import { SHIP_NOTES, crewScenes } from './notes-ships.js';
 import { WORLD_NOTES, iceScenes } from './notes-world.js';
@@ -29,7 +29,7 @@ import { sceneShipOf } from './sceneship.js';
 
 // « threat » : quatre menaces différentes, reconnues au numéro qu'elles portent ; sinon l'avis simple.
 function threat(app, n, q) {
-  const act = n.bigJob != null ? bigJobThreat : n.supply != null ? supplyThreat : n.saleId != null ? saleThreat : n.warId != null ? warThreat : null;
+  const act = n.bigJob != null ? bigJobThreat : n.supply != null ? supplyThreat : n.warId != null ? warThreat : null;
   return act ? act(app, n, q) : PLAIN;
 }
 const NOTES = { ...SHIP_NOTES, ...OFFER_NOTES, ...OFFICE_NOTES, ...RIVAL_NOTES, ...SHADOW_NOTES, ...WORLD_NOTES, threat };

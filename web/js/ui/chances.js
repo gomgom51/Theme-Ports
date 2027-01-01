@@ -279,7 +279,7 @@ const STEPS = {
   petruta: { trade: all(smallest, bigger), bigger, image: all(deeds, records), block: records },
   max: { level: bigger, prey: weigh, vote: all(attempts, votes), promise: meeting, chest: distress, offer: all(attempts, votes), break: debts, door: all(attempts, votes) },
   grace: { clean, denounce: payments, aid: cards('aid'), show: cards('show'), grow: bigger, pirates: pirateRoute, spotless: all(worn, early), deeds, navy, hold: all(press, navy) },
-  leo: { chase: all(newPort, newGood), ports: newPort, goods: newGood, cities: cards('tender'), families, big: bigger, badges: deeds, coup: bigHaul, gap: records, stunts, hold: all(threatened, stunts) },
+  leo: { chase: all(newPort, newGood), ports: newPort, goods: newGood, cities: cards('tender'), families, big: bigger, coup: bigHaul, gap: records, stunts, hold: all(threatened, stunts) },
   viktor: { places: discreet, parcels, services: all(favours, parcels), dark: all(jobs, favours), list: jobs, three: countries(3), four: countries(4), family: familyMoves, order: all(pirates, jobs) },
 };
 // Ce qui sert la même victoire et ne dure pas, sous les chances de l'étape en cours.
