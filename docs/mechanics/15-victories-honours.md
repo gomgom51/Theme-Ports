@@ -438,6 +438,8 @@ balance-measured.
   takeovers and counts in your size against a rival, never to protect you ([14](14-rivalry-takeovers.md) « The war chest »). Not measured.
 - **Level 3** for both doors (`TAKEOVER.minLevel` 2, owner 2026-12-20: « We can remove level 5. Level 3 is enough. A
   player that will take buying attempts will sacrifice his growth. »).
+- **Up to four rivals** since a game can hold five companies (2027-01-02, [16](16-ai.md)): one more to buy, break or outlast than in the games measured
+  so far. Nothing changed in the rules for it; not measured.
 - **Blacklisted rivals** count, can be bought or broken, and are dismantled, not absorbed: ships sold to the buyer,
   stamped ships turn pirate and hunt the buyer 120 days ([14](14-rivalry-takeovers.md)).
 - **On screen** (one card per company since 2026-12-22): the 🚩 page lists the companies in race order, the ones that are out

@@ -232,7 +232,8 @@ year starts afresh). **Not balance-tested.**
     what the prize gives, « Ne pas jouer ne coûte rien », the rest of each company's score (`SHOWN` lists the games that write it), what settles a tie.
   - Then what you can do. A ship is one card (`shipCard`): her name, the road she is on and how far along, the port and the day she gets there, one button
     or box. « Trop tard » in red when she gets there after 31 August, in the games where that trip then counts for nothing.
-  - A passing host keeps his own plain window. Checked for two to four companies, the most a real game has.
+  - A passing host keeps his own plain window. Checked for two to four companies; a real game can hold five since
+    2027-01-02 ([16](16-ai.md)), and *Ten flags* was looked at with five (they fit at 1920, 2560 and 3440 wide), not the eighteen others.
   - Words on screen in English, the same day of the same game with four companies, all nineteen together: 4,128 before, 3,256 after (*Ten flags*: 272, then 151).
 - **All summer**: an opportunity card (`challengeCard`; *The granary*, *Two cities* and *The great work* name their ports on it as buttons that open
   the port, `GOAL`; the granary's window has the same buttons, a name in the text would only flash the city behind the window), what is left to do in the important notifications (`challengeAlerts`), a line on the

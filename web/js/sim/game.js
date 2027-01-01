@@ -96,8 +96,9 @@ import { emptySequels, sequelsDaily } from './sequels.js';
 import { newPact, pactDaily, boardSales } from './pact.js';
 
 const D = HOURS_PER_DAY;
-export const COMPANY_COLORS = ['#e5484d', '#3e8ef7', '#2f8f2a', '#f76b15']; // ui/logos.js COLORS
-export const COMPANY_LOGOS = ['ancre', 'phare', 'barre', 'rose'];
+// Cinq compagnies au plus (choix du propriétaire, 2027-01-02) : vous et les quatre dirigeants ; une sixième n'aurait pas de visage.
+export const COMPANY_COLORS = ['#e5484d', '#3e8ef7', '#2f8f2a', '#f76b15', '#8e4ec6']; // ui/logos.js COLORS
+export const COMPANY_LOGOS = ['ancre', 'phare', 'barre', 'rose', 'voilier'];
 // Les niveaux de difficulté : la caisse de départ, l'habileté des concurrents (aiSkill, lue par sim/ai.js) et leurs ratés (data/aistyles.js).
 export const DIFFICULTIES = {
   facile: { label: 'Facile', cash: 12e6, aiSkill: 0.7, text: '12 M$ au départ, concurrents prudents' },

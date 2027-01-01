@@ -10358,6 +10358,7 @@ export default {
   "Deuxième place pour {0}": "Second place for {0}",
   "Troisième place pour {0}": "Third place for {0}",
   "Quatrième place pour {0}": "Fourth place for {0}",
+  "Cinquième place pour {0}": "Fifth place for {0}",
   "Tout commence avec le {0}": "It all starts with the {0}",
   "{0} prend la mer avec son premier navire ({1}).": "{0} puts to sea with its first ship ({1}).",
   "En route pour {0}, il coule après {1} voyages. L'équipage est sauf.": "Bound for {0}, she sinks after {1} voyages. The crew is safe.",
