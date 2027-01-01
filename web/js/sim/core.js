@@ -325,8 +325,8 @@ export const STANDING = { cleanMonthly: 2.5, cleanDays: 180, forgiveTo: 50, forg
 //  repeat      : livraisons répétées (choix du propriétaire, 2026-12-05) : la 1re livraison d'une compagnie à un appel
 //                d'offres (ou d'une marchandise à un appel d'aide) rapporte le bonus entier, chaque suivante repeat × la
 //                précédente (100 %, 40 %, 16 %…) ; sinon découper la livraison en petits lots multipliait le bonus.
-//  slow        : allure économique, à l'arrivée — entier sous slowFull × la vitesse de service, rien
-//                au-dessus de slowStart, et proportionnel aux jours de mer jusqu'à slowDays.
+//  slow        : allure économique, payée à l'arrivée, chaque mille compté à l'allure où il a été fait : entier sous slowFull × la
+//                vitesse de service, rien au-dessus de slowStart, et proportionnel aux jours de mer jusqu'à slowDays.
 //  oil         : perte à chaque départ chargé de pétrole (contrat ou négoce, une fois par cargaison), × (oilFloor + vertu / 100) : elle mord
 //                tant que l'image est bonne, moins quand on est déjà connu comme transporteur de pétrole.
 export const VIRTUE_SOURCES = { useful: 0.8, opportunity: 2, tenderTrust: 1.5, tenderNeed: 1, repeat: 0.4, slow: 1.2, slowStart: 0.95, slowFull: 0.75, slowDays: 10, oil: 1, oilFloor: 0.2 };
@@ -431,12 +431,16 @@ export const doubtLeft = (company) => (company?.rumor ? Math.max(1, Math.ceil(co
 // Gains dégressifs : de moins en moins près du haut.
 export const earnTrust = (company, base, src) => changeTrust(company, base * (1 - standing(company).confidence / 110), src);
 export const earnVirtue = (company, base, src) => changeVirtue(company, base * (1 - standing(company).virtue / 110), src);
-// Allure économique : part du bonus (0..1) pour une vitesse donnée, et vertu attendue à l'arrivée.
+// Allure économique : part du bonus (0..1) pour une vitesse donnée. Un voyage se compte mille par mille (choix du propriétaire, 2027-01-01 ;
+// avant, seule la vitesse à l'arrivée comptait) : S = { nm, eco, h }, milles faits, les mêmes × leur part, heures de mer à l'allure ordonnée
+// (voyage.slow, sim/game.js) ; slowGain : sa vertu à l'arrivée ; slowVirtue : celle d'un voyage fait d'une seule allure.
 export function slowShare(speed, serviceSpeed) {
   const V = VIRTUE_SOURCES, r = speed / serviceSpeed;
   return Math.max(0, Math.min(1, (V.slowStart - r) / (V.slowStart - V.slowFull)));
 }
-export const slowVirtue = (company, speed, serviceSpeed, seaDays) => VIRTUE_SOURCES.slow * slowShare(speed, serviceSpeed) * Math.min(1, seaDays / VIRTUE_SOURCES.slowDays) * (1 - standing(company).virtue / 110);
+export const slowMiles = (S, nm, speed, serviceSpeed) => ({ nm: (S?.nm || 0) + nm, eco: (S?.eco || 0) + nm * slowShare(speed, serviceSpeed), h: (S?.h || 0) + nm / speed });
+export const slowGain = (company, S) => (S?.nm ? VIRTUE_SOURCES.slow * (S.eco / S.nm) * Math.min(1, S.h / (24 * VIRTUE_SOURCES.slowDays)) * (1 - standing(company).virtue / 110) : 0);
+export const slowVirtue = (company, speed, serviceSpeed, seaDays) => slowGain(company, slowMiles(null, seaDays * 24 * speed, speed, serviceSpeed));
 export function changeVirtue(company, delta, src) {
   standing(company);
   const b = company.virtue;

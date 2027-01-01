@@ -399,7 +399,7 @@ function launch(state, ctx, ship, plan) {
   const convoy = convoyOf(ship);
   ship.voyage = {
     guards, // gardes armés à bord pour ce voyage (sim/piracy.js)
-    from: ship.port, to: plan.to, speed: p.speed, closed: p.closed, progress: 0,
+    from: ship.port, to: plan.to, speed: p.speed, closed: p.closed, progress: 0, slow: null, // slow : les milles faits et leur allure (core.js slowMiles)
     departT: state.t, nm: p.nm, eta: p.eta, waitCanal: null, stalledUntil: 0, storms: [], startCond: Math.max(ship.condition, S?.cond || 0),
     seaOrder: orderOf(state), // ordre des mers du départ : pirates, amende d'embargo et inspection s'y tirent (sim/order.js, règle n° 1)
     pirates: piracyNow(state, ship), // zones réveillées et vagues de piraterie du départ (sim/piracy.js, règle n° 1)

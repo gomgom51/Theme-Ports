@@ -1,7 +1,7 @@
 // Une concurrente à vendre (page 🚩, ui/rivals.js) : son quai en image (ui/companyquay.js), sa plaque à ses couleurs, son prix sur une
 // étiquette, ce qui vous manque pour l'acheter. Ce qui ne dépend que de vous (tentatives, trésorerie) est dit une fois, sur votre carte.
 import * as TK from '../sim/takeover.js';
-import { buysLeft, buysFrom } from '../sim/pact.js';
+import { attempts, buysLeft, buysFrom } from '../sim/pact.js';
 import { levelOf, shipsOf } from '../sim/core.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
 import { AI_STYLES } from '../data/aistyles.js';
@@ -27,7 +27,7 @@ export function purse(state, me) {
   const left = buysLeft(me), cash = TK.raidCash(state, TK.alone(me)), I = me.investors;
   return h('div.lot-lamps', [
     levelOf(me) >= TK.TAKEOVER.minLevel ? null : lamp(false, `bureau de niveau ${TK.TAKEOVER.minLevel + 1}`),
-    lamp(left > 0, left === Infinity ? 'tentatives libres' : left > 0 ? `${left} tentative(s) de rachat` : `tentative de rachat : dès ${buysFrom(state, me)}`, left > 0 ? null : 'Aucune tentative de rachat : promettez des rachats à vos actionnaires (Bureau → Actionnaires), et tenez la promesse.'),
+    lamp(left > 0, left === Infinity ? 'tentatives libres' : left > 0 ? attempts(left) : `tentative de rachat : dès ${buysFrom(state, me)}`, left > 0 ? null : 'Aucune tentative de rachat : promettez des rachats à vos actionnaires (Bureau → Actionnaires), et tenez la promesse.'),
     lamp(cash > 0, ['liquidités moins dettes : ', h('b', money(cash))]),
     I ? lamp(true, [h('span', 'investisseurs : '), h('b', money(I.money)), h('span', ` jusqu'au ${date(I.until, true)}`)], 'Leur argent compte dans votre taille et paie un rachat, un seul. Personne de racheté d\'ici là : ils repartent.') : null, // sim/investors.js
   ]);

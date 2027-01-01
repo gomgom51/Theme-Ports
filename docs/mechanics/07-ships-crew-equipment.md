@@ -601,12 +601,13 @@ Every 5 years from its build date a ship needs a yard survey (`ship.surveyDue`, 
 the hull bar of the ship sheet, `defectTotalsEl` (`ui/logbook.js`) adds up every defect: extra fuel and lost knots in red,
 then « +N autres effets » (all on hover, the logbook on click). The departure card and the Voyage tab say what they
 cost on this trip (« Avaries sur ce trajet : +0,4 j de mer, +13 t de carburant », `defectLoss` in `ui/gauge.js`), and the
-Voyage tab shows the real speed with the ordered one under it. The gauge forgot the lost knots until v0.061 and
+Voyage tab writes the real speed after the speed strip when it differs from the ordered one (« réelle : 14,5 »), and always the virtue the voyage brings at that speed (« 💚 +0,4 », [13](13-reputation.md)). The gauge forgot the lost knots until v0.061 and
 promised an arrival the ship could not make.
 
 **A ship's year** (owner's pick 2026-12-22, « Add all five »): the Navire tab opens on what the ship earned this
 year, how much it sailed laden, what held it back and its serious defects (`shipRecap` in `ui/recap.js`, [18](18-first-game.md)),
-then its sheet, what it earned since bought, what makes it different, lay up or sell, and the list of events, folded.
+then its sheet, its income and expenses since bought (the result too, unless the card on top already counts since the purchase:
+`recapPeriod`; the share of miles sailed laden is on that card only), what makes it different, lay up or sell, and the list of events, folded.
 
 **Head of the ship sheet** (owner's pick 2026-12-24), the same on the six tabs: the picture across the whole panel with a black edge, then
 condition and fuel side by side under it, « Faire le plein » at the right of the tank (under it in a narrow panel). The ships of the Fleet
@@ -899,6 +900,12 @@ départ, Chantier, Équipage, Navire; on orders: Ordres, Chantier, Équipage, Na
 Désarmé, Équipage, Navire. The Escale tab is gone: fuel is behind the fuel tile, repairs on Chantier and behind the condition
 tile, laying up and selling on Navire.
 
+- **Voyage** (`voyageTab` in `ui/panel-ship-sail.js`; owner, 2027-01-01): only what the head of the sheet doesn't say. Her on her
+  route, drawn as in the Fleet list (`routeLine` in `ui/fleetrow.js`), with the day she left and the miles to go; weather, position; what
+  defects cost on this trip; a trade cargo's price today; « Retard probable » with the daily penalty when she will be late; canal and
+  hurricane lines; then her speed on the same strip as in port (`speedRow` in `ui/panel-ship-kit.js`; down to 6 knots at sea), with the
+  fuel to finish under it, which follows the strip (« insuffisant ! » in red; a share of the battery on an electric ship). Arrival,
+  « deliver by », cargo and tank are in the head, on every tab. No virtue figure is promised at sea: the hover only says under which speed it starts.
 - **Navire** (`shipPage` in `ui/panel-ship-yard.js`, tab id `journal`): its year, its sheet (`shipDetails`, figures folded), its
   earnings since bought, what makes it different (`thisShip`: equipment is removed here, in port), « Désarmer ou vendre »
   (`layUpOrSell`: greyed with the reason at sea, laden or busy), the log folded. Laying up jumps to the Désarmé tab.
@@ -949,6 +956,9 @@ above say how the code does it). Keep them up to date with the code like the res
 - The Fleet list (owner's pick 2026-12-29, « Voyages »; a player had found the panel « a bit bland »): ships on their route, next
   arrivals first, tank and hull bar kept, profit per day of each ship and of the fleet. Turned down on the same card: « Name boards »
   (two large cards a row, the name on a board in the hull's colour). The ships stay bare, without sea or sky behind them (2026-12-24).
+- The Voyage tab and the Navire tab (design review of 2027-01-01, points 2 and 4: « agreed »): one look and one place for each fact. The
+  Fleet list's drawing and the speed strip, both his picks, replace a plain bar and a plain slider; arrival, deadline, cargo and fuel were
+  each written twice, the ship's profit too, and « loaded for 64 % of its miles » stood above « Laden 50 % », which counted hours in port.
 - Ship prices (owner's ask 2026-12-29, « tell us if ship pricing is currently making sense »): old tanker 35 → 20 M$, LPG carrier
   58 → 45 M$, every other price kept, and the ULCC's card says why it costs less than the smaller VLCC. Prices follow what a
   ship earns in the game, not what she costs in the real world (his decision of 2026-12-05). Not balance-tested.

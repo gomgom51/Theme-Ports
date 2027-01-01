@@ -256,8 +256,8 @@ master): the promises are shares of the company's own assets, or reputation poin
   2026-12-24 (`stock` line, « Books » above). A cargo bought in June and sold in July only puts its margin on the new year.
   Live readings (the card, the top-bar pill, the alert, the Office preview at the start of a year) add the current month
   (`bookNow`); booked readings (the March letter's pace, the meeting's verdict and grid, `yearStats`, what computer players
-  read) take the closed months. The promise card says what it counts in (« Compté dedans : la marchandise achetée et pas
-  encore vendue… », `stockLine` in `ui/pact.js`). Damaged cargo still counts at its full price until sold.
+  read) take the closed months. The promise card says what it counts in on the hover of « where you stand » (« Compté dedans : la marchandise achetée et pas
+  encore vendue… », `promiseCard` in `ui/pact.js`). Damaged cargo still counts at its full price until sold.
 - **Verdicts** (`gradeOf`, `outcome`; on screen `GRADE_NAMES` « tenue », « à la limite », « rompue »: « à la limite »
   since 2026-12-21, owner: « "juste" in french is not the best term. What you mean is "a la limite" »; English
   « borderline »): kept = 100 % (90 % at reputation 70+, `repKept`), the limits stand. Short = 75–99 %
@@ -337,7 +337,9 @@ master): the promises are shares of the company's own assets, or reputation poin
   `sim/pact.js`, `promiseCard` / `trackText` in `ui/pact.js`): Office → Actionnaires shows the promise card, tinted « en
   bonne voie » / « à la limite » / « en retard » (at the year's pace; the dividend against today's cash, amber until
   March), with a gauge, a mark where the promise should be today, and what is left (« il reste 311 k$ à faire en 8 mois,
-  environ 39 k$ par mois »). The same line stays in the important notifications all year (`ui/alerts.js`: information
+  environ 39 k$ par mois »). *Fewer lines* (design review of 2027-01-01, « agreed »; seven before): the goal, the gauge, where you stand, « Tenue : 2
+  tentatives de rachat » for a takeover promise, « Rompue : … ». « À prévoir fin juin » shows only for a profit that heads for broken (a
+  dividend already says what is missing). On hover: the share of the assets, what the mark is, the goods counted in, the whole price of a broken promise. The same line stays in the important notifications all year (`ui/alerts.js`: information
   while on track, to watch when à la limite or behind, urgent when behind in the last quarter), replaced by the amount to
   set aside from March for a money promise. And a box of its own in the top bar (`paintHudPact` in `ui/pact.js`,
   `#hud-pact` in `index.html`, painted by `main.js` with the date; owner 2026-12-21: « the goal of this value under the
@@ -348,7 +350,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   behind (`PACT.letters`, note `pactLetter`, letter film). The important notifications also hold a meeting waiting for
   an answer and a fleet past the limit.
   *The ship a broken promise would cost* (rule 1: said before the decision, with the way out). `missText(state, c)`, the
-  line « Promesse rompue : … » of the promise card, of both letters and of the important notifications when the
+  hover of the promise card's line « Rompue : limite de 4 navires (au-delà, le conseil en vend un), confiance −5 », and a sentence of both letters and of the important notifications when the
   promise is not on track, ends with it: « Avec 8 navires le jour de la réunion, le conseil en vendrait un, celui que
   vous désignerez, et garderait le prix » when today's fleet is above the limit the promise would fall back to, else the
   rule in one sentence (« Avec plus de 4 navires le jour de la réunion… »). The binding-promise question says it for the
@@ -465,3 +467,5 @@ above say how the code does it). Keep them up to date with the code like the res
   before the 20 % overdraft, and « heavy debt costs more » (picked over the same thing without the 3 points). Borrowing is signed, buying is not: « I would
   probably like the signing buttons to borrow, the ones we dismissed to buy. can you make them look like you are signing a credit contract? », then « we need a
   signing sound » (his recording). « Emprunter X et acheter » stays a buying key: it buys.
+- The signed promise (design review of 2027-01-01: « seven lines in Shareholders, with "attempt(s)" in it », « agreed »): four lines and the gauge, six when it also has a price or a takeover to tell, the rest on
+  hover, and takeover attempts counted in plain words (`attempts` in `sim/pact.js`).

@@ -6,7 +6,7 @@ import * as O from '../sim/orders.js';
 import { fuelAdvice } from '../sim/advice.js';
 import { ABANDON, abandonFee } from '../sim/clients.js';
 import { CANAL_NAMES } from '../sim/context.js';
-import { contractById, hasCargo, portName, shipById } from '../sim/core.js';
+import { contractById, hasCargo, portName, shipById, slowGain, slowMiles } from '../sim/core.js';
 import { grudgeAt, vendettaOf } from '../sim/dark.js';
 import { holdingDefects } from '../sim/defects.js';
 import { weatherAt } from '../sim/events.js';
@@ -24,7 +24,7 @@ import { canCharge, isElectric, realKnots, tankOf, techBurn } from '../sim/tech.
 import { buysHere, lotRoom, lotSeen } from '../sim/trade.js';
 import { feedsGranary } from '../sim/trident/grainprice.js';
 import { CLIENTS } from '../data/clients.js';
-import { GOODS, isSealed } from '../data/goods.js';
+import { GOODS } from '../data/goods.js';
 import { say } from '../data/guest.js';
 import { MAP_IDS, PORTS } from '../data/ports.js';
 import { SHIP_TYPES } from '../data/ships.js';
@@ -32,16 +32,18 @@ import { ELECTRIC } from '../data/tech.js';
 import { departSpots } from './aim.js';
 import { wreckTick } from './deadship.js';
 import { darkLines, vendettaAsk } from './dark.js';
-import { bar, date, days, dialog, duration, h, money, num, num1, pct, pctOf, searchBox, tips, tonnes } from './dom.js';
+import { date, days, dialog, duration, h, money, num, num1, numMax1, pct, pctOf, searchBox, tips, tonnes } from './dom.js';
 import { sailAsk } from './eggs.js';
 import { flagEl } from './flags.js';
+import { flagOf, routeLine } from './fleetrow.js';
 import { defectLoss, sailWords } from './gauge.js';
 import { hurricaneWindow, portStormTag, portStormText, stormPill } from './hurricane.js';
 import { destPayInfo, fuelTipLine } from './intel.js';
 import { partnerTag } from './mafia.js';
 import { lineTick, lineWanted, startLine } from './orders.js';
 import { stat } from './panel-kit.js';
-import { defectLossLine, dueAt, EMBARGO_TAG, etaOf, iceLines, moveCostLine, pressRoute, sailTags, slowButton, speedControl, tripEstimate } from './panel-ship-kit.js';
+import { factIcon } from './tile.js';
+import { defectLossLine, dueAt, ecoHint, EMBARGO_TAG, iceLines, moveCostLine, pressRoute, sailTags, slowButton, speedControl, speedRow, tripEstimate } from './panel-ship-kit.js';
 import { tradeAtSea } from './panel-ship-trade.js';
 import { patrolLine, piracyLine } from './piracy.js';
 import { searchText } from './portsearch.js';
@@ -396,58 +398,41 @@ function hurricaneVoyage(app, ship) {
   return out;
 }
 
+// Le voyage en cours. L'arrivée, la date limite, la cargaison et le réservoir sont dits en haut de la fiche, sur tous les onglets : ici,
+// seulement ce que l'en-tête ne dit pas (choix du propriétaire, 2027-01-01). La route se dessine comme dans Ma flotte, la vitesse se
+// règle comme au port.
 export function voyageTab(app, ship) {
-  const { state, ctx } = app;
-  const T = SHIP_TYPES[ship.type];
-  const v = ship.voyage;
-  const route = ctx.shipRoute(ship);
-  const left = route ? Math.max(0, route.nm - v.progress) : 0;
-  const pos = route ? pointAlong(route, v.progress) : null;
+  const { state, ctx } = app, T = SHIP_TYPES[ship.type], v = ship.voyage, route = ctx.shipRoute(ship);
+  const left = route ? Math.max(0, route.nm - v.progress) : 0, pos = route ? pointAlong(route, v.progress) : null;
   const wx = pos ? weatherAt(state, pos.lon, pos.lat, skipOf(ship)) : { force: 4 };
   const contract = ship.cargo?.contractId ? contractById(state, ship.cargo.contractId) : null;
-  const eta = etaOf(state, ctx, ship);
-  const box = h('div');
-  box.append(h('div.voyage', [
-    h('div.voyage-ends', [h('span', portName(v.from)), h('span', portName(v.to))]),
-    bar(route ? v.progress / route.nm : 0, { good: 0, warn: 0 }),
-    h('div.voyage-ends.muted.small', [h('span', `parti le ${date(v.departT, true)}`), h('span', `${num(left)} milles restants`)]),
-  ]));
+  const end = (port, word) => h('span.fw-port', [flagOf(port), h('b', portName(port)), h('span.fw-when', word)]);
+  const box = h('div', [h('div.fw-way.voyage-way', [end(v.from, `parti le ${date(v.departT, true)}`), routeLine(state, ctx, ship), end(v.to, `${num(left)} milles restants`)])]);
   const weather = wx.force >= 9 ? `Tempête, force ${wx.force}` : wx.force >= 7 ? `Gros temps, force ${wx.force}` : `Mer maniable, force ${wx.force}`;
-  box.append(h('div.ship-stats', [
-    stat('Arrivée prévue', date(eta, true)),
-    stat('Météo', weather),
-    stat('Position', pos ? watersLabel(pos.lon, pos.lat) : '—'),
-    stat('Vitesse', `${num1(realKnots(ship, v.speed))} nœuds`, Math.abs(realKnots(ship, v.speed) - v.speed) >= 0.05 ? h('span.muted.small', { title: 'Vitesse réelle : l\'allure ordonnée, moins les nœuds perdus aux avaries des machines, plus ceux des mécaniciens et des moteurs.' }, `allure ${num1(v.speed)}`) : null),
-    T.sail ? null : stat('Carburant pour finir', `${num(act.fuelToFinish(state, ctx, ship, v.speed))} t`),
-  ]));
+  box.append(h('div.ship-stats.two', [stat('Météo', weather), stat('Position', pos ? watersLabel(pos.lon, pos.lat) : '—')]));
   const loss = defectLossLine(state, ship, act.fuelToFinish(state, ctx, ship, v.speed), left / (24 * realKnots(ship, v.speed)));
   if (loss) box.append(h('p.small', loss));
-  if (contract) {
-    const late = dueAt(state, ctx, ship) > contract.deadline;
-    // Deux phrases entières : un morceau recollé en fin de phrase échapperait à la traduction anglaise.
-    const qty = tonnes(contract.qty), good = GOODS[contract.good].name.toLowerCase(), by = date(contract.deadline, true);
-    box.append(h('p', { class: late ? 'neg' : 'pos' }, isSealed(contract.good) ? (late ? `Cargaison confidentielle à livrer avant le ${by} : retard probable (pénalité de 3 % par jour).` : `Cargaison confidentielle à livrer avant le ${by}.`) : late
-      ? `${qty} de ${good} à livrer avant le ${by} : retard probable (pénalité de 3 % par jour).`
-      : `${qty} de ${good} à livrer avant le ${by}.`));
-  } else if (ship.cargo?.aim) box.append(tradeAtSea(state, ship));
-  else if (ship.cargo) {
-    box.append(h('p', `${tonnes(ship.cargo.qty)} de ${GOODS[ship.cargo.good].name.toLowerCase()} à vendre à l'arrivée.`));
-  } else if (!ship.dark) box.append(h('p.muted', 'Voyage à vide.')); // affaire noire : dite en haut de la fiche (ui/dark.js darkLines)
+  if (contract && dueAt(state, ctx, ship) > contract.deadline) box.append(h('p.neg', `Retard probable : pénalité de ${pctOf(eco.LATE.day)} du fret par jour.`)); // règle n° 1
+  else if (!contract && ship.cargo?.aim) box.append(tradeAtSea(state, ship));
   if (v.waitCanal) box.append(h('p.warn-text', `Le ${CANAL_NAMES[v.waitCanal]} est fermé : le navire attend sa réouverture.`));
   box.append(...hurricaneVoyage(app, ship));
   if (T.sail) { box.append(h('p.muted', sailWords())); return box; }
 
-  const speedOut = h('b', `${num1(v.speed)} nœuds`);
-  const slider = h('input.range', { type: 'range', min: 6, max: T.maxSpeed, step: 0.5, value: v.speed, 'aria-label': 'Vitesse' });
-  const fuelOut = h('span.muted.small');
-  const upd = () => {
-    const need = act.fuelToFinish(state, ctx, ship, +slider.value);
-    speedOut.textContent = `${num1(+slider.value)} nœuds`;
-    fuelOut.textContent = `carburant pour finir : ${num(need)} t / ${num(ship.fuel)} t à bord${need > ship.fuel ? ' — insuffisant !' : ''}`;
+  // L'allure réelle, écrite quand elle diffère de l'allure ordonnée ; le carburant pour finir et la vertu à l'arrivée (les milles faits, puis
+  // le reste à cette allure : sim/core.js slowMiles) suivent la réglette.
+  const real = Math.abs(realKnots(ship, T.maxSpeed) - T.maxSpeed) < 0.05 ? null
+    : h('span.muted.small.speed-real', { title: 'Vitesse réelle : l\'allure ordonnée, moins les nœuds perdus aux avaries des machines, plus ceux des mécaniciens et des moteurs.' });
+  const fuelOut = h('div.small.later'), virtue = h('span.speed-virtue'), company = state.companies[ship.owner];
+  const upd = (q) => {
+    virtue.replaceChildren(factIcon('💚', `+${numMax1(slowGain(company, slowMiles(v.slow, left, q, T.speed)))}`, 'Vertu à l\'arrivée, si le navire garde cette allure. Chaque mille compte à l\'allure où il est fait.'));
+    const need = act.fuelToFinish(state, ctx, ship, q), short = need > ship.fuel;
+    if (real) real.textContent = `réelle : ${num1(realKnots(ship, q))}`;
+    fuelOut.className = `small later ${short ? 'neg' : 'muted'}`;
+    // Dans l'unité du réservoir, en haut de la fiche : des tonnes, ou la part de la batterie.
+    const what = isElectric(ship) ? `Batterie pour finir : ${pctOf(need / tankOf(ship))}` : `Carburant pour finir : ${num(need)} t`;
+    fuelOut.replaceChildren(what, ...(short ? [', ', h('b', 'insuffisant !')] : []));
   };
-  slider.addEventListener('input', upd);
-  slider.addEventListener('change', () => app.act(() => act.setSpeed(state, ship.id, +slider.value)));
-  upd();
-  box.append(h('div.later', [h('h3', 'Changer de vitesse'), h('div.speed-row', [speedOut, slider]), fuelOut]));
+  upd(v.speed);
+  box.append(speedRow(app, ship, { min: 6, speed: v.speed, words: () => ecoHint(T), extra: [virtue, real], onmove: upd, onset: (q) => app.act(() => act.setSpeed(state, ship.id, q)) }), fuelOut);
   return box;
 }

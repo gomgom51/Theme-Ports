@@ -1573,9 +1573,11 @@ select.input { width: auto; max-width: 100%; }
 .field-label { margin-bottom: 6px; }
 
 /* ---------- Voyage, journal, tableaux ---------- */
-.voyage { margin: 6px 0 10px; }
-.voyage-ends { display: flex; justify-content: space-between; font-weight: 800; margin: 4px 0; }
-.voyage .bar { height: 8px; }
+/* L'onglet Voyage : la ligne de Ma flotte (.fw-way, plus haut), sans les jauges ; les deux bouts collés aux bords. */
+.voyage-way { grid-template-columns: auto 1fr auto; margin: 10px 0; font-variant-numeric: tabular-nums; }
+.voyage-way .fw-port:last-child { align-items: flex-end; text-align: right; }
+.speed-real { min-width: 72px; }
+.speed-virtue { min-width: 54px; } /* place fixe : la réglette ne change pas de longueur sous la souris */
 .log { display: flex; flex-direction: column; gap: 4px; }
 .log-line { font-size: 13px; padding: 5px 8px; border-radius: 6px; background: var(--paper-2); }
 .log-line.disaster { border-left: 3px solid var(--bad); }
@@ -1803,7 +1805,6 @@ button.pb-cell:hover, button.pb-cell:focus-visible { transform: translateY(-2px)
 .pt-meter > span { display: block; height: 100%; border-radius: 6px; background: var(--pc); }
 .pt-meter > i { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
 .pt-now { font-size: 13.5px; }
-.pt-pace { font-size: 12px; margin-top: 2px; }
 .pact-track .card-sub { font-size: 12.5px; margin-top: 4px; }
 /* La vue par palier (ui/pact.js stepPicker) : les paliers en onglets avec la teinte de leurs quatre promesses, puis les
    quatre promesses du palier choisi. */
@@ -2867,9 +2868,9 @@ h3.pic-title { display: flex; align-items: center; gap: 10px; }
 .vt-count + .vt-count { padding-left: 16px; border-left: 2px solid rgba(255, 255, 255, 0.16); }
 /* Carte d'un navire à vendre : le fret de ses cales aujourd'hui (panels.js freightLine). */
 .card-freight { font-size: 12.5px; color: var(--ink-2); margin-top: 3px; cursor: help; }
-/* Onglets Navire et Argent : quatre cases sur la largeur. */
-:is(.ship-page, .money-page) > .ship-stats { grid-template-columns: repeat(4, 1fr); }
-.pact-tab > .ship-stats { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+/* Onglet Argent : quatre cases sur la largeur. Navire et Actionnaires : autant qu'il y en a. */
+.money-page > .ship-stats { grid-template-columns: repeat(4, 1fr); }
+:is(.ship-page, .pact-tab) > .ship-stats { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
 /* Appareiller : les ports utiles d'abord, le reste derrière « Tous les ports » (panel-ship.js departTab). */
 .dest-list.short .far { display: none; }
 .dest-list.short { max-height: none; }

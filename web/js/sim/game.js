@@ -12,7 +12,7 @@ import * as act from './actions.js';
 import { matchesAlert } from './brokeralerts.js';
 import {
   book, news, emptyBook, bookTotal, closeStock, companyOf, shipsOf, ownShips, isIdle, netWorth, loanRate,
-  changeTrust, changeVirtue, earnVirtue, TRUST, START_TRUST, startVirtue, slowVirtue, VIRTUE_SOURCES, createShip, shipLog, takeCrew, portName, removeShip, contractById, pickShipName, costStat,
+  changeTrust, changeVirtue, earnVirtue, TRUST, START_TRUST, startVirtue, slowGain, slowMiles, VIRTUE_SOURCES, createShip, shipLog, takeCrew, portName, removeShip, contractById, pickShipName, costStat,
   shipTrack, shipBook, lastTrip, activityOf, BANK, seizureLimit, fleetOverhead, fleetFree, FLEET, creditLimit, creditRoom, isEmpty, hasCargo,
 } from './core.js';
 import { dailyEvents, dailyStorms, moveStorms, weatherAt, embargoDaily, embargoMonthly } from './events.js';
@@ -584,6 +584,7 @@ function sailHour(state, ctx, rng, ship, notes) {
   }
 
   const age = eco.ageYears(state, ship);
+  if (!T.sail) v.slow = slowMiles(v.slow, Math.min(step, Math.max(0, route.nm - v.progress)), v.speed, T.speed); // la vertu de l'allure économique, mille par mille
   v.progress += step;
   // Un point choisi vient de passer (sim/waypoints.js) : le rendez-vous des pirates (sim/supplies.js), une épave (sim/deadship.js), ou le défi de l'été.
   if (v.spots?.length) for (const s of spotsPassed(v)) { if (s.k === 'supply') supplyMet(state, rng, ship, notes, note); else if (s.k === 'wreck') wreckReached(state, ship, s, notes, note); else tridentPassed(state, ship, s, notes); }
@@ -780,8 +781,8 @@ function arrive(state, ctx, ship, notes, rng) {
   if (S) S.cond = ship.voyage.startCond ?? ship.condition; // un seul voyage : l'assureur regarde l'état au premier départ
   tourArrived(state, ship, ctx.shipRoute(ship), !!S); // l'exploit « Le tour du monde sans canal » (sim/stunts.js)
   const ord = voyageOrder(state, ship), departT = ship.voyage.departT; // ordre des mers et mesures du conseil du jour du départ : amende d'embargo et inspection s'y tirent (règle n° 1)
-  // Allure économique : moins d'émissions, un peu de vertu (selon le ralentissement et la longueur du voyage).
-  const sv = T.sail ? 0 : slowVirtue(company, ship.voyage.speed, T.speed, (ship.voyage.nm || 0) / (24 * ship.voyage.speed));
+  // Allure économique : moins d'émissions, un peu de vertu (selon le ralentissement, mille par mille, et la longueur du voyage).
+  const sv = slowGain(company, ship.voyage.slow);
   if (sv > 0) changeVirtue(company, sv, 'allure économique');
   // Navire électrique : de la vertu pour chaque mois passé en mer (data/tech.js ELECTRIC.virtue).
   if (isElectric(ship)) earnVirtue(company, ELECTRIC.virtue * ((state.t - ship.voyage.departT) / (30 * D)), 'navire électrique');
