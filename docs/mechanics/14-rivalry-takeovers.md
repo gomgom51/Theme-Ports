@@ -263,7 +263,7 @@ the two together. On the table (`warRoomTab`), papers laid down and tilted with 
 a brass padlock for security (`tools/office-rooms/warobj.py`, `web/img/office/qg-<defence>.webp`), really there once
 hired and only drawn in light by the screen before (`…-0.webp`), with what it does and its price or its end date; one
 file per rival (paper clip, the leader's portrait or the company's picture, its best path and %, « coup en cours »
-stamp), then a « 🚩 Classement · rachats » link; the five moves for the picked file (`app.ui.warTarget`, by default the
+stamp), then a « 🚩 Classement · rachats » link (with four rivals, on a second line under the last file); the five moves for the picked file (`app.ui.warTarget`, by default the
 rival furthest on a path: `warTarget`) as ivory push buttons in a steel console strip, and the order sheet (way, what
 you pay, partner, strength, effect, risk) beside « Lancer », one more push button of the same make with a red lamp,
 alone in its own steel box. Under the moves, a second, lower strip holds the four tools of « Pour votre propre victoire »

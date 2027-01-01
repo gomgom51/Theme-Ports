@@ -170,7 +170,7 @@ export function boatShowResults(state, cid, year) {
   const L = state.boatShowLast;
   if (!L || L.year !== year) return null;
   const mine = L.results[cid];
-  const ranking = Object.entries(L.results).map(([k, r]) => ({ c: state.companies[k], r })).filter((x) => x.c).sort((a, b) => b.r.total - a.r.total).slice(0, 4);
+  const ranking = Object.entries(L.results).map(([k, r]) => ({ c: state.companies[k], r })).filter((x) => x.c).sort((a, b) => b.r.total - a.r.total);
   const won = L.winners.includes(cid), fav = L.fav, fire = L.fireship, blocked = fire && !fire.caught;
   const fireCo = fire && state.companies[fire.cid];
   const favRow = fav ? L.results[fav.cid]?.rows.find((r) => r.id === fav.id) : null;

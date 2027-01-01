@@ -29,7 +29,7 @@ One film for each ending song, on the theme of the song [O] (`ui/endfilms.js`, o
 
 | Song | When | What it tells [S] | The feeling |
 |---|---|---|---|
-| **Hissez le pavillon** | Sole master of the seas | The flagship comes in and the jetty salutes. On three masts the rivals' colours come down and yours goes up. The quay sings outside the taverns, with an accordion, and your great flag unrolls on the harbour tower | Power, sung by sailors |
+| **Hissez le pavillon** | Sole master of the seas | The flagship comes in and the jetty salutes. On one mast per rival, their colours come down and yours goes up. The quay sings outside the taverns, with an accordion, and your great flag unrolls on the harbour tower | Power, sung by sailors |
 | **Les ports vous saluent** | Most respected company | Every port thanks you in its own way: fireboats and a rainbow over a dancing tropical village, the cranes of a great city bowing one by one, the lighthouse of a snowy northern harbour, a marble quay that lets go all its paper lanterns for you | Gratitude, never triumph over someone |
 | **On chantera votre nom** | Legendary company | An old sailor sings your story by a tavern fire, with a violin. The smoke of his pipe shows it: the brawl, the pirates pushed back, the storm. Then your flag unrolls above the fire and the whole room takes up the song | You have become a story |
 | **Ni foi ni loi** | The phantom fleet | A town turns off its windows while your fleet passes under violet lanterns. The customs officers sleep beside an envelope, and only the cat saw it. The banker, the bar, a black flag hoisted in front of the moon, four old rogues singing round a knife, and a tiny demon laughing in the corner | Fear, with a smile |

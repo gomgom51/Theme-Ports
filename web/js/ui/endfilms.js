@@ -35,7 +35,7 @@ function filmData(app, id) {
   const me = state.companies[app.ui.activeCompany];
   const hero = id === 'endLost' ? me || r[0].company : (state.over.winner != null ? state.companies[state.over.winner] : null) || r[0].company;
   const ships = shipsOf(state, hero.id).map((s) => [s, shipValue(state, s)]).sort((a, b) => b[1] - a[1]).map(([s]) => s).slice(0, 3).map((s) => sceneShipOf(state, s));
-  const rivals = state.companies.filter((c) => c !== hero && !c.bankrupt && !c.absorbed).map((c) => c.color);
+  const rivals = state.companies.filter((c) => c !== hero).map((c) => c.color); // tous : ceux que « Seul maître à bord » a fait tomber n'étaient plus « en course », et le film montrait des couleurs au hasard
   const office = id === 'endLost' ? officeShot({ tier: hero.level ?? 0, shadow: !!hero.blacklisted, color: hero.color, logo: hero.logo, model: null, held: { record: [], evil: [] } }) : null; // son bureau, vidé
   return { variant: id, captain: skipperOf(hero), color: hero.color, logo: hero.logo, ships, rivals, office };
 }

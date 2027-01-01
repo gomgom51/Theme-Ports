@@ -33,11 +33,11 @@ import { playEndFilm } from './endfilms.js';
 import { openChronicle } from './chronicle.js';
 import { showSunset, dockSunset } from './sunsetback.js';
 
-// Noms fictifs qui font un clin d'œil à de grands armateurs (Marseille, Hambourg, Taïwan, Genève)
-// sans reprendre leur nom.
+// Noms fictifs qui font un clin d'œil à de grands armateurs (Marseille, Hambourg, Taïwan, Genève, Copenhague)
+// sans reprendre leur nom. Un nom par siège : leur nombre fait celui des compagnies d'une partie (sim/game.js COMPANY_COLORS).
 const DEFAULT_NAMES = {
-  fr: ['Bonne Mère Armement', 'Alster-Lloyd', 'Everbloom Marine', 'Léman Shipping'],
-  en: ['Safe Harbour Shipping', 'Alster-Lloyd', 'Everbloom Marine', 'Lake Geneva Shipping'],
+  fr: ['Bonne Mère Armement', 'Alster-Lloyd', 'Everbloom Marine', 'Léman Shipping', 'Nyhavn Lines'],
+  en: ['Safe Harbour Shipping', 'Alster-Lloyd', 'Everbloom Marine', 'Lake Geneva Shipping', 'Nyhavn Lines'],
 };
 const defaultNames = () => DEFAULT_NAMES[getLang()];
 registerNames(Object.values(DEFAULT_NAMES).flat()); // des noms propres : jamais traduits

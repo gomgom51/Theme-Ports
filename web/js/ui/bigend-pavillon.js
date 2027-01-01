@@ -31,18 +31,19 @@ function domArrive(g, t, o) { // au matin, le navire amiral entre au port, la fl
   flock(g, t, 7, 420, 120 + cam, -14, -3);
   frame(g, 0.4, Math.round(26 * (1 - smooth((t - 0.6) / 1.4))));
 }
-function domFlags(g, t, o) { // trois mâts : les couleurs des rivaux tombent, la vôtre monte, tirée en cadence
+const MASTS = { 1: [240, 0, 0], 2: [150, 220, 1.9], 3: [92, 186, 1.5], 4: [28, 143, 1.1] }; // selon le nombre de rivaux : le premier mât, l'écart, les secondes entre deux drapeaux
+function domFlags(g, t, o) { // un mât par rival : ses couleurs tombent, la vôtre monte, tirée en cadence
   g.drawImage(grad(['#2c66a8', '#4685bd', '#7db0d4', '#b8d3dd', '#ecdcbc'], GW, 290), 0, 0);
   g.drawImage(bank(41, 460, 110, DAYCLOUD, { n: 34 }), Math.round(-120 + t * 7), 60); g.drawImage(bank(53, 380, 90, DAYCLOUD), Math.round(330 + t * 5), 120); g.drawImage(bank(67, 300, 60, DAYCLOUD), Math.round(200 + t * 9), 8);
   calm(g, t, 236, 292, ['#5c93aa', '#3f7892', '#2c607a'], ['#a8d0da', '#7fb4c4'], 60);
   const f = vessel(o, 0, 400); sail(g, f, 520, 272); mirror(g, t, 274, 292, { a: 0.4, amp: 0.7 });
   R(g, 0, 292, GW, 44, '#6b6a72'); R(g, 0, 292, GW, 3, '#a8a4a0'); for (let x = 0; x < GW; x += 46) { R(g, x, 296, 1, 40, '#55545e'); R(g, x + 23, 316, 1, 20, '#55545e'); } R(g, 0, 314, GW, 1, '#55545e');
-  const riv = (o.rivals?.length ? o.rivals : ['#7f8c8d', '#8e44ad', '#2c6fbb']).slice(0, 3), w = 112, hh = 66;
-  for (let i = 0; i < 3; i++) {
-    const x = 92 + i * 186, t0 = 0.5 + i * 1.5, dn = ease(span(t, t0, t0 + 1.5)), raw = span(t, t0 + 1.2, t0 + 4), k = clamp01(raw - Math.sin(raw * Math.PI * 12) / (Math.PI * 12) * 0.9), haul = raw > 0 && raw < 1;
+  const riv = (o.rivals?.length ? o.rivals : ['#7f8c8d', '#8e44ad', '#2c6fbb']).slice(0, 4), w = 112, hh = 66, [x0, gap, step] = MASTS[riv.length];
+  for (let i = 0; i < riv.length; i++) {
+    const x = x0 + i * gap, t0 = 0.5 + i * step, dn = ease(span(t, t0, t0 + 1.5)), raw = span(t, t0 + 1.2, t0 + 4), k = clamp01(raw - Math.sin(raw * Math.PI * 12) / (Math.PI * 12) * 0.9), haul = raw > 0 && raw < 1;
     R(g, x - 2, 12, 5, 290, '#d8d4c8'); R(g, x - 2, 12, 1, 290, '#f8f4e8'); R(g, x + 2, 12, 1, 290, '#9a968e'); R(g, x - 4, 8, 9, 5, GOLD); R(g, x - 3, 6, 7, 2, '#fff0b0'); R(g, x - 5, 292, 11, 8, '#3a3c46'); R(g, x + 6, 20, 1, 236, '#c8b890');
-    if (dn < 1) cloth(g, x + 4, 24 + dn * 214, w * (1 - dn * 0.45), hh * (1 - dn * 0.3), riv[i % riv.length], t, { k: i * 2, wind: 1 + dn, pal: [riv[i % riv.length], '#f0ece0', riv[i % riv.length]] });
-    else if (t < t0 + 2.6) { g.globalAlpha = 1; cloth(g, x + 6, 268, 46, 12, riv[i % riv.length], t * 0.2, { wind: 0.4 }); } // affalé, en tas au pied du mât
+    if (dn < 1) cloth(g, x + 4, 24 + dn * 214, w * (1 - dn * 0.45), hh * (1 - dn * 0.3), riv[i], t, { k: i * 2, wind: 1 + dn, pal: [riv[i], '#f0ece0', riv[i]] });
+    else if (t < t0 + 2.6) { g.globalAlpha = 1; cloth(g, x + 6, 268, 46, 12, riv[i], t * 0.2, { wind: 0.4 }); } // affalé, en tas au pied du mât
     if (raw > 0) cloth(g, x + 4, 236 - k * 214, w, hh, mine(o), t, { logo: logoOf(o), k: i * 2 + 1 });
     if (k > 0.99) { const q = span(t, t0 + 4, t0 + 4.5); if (q < 1) for (let n = 0; n < 10; n++) { const a = n * 0.63; R(g, x + Math.cos(a) * 26 * q, 12 + Math.sin(a) * 26 * q, 2, 2, '#fff4c0'); } }
     // les deux hommes à la drisse

@@ -36,7 +36,7 @@ const STORIES = 4; // histoires sous la une, au plus
 // Les histoires gardées quand il y en a plus de STORIES, de la plus forte à la plus faible ; puis rangées par date.
 const WEIGHT = ['lead', 'buy', 'best', 'sunk', 'first', 'bid'];
 // Le titre d'une compagnie qui ne finit pas première : sa place en toutes lettres (une phrase entière par place).
-const PLACES = [(n) => `Deuxième place pour ${n}`, (n) => `Troisième place pour ${n}`, (n) => `Quatrième place pour ${n}`]; // quatre compagnies au plus
+const PLACES = [(n) => `Deuxième place pour ${n}`, (n) => `Troisième place pour ${n}`, (n) => `Quatrième place pour ${n}`, (n) => `Cinquième place pour ${n}`]; // cinq compagnies au plus
 const placeHead = (rank, name) => (PLACES[rank - 2] || PLACES.at(-1))(name);
 
 const day = (t) => formatDate(t, true);
