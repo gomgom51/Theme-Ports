@@ -516,8 +516,11 @@ an effect so it's not just a plain color brick ». The four pages share everythi
     missing ships in white; a sun on each sea where you have a ship in port; your ship's real route on an old map; the two crews), then a few words and a framed bar, or the ports where rival crews are
     docked; the full rule on hover, a stamp with the date once done. Before the draw, the four possible ones.
   - **Shadow** (`shadowRoad`), a page by night whatever the look of the game (its own base colours, CSS `.victory-page[data-vic="shadow"]`): in place of the harbour, the back room of each of the four
-    countries (`ui/gangrooms.js`), painted with its chief (`web/img/gangs/`, 245 × 245, one point per screen pixel at 2560 × 1440; `dos-*` from behind, `assis-*` seated; cut closer in a rival's frame, `VIEW`).
-    Until he is family the chief has his back to you, at his window, and each star lights the room (`LIGHT`); at ✮4 he is seated, looks at you as someone who knows you, and shows you the empty chair.
+    countries (`ui/gangrooms.js`), painted with its chief (`web/img/gangs/`, 245 × 245, one point per screen pixel at 2560 × 1440; `dos-*` from behind, `assis-*` seated, `assis-petit-*` seated in a rival's frame, 201 × 142: its own
+    picture, so that the gesture shows there too; from behind, a rival's frame is cut closer in the same painting, `VIEW`).
+    Until he is family the chief has his back to you, at his window, and each star lights the room (`LIGHT`); at ✮4 he is seated and welcomes you the way his country does, with his gang's
+    emblem on him: Iran a hand on the heart (the ship with a sabre for a sail on the wall), Venezuela open arms (the jaguar sun on his chain), Russia a raised glass (the silver wolf ring), North Korea a
+    cup held in both hands (the snake's head at his cuff).
     The gang films keep their own drawn chiefs (`chief`, `ui/bigabroad.js`). On the table, what
     is left to ✮4 by kind (`missionsLeft`, `sim/closeness.js`: the city where the least is left): parcels, envelopes (services), black crates (dark jobs), a briefcase (any), each with its number, in words on
     hover; a running vendetta reddens the room and is written. A click opens the country's gangs, the closest one at first. Under it the wanted poster (`poster`: portrait, infamy / 80, the blacklist's stamp), the
@@ -1310,6 +1313,8 @@ above say how the code does it). Keep them up to date with the code like the res
   His answer on the chiefs, 14:36 UTC: « If you want the Mafia big bosses to look mysterious and threatening, just draw them from behind. looking at the window. make them face you only when they are family.
   Then their drawing needs to be neither threatening, nor nice. Just make them look like they recognize you is enough. » Then, with the paintings (ElevenLabs, on his credits) in front of him: « Can you make 4 new pictures where they are sitted and invite you
   to sit as well. I need also 4 pictures where they are seen from behind. they can do whatever they want) », and « Yeah, i think i would use seated and the back » (20:08 UTC).
+  Then, on the first seated ones: « They all show the same expression. their face is expressing the same thing, while there's a huge difference of culture in the way that you greet someone as a partner in
+  these 4 countries. » (20:24 UTC): four greetings, each corrected with him.
 - Legend: records only again (owner, 2027-01-01 14:29 UTC): « From now on we will drop deeds for legend. RIght now this victory type doesnt need help. » Two deeds or misdeeds had counted as one record,
   twice at most, since v0.107 (his idea of 2026-12-25). He had asked for a test first (« check if Legend victory wins less but still wins a bit without deeds? »): on the same 13 starts of v0.116, the Legend won
   8 games with the swap and 9 without, one game being luck (`docs/balance/history.md`). Deeds and misdeeds keep everything else: their advantage, the worth of the honours, the yearly promise.

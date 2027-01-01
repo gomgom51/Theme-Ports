@@ -1,16 +1,17 @@
 // Les quatre arrière-salles de « La flotte fantôme » (ui/roadlot.js shadowRoad ; propriétaire, 2027-01-01 : « it looks like a groceries list, which
 // kinda breaks the vibe of this playstyle ») : dans chaque pays sous embargo, le grand patron, peint (web/img/gangs/, 245 sur 245, un point par pixel de
-// l'écran en 2560 sur 1440). Il vous tourne le dos et regarde par sa fenêtre, chaque étoile éclaire la salle ; de la famille, il est assis, vous
-// reconnaît et vous montre la chaise en face (« I think i would use seated and the back »). Sur sa table, ce qu'il attend encore de vous : des colis,
-// des enveloppes pour les services, des caisses noires pour les affaires noires. Les films de gang gardent leurs patrons (ui/bigabroad.js).
+// l'écran en 2560 sur 1440). Il vous tourne le dos et regarde par sa fenêtre, chaque étoile éclaire la salle ; de la famille, il est assis et vous
+// accueille à la façon de son pays (« there's a huge difference of culture in the way that you greet someone as a partner in these 4 countries »).
+// Sur sa table, ce qu'il attend encore de vous : des colis, des enveloppes pour les services, des caisses noires pour les affaires noires. Les films
+// de gang gardent leurs patrons (ui/bigabroad.js).
 import { sheet } from './bigfilm.js';
 import { kraft, parcel, woodBox, brief } from './bigitems.js';
 import { smallCompass } from './moralcompass.js';
 import { stillPic, photo } from './stillpic.js';
 
-const SIDE = 245; // le côté d'une peinture
-// Ce qu'on en voit : grande, toute la salle ; petite (un concurrent), autour de la tête. w, h : la fenêtre découpée en 2560 sur 1440 ; x (null : au milieu), y.
-const VIEW = { big: { w: 241, h: 245, x: null, y: 0 }, back: { w: 201, h: 142, x: 22, y: 10 }, seat: { w: 201, h: 142, x: 0, y: 20 } };
+// Ce qu'on voit d'une peinture : grande, toute la salle ; petite (un concurrent), autour de la tête. w, h : la fenêtre découpée en 2560 sur 1440 ; x (null : au
+// milieu), y. Assis, la petite a sa propre peinture (assis-petit-*) : découpée dans la grande, elle perdrait le geste d'accueil.
+const VIEW = { big: { w: 241, h: 245, x: null, y: 0 }, back: { w: 201, h: 142, x: 22, y: 10 }, seat: { w: 201, h: 142, x: 0, y: 0 } };
 const LIGHT = [['#4c456e', '#16122a'], ['#6e668c', '#1d1930'], ['#a39bb2', '#37314a'], ['#d8d2dc', '#6a6478']]; // selon l'étoile : au milieu, puis dans les coins
 const ITEMS = {
   parcel: (g, x, y, s) => parcel(g, x, y, s),
@@ -20,10 +21,10 @@ const ITEMS = {
 };
 function wash(g, W, H, c) { g.globalCompositeOperation = 'multiply'; g.fillStyle = c; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
 function room(g, W, H, f, lv, { kinds = [], angry = false, small = false } = {}) {
-  const home = lv >= 4, pic = photo(`img/gangs/${home ? 'assis' : 'dos'}-${f}.webp`); if (!pic) return; // pas encore là : la salle reste noire, stillpic.js la repeint à l'arrivée
+  const home = lv >= 4, pic = photo(`img/gangs/${!home ? 'dos' : small ? 'assis-petit' : 'assis'}-${f}.webp`); if (!pic) return; // pas encore là : la salle reste noire, stillpic.js la repeint à l'arrivée
   // À la taille d'origine, point pour point ; ailleurs, agrandie ou réduite pour remplir le cadre.
-  const V = VIEW[!small ? 'big' : home ? 'seat' : 'back'], fit = Math.max(W / V.w, H / V.h), k = Math.abs(fit - 1) < 0.02 ? 1 : fit, w = Math.min(SIDE, W / k), h = Math.min(SIDE, H / k);
-  const x = Math.min(SIDE - w, V.x ?? Math.round((SIDE - w) / 2)), y = Math.min(SIDE - h, V.y); g.imageSmoothingEnabled = k % 1 !== 0; g.imageSmoothingQuality = 'high'; g.drawImage(pic, x, y, w, h, 0, 0, W, H); g.imageSmoothingEnabled = false;
+  const V = VIEW[!small ? 'big' : home ? 'seat' : 'back'], fit = Math.max(W / V.w, H / V.h), k = Math.abs(fit - 1) < 0.02 ? 1 : fit, w = Math.min(pic.width, W / k), h = Math.min(pic.height, H / k);
+  const x = Math.min(pic.width - w, V.x ?? Math.round((pic.width - w) / 2)), y = Math.min(pic.height - h, V.y); g.imageSmoothingEnabled = k % 1 !== 0; g.imageSmoothingQuality = 'high'; g.drawImage(pic, x, y, w, h, 0, 0, W, H); g.imageSmoothingEnabled = false;
   if (!home) { const q = g.createRadialGradient(W / 2, H * 0.5, H * 0.1, W / 2, H * 0.5, Math.max(W, H) * 0.72); LIGHT[lv].forEach((c, i) => q.addColorStop(i, c)); wash(g, W, H, q); }
   if (angry) wash(g, W, H, '#ff7468'); // la vendetta : la salle au rouge
   if (small) return;
