@@ -29,7 +29,7 @@ function room(g, W, H, f, lv, { kinds = [], angry = false, small = false } = {})
   // Le patron, derrière sa table ; en petit, sa tête et ses épaules.
   const s = small ? H / 17 : H / 31, feet = small ? H + 13.5 * s : H + 2.6 * s, table = small ? 0 : Math.round(H * 0.21);
   man = man?.width === W && man.height === H ? man : sheet(W, H, () => {}); const m = man.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = 'source-over'; m.clearRect(0, 0, W, H);
-  chief(m, 2, W / 2 - s * 0.5, feet, s, f, { smile: lv >= 4, fine: true });
+  chief(m, 2, W / 2 - s * 0.5, feet, s, f, { smile: lv >= 4, fine: true, hard: true });
   if (!lv) { m.globalCompositeOperation = 'source-in'; m.fillStyle = '#07060e'; m.fillRect(0, 0, W, H); }
   if (lv) g.drawImage(man, 0, 0);
   dim(g, W, H, LIGHT[lv]);

@@ -510,12 +510,13 @@ an effect so it's not just a plain color brick ». The four pages share everythi
     second click brings them back. Only your picture changes, the rivals keep their nine; no button with no medal or with all nine; the choice lasts until the game is closed.
   - **Legend** (`legendRoad`): a record has one holder, so each trophy stands once in colour, at whoever holds it: on your shelf of five places (×2 for the two that count double, a medal for the
     record your honours count for, `badgePlaces`), on a rival's, or in the cabinet of the records to take (`.road-case`). Under a trophy: its advantage, and your % to take it in a framed bar (`capsule`,
-    `recordReach`); nothing for a collection held by another; « contesté » while its proof is asked. A rival's empty places show the records it is closest to, with its own %. A click opens the card where
+    `recordReach`); nothing for a collection held by another; « contesté » while its proof is asked. A rival's empty places show the records it is closest to, by name, with its own %. A click opens the card where
     the trophy stands (`recordCard`); the ten cards no longer stand below. The stunts are in your frame (`stuntsBoard`): one picture each that shows where you are (`ui/stuntart.js`: your fullest port, with the
     missing ships in white; a sun on each sea where you have a ship in port; your ship's real route on an old map; the two crews), then a few words and a framed bar, or the ports where rival crews are
     docked; the full rule on hover, a stamp with the date once done. Before the draw, the four possible ones.
   - **Shadow** (`shadowRoad`), a page by night whatever the look of the game (its own base colours, CSS `.victory-page[data-vic="shadow"]`): in place of the harbour, the back room of each of the four
-    countries (`ui/gangrooms.js`: the room and the chief of the gang films). Unknown, the chief is a shadow with two eyes; each star lights the room; at ✮4 the chief smiles and tea is served. On the table, what
+    countries (`ui/gangrooms.js`: the room and the chief of the gang films). Unknown, the chief is a shadow with two eyes; each star lights the room; at ✮4 a corner of the chief's mouth goes up and tea is served. His face is hard here only (`hardFace`, `hard` in `ui/bigabroad.js`:
+    half-closed eyes, mouth shut); the films keep the faces he approved. On the table, what
     is left to ✮4 by kind (`missionsLeft`, `sim/closeness.js`: the city where the least is left): parcels, envelopes (services), black crates (dark jobs), a briefcase (any), each with its number, in words on
     hover; a running vendetta reddens the room and is written. A click opens the country's gangs, the closest one at first. Under it the wanted poster (`poster`: portrait, infamy / 80, the blacklist's stamp), the
     small compass on its way to 10 (`stillCompass`; your pull on hover), the jobs left before the blacklist, and the secret file as a warning. Rivals: the same rooms and poster, smaller, with public infamy
@@ -1297,3 +1298,4 @@ above say how the code does it). Keep them up to date with the code like the res
   « Progress bars need to be encapsulated », « I would rather put under records their bonuses rather than who is on track to own them, since we can see this on this very screen », « the stunt part feels a bit
   left behind ». Shadow: « I like the fact that we can see this info on one screen. unfortunately, it looks like a groceries list, which kinda breaks the vibe of this playstyle. » (hence the rooms).
   2027-01-01, on the third drawing: « the switch button [...] should look like a ui toggle button situated under the image », « the way medals are sliding is exactly what i pictured ».
+  The same day he passed on two points of the design review: a rival's grey trophies need their name, and the four chiefs « look surprised, not dangerous ».
