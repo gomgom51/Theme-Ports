@@ -128,6 +128,7 @@ one of the two kinds of target.
 - The sheet (`navyOrder`, `ui/owntools.js`): the nine pirate seas, then the 15 gang ports outside the four embargoed countries
   (`freeablePorts`), each with why not (`navyRows`); once a target is picked, the three cargoes with their tons, ports and freight, before
   you commit (`navyPlan`, worked out once per game day and again when the fleet changes). While it runs: where each cargo waits, or the ship that carries it.
+- The sheet says whether it counts for « La plus respectée » (`forRespect`): yes once your countdown runs, and how many of the two are done; before, that it will only count from then.
 - One opportunity card for the operation, seen by you alone; an important notification with the deadline, orange in the last month.
 
 ### Reopening a record (`sim/reopen.js`, `REOPEN`; proofs in `sim/proofs.js`)
@@ -755,7 +756,7 @@ above say how the code does it). Keep them up to date with the code like the res
   giving opportunities to the players. at the same time, the ones that are winning too fast need to be given more things to do »; every rule
   and number approved by card 2026-12-28 02:13 UTC, « Build everything as written »): the war chest is Sole Master's (« sole master only.
   elegant. i like it. »), so it must never protect its owner; « Libérer un port » became « Appeler la marine ». The other parts: pirates against
-  the navy in [10](10-world-events.md) and [11](11-grey-black-trade.md), Respect's compass line and Legend's stunts in
+  the navy in [10](10-world-events.md) and [11](11-grey-black-trade.md), what Respect's six months ask and Legend's stunts in
   [15](15-victories-honours.md).
 - The page to buy companies (owner, 2026-12-31): « The other table still has a look that doesn't give me the impression we are buying companies here. Its a list of players
   with text. » Two drawings with fewer or more words had been turned down before (« you ask me to choose between 2 walls of text »): what was missing was the thing you buy. His

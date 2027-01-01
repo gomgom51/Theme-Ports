@@ -12,11 +12,10 @@ import { tripCost } from '../ai.js';
 import { OIL_GOODS, USEFUL_GOODS, FOSSIL_GOODS, dirtyGood } from '../../data/goods.js';
 import { TECH_TRUST } from '../../data/tech.js';
 import { TRIDENT } from '../../data/trident.js';
-import { VIRTUE_SOURCES, standing, shipsOf, virtueCap, trustCap, repCap, oilVirtueLoss } from '../core.js';
+import { VIRTUE_SOURCES, standing, shipsOf, levelOf, virtueCap, trustCap, repCap, oilVirtueLoss } from '../core.js';
 import { aidVirtue, aidStep } from '../dark.js';
-import { NAVY, navyOp, navyStep, navyWhy, navyName, aiTarget, callNavy } from '../navy.js';
+import { NAVY, navyOp, navyStep, navyWhy, navyName, navyCall, navyNext, aiTarget, callNavy } from '../navy.js';
 import { ownPrice } from '../owntools.js';
-import { orderOf } from '../order.js';
 import { tipDark, tipDarkCheck, TIP_DARK } from '../plots.js';
 import { hon, HONOURS, DEEDS, DEED_IDS, deedCount, justAtRisk } from '../honours.js';
 import { proposeParcel, acceptProposal, seizureVirtue } from '../shady.js';
@@ -24,7 +23,7 @@ import { MAX_LOYALTY } from '../clients.js';
 import { tenderAt } from '../trade.js';
 import { SHOW } from '../boatshow.js';
 import { imageDefects } from '../defects.js';
-import { VICTORY } from '../victory.js';
+import { VICTORY, navyLeft } from '../victory.js';
 import { ROAD } from '../closeness.js';
 import { monthIndex } from '../util.js';
 import { D, m } from './base.js';
@@ -36,7 +35,6 @@ const clean = (type) => CLEAN_FAMILIES.includes(SHIP_TYPES[type].holds[0]);
 // Les hauts faits qu'un voyage ou un salon fait avancer tout de suite (Main tendue, Partenaires fidèles, Grand pavois) :
 // visés tant qu'il en manque pour la victoire, même moins avancés que les autres (deedTarget).
 const WORKABLE = ['aide', 'fideles', 'pavois'];
-const ORDER_SPARE = 4; // marge de cap moral gardée au-dessus de VICTORY.repOrder : il redescend un peu tout seul entre deux opérations
 // La réputation, une ressource (choix du propriétaire, 2026-12-20 : « The goal is not to be an all time virtue player,
 // it's to win ») : jouer comme tout armateur, garder un haut fait propre seulement quand ses propres navires portent
 // l'affaire, dépenser la vertu et la confiance tant que l'année reste en hausse.
@@ -189,16 +187,20 @@ export const reputation = {
       dT += VIRTUE_SOURCES.tenderTrust;
       if (!FOSSIL_GOODS.includes(g)) dV += VIRTUE_SOURCES.tenderNeed + VIRTUE_SOURCES.opportunity;
     }
-    // Une cargaison promise à la marine (sim/navy.js) : sa part des points de cap moral, qui doit rester à VICTORY.repOrder pour la tenue.
-    const navy = o.kind === 'contract' && o.c.navy != null ? navyStep(st, c, o.c) * this.orderWorth(x) : 0;
+    // Une cargaison promise à la marine (sim/navy.js) : sa part de l'opération (navyValue).
+    const navy = o.kind === 'contract' && o.c.navy != null ? this.navyShare(x, o.c) : 0;
     return this.lift(x, dV * (1 - s.virtue / 110), dT * (1 - s.confidence / 110)) + (deeds * ROAD.reputation.deed) / 100 + navy;
   },
-  // Un point de cap moral sur l'échelle : beaucoup quand il manque à une tenue commencée ou proche (sous VICTORY.repOrder et sa
-  // marge), presque rien au-dessus. La promesse faite à la marine se tient dans tous les cas (le plancher).
-  orderWorth(x) {
-    const { st, c } = x, short = orderOf(st) < VICTORY.repOrder + ORDER_SPARE, near = c.repHold ? 1 : Math.max(0, ((c.reputation ?? 0) - 70) / 30);
-    return Math.max(0.0015, short ? 0.006 * near : 0);
+  // Une opération de la marine menée au bout, sur l'échelle : sa part de la victoire tant qu'il en manque (sim/victory.js navyLeft), le
+  // compte à rebours parti ou sur le point de l'être (elle compte si elle finit après son départ) ; ce qu'elle remonte du cap moral
+  // face à une compagnie de la liste noire, d'autant plus que 100 approche ; presque rien sinon.
+  navyValue(x) {
+    const { st, c } = x, rep = c.reputation ?? 0, near = c.repHold ? 1 : Math.max(0, (rep - 70) / 30);
+    const soon = c.repHold || (rep >= 95 && deedCount(c) >= VICTORY.repDeeds && levelOf(c) >= VICTORY.repLevel);
+    return Math.max(0.012, soon && navyLeft(c) > 0 ? ROAD.reputation.navy / 100 : 0, st.companies.some((r) => r.blacklisted && !r.bankrupt && r.id !== c.id) ? 0.006 * NAVY.order * near : 0);
   },
+  // La part d'une de ses cargaisons dans ce qui reste à livrer.
+  navyShare(x, k) { return (navyStep(x.st, x.c, k) / NAVY.order) * this.navyValue(x); },
   // La réputation (le plus bas de la confiance et de la vertu) qu'élèvent dV de vertu et dT de confiance, sous leurs plafonds,
   // sur l'échelle (ROAD.reputation : `rep` points de `from` à 100). Aussi pendant la tenue : retombée sous 100, elle a
   // VICTORY.repHoldGrace jours pour y revenir.
@@ -309,18 +311,24 @@ export const reputation = {
       if (sh && x.spendable() >= TIP_DARK.price && tipDark(st, x.cid, sh.id).ok) { x.spend(TIP_DARK.price, 'dénonciations'); x.note(`dénonce la cargaison noire du ${sh.name} (${r.name})`); }
     }
   },
-  // Appeler la marine sans attendre son appel (QG stratégique, sim/navy.js), une fois par an : quand le cap moral manque à la tenue
-  // et que la bourse du plan paie (navyWorth).
+  // Appeler la marine sans attendre son appel (QG stratégique, sim/navy.js), une fois par an : quand ses appels gratuits ne suffiraient
+  // pas à finir les deux opérations avec les six mois, ou contre le compte à rebours de la flotte fantôme (navyWorth). Le
+  // prochain appel gratuit dans le mois passe d'abord. Le compte à rebours parti, toute la caisse au-dessus de la sécurité peut payer.
   navyOne(x) {
-    const { st, c } = x, price = ownPrice(st, c);
-    if (price > x.spendable() || navyWhy(st, x.cid) || !this.navyWorth(x, price)) return;
+    const { st, c } = x, price = ownPrice(st, c), left = c.repHold ? navyLeft(c) : 0, purse = x.spendable();
+    if (price > (left ? Math.max(purse, c.cash - x.safety()) : purse) || navyWhy(st, x.cid) || navyCall(st, x.cid)) return;
+    if (!left && !st.shadowHold) return; // payée avant le départ du compte à rebours, elle ne compterait pas, et manquerait ensuite
+    if (left) {
+      const next = Math.max(st.t, navyNext(st)), end = c.repHold.since + VICTORY.repHoldDays * D;
+      if (next < st.t + 30 * D || next + ((left - 1) * NAVY.every + NAVY.days) * D <= end) return;
+    }
+    if (!this.navyWorth(x, price)) return;
     const k = aiTarget(st, x.ctx, c), r = k && callNavy(st, x.ctx, x.cid, k.kind, k.at);
     if (!r?.ok) return;
-    x.spend(price, 'marine');
+    x.spend(Math.min(price, purse), 'marine');
     x.note(`QG stratégique : appelle la marine (${navyName(r.op)}, ${m(price)})`);
   },
-  // La tenue commencée, ou presque, et un cap moral trop bas pour elle.
-  navyWorth(x) { return this.orderWorth(x) * NAVY.order > 0.02; },
+  navyWorth(x) { return this.navyValue(x) > 0.02; },
   backed: true, // pendant sa tenue, il choisit le soutien du conseil quand il y siège (sim/brains/base.js)
   council(x) { return x.st.companies.some((r) => r.blacklisted && !r.bankrupt) ? 'patrouilles' : 'charte'; },
   marks(x) {

@@ -40,7 +40,7 @@ import { LOW_RESPECT } from '../lowrespect.js';
 import { silverStars } from '../gangstars.js';
 import { canProspect, startProspect } from '../prospect.js';
 import { WAR, MOVE_OF, nextAt, moveBites, warPrice } from '../warroom.js';
-import { VICTORY } from '../victory.js';
+import { VICTORY, navyLeft } from '../victory.js';
 import { TAKEOVER, takeoverOdds } from '../takeover.js';
 import { hireGuards } from '../seajobs.js';
 import { tankOf, realKnots, genNow } from '../tech.js';
@@ -73,13 +73,14 @@ export const PLAN = {
   steps: [2e6, 4e6, 8e6, 30e6], // les sommes par navire où son gain se calcule, entre rien et un plein (curve)
   opening: 1.4e6,      // le premier navire, travaux compris, au plus autant au-dessus de la caisse (192 débuts d'experts : 5 ruinés sur 19 au-delà de 1,5 M$, aucun des 173 autres)
   chest: 0.2,          // une enquête contre la légende : au plus cette part des actifs
-  stuntDays: 30,       // une légende à qui il reste des exploits (sim/stunts.js) : au moins tant de jours chacun avant sa victoire
+  stuntDays: 30,       // une légende à qui il reste des exploits (sim/stunts.js), une respectée à qui il reste des opérations de la marine : au moins tant de jours chacun avant sa victoire
   every: { share: 2, full: 8, bare: 8 }, // jours entre deux calculs des tables
 };
 
 export class Planner extends Expert {
   // road : un des quatre chemins (roads/), les mêmes prises que les cerveaux d'avant (base.js) plus les siennes :
   //  gain(x, ship, o)  la part de la route (0 à 1) que fait gagner un chargement ;
+  //  promised(x, o)  cette option tient une promesse (une cargaison de la marine) : elle se paie même la bourse du plan vide ;
   //  pull(x, ship, p)  celle que fait gagner une arrivée à ce port, cargaison ou non ;
   //  money(x)          les jours qu'il faut encore à la partie argent de la route (null : aucune) ;
   //  virtueCost(x)     ce que vaut un point de vertu, en dollars ;
@@ -414,7 +415,8 @@ export class Planner extends Expert {
     return { kind: 'trade', good: d.good, qty: d.qty, to: d.to, finance: d.finance, buy: q.total, own: q.total - loan, profit, days: trip.days, net: profit - P.lambda * (q.total - loan) * trip.days };
   }
   // La décision : ce qui vaut le plus, argent et route ensemble. Ce que la route coûte face au meilleur choix en argent se paie
-  // avec sa part du bénéfice (spendable) ; sans elle, l'argent décide. Raté : le deuxième meilleur choix.
+  // avec sa part du bénéfice (spendable) ; sans elle, l'argent décide, sauf pour une promesse du chemin (promised), qui se tient
+  // dès qu'elle vaut plus qu'elle ne coûte. Raté : le deuxième meilleur choix.
   choose(ship, opts) {
     if (!opts.length) return null;
     const jobs = opts.filter((o) => o.kind !== 'empty' && o.net > 0), empty = opts.filter((o) => o.kind === 'empty');
@@ -429,7 +431,7 @@ export class Planner extends Expert {
     for (const o of opts) {
       if (!(o.gain > 0)) continue;
       const cost = Math.max(0, ref - o.money);
-      if (cost > purse) continue;
+      if (cost > purse && !this.brain.promised?.(this, o)) continue;
       const v = o.money + this.worthOfGain(o.gain);
       if (v > bestV) { bestV = v; pick = { ...o, cost }; }
     }
@@ -522,7 +524,7 @@ export class Planner extends Expert {
   warMove(target, move, n) {
     const { st, c } = this, next = (r, k) => nextAt(c, r.id, k) <= st.t + WAR.aiEvery * D;
     if (move === 'frapper' && st.companies.some((r) => r.id !== this.cid && !r.bankrupt && ((k) => !!k && next(r, MOVE_OF[k]))(this.imminent(r)))) return false;
-    if (move === 'doute') { const L = this.legend(); if (L && L.left <= (target.repHold ? VICTORY.repHoldDays - (st.t - target.repHold.since) / D : Infinity)) return false; }
+    if (move === 'doute') { const L = this.legend(); if (L && L.left <= (target.repHold ? Math.max(VICTORY.repHoldDays - (st.t - target.repHold.since) / D, navyLeft(target) * PLAN.stuntDays) : Infinity)) return false; }
     return super.warMove(target, move, n);
   }
   // La légende à contester : cinq places de record, un record dont l'enquête l'arrêterait, le coup possible dans le trimestre et payable.

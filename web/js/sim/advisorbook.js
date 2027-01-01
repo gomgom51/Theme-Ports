@@ -43,7 +43,7 @@ const rules = () => ({
   // La course.
   buyLv: TAKEOVER.minLevel + 1, buySum: money(OFFICE_TIERS[TAKEOVER.minLevel].min), size: numMax1(TAKEOVER.size), clean: TAKEOVER.odds.cleanFrom,
   offerStep: pctOf(TAKEOVER.offerStep), offerPts: Math.round(TAKEOVER.odds.offer * TAKEOVER.offerStep * 100),
-  deeds: VICTORY.repDeeds, repLv: VICTORY.repLevel + 1, hold: monthsOf(VICTORY.repHoldDays), order: VICTORY.repOrder, graceDays: VICTORY.repHoldGrace,
+  deeds: VICTORY.repDeeds, repLv: VICTORY.repLevel + 1, hold: monthsOf(VICTORY.repHoldDays), navyOps: VICTORY.repNavy, graceDays: VICTORY.repHoldGrace,
   recs: VICTORY.legendRecords, recs1: VICTORY.legendRecords + 1, allRecs: RECORD_IDS.length, allDeeds: DEED_IDS.length, low: VICTORY.shadowOrder, alert: pctOf(VICTORY.alerts[0]),
   stunts: STUNTS.drawn, allStunts: STUNT_IDS.length, photo: STUNTS.photo, img1: pctOf(imageFor(1)), img2: pctOf(imageFor(2)), img3: pctOf(imageFor(3)), imgCap: pctOf(IMAGE.cap),
   trident: TRIDENT.record, gala: TRIDENT.gala.day, warPct: pctOf(WAR.share), leak: Math.round(WAR.leak * 10), underV: WAR.virtue, leakV: WAR.leakVirtue,

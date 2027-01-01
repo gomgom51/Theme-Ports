@@ -19,7 +19,7 @@ import { linkWords } from './keywords.js';
 import { getLang } from '../i18n.js';
 import { formatDate } from '../sim/util.js';
 import { shipsOf, netWorth } from '../sim/core.js';
-import { VICTORY, VICTORY_INFO, dominationRivals, levelOf, roadPct } from '../sim/victory.js';
+import { VICTORY, VICTORY_INFO, dominationRivals, levelOf, navyWon, roadPct } from '../sim/victory.js';
 import { deedCount, legendCount } from '../sim/honours.js';
 import { DARK_FLAGS, familyIn } from '../sim/mafia.js';
 import { orderOf } from '../sim/order.js';
@@ -60,7 +60,7 @@ const held = (state, since, days) => ['Tenue', `${Math.floor((state.t - since) /
 const NEED = {
   riche: (state, c, goal) => [['Rang', `${goal.rank} / ${goal.of}`], ['Valeur nette', money(netWorth(state, c.id))]],
   domination: (state, c) => { const { counted, out } = dominationRivals(state, c), n = buysLeft(c); return [['Concurrents éliminés', `${out} / ${counted.length}`], Number.isFinite(n) ? ['Tentatives de rachat', String(n)] : null, chestOf(c) > 0 ? ['Trésor de guerre', money(chestOf(c))] : null]; },
-  reputation: (state, c) => [c.repHold ? held(state, c.repHold.since, VICTORY.repHoldDays) : ['Réputation', `${Math.floor(c.reputation)} / 100`], ['Hauts faits', `${deedCount(c)} / ${VICTORY.repDeeds}`], ['Niveau', `${levelOf(c) + 1} / ${VICTORY.repLevel + 1}`], ['Cap moral', `${Math.round(orderOf(state))} / ${VICTORY.repOrder}`]],
+  reputation: (state, c) => [c.repHold ? held(state, c.repHold.since, VICTORY.repHoldDays) : ['Réputation', `${Math.floor(c.reputation)} / 100`], ['Hauts faits', `${deedCount(c)} / ${VICTORY.repDeeds}`], ['Niveau', `${levelOf(c) + 1} / ${VICTORY.repLevel + 1}`], ['Opérations de la marine', `${navyWon(c)} / ${VICTORY.repNavy}`]],
   legend: (state, c) => [['Records', `${legendCount(state, c)} / ${VICTORY.legendRecords}`], c.legendHold ? held(state, c.legendHold.since, VICTORY.legendHoldDays) : null, c.stunts ? ['Exploits', `${stuntsDone(c)} / ${STUNTS.drawn}`] : null],
   shadow: (state, c) => [['Liste noire', c.blacklisted ? '✓' : '✕'], ['Pays acquis', `${familyIn(c).length} / ${DARK_FLAGS.length}`], ['Cap moral', `${Math.round(orderOf(state))} → ${VICTORY.shadowOrder}`]],
 };

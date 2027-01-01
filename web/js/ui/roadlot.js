@@ -4,7 +4,7 @@
 // La légende se montre autrement (propriétaire, 2027-01-01) : un record n'existe qu'une fois. Chaque trophée est donc chez qui le tient, sur votre
 // planche ou sur la sienne, et les libres dans la vitrine, avec où vous en êtes. Un clic sur une médaille ou un trophée ouvre sa carte sur place.
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, hon, deedCount, recordHolder, recordsHeld, recordWeight, legendCount, duelOf, openProof } from '../sim/honours.js';
-import { VICTORY, roadPct, shadowLead } from '../sim/victory.js';
+import { VICTORY, roadPct, shadowLead, navyWon, navyLeft } from '../sim/victory.js';
 import { missionsLeft, recordReach } from '../sim/closeness.js';
 import { DARK_FLAGS, starIn } from '../sim/mafia.js';
 import { vendettaOf } from '../sim/dark.js';
@@ -12,6 +12,7 @@ import { BLACKLIST } from '../sim/shadow.js';
 import { STUNTS, stuntsDone } from '../sim/stunts.js';
 import { ORDER, orderOf, orderMonth, restOf } from '../sim/order.js';
 import { infamyTotal, levelOf } from '../sim/core.js';
+import { HOURS_PER_DAY } from '../sim/util.js';
 import { FLAGS } from '../data/ports.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
 import { h, date, pctOf, tips } from './dom.js';
@@ -31,7 +32,6 @@ import { toggle } from './choice.js';
 import { stuntsBoard } from './stunts.js';
 
 const pc = (f) => pctOf(roadPct(Math.min(f, 0.999)) / 100); // jamais 100 % tant que ce n'est pas gagné
-const need = (ok, now, goal) => lamp(ok, ok ? now : [now, ', ', h('span', `il faut ${goal}`)]); // le cap moral : plus haut ou plus bas, selon la route
 const badge = (c, n) => h('span.badge-wrap', { html: logoBadge(c.logo, c.color, n) });
 const plate = (c, rank, size, more) => h('div.lot-plate', [h('b.road-rank', `${rank}`), badge(c, size), h('b.nm', { 'data-no-tr': '' }, c.name), ...[more].flat()]);
 const face = (c, n) => (c.ai?.leader ? leaderPortrait(c.ai.leader.id, n) : companyFigure(c, n));
@@ -62,14 +62,19 @@ export const nearestDeed = (state, c) => DEED_IDS.map((id) => ({ id, ...deedAt(s
 const rack = { won: false, at: -1e9 }, SLIDE = 1500;
 const since = () => (animationsOn() ? performance.now() - rack.at : 1e9);
 const wonOnly = (app) => toggle('Gagnés seulement', rack.won, (on) => { rack.at = performance.now(); rack.won = on; app.refresh(); }, rack.won ? 'Montrer tous les hauts faits' : 'Montrer seulement les hauts faits gagnés');
+// Son compte à rebours parti : les mois tenus et les opérations de la marine (sim/victory.js navyLeft), toujours visibles, même sous une alerte.
+function held(state, c) {
+  const of = VICTORY.repHoldDays / 30, m = Math.min(of, (state.t - c.repHold.since) / HOURS_PER_DAY / 30);
+  return h('div.lot-lamps', [lamp(m >= of, `${Math.floor(m)} / ${of} mois tenus`), lamp(!navyLeft(c), `${navyWon(c)} / ${VICTORY.repNavy} opérations de la marine`, 'Une opération réussie le reste, même si le compte à rebours repart de zéro.')]);
+}
 export function respectRoad(app, mine, rivals, open, notes) {
   const { state } = app, c = mine?.c, at = (co, id) => deedAt(state, co, id), ids = c ? [...DEED_IDS].sort((a, b) => at(c, b).f - at(c, a).f) : DEED_IDS, n = ids.length, V = VICTORY;
   const won = c ? deedCount(c) : 0, some = won > 0 && won < n, t = since(), move = !some ? null : t < SLIDE ? (rack.won ? 'leave' : 'back') : rack.won ? 'gone' : null;
   const row = (co, big) => ids.map((id, i) => { const D = DEEDS[id], a = at(co, id); return cell(open, id, [a.won ? 'on' : null, big && !a.won ? 'far' : null].filter(Boolean).join(' ') || null, about(D, a.text), [medal(id, a.f), h('span.road-name', [big ? h('span', D.name) : null, h('b', a.won ? '✓' : pc(a.f))])], big ? { '--i': i } : null); });
-  return [mine ? mineBox(mine, [quay(app, mine, 'reputation'), h('div.road-cols.road-hang', { class: move, style: { '--n': n, '--go': n - won, '--since': `${Math.round(Math.min(t, 1e5))}ms` } }, [h('i'), ...row(c, true)])], [
+  return [mine ? mineBox(mine, [quay(app, mine, 'reputation'), h('div.road-cols.road-hang', { class: move, style: { '--n': n, '--go': n - won, '--since': `${Math.round(Math.min(t, 1e5))}ms` } }, [h('i'), ...row(c, true)])], c.repHold ? held(state, c) : [
     levelOf(c) < V.repLevel ? lamp(false, `bureau de niveau ${V.repLevel + 1}`) : null, lamp(deedCount(c) >= V.repDeeds, `${deedCount(c)} / ${V.repDeeds} hauts faits`),
-    lamp(c.reputation >= 100, `réputation ${Math.floor(c.reputation)} / 100`), need(orderOf(state) >= V.repOrder, `cap moral ${Math.round(orderOf(state))}`, V.repOrder)], some ? wonOnly(app) : null, card(open, ids), notes) : null,
-  ...rivals.map((x) => rivalBox(x, n, score(deedCount(x.c), V.repDeeds, 'hauts faits'), row(x.c, false)))];
+    lamp(c.reputation >= 100, `réputation ${Math.floor(c.reputation)} / 100`)], some ? wonOnly(app) : null, card(open, ids), notes) : null,
+  ...rivals.map((x) => rivalBox(!x.c.repHold ? x : { ...x, extra: held(state, x.c) }, n, score(deedCount(x.c), V.repDeeds, 'hauts faits'), row(x.c, false)))];
 }
 
 // ---------- Compagnie légendaire : dix records, chacun chez qui le tient ----------
