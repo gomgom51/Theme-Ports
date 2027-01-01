@@ -7,6 +7,11 @@
 import { localRect, viewport } from './scale.js';
 import { tr } from '../i18n.js';
 
+// Une bulle dessinée plutôt qu'un texte (l'amende d'embargo, ui/embargofine.js) : card() rend son contenu, traduit comme le reste de
+// l'écran. L'élément garde un title court, qui la déclenche et que lisent les lecteurs d'écran.
+const cards = new WeakMap();
+export const tipCard = (el, card) => { cards.set(el, card); return el; };
+
 const DELAY = 200; // ms avant d'afficher au survol
 const LONG_PRESS = 450; // ms d'appui pour l'afficher au doigt
 const TOUCH_SHOW = 4000; // ms d'affichage après un appui long
@@ -41,8 +46,10 @@ function take(el) {
 }
 
 function place(el) {
-  const b = bubble();
-  b.textContent = held;
+  const b = bubble(), card = cards.get(el);
+  b.classList.toggle('drawn', !!card);
+  b.toggleAttribute('data-no-tr', !card);
+  b.replaceChildren(card ? card() : held);
   // La touche du clavier qui fait la même chose (data-tip-key), dessinée après le texte ; jamais au doigt, il n'y a pas de clavier.
   if (el.dataset.tipKey && !press) { const k = document.createElement('kbd'); k.textContent = tr(el.dataset.tipKey); b.append(' ', k); }
   b.classList.add('show');

@@ -315,7 +315,8 @@ function tradeSlider(app, ship, g, full, dests) {
     const totalDays = d.est.seaDays + portH / 24, voyage = d.est.fuelCost + d.est.fees + fixedDay * totalDays;
     const fq = quoteSellNow(state, d.p, g, q, totalDays, ship.id, undefined, act.grainDeal(state, ctx, ship, d.p, { good: g, qty: q, hold, cost: cost(q) }));
     const sell = fq.total - q * eco.HANDLING_COST[hold], gang = partnerCut(state, company, d.p, sell - cost(q)); // la part du gang (sim/mafia.js PARTNER)
-    return { ...d, qty: q, unit: fq.avg, tender: fq.tender, covered: fq.tenderQty, fixed: fq.fixed, net: Math.round(sell - cost(q) - voyage - gang), est: { ...d.est, totalDays, cost: voyage } };
+    const mark = (isEmbargoed(ship.port) ? cost(q) : 0) + (isEmbargoed(d.p) ? sell : 0); // ce que l'affaire ajoute à la valeur marquée par l'embargo
+    return { ...d, mark, qty: q, unit: fq.avg, tender: fq.tender, covered: fq.tenderQty, fixed: fq.fixed, net: Math.round(sell - cost(q) - voyage - gang), est: { ...d.est, totalDays, cost: voyage } };
   };
   const best = (q) => dests.slice(0, 5).map((d) => { const x = atQty(d, q); return { ...x, after: x.net - loanPay(q, x.est.totalDays) }; }).sort((a, b) => b.after - a.after)[0];
   // Comptant, voyage compris : la meilleure destination peut changer avec la quantité, on compte la plus chère des deux.
@@ -349,7 +350,7 @@ function tradeSlider(app, ship, g, full, dests) {
       d.tender ? pro('Une partie au prix promis de l\'appel d\'offres') : null,
       trendReason(state, ship, d.p, g, q, d.est.totalDays) || (d.tender || d.fixed != null || unsteady ? null : but(sea > 1 ? `Le prix peut bouger pendant ces ${sea} jours` : 'Le prix peut bouger d\'ici là')),
       unsteady ? shakenRisk(state, g, d.est.totalDays) : null, // un prix instable (une crise du monde) : dit à la place, et jamais écarté
-      isEmbargoed(d.p) ? embargoRisk(state, ship) : null,
+      isEmbargoed(d.p) ? embargoRisk(state, ship, d.mark) : null,
       pirateReason(app, ship, d.est),
       short ? risk('⛽', short) : null,
       respectReason(company, ship.port, d.p),
@@ -428,7 +429,8 @@ async function buyDialog(app, ship, g, q, dests, to = dests[0].p) {
   const company = state.companies[ship.owner];
   const G = GOODS[g];
   const quote = act.quoteBuy(state, ship, g, q);
-  if (!(await embargoOk(app, ship, ship.port, quote.total, dests.find((x) => x.p === to).net))) return;
+  const first = dests.find((x) => x.p === to);
+  if (!(await embargoOk(app, ship, ship.port, first.mark, first.net))) return;
   const est = (p) => {
     const d = dests.find((x) => x.p === p);
     const fq = quoteSellNow(state, p, g, q, d.est.totalDays, ship.id, undefined, d.fixed), sell = fq.total - q * eco.HANDLING_COST[quote.hold];

@@ -55,7 +55,7 @@ instead of sentences** (`contractSigns`, `sign` / `signBad` in `ui/tile.js`, who
   (`riskSummary`); a green edge for a loyal partner;
 - **only what is wrong, or changes a score**: the delay (⏰ days late, 💰 pay lost, 🤝 ▼ points lost, `lateTrust`; « juste à temps » under a day to
   spare), 💚 ▲ or 💔 ▼ (`virtueSign`), non-payment from 1 % up with the sum at stake (`unpaidSign`, `PAY_RISK_SHOWN`), ⚖ embargo
-  (`embargoSign`), ☣ fragile coast at the destination (`fragileSign`). Days to spare are no longer written (« i dont need the line
+  (`embargoSign`; the fine on hover, [11](11-grey-black-trade.md)), ☣ fragile coast at the destination (`fragileSign`). Days to spare are no longer written (« i dont need the line
   telling me how many days i have to spare »): they are on the deadline's hover. A big risk keeps its words (rule 1).
 
 A fragile coast in the port where the ship waits is said once above the list (`fragileLine`), not on each card. The speed that hull and

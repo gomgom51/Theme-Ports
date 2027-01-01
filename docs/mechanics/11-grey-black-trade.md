@@ -21,7 +21,13 @@ signed with (`c.embargo`: a mark only if it was signed under embargo, rule 1).
   the blacklist pass below, [15](15-victories-honours.md)). Also counts
   toward the "Briseur d'embargo" misdeed and marks a dirty act (`onDirty`).
   A marked ship wears a red EMBARGO stamp next to its name (ship sheet header, fleet list;
-  `embargoStamp` in `ui/shady.js`, tooltip with the end date); unmarked ships never show it.
+  `embargoStamp` in `ui/shady.js`); unmarked ships never show it.
+- **The fine on hover** (owner's ask 2026-12-31, drawn card picked 2027-01-02, `embargoFine` in `ui/embargofine.js`): pointing at the stamp, at
+  the ⚖ of a contract or at the ⚖ line of a trade card opens a small card: the fine in large (today's, then the one with this deal when the
+  ship is already marked; « le minimum » / « le maximum » at the floor and the ceiling), the odds, the flags of the enforcing countries
+  (every port too while the council's « Chasse aux trafics » is announced or runs), and until when. What a deal adds to the marked value:
+  a contract's freight, once at loading and once at delivery, so twice between two embargoed ports (`contractMark`); for goods, the whole
+  purchase and the whole sale made under embargo, not the profit (`mark` in `tradeSlider`). The window below counts the same way.
 - Why do it: embargoed ports pay imports ×1.08, sell exports ×0.95 (thin markets move fast),
   freight ×1.25, generous cargo loans (LTV 0.9 at 30 %), dark jobs, oil contracts during the refinery crisis. Selling
   there again and again with a profit brings in the city's gang (« The partnership » below, 2026-12-21).
