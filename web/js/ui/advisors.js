@@ -54,8 +54,8 @@ export const ADVISOR_INFO = {
   },
   leo: {
     name: 'Leo Kwan', first: 'Leo', nick: 'le Blouson',
-    // Leo parle toujours de lui (choix du propriétaire, 2026-12-07).
-    line: 'Un record, c\'est une histoire. Cinq, c\'est ma légende.',
+    // Leo parle de vous, comme du film qu'on fera de votre carrière (mots du propriétaire, 2027-01-01).
+    line: 'Un record, c\'est une histoire. Cinq records, ça peut devenir votre légende.',
   },
   viktor: {
     name: 'Viktor Grom', first: 'Viktor', nick: 'l\'Iceberg',

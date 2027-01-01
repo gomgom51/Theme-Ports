@@ -129,7 +129,7 @@ export const WARN = {
     max: [(x) => `${x.m} mois sur « ${x.p} », capitaine ! Je ne suis pas sorti de ma retraite pour ça !`, (x) => `Encore ${x.m} mois sur « ${x.p} », capitaine ! On ne fait plus que ça, et on termine !`],
     petruta: [(x) => `${x.m} mois sur « ${x.p} ». … Je n'entraîne pas les deuxièmes places.`, (x) => `Encore ${x.m} mois sur « ${x.p} ». … Rien d'autre tant que ce n'est pas fini.`],
     grace: [(x) => `${x.m} mois sur « ${x.p} ». Je crois toujours en vous. On y va ?`, (x) => `Encore ${x.m} mois sans finir « ${x.p} ». Un petit pas ce mois-ci, et je vous applaudis !`],
-    leo: [(x) => `« ${x.p} », ${x.m} mois sans avancer. Je n'ai pas raccroché ma veste pour ça.`, (x) => `« ${x.p} », encore ${x.m} mois. Le public s'en va. Donnez-lui la fin.`],
+    leo: [(x) => `« ${x.p} » n'avance plus depuis ${x.m} mois. Vous avez essayé de l'éteindre et de le rallumer ?`, (x) => `« ${x.p} », encore ${x.m} mois. Le public s'en va. Donnez-lui la fin.`],
     viktor: [(x) => `« ${x.p} » : ${x.m} mois déjà. Les mers sont calmes. Je n'entraîne pas des amateurs.`, (x) => `« ${x.p} », ${x.m} mois de plus. La marine dort bien. C'est votre faute.`],
   },
 };
@@ -139,7 +139,7 @@ export const PRAISE = {
     max: 'Votre premier honneur, capitaine ! Les actionnaires sentent la victoire proche ! Et il nous rend plus lourds, gratuitement ! Encore un, allez !',
     petruta: 'Votre premier honneur. … Bine. Je ne le dis pas souvent. Deux valent quatre fois un. Allez.',
     grace: (x) => `Votre premier haut fait ! Je me suis levée pour applaudir, seule, dans mon bureau ! Encore ${x.n}, et votre réputation peut toucher 100 !`,
-    leo: (x) => `Votre premier record ! Vous sentez ça ? Je l'ai senti quarante fois. Encore ${x.n}, et personne ne vous oublie.`,
+    leo: (x) => `Votre premier record ! Vous avez entendu le public ? Il en faut encore ${x.n}, et plus personne ne vous oubliera.`,
     viktor: 'Votre premier méfait. J\'ai commencé par le même. Maintenant, quatre gangs. Ne vous installez pas.',
   },
   level1: {
@@ -153,7 +153,7 @@ export const PRAISE = {
     max: 'Niveau 3, capitaine ! Le niveau des rachats, et c\'est là que je suis célèbre ! Avec une promesse de rachats tenue, on mange !',
     petruta: 'Niveau 3. … Vous avez commencé avec un petit navire. J\'ai formé des héritiers avec des flottes entières qui n\'y sont jamais arrivés.',
     grace: 'Niveau 3 ! Une de nos conditions est remplie, et à votre façon. Quelle fierté d\'être dans votre coin !',
-    leo: 'Niveau 3 ! Grand bureau. Gardez un mur entier pour les records. Croyez celui qui en a rempli quatre.',
+    leo: 'Niveau 3 ! Vous avez un grand bureau, maintenant. Gardez un mur entier libre : vos records vont en avoir besoin.',
     viktor: 'Niveau 3. Assez gros pour compter, assez terne pour passer. Je ne l\'aurais pas mieux caché. Presque.',
   },
   level3: {
@@ -195,14 +195,14 @@ export const PRAISE = {
     max: (x) => `Réputation remontée à ${x.v}, capitaine ! À terre, debout, et on cogne ! Les acheteurs repaient plein tarif. Quel combat !`,
     petruta: (x) => `Réputation remontée à ${x.v}. … Par mer calme, tout le monde navigue. C'était le vrai examen, et vous l'avez réussi.`,
     grace: (x) => `Réputation remontée à ${x.v} ! Les chargeurs paient de nouveau plus. Je n'ai jamais douté de vous, pas une minute !`,
-    leo: (x) => `Réputation remontée à ${x.v} ! Le grand retour ! Le public l'aime plus que la victoire. J'en ai fait deux carrières.`,
+    leo: (x) => `Votre réputation est remontée à ${x.v} ! Le public aime un retour encore plus qu'une victoire, alors profitez-en.`,
     viktor: (x) => `Réputation ${x.v}. Une chute, un retour, pas un mot. C'est comme ça que font les professionnels.`,
   },
   back: {
     max: (x) => `${x.w} : de retour dans le vert, capitaine ! Ils nous croyaient au tapis ! Voilà ce que j'appelle une remontée !`,
     petruta: (x) => `${x.w} : corrigé. … Vous avez écouté, puis vous avez agi. C'est plus rare que vous ne croyez.`,
     grace: (x) => `${x.w} : c'est réglé, et c'est grâce à vous ! Je l'ai raconté au Conseil avec un grand sourire !`,
-    leo: (x) => `${x.w} : la situation est retournée ! Perdre un set, gagner le match. J'ai bâti mon nom là-dessus.`,
+    leo: (x) => `${x.w} : vous avez retourné la situation ! On peut perdre un set et gagner le match, vous venez de le prouver.`,
     viktor: (x) => `${x.w} : réglé, sans bruit, sans témoin. Vous commencez à me ressembler. Continuez.`,
   },
   year: {
@@ -216,7 +216,7 @@ export const PRAISE = {
     max: 'Personne n\'est plus près que nous de la victoire, capitaine ! Ils connaissent tous votre nom. Caisse pleine, yeux ouverts : on la gagne !',
     petruta: 'Votre compagnie est la plus riche des mers. … Bine. J\'ai entraîné beaucoup de monde. C\'est de vous que je parlerai. Des contrats sûrs, maintenant.',
     grace: 'Vous êtes devant tout le monde ! Tout le Conseil murmure votre nom. Confiance et vertu, main dans la main, et on gagne !',
-    leo: 'Vous menez la course à la victoire ! Je connais cette vue, c\'est moi qui l\'ai construite. Les yeux sur le prochain record.',
+    leo: 'Vous menez la course à la victoire ! Si votre film s\'arrêtait là, il finirait déjà bien. Allez chercher le prochain record.',
     viktor: 'Personne n\'est plus près que vous de tenir ces mers. Ils accusent encore la météo. Deux élèves seulement sont allés aussi loin. Gagnez.',
   },
   hit: {
@@ -246,7 +246,7 @@ export const PRAISE = {
     grace: 'À l\'heure à chaque fois ! Des gens vous attendaient, et vous étiez là. C\'est ainsi que naissent les grandes compagnies !',
     viktor: 'À l\'heure, plusieurs fois. Personne ne vous regarde. C\'est exactement l\'effet voulu.',
   },
-  'step:never-late': { leo: 'À l\'heure à chaque fois ! Belle foulée. La mienne était pareille, en plus bruyante.' },
+  'step:never-late': { leo: 'Vous êtes à l\'heure à chaque fois ! C\'est si beau qu\'il faudrait le revoir au ralenti.' },
   'step:loaded': {
     max: 'Nos navires partent pleins et reviennent pleins, capitaine ! Crochet gauche, crochet droit ! Chaque mille nous rapporte !',
     petruta: 'Vos navires partent pleins et reviennent pleins. … Beaucoup de capitaines mettent dix ans à comprendre cela.',

@@ -511,7 +511,8 @@ screens count it from its announcement.
   and `intel.contractOffers` counts it from the ship's arrival. Old saves: `leg` null, fixed date as before.
   **Grace announces it** when one of your ships can serve it (`graceAid`, `aidWay` in `sim/specialty.js`; owner's ask 2026-12-31), in the
   talking box, whoever your advisor is: the cause, where the aid waits, which ship gets there first and in how many days; « Montrez-moi »
-  opens that call's card. No ship can go, a second call, or the guided first game: the ordinary message instead.
+  opens that call's card. Her three endings take turns, one per call (`company.aidWord`: the last call announced and its ending; asked again for the
+  same call, the same ending). No ship can go, a second call, or the guided first game: the ordinary message instead.
   Announced in news and as opportunity cards; the card lists only ships that can sign before the call closes
   (« Aucun navire à temps » when some could carry it but none gets there in time). No new disaster while the
   open-opportunity cap is reached (`oppsFull`, [06](06-trade-tenders-finance.md)); an open call takes one of its

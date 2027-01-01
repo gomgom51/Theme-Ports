@@ -293,6 +293,7 @@ function fillDefaults(state) {
     c.stunts ??= null; // ses exploits, tirés au premier compte à rebours de la légende (sim/stunts.js), 0.110
     c.legendHold ??= null; c.legendTold ??= null; // « Compagnie légendaire » : compte à rebours des cinq records ({ since, told }), dernière annonce
     c.secretInfamy ??= 0; // dossier secret des affaires noires (sim/shadow.js) ; l'infamie déjà là reste publique
+    c.aidWord ??= null; // la fin du dernier appel à l'aide que Grace a annoncé (sim/specialty.js)
     if (c.human) c.advisor ??= newAdvisor(true); else c.advisor ??= null; // conseiller (sim/advisors.js) : Petruța d'office, point vert, sans fenêtre de choix
     if (c.advisor) { c.advisor.route ??= null; delete c.advisor.ready; } // « La route » (version 0.031) : l'étape en cours ; les deux actions n'existent plus
     if (c.hon) c.hon.dealt ??= 0;

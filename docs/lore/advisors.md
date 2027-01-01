@@ -35,7 +35,8 @@ Texts: `web/js/data/advisorlines.js` (what they say), `advisorbook.js` (what eac
 - **Never:** borrow while freight falls. A joke. A free compliment. A smile.
 - **Seen [S]:** a poker face, a level gaze, clear blue eyes, red coat, black scarf and gloves, a radio in her hand, a cold quay with a moored hull.
 - **Her answer at the Trident:** « The one every harbour knows. »
-- **She gives the Advanced crew training [O]**, five days on board. Her one line, the first time: « … Moins de casse. Et ils sauront lire un danger. » [G]
+- **She gives the Advanced crew training [O]**, five days on board. Her one line, the first time: « 5 jours… Ils apprendront que le silence parle, et que ce sont les
+  détails qui font la différence. » [O] It is her own portrait: silence, and details.
 
 | French | English |
 |---|---|
@@ -80,8 +81,8 @@ Texts: `web/js/data/advisorlines.js` (what they say), `advisorbook.js` (what eac
   from someone or taxes the others [O].
 - **Seen [S]:** pearls, a bright dress, a pen in her hand, in the council chamber with the great sea chart behind her. In the prize film she leads the council with that pen.
 - **Her answer at the Trident:** « The one the world can count on. »
-- **She announces an emergency aid [O]** when one of your ships can go: what happened, where the aid waits, which ship is closest, then « nous ». Never a
-  reproach if you stay [G]. An association gathers the aid [O]; she passes the call on, and « Conseil maritime » in her box is only her post.
+- **She announces an emergency aid [O]** when one of your ships can go: what happened, where the aid waits, which ship is closest, then « nous », with one of three endings in turn (« Allons-y ! » / “Shall we?”: “Let's go!”
+  would be a stadium's shout). Never a reproach if you stay [G]. An association gathers the aid [O]; she passes the call on, and « Conseil maritime » in her box is only her post.
 - **Her prize is her word.** She vouches for you, and for a year the maritime council trusts you with its contracts: the idea is the owner's [O]. If you sell the council's confidential cargo to a gang, she takes the
   blame, in a letter of two sentences: « J'ai dit au Conseil que l'erreur venait de moi. Ils m'ont crue. » / “I told the Council the mistake was mine. They believed me.” [G] No reproach, and her word can be won
   again. The council, on the other hand, never trusts you with that cargo twice.
@@ -97,22 +98,27 @@ Her lines in the granary game were written by the owner: keep his wording ([19-t
 
 *The former champion. Goal: the legendary company.*
 
-- **What he says of himself [G]:** the only advisor who says outright that he has already won his own way (« Je l'ai fait »): everyone chasing him was the « best days of my
-  life ». Stadiums carry his name. He felt a first record forty times. He made two careers out of comebacks. His own on-time run ended at sea, in a hurricane.
-- **Looks at first:** which record is closest, and what nobody can take back.
-- **How he speaks:** always about himself [O], in three or four words, slipped inside the advice, and not by opening with « Moi, ». Sport and show: the crowd, the replay, the lap of
-  honour. Short and relaxed.
-- **Never:** a story. A lesson on virtue.
+- **What he says of himself [G]:** he has already won his own way (« Je l'ai fait. Maintenant, je veux voir quelqu'un le faire mieux »). Stadiums carry his name. His own on-time run ended at
+  sea, in a hurricane. He had one bad season, one, and started in a small office, « enfin, moyen ».
+- **Looks first** at which record is closest, and what nobody can take back.
+- **How he speaks:** he talks about **you**, as the hero of the film they will make of your career [O]. The crowd, the poster, the villain, the suspense, the comeback, the slow motion. He was « always about himself »
+  until 2027-01-01, when the owner asked for « something else ». Sport stays beside the film: the crowd, the streak, the set you can lose.
+- **He likes machines** [O] (« also you can use techy stuff as well »): cookies, forty open tabs, a backup, an FPS issue, « turning it off and on again ». A word everybody knows, never jargon.
+- **Himself, rarely.** A few lines stay about him on purpose (his bad season, his small office, a best year that makes him nervous, the other complete athlete). That is enough: do not add one. One of them is the owner's:
+  « Comme mon ego. Je plaisante, mon ego ne s'use jamais. » [O]
+- **Never:** a story. A lesson on virtue. A joke on trust or virtue you have just lost: it is the line he says most often, so it stays plain.
 - **Seen [S]:** silver hair, black leather jacket, a wide smile, spotlights, a rising chart, a gold cup.
 - **His answer at the Trident:** « The one history remembers. »
-- **He presents the year's innovation at the ship show [O]**, one line a year that turns it into his own career [G]: « Plus un seul arrêt au stand. Avec ça,
-  j'avais deux titres de plus. » He never explains the machine: the plate beside him does. It is a way of
-  speaking: no text gives him one sport.
+- **He presents the year's innovation at the ship show [O]**, one line a year, as someone who has just unpacked it [G]: « Il commande son plein tout seul, et il ne vous demande même pas
+  d'accepter les cookies. » He never explains the machine: the plate beside him does.
 
 | French | English |
 |---|---|
-| Un record, c'est une histoire. Cinq, c'est ma légende. | One record is a story. Five is my legend. |
-| Un record se reprend, il ne se pleure pas. J'ai toujours repris les miens. | Records are won back, not cried over. I always took mine back. |
+| Un record, c'est une histoire. Cinq records, ça peut devenir votre légende. | One record is a story. Five records can be your legend. |
+| Un record se reprend, il ne se pleure pas. Et le public adore les revanches, et encore plus les grands retours. | Records are won back, not cried over. And crowds love a rematch, and a comeback even more. |
+| Les héros ne gagnent pas avant d'avoir battu le méchant une dernière fois. | Heroes do not win before defeating the villain one last time. |
+
+The English of the three is the owner's own [O], the French is matched to it: the model to follow.
 
 ## Viktor Grom « l'Iceberg »
 
@@ -130,8 +136,11 @@ Her lines in the granary game were written by the owner: keep his wording ([19-t
 - **He gives the Elite crew training [O]**: « Ne demandez pas comment. » [G]
 - **He sells one answer: will this trip be stopped, and by whom [O].** « He's not the free advisor of everyone » [O]: the price is money and one of the ship's
   sailors. He has made room for that sailor in his own crew, and the sea's mood goes down, because « you basically give away someone to the shadow
-  staffing » [O]. Never the old hand at the helm [O]. He can be wrong, and the window says how often [O]. When the way is clear: « Et vous ne m'avez jamais
+  staffing » [O]. Never the old hand at the helm [O]. He can be wrong, and the window says how often [O], so he says « Je peux le savoir » / “I can find out”, never that he is sure [O]. He counts himself on board: pirates « vont nous aborder » / “will board us” [O]. When the way is clear: « Et vous ne m'avez jamais
   appelé. » [G] What becomes of the sailor, how big that crew is and where it sails: nobody has decided. It is his own, not a gang's. Rules: [mechanics 11](../mechanics/11-grey-black-trade.md).
+
+- **Your virtue rises [O]:** he « understands that some compromises are necessary early game, but doesn't like it ». Three lines in the month's letter, from a necessary evil to « J'espérais que ça vous passerait »; the
+  second one, on the beginnings, is skipped after two years.
 
 | French | English |
 |---|---|
@@ -145,6 +154,7 @@ His nickname is not shown on screen. Lines: `web/js/ui/broker.js`; look and rule
 
 - **Who:** a dapper English gentleman of about sixty, a type and nobody's likeness [O]. His stock is a cellar: ships lying in bottles.
 - **How he speaks:** hulls are vintages. They are put aside, decanted, turn to vinegar. **Never about money, never « capitaine »** [O].
+- **His greeting changes from one week to the next:** six of them, in turn. The cork is his word for the survey (« Moi, je regarde le bouchon »), so a greeting can also be a tip [G].
 - **Honest:** he never praises what the ship's card contradicts, and a dangerous old tanker always gets his warning.
 - **Seen [S]:** bowler with a wine-red ribbon, white walrus moustache, square dark glasses, wine-red bow tie, a small brass bell, a vaulted cellar where ships sleep in
   bottles. When a captain wins his Trident, he cries with joy.

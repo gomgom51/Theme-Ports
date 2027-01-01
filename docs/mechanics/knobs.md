@@ -952,7 +952,7 @@ La spécialité de chaque conseiller, quel que soit celui que le joueur a choisi
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `AID_ENDS` (inside this file only) | — |  |
+| `AID_ENDS` (inside this file only) | Ses trois fins, à tour de rôle, une par appel (c.aidWord : le dernier annoncé, { key, n } ; relu le même jour ou plus tard, la même fin) |  |
 | `TRAINER` | Qui forme à chaque niveau d'équipage, et ce qu'il dit la première fois qu'on lui confie des marins | `1`, `2` |
 | `TRAINER_SAYS` (inside this file only) | — | `petruta`, `viktor` |
 
