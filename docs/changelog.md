@@ -4,6 +4,63 @@ What each release changes for players, newest first. Every release bundle adds i
 included (owner's rule, 2026-11-28). The same changes by part of the game, with what still stands today and the releases
 before v0.010: [catalogue.md](catalogue.md).
 
+## v0.117
+
+The pages where companies are bought and victories are won become places you can look at, Sole Master can call investors, Respect is won with the navy and no longer
+with the moral compass, and what characters say comes at the right moment. **Not balance-tested**: everything under « Rule changes »; no full game was played for them,
+only the release's robots. **Not seen in Firefox yet**, except two games of the Trident.
+
+### New: what you see and hear
+
+- **The page to buy companies shows companies for sale.** One frame per rival: its quay, its head office, its ships, and a price tag hanging from its name. The net worth
+  graph shows who is small enough to be bought (the sea) and who can buy you (the storm). Words before and after: 203 → about 152.
+- **The offer window** shows the company you are after, what it costs, what you keep, and the ships to sell on as a shelf. Words: 343 → about 149.
+- **Respect:** your medals hang over your harbour, and a toggle leaves only the ones you hold. In the last six months, the months held and the navy operations show in
+  the frame. Words: 370 → 226.
+- **The Legend:** the ten trophies stand on your quay, gold when you hold one, grey and filling up otherwise, with the logo of the rival who has it and the bonus under each. The
+  three stunts are pictures. Words: 481 → 302.
+- **The Shadow Fleet:** each country is its boss's back room, four paintings. He looks out of his window until you are family, then he sits down and welcomes you the way his
+  country does. Each star lights the room, and only what the next star asks lies on his table. Your infamy is a wanted poster. Words: 516 → 357.
+- **The Trident's summer window is a race.** For the nineteen games, one ship per company sails to the trident in the order of the ranking, with the days left
+  written in the water. « Too late » shows in red on a ship that arrives after 31 August. Words, all games together: 4,128 → 3,256.
+- **The Voyage page** shows the ship on her route and the same speed strip as in port, and says each thing once. Characters on screen: 648 → 494.
+- **The signed promise to the shareholders** takes four lines and its gauge; the rest is on hover. Characters: 1,033 → 521.
+
+### New: what characters say
+
+- **A line comes at the right moment or not at all.** An advisor's or a rival's line that has waited 15 days is dropped; an advisor's stays in « Past advice ». A warning and
+  Grace's aid are read again with today's figures. An advisor you replaced falls silent.
+- **Rivals answer an attack you signed,** by the next day, three answers each. A secret attack that leaks is only remembered, as before.
+- **Leo sees the film they will make about you,** and talks about ships in today's tech words: 41 lines. He no longer only talks about himself.
+- **Viktor comments on your rising virtue,** Augustin has six greetings instead of three, Grace ends her calls for aid in three ways, and the lines of the trainings, of the trips
+  and of Max Mako's price call are written again.
+
+### Rule changes
+
+- **Respect is won without the moral compass.** Before, its six months only counted with the compass at 75 or more. Now two navy operations must be won once the
+  countdown has started, three cargoes each. An operation won stays won, even if the countdown starts again, and the two can also come after the six months. A game saved
+  during its countdown keeps its days and the operations already won since it started. The navy no longer hands oil to a company at 95 of reputation or more, or in its
+  countdown, unless its other ships cannot carry the three cargoes in time.
+- **The Legend counts records only.** Two deeds or misdeeds no longer stand in for a record.
+- **« Call the investors » replaces « Force a sale »** in the War room. Once a year, from the third year, for 5 % of your worth, investors stay 90 days: half your worth more
+  counts in your size against a rival, and pays what you lack for one takeover. They are paid back the same day with its cash and the ships you sell on; the rest
+  goes on your debt. They refuse an offer that would leave you owing them money and above your credit limit, and the window shows that debt before you sign. Nobody bought: they
+  leave, and the 5 % is lost. Computer companies can call them too, and you are told the day one of them gets big enough to buy you. A forced sale still waiting in a saved
+  game is cancelled, its money and its 10 virtue given back. Words of its page, in French: 191 → 137.
+- **Slow sailing earns virtue for every mile,** at the speed that mile was sailed. Before, only the speed at arrival counted: full speed then 6 knots for the last
+  hours paid the whole bonus. The Voyage page shows the virtue to come beside the strip.
+
+### Bug fixes
+
+- **Signing a bank loan was silent.** Cause: the sound was loaded, but nothing played it (v0.114 to v0.116). Guard: a check that every recorded sound has its file and is played
+  somewhere.
+- **Slowing down just before the port paid the whole virtue of a slow trip, and hurrying on the last day lost all of it.** Cause: only the speed at arrival was read. Guard: a check
+  that sails three trips.
+- **Advisors and rivals spoke of things one to eight weeks old.** Cause: a line waited for its turn with no limit.
+- **« 1 attempt(s) »** is written properly everywhere, « 0 honour » too, and two French words left in the English promise of honours.
+
+The first two checks are in `tests/qa-bugs.test.mjs`.
+
 ## v0.116
 
 Goods whose price can go either way, a paid word from Max Mako or Viktor before you commit, a way to clean a ship of her embargo, captains who go and find
