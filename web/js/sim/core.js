@@ -27,7 +27,7 @@ export const BOOK_LABELS = {
   discret: 'Affaires discrètes',
   interets: 'Intérêts et frais de prêt',
   impots: 'Impôts',
-  rachats: 'Rachats et ventes forcées', // ventes forcées : sim/forcedsale.js
+  rachats: 'Rachats de compagnies',
   mers: 'Droit de la mer et caisses des chargeurs', // 0.053-0.054 seulement (mers retirées en 0.055) : les comptes d'une partie de ces versions
   entrepot: 'Entrepôt',
   actionnaires: 'Part des actionnaires',
@@ -538,7 +538,7 @@ export function shipLog(state, ship, text) {
 }
 
 // Un navire quitte une compagnie : sa ligne dans les comptes de celle-ci (Bureau › Résultats, navires passés).
-// `why` : vendu, naufrage, saisi par la banque, abandonné, vendu de force…
+// `why` : vendu, naufrage, saisi par la banque, abandonné… (« vendu de force » : parties de la 0.107 à la 0.116)
 export function pastShip(state, company, ship, why, price = 0) {
   const s = shipTrack(state, ship);
   (company.pastShips ??= []).unshift({

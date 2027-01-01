@@ -94,7 +94,7 @@ export const SUBJECTS = {
       viktor: 'Enfin une pièce aux intentions honnêtes.',
     },
     way: {
-      max: [['war', 'Forcez la vente d\'un navire avant votre offre : des actionnaires effrayés disent oui plus souvent !'], ['rank', 'Ne frappez jamais sans un plan pour racheter ou briser derrière !']],
+      max: [['war', 'N\'appelez les investisseurs qu\'une fois l\'offre prête : trois mois, et ils quittent la table !'], ['rank', 'Ne frappez jamais sans un plan pour racheter ou briser derrière !']],
       petruta: [['war', (x) => `Attendez qu'un concurrent passe ${x.alert} d'une victoire, puis payez un seul coup.`]],
       grace: [['war', 'Prenez le service de presse avant d\'arriver à 100.'], ['war', (x) => `Appelez la marine : ${x.navyN} cargaisons, et le cap moral monte de ${x.navyUp} points.`]],
       leo: [['war', 'Rouvrez un record à moitié fait : un des vôtres en gage, le premier qui le prouve le garde.']],

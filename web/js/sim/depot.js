@@ -243,7 +243,7 @@ export function storeCargo(state, ctx, shipId) {
 export function loadWhy(state, ship, i) {
   const err = notReady(ship);
   if (err) return err;
-  const held = heldWhy(state, ship); // mis en vente par le conseil, ou vendu de force (sim/pact.js) : il ne prend plus rien
+  const held = heldWhy(state, ship); // mis en vente par le conseil (sim/pact.js) : il ne prend plus rien
   if (held) return held;
   const c = companyOf(state, ship), d = depotOf(c), l = d?.lots[i];
   if (!l) return 'Rien à charger.';

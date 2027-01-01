@@ -158,7 +158,6 @@ can't be split, and bargain lots already give trust once per company, so they ne
 | Virtue paid for a war room move (under the table) | −6 (`WAR.virtue`, `'QG stratégique'`) | warroom.launchWar |
 | A company in trouble bought and broken up for the war chest ([14](14-rivalry-takeovers.md)) | −10 (`BREAK.virtue`) | chest.buyDistressed |
 | Pirates supplied, found by the navy ([11](11-grey-black-trade.md)) | as any dark cargo caught (and infamy +15 at loading, `SUPPLY_LOAD`) | supplies.supplyArrived |
-| Forcing the sale of a rival's ship (war room), kept or not | −10 (`FORCED.virtue`, `'QG stratégique'`) | forcedsale.forceSale |
 | Scandal (under-the-table move leaked, each payer) | −12 (`WAR.leakVirtue`, `'scandales'`) + a fine of half the money it paid | warroom.leak |
 | Poaching leaked | −6 | plots.poachClient |
 | Hub buying an embargoed company | −10 + flag blend | takeover.executeTakeover |

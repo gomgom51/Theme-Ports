@@ -27,14 +27,14 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 | `victoryOn` (a path switched off or already won) | `sim/victory.js` | all |
 | `victoryDaily` (countdowns `repHold` / `legendHold` / `state.shadowHold`, alerts, the win) | `sim/victory.js` | all |
 | `dominationRivals` (sole master: every rival out), `shadowLead` (12-month pull) | `sim/victory.js` | domination, shadow |
-| Buy or break: `TAKEOVER` (size, offer, fee, odds, `minLevel`), `BREAK` (claim: `overLimit`, `breakerOf`, `canBreak`, `fileBreak`), `DISMANTLE` (blacklisted target), `sizeGauge`; attempts `PACT.buys`, `buysLeft`; a ship taken by force to scare the shareholders: `FORCED`, `forceSale` | `sim/takeover.js`, `sim/pact.js`, `sim/forcedsale.js` | domination |
+| Buy or break: `TAKEOVER` (size, offer, fee, odds, `minLevel`), `BREAK` (claim: `overLimit`, `breakerOf`, `canBreak`, `fileBreak`), `DISMANTLE` (blacklisted target), `sizeGauge`; attempts `PACT.buys`, `buysLeft`; the investors who pay what you lack: `INVEST`, `callInvestors`, `debtAfter`, `sellToFit` | `sim/takeover.js`, `sim/pact.js`, `sim/investors.js`, `sim/raidmoney.js` | domination |
 | Records: `RECORDS`, `recordHolder`, `checkRecords` (be first over the bar, then do more), `HONOURS.solidFill` / `solidDays` (what counts); deeds: `DEEDS[id].progress` | `sim/honours.js` | legend, reputation |
 | Blacklist `BLACKLIST.infamy`, stars `starIn` / `DARK_FLAGS`, order `ORDER`, `orderOf` | `sim/shadow.js`, `sim/mafia.js`, `sim/order.js` | shadow |
 | The family's moves `FAMILY`, `FAMILY_MOVES`, `buyFamily`, `familyDaily`, `councilAhead`; reader `familyOn` (reports, council, customs tips) | `sim/family.js`, `sim/order.js`; bought in the war room, `ui/owntools.js` | shadow |
 | Tools of the war room's second row: `OWN` (price, once a year), `callNavy` (call the navy); `REOPEN`, `startReopen`, `reopenDaily`, `duelOf` (reopen a record) | `sim/owntools.js`, `sim/navy.js`, `sim/reopen.js` | reputation, legend |
 | Respect's compass line: `VICTORY.repOrder` 75, `repLow`; the navy's operations `NAVY`, `navyDaily`, `navyDelivered` | `sim/victory.js`, `sim/navy.js` | reputation |
 | Pirates supplied: `SUPPLY`, `startSupply`, `supplyMet`, `watchSupply` | `sim/supplies.js` | shadow |
-| The war chest: `CHEST`, `buyDistressed`, `chestOf`, `raidCash`, `payRaid` | `sim/chest.js`, `sim/takeover.js` | domination |
+| The war chest: `CHEST`, `buyDistressed`, `chestOf`, `raidCash`, `payRaid` | `sim/chest.js`, `sim/raidmoney.js` | domination |
 | The stunts: `STUNTS`, `drawStunts`, `stuntState`, `stuntsCheck`, `tourArrived`, `fightWon` | `sim/stunts.js` | legend |
 | Office tiers (`OFFICE_TIERS`, `levelOf`) | `data/offices.js`, `sim/core.js` | domination (level 3), reputation (level) |
 | Saved fields: `repHold`, `legendHold`, `state.shadowHold`, `victoryMarks`, `closeLog`, `state.breaks`, `pact.buys`, `pirateHunt` | `sim/game.js` (new company), `sim/migrations.js` | all |

@@ -2,7 +2,7 @@
 // agissent contre vous, quand ils parent vos coups, ou quand ils les subissent », et ils se vantent près de la victoire).
 // Une note 'leader' part au joueur humain ; ui/advisors.js la fait dire dans la boîte qui parle, avec le portrait du
 // dirigeant (ui/leaders.js). Les paroles et les moments : data/leaderlines.js. Les crochets : sim/honours.js et sim/reopen.js (un
-// record pris), sim/warroom.js, sim/forcedsale.js et sim/reopen.js (QG stratégique : un coup signé, le premier coup sous la table
+// record pris), sim/warroom.js et sim/reopen.js (QG stratégique : un coup signé, le premier coup sous la table
 // sur ses navires, le scandale), sim/plots.js (tuyau à la douane), sim/takeover.js (offres de rachat, créances), sim/victory.js
 // (alertes à 75 et 90 % : la vantardise), sim/brains/counter.js (il se met à vous contrer), sim/actions.js (ce que vous regardiez,
 // et le film de ses achats), sim/trident.js (la nuit du Trident), leaderRanks ci-dessous (le classement).

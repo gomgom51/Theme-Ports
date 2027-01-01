@@ -18,7 +18,7 @@ import * as eco from '../economy.js';
 import { HOURS_PER_DAY } from '../util.js';
 import { ORDER, orderOf } from '../order.js';
 import { dominationRivals, VICTORY } from '../victory.js';
-import { sizeGauge, sizeRatio, TAKEOVER, takeoverOdds, takeoverPrice } from '../takeover.js';
+import { alone, sizeGauge, sizeRatio, TAKEOVER, takeoverOdds, takeoverPrice } from '../takeover.js';
 import { prizeChoices, setAims, tenth } from './prizes.js';
 import { starTowns } from './acts.js';
 
@@ -59,7 +59,7 @@ function cashPoints(state, c, plan, cash) {
   if (plan !== 'domination') return 0;
   const P = ROAD.domination, V = dominationRivals(state, c), share = P.rivals / Math.max(1, V.counted.length), nw = Math.max(TAKEOVER.minWorth, netWorth(state, c.id));
   const size = (ratio) => clamp(Math.log(Math.max(0.01, ratio)) / Math.log(TAKEOVER.size));
-  const rows = V.left.map((r) => ({ r, ratio: sizeRatio(state, c, r) })).sort((a, b) => b.ratio - a.ratio);
+  const rows = V.left.map((r) => ({ r, ratio: sizeRatio(state, alone(c), r) })).sort((a, b) => b.ratio - a.ratio);
   const grown = rows.reduce((a, x) => a + (size(x.ratio * (1 + cash / nw)) - size(x.ratio)) * share * P.size, 0);
   const next = rows[0] ? clamp(cash / takeoverPrice(state, rows[0].r, c, TAKEOVER.offerMin)) * size(rows[0].ratio) * share * P.cash : 0;
   return level(TAKEOVER.minLevel) + grown + next;

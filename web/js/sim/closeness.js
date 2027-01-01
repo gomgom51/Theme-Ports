@@ -16,7 +16,7 @@ import { assetWorth, levelOf, infamyTotal, activeCompanies, netCash } from './co
 import { OFFICE_TIERS } from '../data/offices.js';
 import { PORTS } from '../data/ports.js';
 import { VICTORY, VICTORY_KINDS, victoryOn, dominationRivals, shadowLead, shadowReady, shadowFrozen, legendFrozen, repLow, setRoad } from './victory.js';
-import { TAKEOVER, OFFERS, mayBuy, sizeRatio, takeoverOdds, takeoverPrice, takeoverFee, chestOf, pendingBid, breakOf, breakerOf, overLimit, reprieveOf, bidWaitOf } from './takeover.js';
+import { TAKEOVER, OFFERS, alone, canTakeover, mayBuy, sizeRatio, takeoverOdds, takeoverPrice, takeoverFee, chestOf, pendingBid, breakOf, breakerOf, overLimit, reprieveOf, bidWaitOf } from './takeover.js';
 import { RECORDS, RECORD_IDS, recordHolder, recordWeight, legendCount, duelOf, BADGES, DEEDS, DEED_IDS, EVIL, EVIL_IDS, hon, deedCount } from './honours.js';
 import { DARK_FLAGS, MAFIA, starIn, ladderOf, rungs, familyIn } from './mafia.js';
 import { darkPorts } from './gangstars.js';
@@ -172,7 +172,7 @@ function steadyRatio(state, c, r) {
   const since = state.t - 3 * MONTH, w = (x) => Math.max(TAKEOVER.minWorth, x);
   const theirs = new Map((r.history || []).filter((e) => e.t > since).map((e) => [e.t, e.nw]));
   const xs = (c.history || []).filter((e) => e.t > since && theirs.has(e.t)).map((e) => w(e.nw + chestOf(c)) / w(theirs.get(e.t)));
-  return (sizeRatio(state, c, r) + xs.reduce((a, x) => a + x, 0)) / (1 + xs.length);
+  return (sizeRatio(state, alone(c), r) + xs.reduce((a, x) => a + x, 0)) / (1 + xs.length);
 }
 // Un concurrent debout : own (l'offre ou la créance de la compagnie sur lui, en cours), never (ses actionnaires
 // refuseraient même la plus forte offre, et il ne se brise pas aujourd'hui), size (1 : distancé de TAKEOVER.size),
@@ -192,6 +192,7 @@ function stuckOn(state, c, level, x) {
   if (x.own) return { why: x.own === breakOf(state, id) ? 'claim' : 'offer', id, until: x.own.until };
   if (level.frac < 1) return { why: 'level' };
   if (x.never) return { why: 'never', id };
+  if (c.investors && canTakeover(state, c.id, id).ok) return { why: 'ready', id }; // avec ses investisseurs, le temps qu'ils restent (sim/investors.js)
   if (x.size < 1) return { why: 'size', id, ratio: x.ratio };
   if (buysLeft(c) <= 0) return { why: 'board', id };
   if (wait > state.t) return { why: 'wait', id, until: wait };

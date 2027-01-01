@@ -14,7 +14,7 @@ import { netWorth, shipsOf, ownShips, shipYield, levelOf, portName, infamyTotal,
 import { BALLAST_HOLD, fixedDayCost } from './economy.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress } from './victory.js';
 import { hon, recordsHeld, recordHolder, RECORDS } from './honours.js';
-import { TAKEOVER, sizeRatio } from './takeover.js';
+import { TAKEOVER, alone, sizeRatio } from './takeover.js';
 import { BLACKLIST } from './shadow.js';
 import { LOW_RESPECT } from './lowrespect.js';
 import { TRUSTED } from './clients.js';
@@ -267,12 +267,12 @@ export const WATCHES = {
     // Votre poids face à chacun, relevé le 1er du mois, WATCH.prey.months mois en arrière.
     if (dateOf(state.t).getUTCDate() === 1) {
       m.past = (m.past || []).slice(-WATCH.prey.months);
-      m.past.push({ t: state.t, by: Object.fromEntries(rivalsOf(state, c.id).map((r) => [r.id, sizeRatio(state, c, r)])) });
+      m.past.push({ t: state.t, by: Object.fromEntries(rivalsOf(state, c.id).map((r) => [r.id, sizeRatio(state, alone(c), r)])) });
     }
     const then = m.past?.length > WATCH.prey.months ? m.past[0].by : null;
     const r = rivalsOf(state, c.id).sort((a, b) => netWorth(state, a.id) - netWorth(state, b.id))[0], was = r && then?.[r.id];
     if (was == null || levelOf(c) + 1 < TAKEOVER.minLevel) return null;
-    const have = sizeRatio(state, c, r);
+    const have = sizeRatio(state, alone(c), r); // sans ses investisseurs : ils ne restent que trois mois
     return { bad: have < TAKEOVER.size && have <= was - WATCH.prey.fall, good: have >= was + WATCH.prey.fall || have >= TAKEOVER.size, x: { r: r.name, have: dec(Math.max(0, have), 1), was: dec(was, 1) }, go: 'rank' };
   } },
   freight: { book: 'freight', read(state) {

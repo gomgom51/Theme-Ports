@@ -1,10 +1,9 @@
-// Notifications des concurrents (table de ui/notes.js) : leurs navires, les rachats et leurs votes, les ventes forcées, les
+// Notifications des concurrents (table de ui/notes.js) : leurs navires, les rachats et leurs votes, les
 // coups du QG stratégique, une compagnie à vendre.
 import { shipsOf } from '../sim/core.js';
 import { LEADER_ROSTER } from '../data/leaders.js';
 import { nextVoteStyle, voteBallots } from './bigboard.js';
 import { dialog, h } from './dom.js';
-import { saleDialog } from './forcedsale.js';
 import { leaderPortrait } from './leaders.js';
 import { shareCertificate } from './logos.js';
 import { OK, PLAIN, front, goOffice, goVictory, muteBox, noteShip, officeOf, ownOf, say, svgImage, textOf, tierOf } from './notekit.js';
@@ -93,15 +92,6 @@ export const RIVAL_NOTES = {
   },
 };
 
-// Un concurrent force la vente d'un de vos navires (sim/forcedsale.js) : une semaine pour le garder ou le laisser partir.
-// Le temps s'arrête, comme pour une offre de rachat : un navire est en jeu (règle n° 1).
-export function saleThreat(app, n) {
-  const react = async () => { front(app, n.company); await saleDialog(app, n.saleId); };
-  app.speed = 0;
-  say(app, n, { kind: 'bad', timeout: 20000, action: 'Répondre', onAction: react });
-  app.audio.play('pause');
-  popup(app, react);
-}
 // QG stratégique : un coup contre vous (sim/warroom.js) : ce qui frappe, et ce qu'il faut faire (le temps s'arrête).
 export function warThreat(app, n, q) {
   say(app, n, { kind: 'warn', timeout: 15000, action: 'QG stratégique', onAction: goOffice(app, n, 'concurrents') });

@@ -786,7 +786,7 @@ crew to the company, if they have earned a point beyond what a new crew starts w
 What they keep (`crewOn`): on the same kind of ship (the broker's six kinds, `SHIP_CATEGORIES`), everything. On another kind, `CREW_MOVE.keep` half of
 their experience and `CREW_MOVE.level` one level of training less; the points lost come off the least advanced skill, Vieux briscards last. The points of an
 IA de bord stay with the ship. The captain's name and the limits he had at the helm come with them; the helm itself is given again by the player.
-A forced sale (war room) still takes the crew with the ship, and a crew kidnapped or gone with the ship is lost. Computer players follow the same rule.
+A crew kidnapped or gone with the ship is lost. Computer players follow the same rule.
 
 On screen: one line in the sell window (`crewAfterSale`) and one in the window of a second-hand ship (`crewOnBuying`), both in `ui/crewnext.js`; a message when
 they move without the player having just read it (new build delivered, sinking, bank, shareholders, auction, prize). No list of the pool anywhere, on purpose.
