@@ -1344,7 +1344,7 @@ export class Expert {
     this.sheet.push({
       y: +this.year().toFixed(2), worth: Math.round(netWorth(st, this.cid) / 1e5) / 10, assets: Math.round(assetWorth(st, this.cid) / 1e5) / 10,
       cash: Math.round(c.cash / 1e5) / 10, debt: Math.round(c.debt / 1e5) / 10, ships: this.ships.length, level: levelOf(c) + 1,
-      trust: Math.round(s.confidence), virtue: Math.round(s.virtue), deeds: deedCount(c), records: recordCount(st, this.cid), places: legendCount(st, c), // places : comptées comme la victoire (hauts faits et méfaits compris)
+      trust: Math.round(s.confidence), virtue: Math.round(s.virtue), deeds: deedCount(c), records: recordCount(st, this.cid), places: legendCount(st, c), // places : comptées comme la victoire
       path: Math.round(this.progress(c, this.brain.kind) * 100),
       // la bourse du plan (k$) et ce qu'il a payé ce mois-ci, par poste (k$) : « 2 M$ de son mois de 9 M$ pour l'aide »
       purse: Math.round((this.mind.purse || 0) / 1000), spent: Object.fromEntries(Object.entries(this.spent).map(([k, v]) => [k, Math.round(v / 1000)])),

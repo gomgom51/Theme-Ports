@@ -3,7 +3,7 @@
 // sur les mêmes colonnes. Ce qui manque est gris et se colore de bas en haut à mesure qu'on avance, avec son %.
 // La légende se montre autrement (propriétaire, 2027-01-01) : un record n'existe qu'une fois. Chaque trophée est donc chez qui le tient, sur votre
 // planche ou sur la sienne, et les libres dans la vitrine, avec où vous en êtes. Un clic sur une médaille ou un trophée ouvre sa carte sur place.
-import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, hon, deedCount, recordHolder, recordsHeld, recordWeight, legendCount, badgePlaces, duelOf, openProof } from '../sim/honours.js';
+import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, hon, deedCount, recordHolder, recordsHeld, recordWeight, legendCount, duelOf, openProof } from '../sim/honours.js';
 import { VICTORY, roadPct, shadowLead } from '../sim/victory.js';
 import { missionsLeft, recordReach } from '../sim/closeness.js';
 import { DARK_FLAGS, starIn } from '../sim/mafia.js';
@@ -37,6 +37,7 @@ const plate = (c, rank, size, more) => h('div.lot-plate', [h('b.road-rank', `${r
 const face = (c, n) => (c.ai?.leader ? leaderPortrait(c.ai.leader.id, n) : companyFigure(c, n));
 const road = (x) => h('div.lot-road', [x.bar, h('b', pctOf(roadPct(x.p.frac) / 100))]);
 // Une médaille, un trophée : au survol, son nom, ce qu'il faut faire, où l'on en est et son avantage ; un clic ouvre sa carte.
+const perk = (D) => h('span.road-perk', tr(D.perk).replace(/ (?=[:%])/g, '\u00a0')); // « +30 % » ne se coupe pas
 const about = (D, now = null) => tips([D.name, D.text, now, D.perk ? `Avantage : ${tr(D.perk)}` : null]);
 const cell = (open, id, cls, title, kids, style = null) => h('button.road-cell', { type: 'button', style, class: [cls, open.id === id ? 'picked' : null].filter(Boolean).join(' ') || null, title, 'aria-expanded': `${open.id === id}`, onclick: () => open.set(id) }, kids);
 const card = (open, ids) => (ids.includes(open.id) ? h('div.road-card', open.card(open.id)) : null);
@@ -79,14 +80,14 @@ export const nearestRecord = (state, c) => RECORD_IDS.filter((id) => recordHolde
 // Un trophée sur sa planche : f, ce qu'il en paraît en couleur ; sous son nom, son avantage (propriétaire, 2027-01-01 : « I would rather put under
 // records their bonuses »), puis more : un record contesté, ou votre capsule.
 const stand = (open, id, f, more, cls = null) => cell(open, id, [cls, recordWeight(id) > 1 ? 'two' : null].filter(Boolean).join(' '), about(RECORDS[id], kept(id) ? 'Au premier qui la complète, pour de bon.' : null),
-  [h('span.road-top', [cup(record(id), f), recordWeight(id) > 1 ? h('em', { title: 'Ce record compte pour deux.' }, '×2') : null]), h('span.road-name', [h('span.road-of', RECORDS[id].name), h('span.road-perk', RECORDS[id].perk), ...more.filter(Boolean)])]);
+  [h('span.road-top', [cup(record(id), f), recordWeight(id) > 1 ? h('em', { title: 'Ce record compte pour deux.' }, '×2') : null]), h('span.road-name', [h('span.road-of', RECORDS[id].name), perk(RECORDS[id]), ...more.filter(Boolean)])]);
 const blank = () => h('span.road-cell.blank', [h('span.road-top', [h('i.road-empty')])]);
 // Les cinq places d'une compagnie (davantage si elle en tient plus) ; ce qui reste vide : chez vous des places à remplir (la vitrine est juste
 // dessous), chez une concurrente les records dont elle est le plus près, en gris, avec son %.
 function shelfOf(state, c, open, note, chase = false) {
-  const ids = recordsHeld(state, c.id), stars = badgePlaces(state, c), used = ids.reduce((a, id) => a + recordWeight(id), 0) + stars, left = Math.max(0, VICTORY.legendRecords - used);
-  return [...ids.map((id) => stand(open, id, 1, note(id), 'on')), ...Array.from({ length: stars }, () => h('span.road-cell.on', { title: 'Deux hauts faits ou méfaits comptent ici pour un record.' }, [h('span.road-top', [h('span.deed-medal.on', [h('span.deed-ribbon'), h('span.deed-disc', '★')])]), h('span.road-name', h('span', '2 distinctions'))])),
-    ...(chase ? RECORD_IDS.filter((id) => !ids.includes(id)).map((id) => ({ id, f: recordReach(state, id, c) })).sort((a, b) => b.f - a.f).slice(0, left).map(({ id, f }) => cell(open, id, null, about(RECORDS[id]), [h('span.road-top', [cup(record(id), f)]), h('span.road-name', capsule(f, pc(f)))]))
+  const ids = recordsHeld(state, c.id), left = Math.max(0, VICTORY.legendRecords - legendCount(state, c));
+  return [...ids.map((id) => stand(open, id, 1, note(id), 'on')),
+    ...(chase ? RECORD_IDS.filter((id) => !ids.includes(id)).map((id) => ({ id, f: recordReach(state, id, c) })).sort((a, b) => b.f - a.f).slice(0, left).map(({ id, f }) => cell(open, id, null, about(RECORDS[id]), [h('span.road-top', [cup(record(id), f)]), h('span.road-name', [h('span.road-of', RECORDS[id].name), capsule(f, pc(f))])]))
       : Array.from({ length: left }, blank))];
 }
 export function legendRoad(app, mine, rivals, open, foot) {
@@ -119,7 +120,7 @@ const evilReach = (state, id, c) => (id === 'ennemi' && !c.blacklisted ? Math.mi
 function misdeeds(state, me, open, rule, line) {
   return h('div.road-case.road-evil', [h('h3.misdeeds-head', { title: rule }, 'Méfaits'), h('div.road-shelf', { style: { '--n': EVIL_IDS.length } }, EVIL_IDS.map((id) => {
     const by = state.companies[recordHolder(state, id, 'evil')?.holder], mine = by === me, f = mine ? 1 : me ? evilReach(state, id, me) : 0, html = honourSVG('evil', id, { size: 64 });
-    return cell(open, id, mine ? 'on' : null, about(EVIL[id], by && !mine ? `Tenu par ${by.name}.` : null), [h('span.road-top', [cup(html, f), by ? h('em.who', badge(by, 18)) : null]), h('span.road-name', [h('span.road-of', EVIL[id].name), h('span.road-perk', EVIL[id].perk), mine ? h('b', '✓') : capsule(f, pc(f))])]);
+    return cell(open, id, mine ? 'on' : null, about(EVIL[id], by && !mine ? `Tenu par ${by.name}.` : null), [h('span.road-top', [cup(html, f), by ? h('em.who', badge(by, 18)) : null]), h('span.road-name', [h('span.road-of', EVIL[id].name), perk(EVIL[id]), mine ? h('b', '✓') : capsule(f, pc(f))])]);
   })), card(open, EVIL_IDS), line]);
 }
 export function shadowRoad(app, mine, rivals, open, evil, foot) {

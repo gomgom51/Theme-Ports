@@ -156,7 +156,7 @@ export const SUBJECTS = {
       max: 'Des avantages pour rien, capitaine ! Prenez ceux qui sont sur votre route !',
       petruta: (x) => `Avec « ${x.spotless} », la banque prête ${x.creditUp} de plus. … C'est un début.`, // mots du propriétaire (2026-12-30)
       grace: (x) => `${x.deeds} de ceux-là, et plus rien ne vous retient sous 100 ! J'ai attendu des années quelqu'un comme vous !`,
-      leo: (x) => `${x.per} hauts faits comptent pour un record. Bonne affaire.`,
+      leo: 'De jolies médailles. Moi, je collectionne les trophées : sur notre route, seuls les records comptent.',
       viktor: 'Des hauts faits. Comme c\'est mignon.',
     },
     way: {
@@ -185,7 +185,7 @@ export const SUBJECTS = {
       max: [['parcels', 'Un colis quand la caisse est courte, vers un port à la douane facile. Puis stop !']],
       petruta: [['parcels', (x) => `Si l'amende dépasse ${x.tenth} de ce que vous possédez, refusez.`]],
       grace: [['compass', (x) => `Aidez plutôt le cap moral à remonter : après ${x.liftM} mois à ${x.lift}, l'Iran et le Venezuela s'ouvrent légalement.`]],
-      leo: [['records', (x) => `${x.darkN} affaires noires pour un demi-record. Il y a plus court.`]],
+      leo: [['records', (x) => `${x.darkN} affaires noires font un méfait, pas un record. Retournez à vos trophées.`]],
       viktor: [['gangs', 'Un gang à la fois. Quatre demi-amis n\'ouvrent rien.'], ['gangship', 'Venez avec un navire vide, et activez vos contacts.'], ['broker', 'Amenez de vieux cargos : la douane y trouve moins de choses.']],
     },
   },
@@ -689,7 +689,7 @@ export const SUBJECTS = {
       max: 'Taisez-vous quand ils sont gros, capitaine : ils nous en doivent une !',
       petruta: 'Les fiables d\'abord. … Alors, pas besoin de choisir.',
       grace: 'Dénoncez-les, tous. Le prochain capitaine vous remerciera.',
-      leo: (x) => `${x.reportN} dénonciations font un haut fait. La moitié d'un record.`,
+      leo: (x) => `Aucun record là-dedans. Un chargeur dénoncé, c'est ${x.grudgeM} mois de cales à remplir ailleurs.`,
       viktor: 'Ne dites rien. Le silence est un prêt.',
     },
     way: {
@@ -807,7 +807,7 @@ export const SUBJECTS = {
       max: [['sail', 'Regardez la ligne des pirates avant de partir, et prenez des gardes !']],
       petruta: [['sail', 'Évitez les eaux sombres de la carte cette saison.']],
       grace: [['war', (x) => `Répondez à la marine quand elle appelle : ${x.navyN} cargaisons, ${x.navyUp} points.`], ['aid', (x) => `Un appel à l'aide : ${x.aidO} point, et ${x.aidV} de vertu.`], ['deeds', (x) => `Un haut fait : ${x.deedO} points d'un coup.`]],
-      leo: [['deeds', (x) => `Gagnez un haut fait : ${x.deedO} points, et la moitié d'un record.`]],
+      leo: [['deeds', (x) => `Gagnez un haut fait : ${x.deedO} points, et un avantage qui reste.`]],
       viktor: [['misdeeds', (x) => `${x.ramp} affaires dans l'année pèsent en entier. Une seule ne pèse presque rien.`], ['gangship', (x) => `À ✮4, ravitaillez les pirates : ${x.supply} points en un voyage.`], ['war', 'Trouvez qui le fait monter, et frappez cette compagnie.']],
     },
   },
@@ -822,7 +822,7 @@ export const SUBJECTS = {
       max: 'De temps en temps, capitaine, quand la caisse est vide !',
       petruta: 'La paie fois la chance, moins l\'amende. … Souvent négatif.',
       grace: (x) => `Non. Quoi qu'ils paient, cela nous coûte ${x.handsY} ans de conduite propre.`,
-      leo: (x) => `${x.parcels} colis font un méfait, la moitié d'un record. Un haut fait vaut autant, et personne ne fouille la cale.`,
+      leo: (x) => `${x.parcels} colis font un méfait, pas un record. Les vrais trophées passent par la grande porte.`,
       viktor: 'Petit, terne, à l\'heure. Voilà tout l\'art.',
     },
     way: {

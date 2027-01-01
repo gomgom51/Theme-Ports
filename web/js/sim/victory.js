@@ -8,7 +8,7 @@
 //                       le cap moral est à 75 ou plus (choix du propriétaire 2026-12-28, « the opposite of Shadow : require
 //                       an order score to trigger the win ») : en dessous, le compte attend, sans jamais repartir de zéro.
 //  Légendaire         : détenir cinq records en même temps (sur neuf ; « Toutes les escales » et « Tout l'avenir à bord »
-//                       comptent pour deux, deux hauts faits ou méfaits pour un, sim/honours.js legendCount), les garder six
+//                       comptent pour deux, sim/honours.js legendCount), les garder six
 //                       mois, et réussir les trois exploits tirés au premier compte à rebours (choix du propriétaire 2026-12-28,
 //                       sim/stunts.js) : un exploit fait le reste, même si le compte repart de zéro.
 //  La flotte fantôme  : sur la liste noire, ✮4 avec un gang dans chaque pays sous embargo (sim/mafia.js, choix du
@@ -20,7 +20,7 @@
 import { HOURS_PER_DAY, formatDate } from './util.js';
 import { assetWorth, news, chron, levelOf, doubtLeft, activeCompanies } from './core.js';
 import { OFFICE_TIERS, officeTier } from '../data/offices.js';
-import { deedCount, legendCount, badgePlaces, recordWeight, RECORD_IDS, doublesNote, badgesNote } from './honours.js';
+import { deedCount, legendCount, recordWeight, RECORD_IDS, doublesNote } from './honours.js';
 import { familyIn, DARK_FLAGS, starIn } from './mafia.js';
 import { EMBARGOED } from '../data/sanctions.js';
 import { TAKEOVER } from './takeover.js';
@@ -52,7 +52,7 @@ export const VICTORY_KINDS = ['domination', 'reputation', 'legend', 'shadow']; /
 export const VICTORY_INFO = {
   domination: { name: 'Seul maître à bord', icon: '🚩', get text() { return `Racheter, briser ou voir faire faillite tous ses concurrents, dès le niveau ${TAKEOVER.minLevel + 1}. Racheter : peser ${numMax1(TAKEOVER.size)} fois la cible, puis le vote de ses actionnaires. Briser : sa dette au-delà de sa limite de crédit, si vous avez le plus dépensé contre elle. Chaque essai use une tentative de rachat, accordée par vos actionnaires.`; } },
   reputation: { name: 'La plus respectée', icon: '🌟', get text() { return `Atteindre une réputation parfaite (100) avec au moins cinq hauts faits et le niveau ${VICTORY.repLevel + 1}, puis la tenir ${Math.round(VICTORY.repHoldDays / 30)} mois. Seuls comptent les jours où le cap moral est à ${VICTORY.repOrder} ou plus : en dessous, le compte à rebours attend. Retombée sous 100, il faut y revenir en ${VICTORY.repHoldGrace} jours, sinon il repart de zéro.`; } },
-  legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps ${VICTORY.legendRecords} des ${RECORD_IDS.length} records, les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois et réussir ${STUNTS.drawn} exploits, tirés parmi ${STUNT_IDS.length} quand le compte à rebours démarre. ${doublesNote()} ${badgesNote()}`; } },
+  legend: { name: 'Compagnie légendaire', icon: '🏆', get text() { return `Détenir en même temps ${VICTORY.legendRecords} des ${RECORD_IDS.length} records, les garder ${Math.round(VICTORY.legendHoldDays / 30)} mois et réussir ${STUNTS.drawn} exploits, tirés parmi ${STUNT_IDS.length} quand le compte à rebours démarre. ${doublesNote()}`; } },
   shadow: { name: 'La flotte fantôme', icon: '🗡', get text() { return `Sur la liste noire internationale, de la famille (✮4) pour un gang de chaque pays sous embargo, faire tomber le cap moral à ${VICTORY.shadowOrder} et l'y tenir ${Math.round(VICTORY.shadowHoldDays / 30)} mois : la compagnie qui l'a le plus fait descendre sur ${ORDER.pullMonths} mois l'emporte.`; } },
 };
 
@@ -119,10 +119,10 @@ export function victoryProgress(state, company, kind) {
         : `${Math.floor(hold)} jours sur ${Math.round(VICTORY.repHoldDays / 30)} mois · sous 100 : y revenir sous ${repGraceLeft(state, company)} j`),
     ];
   } else if (kind === 'legend') {
-    const n = legendCount(state, company), b = badgePlaces(state, company); // « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux
+    const n = legendCount(state, company); // « Toutes les escales » et « Tout l'avenir à bord » comptent pour deux
     const hold = company.legendHold ? (state.t - company.legendHold.since) / D : 0;
     parts = [
-      part('Records détenus', n / VICTORY.legendRecords, b ? `${n} / ${VICTORY.legendRecords} (dont ${b} par hauts faits ou méfaits)` : `${n} / ${VICTORY.legendRecords} (sur ${RECORD_IDS.length})`),
+      part('Records détenus', n / VICTORY.legendRecords, `${n} / ${VICTORY.legendRecords} (sur ${RECORD_IDS.length})`),
       part('Tenue', waits(legendFrozen(state, company), hold / VICTORY.legendHoldDays), n >= VICTORY.legendRecords && legendFrozen(state, company)
         ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.legendHoldDays / 30)} mois · en attente : la preuve d'un record contesté`
         : company.legendHold ? `${Math.floor(hold)} jours sur ${Math.round(VICTORY.legendHoldDays / 30)} mois avec ${VICTORY.legendRecords} records` : `pas encore (${VICTORY.legendRecords} records)`),
@@ -173,7 +173,7 @@ export function levelsDaily(state, notes) {
 // Une enquête n'arrête la légende que s'il lui reste moins de cinq places de record sans enquête (choix du propriétaire
 // 2026-12-24) : avant, une seule l'arrêtait même avec sept records, et dans 11 parties d'experts sur 12 le compte à rebours
 // n'allait jamais au bout (docs/balance/history.md). legendClear : ces places sûres (un record double en
-// compte deux ; deux hauts faits ou méfaits en font une, qu'aucune enquête ne vise).
+// compte deux).
 // Un record rouvert, et celui laissé en gage contre lui (sim/reopen.js), attendent de même : aucun des deux ne compte d'ici là.
 const openContests = (state, c) => [...new Set([...Object.entries(c?.contests || {}).filter(([, k]) => !k.done).map(([id]) => id),
   ...(state.war || []).filter((m) => m.move === 'rouvrir' && m.open).flatMap((m) => [m.record, m.stake])])].filter((id) => state.records?.[id]?.holder === c.id);

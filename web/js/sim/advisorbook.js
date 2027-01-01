@@ -9,7 +9,7 @@ import { PORT_IDS } from '../data/ports.js';
 import { netWorth, shipsOf, ownShips, standing, infamyTotal, repCap, loanRate, creditLimit, seizureLimit, fleetFree, BANK, FLEET, REP_BASE_CAP, STANDING, VIRTUE_SOURCES, activeCompanies } from './core.js';
 import { LATE, EMBARGO_PREMIUM } from './economy.js';
 import { VICTORY } from './victory.js';
-import { HONOURS, IMAGE, BADGES, DEEDS, DEED_IDS, RECORD_IDS, imageFor } from './honours.js';
+import { HONOURS, IMAGE, DEEDS, DEED_IDS, RECORD_IDS, imageFor } from './honours.js';
 import { TAKEOVER } from './takeover.js';
 import { BLACKLIST } from './shadow.js';
 import { CHARITY } from './dark.js';
@@ -46,7 +46,7 @@ const rules = () => ({
   deeds: VICTORY.repDeeds, repLv: VICTORY.repLevel + 1, hold: monthsOf(VICTORY.repHoldDays), order: VICTORY.repOrder, graceDays: VICTORY.repHoldGrace,
   recs: VICTORY.legendRecords, recs1: VICTORY.legendRecords + 1, allRecs: RECORD_IDS.length, allDeeds: DEED_IDS.length, low: VICTORY.shadowOrder, alert: pctOf(VICTORY.alerts[0]),
   stunts: STUNTS.drawn, allStunts: STUNT_IDS.length, photo: STUNTS.photo, img1: pctOf(imageFor(1)), img2: pctOf(imageFor(2)), img3: pctOf(imageFor(3)), imgCap: pctOf(IMAGE.cap),
-  per: BADGES.per, trident: TRIDENT.record, gala: TRIDENT.gala.day, warPct: pctOf(WAR.share), leak: Math.round(WAR.leak * 10), underV: WAR.virtue, leakV: WAR.leakVirtue,
+  trident: TRIDENT.record, gala: TRIDENT.gala.day, warPct: pctOf(WAR.share), leak: Math.round(WAR.leak * 10), underV: WAR.virtue, leakV: WAR.leakVirtue,
   // Records et hauts faits.
   streakN: HONOURS.streak, citiesN: HONOURS.cities, goodsN: HONOURS.goods, famN: HONOURS.families, armadaN: HONOURS.armada, armadaM: monthsOf(HONOURS.armadaDays), armadaD: HONOURS.armadaBusy, armadaFree: PERKS.freeShips, iceN: HONOURS.ice, darkN: HONOURS.dark, parcels: HONOURS.parcels,
   portsN: PORT_IDS.length, repelN: HONOURS.repelled, reportN: HONOURS.denounce, schoolN: HONOURS.school, loyalN: HONOURS.loyal, handsY: HONOURS.handsYears, seasY: HONOURS.seasYears, seasN: HONOURS.seasDeliveries,

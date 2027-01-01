@@ -219,7 +219,6 @@ export const ADVISOR_LINES = {
     cash: 'Achetez comptant, pas à crédit : le fret baisse. On ne court pas avec des poids aux chevilles.',
     noBuy: 'N\'achetez rien tant que la caisse est vide : remplissez vos navires. Toute grande carrière a cette scène.',
     big: 'Échangez vos petits navires contre de plus gros : les autres records vont aux grandes flottes. Catégorie supérieure, maintenant.',
-    badges: (x) => `Visez « ${x.p} », votre haut fait le plus proche : ${x.n} valent un record. Le jury compte tout.`,
     haul: (x) => `Remplissez votre plus gros navire pour une longue route : ${x.sum} en un voyage font un record. Grand spectacle.`,
     gap: (x) => (x.p ? `Visez « ${x.p} », votre record le plus proche. Il en faut ${x.n}. Prévoyez un grand mur.` : `Ouvrez la médaille 🏆 et visez le record le plus proche. Il en faut ${x.n}. Prévoyez un grand mur.`),
     stunts: (x) => `Préparez votre flotte : ${x.n} exploits vous attendent au départ du compte à rebours. J'adorais ça.`,

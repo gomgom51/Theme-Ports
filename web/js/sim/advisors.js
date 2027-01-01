@@ -26,7 +26,7 @@ import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, shado
 import { OFFICE_TIERS } from '../data/offices.js';
 import { ORDER, COUNCIL, orderOf, pullOf, familyOn } from './order.js';
 import { councilWaits } from './council.js';
-import { hon, deedCount, recordsHeld, legendCount, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, HONOURS, IMAGE, BADGES, badgePlaces, badgesNote } from './honours.js';
+import { hon, deedCount, recordsHeld, legendCount, recordHolder, honoursHeld, imageShare, imageFor, RECORDS, RECORD_IDS, DEEDS, HONOURS, IMAGE } from './honours.js';
 import { TAKEOVER, BREAK, OFFERS, sizeRatio, raidCash, chestOf, takeoverOdds, takeoverPrice, takeoverFee, canTakeover, overLimit, breakerOf, ownBreak } from './takeover.js';
 import { SANCTION, DARK_KINDS, darkPorts, vendettaOf } from './dark.js';
 import { BRIBE } from './bribe.js';
@@ -506,7 +506,6 @@ function routeOf(state, c, id) {
     // l'année » attend de grands navires : aucun des huit dirigeants de la légende ne l'a eu en premier (run-bundle-33b972a).
     const n = legendCount(state, c), need = VICTORY.legendRecords, months = monthsOf(VICTORY.legendHoldDays), up = ADVISE.growToLeo;
     const prog = (k) => () => `Records : ${n} / ${k}`, count = (rid) => RECORDS[rid].value(state, c), mine = recordsHeld(state, c.id);
-    const badges = deedCount(c) + recordsHeld(state, c.id, 'evil').length; // hauts faits et méfaits (BADGES)
     // Une collection tenue par une autre compagnie encore là ne se prend plus : son étape n'a plus lieu d'être.
     const gone = (rid) => { const o = state.companies[recordHolder(state, rid)?.holder]; return mine.includes(rid) || (!!o && !o.bankrupt); };
     // La barre du grand voyage : le record à battre, ou son minimum.
@@ -543,11 +542,6 @@ function routeOf(state, c, id) {
         () => 'Le niveau du bureau suit vos actifs : navires et trésorerie, moins les dettes. Un plus gros navire tient dans la même place qu\'un petit : vendez-en un petit, achetez-en un plus récent et plus gros.',
         buy('big'),
         levelProg(up), () => lv >= up, { wait: ADVISE.wait.grow, count: levelCount(up) }),
-      stage('badges', `${BADGES.per} hauts faits, un record`, `${BADGES.per} hauts faits ou méfaits`, 'deeds',
-        () => `${badgesNote()} Beaucoup viennent en route : tricheurs dénoncés, pirates repoussés, mois sans incident. La page de la médaille 🌟 dit où vous en êtes de chacun.`,
-        () => sayOf(id, 'badges', { p: DEEDS[nearDeed(state, c)?.d ?? 'alerte'].name, n: BADGES.per }),
-        () => `Hauts faits et méfaits : ${Math.min(badges, BADGES.per)} / ${BADGES.per}`,
-        () => badgePlaces(state, c) > 0, { wait: ADVISE.wait.grow, count: () => [badges, BADGES.per] }),
       stage('coup', 'Le grand voyage', `Le record « ${RECORDS.coup.name} »`, 'records',
         () => `« ${RECORDS.coup.name} » : le plus gros bénéfice sur un seul voyage. La cale doit être remplie à ${pctOf(HONOURS.solidFill)} au moins, et le record reste à vous jusqu'à ce qu'un concurrent fasse mieux.`,
         say('haul', { sum: money(bar) }),

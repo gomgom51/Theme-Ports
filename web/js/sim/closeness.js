@@ -17,7 +17,7 @@ import { OFFICE_TIERS } from '../data/offices.js';
 import { PORTS } from '../data/ports.js';
 import { VICTORY, VICTORY_KINDS, victoryOn, dominationRivals, shadowLead, shadowReady, shadowFrozen, legendFrozen, repLow, setRoad } from './victory.js';
 import { TAKEOVER, OFFERS, alone, canTakeover, mayBuy, sizeRatio, takeoverOdds, takeoverPrice, takeoverFee, chestOf, pendingBid, breakOf, breakerOf, overLimit, reprieveOf, bidWaitOf } from './takeover.js';
-import { RECORDS, RECORD_IDS, recordHolder, recordWeight, legendCount, duelOf, BADGES, DEEDS, DEED_IDS, EVIL, EVIL_IDS, hon, deedCount } from './honours.js';
+import { RECORDS, RECORD_IDS, recordHolder, recordWeight, legendCount, duelOf, DEEDS, DEED_IDS, EVIL, hon, deedCount } from './honours.js';
 import { DARK_FLAGS, MAFIA, starIn, ladderOf, rungs, familyIn } from './mafia.js';
 import { darkPorts } from './gangstars.js';
 import { BLACKLIST } from './shadow.js';
@@ -111,17 +111,6 @@ export function recordReach(state, id, c, set = RECORDS) { // set : EVIL pour un
 // se refait (choix du propriétaire 2026-12-22 : le compte à rebours l'attend, tout n'est donc pas prêt). Les records sans
 // enquête remplissent les cinq places d'abord : à cinq places sûres, l'enquête n'arrête plus rien (legendFrozen). Un record rouvert,
 // et celui mis en gage contre lui (sim/reopen.js), se lisent comme un record contesté.
-// Deux hauts faits ou méfaits en tiennent une aussi (BADGES) : les plus avancés, deux par deux ; un méfait tenu par un autre se
-// mesure à ce qu'il a fait.
-function badgeRows(state, c) {
-  const deeds = DEED_IDS.map((id) => (hon(c).deeds?.[id] ? 1 : Math.min(0.99, clamp01(DEEDS[id].progress(state, c).frac))));
-  const evil = EVIL_IDS.map((id) => { const h = recordHolder(state, id, 'evil'); return h?.holder === c.id ? 1 : Math.min(0.99, clamp01(EVIL[id].value(state, c) / Math.max(1e-9, EVIL[id].min(), h ? h.value + 1 : 0))); });
-  const all = [...deeds, ...evil].sort((a, b) => b - a), R = ROAD.legend;
-  return Array.from({ length: BADGES.places }, (_, i) => {
-    const near = all.slice(i * BADGES.per, (i + 1) * BADGES.per), f = near.reduce((a, v) => a + v, 0) / BADGES.per;
-    return { ...part('record', 'badges', f >= 1 ? 1 : (f * R.chase) / R.place, R.place), open: false };
-  });
-}
 let proofOf = () => null; // (state, c, id) → { have, need } : posé par sim/warroom.js, que ce module n'importe pas
 export const setProof = (fn) => { proofOf = fn; };
 function legendRoad(state, c) {
@@ -130,7 +119,7 @@ function legendRoad(state, c) {
     const p = open ? proofOf(state, c, duel?.record ?? id) : null, proved = p?.need ? clamp01(p.have / p.need) : 0;
     const pts = mine ? R.place - (open ? (R.proof / n) * (1 - proved) : 0) : recordReach(state, id, c) * R.chase;
     return Array(n).fill({ ...part('record', id, pts / R.place, R.place), open });
-  }).concat(badgeRows(state, c)).sort((a, b) => b.frac - a.frac || b.open - a.open).slice(0, VICTORY.legendRecords);
+  }).sort((a, b) => b.frac - a.frac || b.open - a.open).slice(0, VICTORY.legendRecords);
   // La dernière ligne droite : les six mois, et les trois exploits, comptés une fois faits (la photo ou les six mers montent et descendent
   // chaque jour avec les navires : le % ne baisse que si la compagnie perd vraiment quelque chose). Tant qu'il en reste un,
   // la fin du compte à rebours ne suffit pas : pas de date (eta).

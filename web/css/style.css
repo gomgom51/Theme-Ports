@@ -4155,7 +4155,6 @@ button.road-cell { cursor: pointer; } .road-star { cursor: help; }
 .road-empty { width: 30px; height: 40px; border: 2px dashed currentColor; border-radius: 15px 15px 4px 4px; opacity: 0.35; }
 .road-shelf .road-name { width: 100%; box-sizing: border-box; } .road-of { font-size: 12px; font-weight: 700; } .road-perk { font-size: 11.5px; font-weight: 600; color: var(--flag-good); } :is(.road-hang, .road-case) .road-perk { color: #ffdf8a; } .road-name > .road-cap { margin-top: 2px; } .road-name .neg { color: var(--neg, #a33); } .road-hang .road-name .neg { color: #ffb3a6; }
 .road-hang.road-shelf { top: 18px; } .road-hang.road-shelf .road-name { margin-top: 5px; } .road-hang .road-empty { color: #fff; opacity: 0.7; }
-.road-shelf .deed-medal { width: 42px; height: 56px; } .road-shelf .deed-ribbon { left: 12px; width: 18px; height: 22px; } .road-shelf .deed-disc { left: 0; top: 14px; width: 42px; height: 42px; font-size: 23px; }
 .road-row .road-shelf .road-name { margin-top: 4px; }
 /* La vitrine des records libres. */
 .road-case { margin-block: 7px; border: 5px solid #7c4f26; border-radius: 8px; padding: 6px 8px 8px; color: #f3ead6; background: linear-gradient(115deg, rgba(255, 255, 255, 0.13) 0 18%, transparent 18% 24%, rgba(255, 255, 255, 0.08) 24% 31%, transparent 31%), linear-gradient(#22384a, #16242f); box-shadow: inset 0 0 0 2px #c08a4e, 0 3px 7px rgba(20, 30, 40, 0.25); }

@@ -57,10 +57,22 @@ export function starBadge(g, t, x, y, r, n, { dim = false, new: at = null } = {}
 const CHIEF = {
   IR: { k: 4, coat: '#e6dcc3', hair: '#ececec', beard: '#f4f2ec', shirt: '#2b2b30' }, VE: { k: 1, coat: '#f0ece0', hair: '#14100c', shirt: '#f0ece0', stache: '#14100c', chain: true },
   RU: { k: 2, coat: '#26262c', bald: true, shirt: '#1e1e22', fur: '#a89480' }, KP: { k: 5, coat: '#6a6e66', cap: '#4a524a', shirt: '#d8d8d0', specs: true } };
-export function chief(g, t, x, y, s, f, p = {}) { // p : voir human ; sa boisson et ses mains viennent du film ; smile : il sourit ; shut : les yeux fermés
+// Le visage dur des arrière-salles (propriétaire, 2027-01-01, sur l'avis « the four chiefs look surprised, not dangerous [...] Half-closed eyes and no teeth ») :
+// les paupières tombent à moitié, les sourcils plongent vers le nez, la bouche reste fermée ; content (smile), un seul coin remonte.
+function hardFace(P, S, B, smile) {
+  const brow = B.beard || B.hair || '#4a342a', lid = dark(S, 0.82), line = dark(S, 0.34);
+  for (const d of [-1, 1]) { const at = (a, w) => (d < 0 ? 0.5 - a - w : 0.5 + a), Q = (a, b, w, h, c) => P(at(a, w), b, w, h, c); // a : depuis le nez
+    Q(0.3, -22.4, 2, 2.6, S); Q(0.4, -22.2, 1.8, 1.1, lid); Q(0.5, -21.1, 1.6, 0.8, '#e9e2d6'); Q(0.9, -21.1, 0.8, 0.8, '#1c1216'); Q(0.4, -21.3, 1.8, 0.35, line); Q(0.5, -20.1, 1.5, 0.3, dark(S, 0.72));
+    Q(0.2, -22.2, 0.8, 0.7, brow); Q(0.8, -22.6, 0.9, 0.7, brow); Q(1.5, -23, 1, 0.7, brow); }
+  P(0.3, -22, 0.4, 0.9, dark(S, 0.7)); if (B.beard) return;
+  const lip = dark(S, 0.36), dim = dark(S, 0.72), m = B.stache ? 0.3 : 0; P(-1, -18.8 + m, 3, 0.35, lip); // un trait
+  if (smile) { P(1.9, -19.1 + m, 0.7, 0.4, lip); P(2.6, -19.5 + m, 0.35, 0.8, dim); } else for (const e of [-1.4, 2]) P(e, -18.55 + m, 0.4, 0.5, dim);
+}
+export function chief(g, t, x, y, s, f, p = {}) { // p : voir human ; sa boisson et ses mains viennent du film ; smile : il sourit ; shut : les yeux fermés ; hard : le visage dur
   const B = CHIEF[f], S = SKINS[B.k]; human(g, x, y, { s, k: B.k, coat: B.coat, legs: '#1b1b1f', hat: 'bare', hair: B.bald || B.cap ? S : B.hair, ...p }); const P = (a, b, w, h, c) => R(g, Math.round(x) + a * s, Math.round(y) + b * s, w * s, h * s, c); if (p.back) return;
-  if (f !== 'KP') { P(-5, -16.4, 2, 7, dark(B.coat, 0.85)); P(4, -16.4, 2, 7, lite(B.coat, 0.1)); } P(-1, -17, 3, 3, B.shirt); if (p.shut) shutEyes(g, x, y, s, S); else eyes(g, x, y, s, p.look || 0, 0.2);
-  if (B.beard) { P(-2, -19.6, 5, 2.6, B.beard); P(-1.4, -17.2, 3.8, 1.8, B.beard); P(-2, -22.8, 1.9, 0.7, B.beard); P(1, -22.8, 1.9, 0.7, B.beard); P(-0.2, -18.8, 1.6, 0.5, '#8c4a3c'); P(-3, -24.4, 7, 1.6, B.hair); } else { P(-2, -22.9, 1.9, 0.6, B.hair || '#5a4034'); P(1, -22.9, 1.9, 0.6, B.hair || '#5a4034'); P(-0.8, -18.9, 3, p.smile ? 0.9 : 0.5, p.smile ? '#ffffff' : '#6a2a24'); }
+  if (f !== 'KP') { P(-5, -16.4, 2, 7, dark(B.coat, 0.85)); P(4, -16.4, 2, 7, lite(B.coat, 0.1)); } P(-1, -17, 3, 3, B.shirt); if (p.shut) shutEyes(g, x, y, s, S); else if (!p.hard) eyes(g, x, y, s, p.look || 0, 0.2);
+  if (B.beard) { P(-2, -19.6, 5, 2.6, B.beard); P(-1.4, -17.2, 3.8, 1.8, B.beard); if (!p.hard) for (const e of [-2, 1]) P(e, -22.8, 1.9, 0.7, B.beard); P(-0.2, -18.8, 1.6, 0.5, '#8c4a3c'); P(-3, -24.4, 7, 1.6, B.hair); } else if (!p.hard) { P(-2, -22.9, 1.9, 0.6, B.hair || '#5a4034'); P(1, -22.9, 1.9, 0.6, B.hair || '#5a4034'); P(-0.8, -18.9, 3, p.smile ? 0.9 : 0.5, p.smile ? '#ffffff' : '#6a2a24'); }
+  if (p.hard) hardFace(P, S, B, p.smile);
   if (B.stache) P(-1.6, -19.7, 4.4, 0.9, B.stache); if (B.hair && f === 'VE') { P(-2.6, -24.8, 6, 2, B.hair); P(-1.6, -24.6, 2.4, 0.5, '#5c5048'); } if (B.bald) { P(-1.6, -24, 4.4, 1.2, S); P(-1, -23.7, 1.4, 0.6, '#fff0e0'); }
   if (B.fur) { P(-4.4, -18, 3.4, 3, B.fur); P(1.8, -18, 3.4, 3, B.fur); for (let i = 0; i < 12; i++) P((i < 6 ? -4.4 : 1.8) + (i % 3) * 1.2, -18 + (i % 2) * 1.4, 0.5, 0.8, '#d8c8b4'); } if (B.chain) { for (let i = 0; i < 5; i++) P(-1.6 + i, -16.4 + (i === 2 ? 2 : i % 2 ? 1.4 : 0.4), 0.9, 0.9, '#f2c94c'); P(0, -13.6, 1.2, 1.4, '#f2c94c'); }
   if (B.cap) { P(-3, -25.6, 7, 2.6, B.cap); P(-3, -25.6, 7, 0.6, lite(B.cap, 0.2)); P(-3.4, -23.2, 7.8, 0.9, dark(B.cap, 0.7)); P(0, -24.8, 1, 1, '#c8a040'); } if (B.specs) for (const e of [-2, 0.7]) { P(e, -22.6, 2.3, 0.4, '#20242c'); P(e, -20.2, 2.3, 0.4, '#20242c'); P(e, -22.6, 0.3, 2.6, '#20242c'); P(e + 2, -22.6, 0.3, 2.6, '#20242c'); }
