@@ -24,11 +24,12 @@ export const boss = (c) => { const L = c.ai?.leader ? LEADER_ROSTER[c.ai.leader.
 
 /** Votre bourse, sur votre carte : ce qu'il faut à tout rachat, dit une fois. */
 export function purse(state, me) {
-  const left = buysLeft(me), cash = TK.raidCash(state, me);
+  const left = buysLeft(me), cash = TK.raidCash(state, TK.alone(me)), I = me.investors;
   return h('div.lot-lamps', [
     levelOf(me) >= TK.TAKEOVER.minLevel ? null : lamp(false, `bureau de niveau ${TK.TAKEOVER.minLevel + 1}`),
     lamp(left > 0, left === Infinity ? 'tentatives libres' : left > 0 ? `${left} tentative(s) de rachat` : `tentative de rachat : dès ${buysFrom(state, me)}`, left > 0 ? null : 'Aucune tentative de rachat : promettez des rachats à vos actionnaires (Bureau → Actionnaires), et tenez la promesse.'),
     lamp(cash > 0, ['liquidités moins dettes : ', h('b', money(cash))]),
+    I ? lamp(true, [h('span', 'investisseurs : '), h('b', money(I.money)), h('span', ` jusqu'au ${date(I.until, true)}`)], 'Leur argent compte dans votre taille et paie un rachat, un seul. Personne de racheté d\'ici là : ils repartent.') : null, // sim/investors.js
   ]);
 }
 /** Une concurrente, de haut en bas dans un cadre à ses couleurs : son quai, l'étiquette au bout d'une ficelle (le prix seul : les chances
@@ -53,7 +54,7 @@ export function lotCard(app, c, { p, worth, sold, more, claim, tips = {}, onOffe
         waiting ? h('b.lot-made', 'Offre faite') : h('button.btn.primary', { disabled: !chk.ok, title: chk.ok ? null : chk.why, onclick: onOffer }, 'Faire une offre')]),
     ]),
     bid && !waiting ? h('div.lot-note', `Offre de ${state.companies[bid.by].name} : ses actionnaires votent le ${date(bid.until, true)}.`) : null,
-    // Les trois voyants sont verts et pourtant rien n'est possible : la raison, écrite (un délai, une autre offre, un vote perdu d'avance).
+    // Les trois voyants sont verts et pourtant rien n'est possible : la raison, écrite (un délai, une autre offre, un vote perdu d'avance, des investisseurs qui refusent).
     !chk.ok && !waiting && !barred && lampsOf(state, me, c, chk).every((x) => x.classList.contains('on')) ? h('div.lot-note', chk.why) : null,
     TK.dismantled(c) && !barred ? h('div.lot-warn', '⛔ Sur la liste noire : rachetée, elle est démantelée. Aucun navire ne vous rejoint.') : null,
     chk.embargo && !barred ? h('div.lot-warn', `⚠ Pays sous embargo : ${money(chk.embargo.fine)} d'amende en plus, et votre siège part à ${PORTS[chk.embargo.port].name}.`) : null,
@@ -70,7 +71,7 @@ function priceTag(state, me, c, waiting, rule) {
 }
 // Ce qui vous manque pour l'acheter : la taille, une tentative, de quoi payer la plus petite offre et ses frais.
 function lampsOf(state, me, c, chk) {
-  const T = TK.TAKEOVER, sized = chk.ratio >= T.size, cost = TK.takeoverPrice(state, c, me, T.offerMin) + chk.fee, room = TK.raidCash(state, me, cost) >= cost + (chk.embargo?.fine || 0);
+  const T = TK.TAKEOVER, sized = chk.ratio >= T.size, cost = TK.takeoverPrice(state, c, me, T.offerMin) + chk.fee, room = TK.raidCash(state, me, cost - chk.fee, chk.fee, { fine: chk.embargo?.fine }) >= cost + (chk.embargo?.fine || 0);
   return [lamp(sized, sized ? `${times(chk.ratio)} sa taille` : `${times(chk.ratio)} sa taille, il faut ×${numMax1(T.size)}`),
     lamp(buysLeft(me) > 0 && levelOf(me) >= T.minLevel, 'tentative'), lamp(room, 'liquidités')];
 }

@@ -146,7 +146,7 @@ export function acceptBig(state, shipId, o, kind, targetId = null) {
   const ship = shipById(state, shipId);
   const company = ship ? companyOf(state, ship) : null;
   if (!ship || ship.status !== 'port' || ship.port !== o.from) return fail('Le navire doit être à quai dans ce port.');
-  const held = heldWhy(state, ship); // mis en vente par le conseil, ou vendu de force (sim/pact.js)
+  const held = heldWhy(state, ship); // mis en vente par le conseil (sim/pact.js)
   if (held) return fail(held);
   if (ship.cargo || ship.dark) return fail('Les cales doivent être vides.');
   if (!bigReady(state, company)) return fail('Une seule grosse affaire par an.');

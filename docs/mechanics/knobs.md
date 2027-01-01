@@ -61,7 +61,7 @@ Conseillers (choix du propriétaire, 2026-12-07) : un guide par chemin de victoi
 | `ADVISE` | Seuils des étapes, des paroles et des conseils du mois (propositions approuvées le 2026-12-07, le 2026-12-08, le 2026-12-22 et le 2026-12-24) | `onTime`, `onTimeLeo`, `loadedRun`, `chase`, `ports`, `goods`, `families`, `cities`, `growTo`, `growToLeo`, `wait`, `juneFrom`, `juneFromGrace`, `listFrom`… (27) |
 | `BLOCK_HOW` (inside this file only) | Une phrase par victoire, sur la carte (« À freiner ») ; la parole, plus courte, nomme le concurrent (blockSay) | `domination`, `reputation`, `legend`, `shadow` |
 | `BLOCK_EARLY` (inside this file only) | Trop tôt pour ce coup (sim/warroom.js blockBites, choix du propriétaire 2026-12-23) : quand il servira, et quoi faire d'ici là | `domination`, `reputation`, `legend`, `shadow` |
-| `HIT_GO` (inside this file only) | — | `rouvrir`, `contester`, `doute`, `barrer`, `contact`, `frapper`, `vente` |
+| `HIT_GO` (inside this file only) | — | `rouvrir`, `contester`, `doute`, `barrer`, `contact`, `frapper` |
 | `FIRST` (inside this file only) | — | `max`, `petruta`, `grace`, `leo`, `viktor` |
 | `LOGGED` (inside this file only) | Une parole part dans la boîte (ui/advisors.js) avec : prog, l'avancement, affiché à côté du titre dans son propre nœud de texte (traduit seul : un titre recollé « … · … · … » ne se traduirait pas) ; go,… |  |
 | `BRAVO` (inside this file only) | Un bravo (data/advisorwatch.js PRAISE) ; then : la parole de l'étape suivante, dite dans la même boîte ({ W, title, extra }) |  |
@@ -528,14 +528,6 @@ Un mouillage hors des listes (data/ports.js FAR_IDS), au plus un par partie, au 
 |---|---|---|
 | `SEAS` (inside this file only) | Le pays de chaque mouillage : [ouest, est, sud, nord] ; un ouest plus grand que l'est passe la ligne de date | `large_1`, `large_2`, `large_3` |
 
-### `sim/forcedsale.js`
-
-Forcer une vente (QG stratégique, « Pour votre propre victoire » : sim/owntools.js ; sim/warroom.js MOVES.vente ; idée du propriétaire 2026-12-25 : « We should be able as the sole master to buy a boat to another player at a very high price (like 5x). […] most…
-
-| Setting | What it does (the comment in the code) | Parts |
-|---|---|---|
-| `FORCED` | Réglages (approuvés par le propriétaire le 2026-12-25, « Let's go with A » ; pas encore mesurés) | `name`, `price`, `owner`, `virtue`, `days`, `share`, `yearDays`, `aiOdds`, `aiKeep` |
-
 ### `sim/game.js`
 
 Boucle de simulation : création d'une partie, avancée du temps heure par heure
@@ -631,6 +623,14 @@ Assurance de la compagnie : une formule au choix, une prime journalière par nav
 |---|---|---|
 | `SEAWORTHY` | état du navire (%) sous lequel l'assureur ne paie rien |  |
 | `PLANS` | Les formules : prime par an (rate, part de la valeur du navire) et ce que chacune rembourse : la coque (hull), les dommages aux tiers (pi), la cargaison (cargo) | `complete`, `coque`, `aucune` |
+
+### `sim/investors.js`
+
+Appeler des investisseurs (QG stratégique, « Pour votre propre victoire », sim/owntools.js ; choix du propriétaire 2027-01-01, « Yes replace », à la place de « Forcer une vente » de la 0.107, son idée du 2026-12-25)
+
+| Setting | What it does (the comment in the code) | Parts |
+|---|---|---|
+| `INVEST` | the subject of the file, just above | `name`, `share`, `days`, `from`, `aiCash` |
 
 ### `sim/leaders.js`
 
@@ -1330,13 +1330,13 @@ L'appel à Viktor Grom avant d'appareiller (choix du propriétaire 2026-12-31 : 
 
 ### `sim/warroom.js`
 
-QG stratégique (« War room » en anglais) : six coups contre un concurrent, à la place des campagnes (choix du propriétaire 2026-12-20, option A : « real leverage » au lieu de « multiple thorns on the side »)
+QG stratégique (« War room » en anglais) : cinq coups contre un concurrent, à la place des campagnes (choix du propriétaire 2026-12-20, option A : « real leverage » au lieu de « multiple thorns on the side »)
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
 | `WAR` | Réglages (les nombres approuvés par le propriétaire le 2026-12-20, « Yes, build it » ; pas encore mesurés) | `share`, `worthFloor`, `trust`, `virtue`, `infamy`, `pawnDays`, `shipDays`, `loyalty`, `wear`, `mult`, `every`, `leverDays`, `leak`, `leakVirtue`… (24) |
 | `ROUTES` | les deux façons de payer un coup | `official`, `under` |
-| `MOVES` | Les coups contre un rival : le chemin visé, et ce qu'on peut payer, officiellement ou sous la table | `contester`, `doute`, `barrer`, `contact`, `frapper`, `vente`, `rouvrir` |
+| `MOVES` | Les coups contre un rival : le chemin visé, et ce qu'on peut payer, officiellement ou sous la table | `contester`, `doute`, `barrer`, `contact`, `frapper`, `rouvrir` |
 | `MOVE_OF` | Le coup qui vise chaque chemin de victoire | `legend`, `reputation`, `domination`, `shadow` |
 | `RES` | Ce qui paie un coup | `argent`, `confiance`, `hautfait`, `record`, `tentative`, `place`, `navire`, `fidelite`, `vertu`, `infamie`, `mefait`, `etoile`, `usure`, `equipage` |
 | `DEFENCES` | Les défenses (une à la fois par sorte, pour un an) : ce qu'elles couvrent | `avocats`, `presse`, `surete` |

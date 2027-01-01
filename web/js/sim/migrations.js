@@ -237,6 +237,10 @@ function fillDefaults(state) {
   state.news = (state.news || []).filter((n) => typeof n.text === 'string'); // jusqu'à la 0.111, l'été des appels au secours écrivait « true » au journal, qui ne s'ouvrait plus
   for (const s of Object.values(state.seen || {})) s.news ??= state.t; // journal lu jusqu'à (losange du bouton 📰, ui/newspaper.js)
   state.war ??= []; // coups du QG stratégique (sim/warroom.js)
+  // « Forcer une vente » (0.107 à 0.116) a laissé sa place aux investisseurs (sim/investors.js) : une vente en cours est annulée, son prix et
+  // ses 10 points de vertu rendus à qui l'avait payée.
+  for (const m of state.war) if (m.move === 'vente' && m.open) { const by = state.companies[m.by]; book(state, by, m.price, 'rachats'); by.virtue = Math.min(100, (by.virtue || 0) + 10); }
+  state.war = state.war.filter((m) => m.move !== 'vente');
   state.gangsOut ??= {}; // ports que leur gang a quittés (sim/navy.js)
   state.navy ??= { next: state.t + 15 * HOURS_PER_DAY, call: null, ops: [] }; state.supplies ??= []; // opérations de la marine, livraisons aux pirates (sim/supplies.js), 0.110
   state.distress ??= { year: 0, names: [], sale: null }; // la compagnie en difficulté de l'année (sim/chest.js), 0.110
@@ -249,7 +253,7 @@ function fillDefaults(state) {
   for (const c of state.companies) {
     // QG stratégique (sim/warroom.js) : gages, enquêtes, défenses, prochains coups, étoiles à regagner, points barrés, doute.
     c.pawned ??= {}; c.contests ??= {}; c.defences ??= {}; c.warT ??= {}; c.contactDebt ??= [];
-    c.warChest ??= 0; // trésor de guerre (sim/chest.js), 0.110
+    c.warChest ??= 0; c.investors ??= null; // trésor de guerre (sim/chest.js), 0.110 ; investisseurs du moment (sim/investors.js), 0.117
     c.duels ??= {}; c.toolT ??= {}; // preuves d'un record rouvert (sim/reopen.js) ; prochain achat de chaque outil (sim/owntools.js), 0.108
     c.contactHit ??= {}; c.denounceT ??= []; // pays dont un contact est déjà tombé ; dénonciations de l'année (sim/clients.js)
     c.parcelCaught ??= null; // dernière prise d'un colis (sim/shady.js firstCatch)

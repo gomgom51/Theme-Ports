@@ -17,8 +17,8 @@ export const sameKind = (a, b) => SHIP_TYPES[a].category === SHIP_TYPES[b].categ
 // Les points d'un équipage tout neuf : 0, ou ceux du haut fait « École de la mer ». Un équipage qui n'en a pas plus n'a rien à garder.
 const fresh = (company) => pointsEarned({ xp: newCrewXp(company) });
 const green = (company, ship) => pointsEarned(ship) <= fresh(company) && pointsSpent(ship) === 0;
-// Ce navire peut-il changer d'équipage ? Ni prêté, ni retenu (ses marins le sont aussi), ni en train de passer de force à un concurrent (sim/forcedsale.js).
-const open = (state, s) => !s.lent && !s.seized && !s.hijacked && !(state.war || []).some((m) => m.move === 'vente' && m.open && m.ship === s.id);
+// Ce navire peut-il changer d'équipage ? Ni prêté, ni retenu (ses marins le sont aussi).
+const open = (s) => !s.lent && !s.seized && !s.hijacked;
 
 // Un équipage à bord de `ship` : ce qu'il y vaut. Les points perdus se prennent sur la spécialité la moins avancée, les vieux briscards en
 // dernier ; ceux d'une IA de bord restent avec elle (xpCap).
@@ -37,11 +37,11 @@ export function crewOn(crew, ship) {
 // Où va l'équipage d'un navire qui quitte la flotte : { crew, to } (to null : il attend le prochain), ou null s'il s'en va, n'ayant rien appris.
 export function crewNext(state, ship) {
   const company = state.companies[ship.owner];
-  if (!company || !open(state, ship) || pointsEarned(ship) <= fresh(company)) return null;
+  if (!company || !open(ship) || pointsEarned(ship) <= fresh(company)) return null;
   if (seizingFlag(ship.captainName)) return null; // (celui-là fait saisir son navire : un seul suffit, sim/game.js seizedForCaptain)
   const crew = { type: ship.type, ship: ship.name, captain: ship.captainName || null, xp: ship.xp || 0, skills: { ...(ship.skills || {}) }, crew: crewGoal(ship), crewWas: ship.crewWas || 0,
     limits: (ship.orders?.kind === 'captain' ? ship.orders.limits : ship.captainLimits) || null };
-  const to = state.ships.filter((s) => s.owner === ship.owner && s !== ship && sameKind(s.type, ship.type) && open(state, s) && !s.orders && green(company, s))
+  const to = state.ships.filter((s) => s.owner === ship.owner && s !== ship && sameKind(s.type, ship.type) && open(s) && !s.orders && green(company, s))
     .sort((a, b) => (b.boughtT || 0) - (a.boughtT || 0))[0] || null; // le dernier acheté
   return { crew, to };
 }

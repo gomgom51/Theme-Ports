@@ -7,7 +7,7 @@
 // de trésorerie), et garde le prix en trésorerie nette jusqu'au vote ou à l'échéance (reserve, base.js reserved).
 import * as eco from '../economy.js';
 import { netWorth, assetWorth, levelOf, shipsOf, creditLimit } from '../core.js';
-import { canTakeover, makeBid, raidCash, chestOf, TAKEOVER, sizeRatio, aiOffer, ownBid, canBreak, fileBreak, ownBreak, overLimit, breakOf, breakerOf, pendingBid, spentAgainst, takeoverOdds } from '../takeover.js';
+import { canTakeover, makeBid, raidCash, chestOf, investorsOf, alone, sellToFit, TAKEOVER, sizeRatio, aiOffer, ownBid, canBreak, fileBreak, ownBreak, overLimit, breakOf, breakerOf, pendingBid, spentAgainst, takeoverOdds } from '../takeover.js';
 import { buysLeft } from '../pact.js';
 import { warPrice, WAR } from '../warroom.js';
 import { dominationRivals } from '../victory.js';
@@ -32,7 +32,7 @@ export const domination = {
   mustFix: (x, ship) => imageDefects(ship),
   // Le rachat en vue : la cible la moins chère à payer parmi celles qui ont presque la taille requise.
   saving(x) {
-    const { st, cid, c } = x;
+    const { st, cid } = x, c = alone(x.c); // sans ses investisseurs (sim/investors.js) : ils ne restent que trois mois
     if (assetWorth(st, cid) < LV_BUY * 0.7) return null;
     let best = null;
     for (const r of st.companies) {
@@ -54,7 +54,7 @@ export const domination = {
   reward(x) {
     const { st, cid, c } = x;
     if (levelOf(c) < TAKEOVER.minLevel) return 'ships';
-    return st.companies.some((r) => r.id !== cid && !r.bankrupt && (sizeRatio(st, c, r) >= TAKEOVER.size || (overLimit(st, r) && breakerOf(st, r)?.c === c))) ? 'buys' : 'ships';
+    return st.companies.some((r) => r.id !== cid && !r.bankrupt && (sizeRatio(st, alone(c), r) >= TAKEOVER.size || (overLimit(st, r) && breakerOf(st, r)?.c === c))) ? 'buys' : 'ships';
   },
   // La trésorerie nette gardée (base.js reserved), en plus du trésor de guerre (sim/chest.js), avec la marge de l'IA (TAKEOVER.aiReserve) : le prix d'une offre en
   // cours au jour d'aujourd'hui (la valeur de la cible bouge pendant la semaine du vote), celui d'une créance déposée, ou
@@ -65,7 +65,7 @@ export const domination = {
   reserve(x) {
     const { st, cid, c } = x, M = TAKEOVER.aiReserve;
     const bid = ownBid(st, cid);
-    if (bid) { const k = canTakeover(st, cid, bid.target, { ignoreBid: bid.id, offer: bid.offer, feePaid: true }); return (Math.max(0, (k.price || 0) - chestOf(c)) + (k.embargo?.fine || 0)) * M; }
+    if (bid) { const k = canTakeover(st, cid, bid.target, { ignoreBid: bid.id, offer: bid.offer, feePaid: true }); return (Math.max(0, (k.price || 0) - chestOf(c) - investorsOf(c)) + (k.embargo?.fine || 0)) * M; }
     const claim = ownBreak(st, cid);
     if (claim) { const k = canBreak(st, cid, claim.target, { ignore: claim.id, due: true }); return (Math.max(0, (k.price || 0) - chestOf(c)) + (k.embargo?.fine || 0)) * M; }
     const t = x.mem.target;
@@ -98,8 +98,8 @@ export const domination = {
     }
     // 2. Racheter dès que possible : la cible qui pèse le plus par dollar payé et par chance de réussir.
     this.buyout(x);
-    // 3. Aucune offre ne passerait : forcer la vente d'un navire, pour effrayer ses actionnaires (aiForce : pas d'offre en cours).
-    x.forceOne();
+    // 3. Rien à racheter seul : des investisseurs, si leur argent ouvre une offre aujourd'hui (base.js invest), et cette offre.
+    if (x.invest()) this.buyout(x);
   },
   // Les concurrents qu'il ne rachètera pas (pas la taille, ou des actionnaires qui refuseraient même à +100 %) : « Frapper ses
   // affaires » (QG stratégique) contre celui qu'il rapproche le plus d'une créance, au cran 3 quand il le peut. Le chemin : ce
@@ -146,7 +146,7 @@ export const domination = {
     // Garder les navires qui paient (jusqu'à la limite sans frais de grande flotte qui pèsent trop), vendre le reste aussitôt.
     const mine = x.ships.length, cap = x.shipTarget();
     const theirs = shipsOf(st, best.r.id).sort((a, b) => x.yieldOf(b.type, eco.ageYears(st, b), b.condition, eco.shipValue(st, b)).roi - x.yieldOf(a.type, eco.ageYears(st, a), a.condition, eco.shipValue(st, a)).roi);
-    const sell = theirs.slice(Math.max(0, cap - mine)).map((s) => s.id);
+    const order = theirs.map((s) => s.id), sell = sellToFit(st, cid, best.r.id, best.offer, order.slice(Math.max(0, cap - mine)), order.reverse()); // ses investisseurs : sous sa limite
     const r = makeBid(st, cid, best.r.id, null, { sell, offer: best.offer });
     // Les actionnaires votent une semaine plus tard (ceux d'un joueur au bout de 30 jours) : le verdict est dans les nouvelles.
     const at = `+${Math.round(best.offer * 100)} %, ${Math.round(best.p * 100)} % de chances`;

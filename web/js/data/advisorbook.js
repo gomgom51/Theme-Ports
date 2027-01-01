@@ -94,7 +94,7 @@ export const SUBJECTS = {
       viktor: 'Enfin une pièce aux intentions honnêtes.',
     },
     way: {
-      max: [['war', 'Forcez la vente d\'un navire avant votre offre : des actionnaires effrayés disent oui plus souvent !'], ['rank', 'Ne frappez jamais sans un plan pour racheter ou briser derrière !']],
+      max: [['war', 'N\'appelez les investisseurs qu\'une fois l\'offre prête : trois mois, et ils quittent la table !'], ['rank', 'Ne frappez jamais sans un plan pour racheter ou briser derrière !']],
       petruta: [['war', (x) => `Attendez qu'un concurrent passe ${x.alert} d'une victoire, puis payez un seul coup.`]],
       grace: [['war', 'Prenez le service de presse avant d\'arriver à 100.'], ['war', (x) => `Appelez la marine : ${x.navyN} cargaisons, et le cap moral monte de ${x.navyUp} points.`]],
       leo: [['war', 'Rouvrez un record à moitié fait : un des vôtres en gage, le premier qui le prouve le garde.']],
@@ -156,7 +156,7 @@ export const SUBJECTS = {
       max: 'Des avantages pour rien, capitaine ! Prenez ceux qui sont sur votre route !',
       petruta: (x) => `Avec « ${x.spotless} », la banque prête ${x.creditUp} de plus. … C'est un début.`, // mots du propriétaire (2026-12-30)
       grace: (x) => `${x.deeds} de ceux-là, et plus rien ne vous retient sous 100 ! J'ai attendu des années quelqu'un comme vous !`,
-      leo: 'De jolies médailles. Moi, je collectionne les trophées : sur notre route, seuls les records comptent.',
+      leo: 'Ce sont de jolies médailles, mais sur votre route, seuls les records comptent.',
       viktor: 'Des hauts faits. Comme c\'est mignon.',
     },
     way: {

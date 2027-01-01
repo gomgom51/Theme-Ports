@@ -80,7 +80,7 @@ import { honoursDaily, armadaHour, useMoralCredit, moralCredit, onDelivered, onP
 import { levelsDaily, victoryDaily, victoryOn, navyWon, VICTORY, VICTORY_INFO } from './victory.js';
 import { advisorsDaily, newAdvisor } from './advisors.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
-import { forcedSales, aiForcedSale } from './forcedsale.js';
+import { investorsDaily, aiCallInvestors } from './investors.js';
 import { shadowDaily } from './shadow.js';
 import { depotMonthly, liquidateDepot } from './depot.js';
 import { AI_LEANINGS } from './ai.js';
@@ -411,7 +411,6 @@ function stepHour(state, ctx, rng, notes) {
   for (const ship of [...state.ships]) safely(ctx, () => shipHour(state, ctx, rng, ship, notes));
   for (const o of [...state.orders]) if (o.due <= state.t) deliverOrder(state, rng, o, notes);
   boardSales(state, ctx, notes); // le navire que le conseil vend après une promesse rompue part dès qu'il est libre (sim/pact.js), avant tout nouvel ordre
-  forcedSales(state, notes); // ventes forcées du QG stratégique (sim/forcedsale.js) : la réponse au bout d'une semaine, puis le navire change de compagnie, cales vides
   const say = (kind, ship, text) => note(state, notes, kind, ship, text);
   for (const ship of state.ships) safely(ctx, () => {
     const c = companyOf(state, ship);
@@ -1141,6 +1140,7 @@ function dailyWorld(state, ctx, rng, notes) {
   warDaily(state, notes, rng); // QG stratégique (sim/warroom.js) : fuites, coups, enquêtes, gages, défenses
   plotsDaily(state, notes); // messages différés de la journée
   takeoverDaily(state, notes, ctx, rng); // offres de rachat (vote des actionnaires), compagnies rachetables prévenues
+  investorsDaily(state, notes); // leurs investisseurs repartent au bout de trois mois (sim/investors.js)
   chestDaily(state, rng, notes); // une compagnie en difficulté à vendre, une fois par an (sim/chest.js)
   shadowDaily(state, notes); // liste noire internationale
   iceDaily(state, notes);
@@ -1212,7 +1212,7 @@ function dailyCompany(state, ctx, rng, company, notes) {
     if (Math.round(state.t / D) % 30 === 15) { // une fois par mois : coups bas, QG stratégique, une défense (un dixième de la caisse au plus)
       aiPlots(state, rng, company); aiWar(state, rng, company); aiDefence(state, company, { room: company.cash * 0.1 });
     }
-    if (Math.round(state.t / D) % 30 === 20) { aiTakeover(state, rng, company, notes); aiForcedSale(state, company); }
+    if (Math.round(state.t / D) % 30 === 20) { aiCallInvestors(state, company, notes); aiTakeover(state, rng, company, notes); }
   }
 }
 function dailyClose(state, ctx, rng, notes) {

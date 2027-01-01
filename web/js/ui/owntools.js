@@ -1,12 +1,13 @@
 // « Pour votre propre victoire » : la seconde rangée du QG stratégique (ui/warroom.js), un outil par chemin de victoire (choix du
-// propriétaire 2026-12-25 : « Should we design one for each victory? »). Forcer une vente a sa feuille d'ordre à elle
-// (ui/forcedsale.js) ; ici, la rangée, et les feuilles des trois autres : appeler la marine (sim/navy.js), rouvrir un record
+// propriétaire 2026-12-25 : « Should we design one for each victory? »). Appeler des investisseurs a sa feuille d'ordre à lui
+// (ui/investors.js) ; ici, la rangée, et les feuilles des trois autres : appeler la marine (sim/navy.js), rouvrir un record
 // (sim/reopen.js), les coups de la famille (sim/family.js, déplacés de la page de la flotte fantôme). Tout est dit avant de
 // payer (règle n° 1) : ce que ça coûte, ce que ça rapporte, ce qui se perd si on échoue.
 // L'outil choisi tient quand on passe d'un dossier à l'autre (app.ui.warTool), comme le port et le coup choisis dans sa liste.
 import { NAVY, navyOp, navyDone, navyRows, navyWhy, navyPlan, navyName, navyCall, callNavy, answerNavy, refuseNavy } from '../sim/navy.js';
 import { REOPEN, reopenOn, reopenRows, reopenWhy, reopenAsk, stakesOf, startReopen } from '../sim/reopen.js';
 import { FAMILY, FAMILY_MOVES, FAMILY_IDS, familyCheck, buyFamily, councilAhead } from '../sim/family.js';
+import { INVEST } from '../sim/investors.js';
 import { ownPrice } from '../sim/owntools.js';
 import { proofProgress } from '../sim/proofs.js';
 import { RECORDS } from '../sim/honours.js';
@@ -25,7 +26,7 @@ import { restText } from './seaorder.js';
 
 // La rangée, dans l'ordre des chemins : le nom d'un bouton, son icône, sa couleur (data-vic, comme les coups d'au-dessus).
 export const OWN_TOOLS = {
-  vente: { name: MOVES.vente.name, icon: MOVES.vente.icon, vic: 'domination' },
+  investisseurs: { name: INVEST.name, icon: '💼', vic: 'domination' },
   libere: { name: 'Appeler la marine', icon: '🚷', vic: 'reputation' },
   rouvrir: { name: MOVES.rouvrir.name, icon: MOVES.rouvrir.icon, vic: 'legend' },
   famille: { name: 'Appeler la famille', icon: '💍', vic: 'shadow' },
@@ -44,15 +45,15 @@ export const toolKey = (app, vic) => {
 /** Le QG stratégique, ouvert sur cet outil. */
 export function openTool(app, id) { app.ui.warTool = id; app.open('office', null, 'concurrents'); }
 
-// ---------- La feuille d'ordre, la même pour les trois ----------
-const pays = (label, body) => h('div.war-row', [h('span.war-lbl', label), h('div.war-pays', body)]);
-const sheet = (rows, go, foot) => h('div.war-order', [h('div.war-plan', rows), h('div.war-go', go), h('div.small.muted.war-foot', foot)]);
+// ---------- La feuille d'ordre, la même pour les quatre ----------
+export const pays = (label, body) => h('div.war-row', [h('span.war-lbl', label), h('div.war-pays', body)]);
+export const sheet = (rows, go, foot) => h('div.war-order', [h('div.war-plan', rows), h('div.war-go', go), h('div.small.muted.war-foot', foot)]);
 // Une ligne de liste : le nom, ce qu'il en est, puis pourquoi pas (why) ou ce que cela donne, et le prix.
-const line = ({ name, sub, note, why, price, on, off, pick, wide }) => h('button.war-ship', { type: 'button', class: [on ? 'on' : '', wide && !why ? 'wide' : ''].join(' ').trim() || null, disabled: !!why || !!off, 'aria-pressed': on ? 'true' : 'false', onclick: pick }, [
+export const line = ({ name, sub, note, why, price, on, off, pick, wide }) => h('button.war-ship', { type: 'button', class: [on ? 'on' : '', wide && !why ? 'wide' : ''].join(' ').trim() || null, disabled: !!why || !!off, 'aria-pressed': on ? 'true' : 'false', onclick: pick }, [
   h('span.war-ship-name', [h('b.nm', name), h('small', sub)]), h('span'),
   why ? h('span.war-ship-why', why) : wide ? null : h('span.war-ship-pts', note || ''), h('b.war-ship-price', why || price == null ? '' : money(price)),
 ]);
-const list = (of, rows) => h('div.war-ships', { 'data-of': of }, rows);
+export const list = (of, rows) => h('div.war-ships', { 'data-of': of }, rows);
 
 // ---------- Appeler la marine (sim/navy.js) ----------
 // Quand c'est la marine qui appelle, la même feuille répond : rien à payer, et on peut refuser. Les trois cargaisons de la cible

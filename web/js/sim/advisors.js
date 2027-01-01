@@ -50,7 +50,7 @@ import { threatTo } from './closeness.js';
 import { PACT, buysLeft, buysPledged, buysFrom } from './pact.js';
 import { SHOW, showOf, showOpen, entriesOf } from './boatshow.js';
 import { warMoves, blockBites, contestable, MOVE_OF } from './warroom.js';
-import { FORCED, forceWhy, forceShips, forceForecast } from './forcedsale.js';
+import { aiInvest, investMoney } from './investors.js';
 import { NAVY, navyOp, navyCall, navyWhy, navyRows, navyDone } from './navy.js';
 import { distressSale, chestWhy } from './chest.js';
 import { SUPPLY, supplyShut } from './supplies.js';
@@ -365,7 +365,7 @@ function routeOf(state, c, id) {
     const ratio = prey ? sizeRatio(state, c, prey) : 0, near = ratio >= size * PACT.aiSight;
     // Ce que coûterait l'offre : la plus basse qui donne une chance sur deux (comme l'ordinateur), sinon la plus haute.
     const ask = prey ? OFFERS.find((k) => takeoverOdds(state, c, prey, k).p >= TAKEOVER.aiOdds) ?? TAKEOVER.offerMax : null;
-    const price = prey ? takeoverPrice(state, prey, c, ask) + takeoverFee(state, prey) : 0, cash = raidCash(state, c, price);
+    const fee = prey ? takeoverFee(state, prey) : 0, price = prey ? takeoverPrice(state, prey, c, ask) + fee : 0, cash = raidCash(state, c, price - fee, fee);
     const out = (k) => () => {
       if (!prey) return `Concurrents éliminés : ${R.out} / ${n}`;
       if (overLimit(state, prey) && breakerOf(state, prey)?.c === c) return `Concurrents éliminés : ${Math.min(R.out, k)} / ${k} · ${prey.name} est à briser`;
@@ -779,11 +779,10 @@ function hitLine(state, c, m) {
   }
   if (m.move === 'barrer') { const pts = c.voteMalus?.pts || 0; return say('vote', { n: pts, share: pctOf(pts / 100 / TAKEOVER.odds.offer) }); }
   if (m.move === 'contact') return say(state.shadowHold ? 'contactHold' : 'contact', { k: MAFIA.regain });
-  if (m.move === 'vente') return say(c.cash >= m.value ? 'sale' : 'salePoor', { ship: m.shipName, sum: money(m.value) });
   if (m.move === 'rouvrir') return say('reopen', { p: RECORDS[m.record].name, r: state.companies[m.by].name });
   return say('business', { sum: money(m.loss || 0) });
 }
-const HIT_GO = { rouvrir: 'records', contester: 'records', doute: 'contracts', barrer: 'rank', contact: 'gangs', frapper: 'finance', vente: 'war' };
+const HIT_GO = { rouvrir: 'records', contester: 'records', doute: 'contracts', barrer: 'rank', contact: 'gangs', frapper: 'finance' };
 function warHits(state, notes, c) {
   const A = c.advisor;
   for (const m of warMoves(state)) {
@@ -846,12 +845,6 @@ const faster = (state, c, o, rid) => {
 const openStunts = (state, c) => (c.stunts?.list || []).filter((k) => stuntOpen(c, k)).map((k) => ({ k, f: k === 'quai' ? -1 : stuntState(state, c, k).frac })).sort((a, b) => b.f - a.f).map((x) => x.k);
 const nextStunt = (state, c) => openStunts(state, c)[0] || null;
 const stuntSay = (state, c, k) => sayOf('leo', { photo: 'stuntPhoto', soleil: 'stuntSun', tour: 'stuntTour', quai: 'stuntFight' }[k], { n: k === 'photo' ? STUNTS.photo : SIX_SEAS.length });
-// Les actionnaires de r refuseraient même la meilleure offre, et le premier navire à prendre ferait monter ses chances.
-function forceHelps(state, c, r) {
-  if (takeoverOdds(state, c, r, TAKEOVER.offerMax).p >= FORCED.aiOdds || forceWhy(state, c.id, r.id)) return false;
-  const row = forceShips(state, c.id, r.id).find((x) => !x.why), f = row && forceForecast(state, c.id, r.id, row);
-  return !!f && f.after > f.now;
-}
 // Ce que sa voie lui fait voir ce mois-ci, le plus pressé d'abord. fresh : rien n'est calculé pour un conseil déjà donné.
 function pathTips(state, c) {
   const A = c.advisor, id = A.id, path = ADVISOR_PATH[id], out = [], add = (go, W, when = {}) => out.push({ go, W, ...when });
@@ -874,9 +867,9 @@ function pathTips(state, c) {
       else if (mineToBreak) add('rank', sayOf(id, 'breakNow', { r: mineToBreak.name }), { now: true });
       const race = over[0], who = race && breakerOf(state, race);
       if (!shut && !mineToBreak && race && who) add('war', sayOf(id, 'breakRace', { r: race.name, o: who.c.name }));
-      // Un concurrent à portée, une tentative en poche, et des actionnaires qui refuseraient : forcer une vente les fait réfléchir.
-      const stuck = buysLeft(c) > 0 && fresh(A, 'force') && activeCompanies(state).find((r) => r.id !== c.id && sizeRatio(state, c, r) >= TAKEOVER.size && forceHelps(state, c, r));
-      if (stuck) add('war', sayOf(id, 'force', { r: stuck.name }));
+      // Une tentative en poche, rien à racheter seul, et des investisseurs (sim/investors.js) qui ouvriraient une offre aujourd'hui.
+      const prey = fresh(A, 'invest') && spare(state, c) ? aiInvest(state, c.id)?.t : null;
+      if (prey) add('war', sayOf(id, 'invest', { r: prey.name, sum: money(investMoney(state, c)), fee: money(ownPrice(state, c)) }));
     }
   } else if (id === 'grace') {
     // L'ordre des mers en Eaux troubles : ce que la compagnie peut faire pour le remonter (sim/order.js ORDER.moves). Rien de tout

@@ -33,16 +33,18 @@ export function shipShelf(state, me, targetId, sell, onChange) {
     grid]);
 }
 // ---------- Ce qui fait la chance du vote, au survol : chaque part en points, signée ----------
-const PARTS = { offer: 'votre offre', rep: 'sa réputation', infamy: 'son infamie', buyerRep: 'votre réputation', buyerInfamy: 'votre infamie', barred: 'rachats barrés', scared: 'ses navires pris de force' };
+const PARTS = { offer: 'votre offre', rep: 'sa réputation', infamy: 'son infamie', buyerRep: 'votre réputation', buyerInfamy: 'votre infamie', barred: 'rachats barrés' };
 const partsTip = (odds) => odds.parts.map((x) => [Math.round(x.v * 100), x.key]).filter(([n]) => n).map(([n, k]) => `${n > 0 ? '+' : '−'}${num(Math.abs(n))} ${tr(PARTS[k])}`).join('\n');
 const heat = (p) => `color-mix(in oklab, ${p < 0.5 ? `#c98a1e ${Math.round(p * 200)}%, #b3382c` : `#2c8a57 ${Math.round(p * 200 - 100)}%, #c98a1e`})`;
 const from = (a, b, bad) => [`${a}`, h('i', '→'), h('b', { class: bad ? 'warn-text' : null }, `${b}`)];
 
-/** Votre compagnie après : x, ce qu'on prévoit (takeoverPreview) ; F, la flotte gardée (buyoutFleet), absente si elle est démantelée (gone). */
-export const afterLine = (state, buyer, x, F, gone) => [
+/** Votre compagnie après : x, ce qu'on prévoit (takeoverPreview) ; F, la flotte gardée (buyoutFleet), absente si elle est démantelée (gone) ;
+ * y, ce que vous devrez, vos investisseurs remboursés, et votre limite de crédit (debtAfter). */
+export const afterLine = (state, buyer, x, F, gone, y) => [
   F && h('span', ['flotte ', ...from(F.mine, F.after)]),
   F && F.overhead !== F.overheadNow && h('span', { title: 'Frais de grande flotte, par mois' }, ['frais par mois ', ...from(money(F.overheadNow), money(F.overhead), F.overhead > F.overheadNow)]),
-  h('span', ['liquidités ', h('b', `+${money(x.cash + (F?.proceeds || 0))}`)]), h('span', ['dettes ', h('b', { class: x.debt > 0 ? 'warn-text' : null }, `+${money(x.debt)}`)]),
+  h('span', ['liquidités ', h('b', `+${money(Math.max(0, Math.round(x.cash + (F?.proceeds || 0) - (y.lent - y.left))))}`)]),
+  h('span', { title: y.june == null ? null : `Votre limite si la promesse de juin est rompue : ${money(y.june)}.` }, ['dettes ', ...from(money(y.before), money(y.debt), y.debt > y.limit), h('span', `, limite ${money(y.limit)}`)]),
   gone ? null : h('span', ['🤝 ', ...from(Math.floor(buyer.confidence ?? 0), Math.floor(x.confidence))]), gone ? null : h('span', ['💚 ', ...from(Math.floor(buyer.virtue ?? 0), Math.floor(x.virtue))]),
   !gone && (x.infamy || 0) > (buyer.infamy || 0) + 0.5 && h('span', { title: 'Vous hériteriez aussi d\'une part de son infamie.' }, ['infamie ', ...from(Math.round(buyer.infamy || 0), Math.round(x.infamy), true)]),
   F && pactAfter(buyer, F.after),
@@ -53,24 +55,34 @@ export async function offerWindow(app, targetId, { ruleTip, dismantle, embargoWa
   if (!chk.ok) { toast(chk.why, { kind: 'warn' }); return; }
   const top = TK.maxOffer(state, me, targetId) ?? T.offerMin; // la plus haute offre que votre trésorerie nette paie
   let offer = Math.min(top, TK.offerOf(0.5)), fleet = null;
-  const sell = new Set(), gone = TK.dismantled(c), at = (k) => (k - T.offerMin) / (T.offerMax - T.offerMin), oddsAt = (k) => TK.takeoverOdds(state, buyer, c, k);
+  const gone = TK.dismantled(c), at = (k) => (k - T.offerMin) / (T.offerMax - T.offerMin), oddsAt = (k) => TK.takeoverOdds(state, buyer, c, k);
   const cents = (k) => Math.round(k * 100), steps = Array.from({ length: 9 }, (_, i) => i / 8);
   while (offer < top && oddsAt(offer).p <= 0) offer = Math.min(top, TK.offerOf(offer + T.offerStep)); // l'étiquette part d'un prix qu'ils pourraient accepter
+  const sell = new Set(TK.sellToFit(state, me, targetId, offer)); // les navires à vendre pour que vos investisseurs acceptent ce prix
   const quay = quayView(app, c, { key: 'deal' });
   const tag = h('div.lot-tag', h('div.lot-card')), vote = h('div.deal-vote', { tabindex: 0 }), after = h('div.deal-after'), warn = h('div'), go = h('button.btn.pay'), keep = h('div.warn-text');
   const range = h('input', { type: 'range', min: cents(T.offerMin), max: cents(T.offerMax), step: cents(T.offerStep), value: cents(offer), disabled: top <= T.offerMin, 'aria-label': 'Votre offre' });
   const rail = h('div.deal-rail', { style: { '--heat': `linear-gradient(90deg, ${steps.map((k) => heat(oddsAt(T.offerMin + k * (T.offerMax - T.offerMin)).p)).join(', ')})`, '--top': at(top) } }, [h('span.deal-track'), tag, range]);
   // Les deux bouts du rail ; un prix au-dessus de vos moyens reste visible, grisé, avec ce que vous avez.
   const end = (k) => h('span', { class: k > top ? 'shut' : null }, [h('b', money(TK.takeoverPrice(state, c, buyer, k))), h('small', k > top ? `vous avez ${money(chk.cash)}` : oddsText(oddsAt(k).p))]);
-  const drawAfter = () => after.replaceChildren(...afterLine(state, buyer, TK.takeoverPreview(state, me, targetId, offer), fleet, gone));
+  // Ce qui dépend aussi des navires gardés : ce que vous devrez, et ce que vos investisseurs en disent.
+  const drawAfter = () => {
+    const x = TK.takeoverPreview(state, me, targetId, offer), now = TK.canTakeover(state, me, targetId, { offer, sell: gone ? null : [...sell] }), y = TK.debtAfter(state, me, targetId, { offer, sell: gone ? null : [...sell] }), p = oddsAt(offer).p;
+    const own = Math.max(0, x.price + (now.embargo?.fine || 0) - y.lent), until = date(state.t + (c.human ? T.bidDays : T.voteDays) * D, true);
+    after.replaceChildren(...afterLine(state, buyer, x, fleet, gone, y));
+    warn.replaceChildren(...[now.embargo ? embargoWarning(state, now.embargo, buyer) : null,
+      y.left > 0 && !now.over && y.june != null && y.debt > y.june ? h('div.warn-text', `Promesse de juin rompue, votre limite tomberait à ${money(y.june)} : au-dessus, un concurrent pourrait vous briser.`) : null].filter(Boolean));
+    go.disabled = p <= 0 || !now.ok;
+    keep.textContent = tr(p <= 0 ? 'À cette offre, ils refuseraient à coup sûr : montez-la.' : now.over ? `Vos investisseurs refusent : vous devriez ${money(y.debt)}, pour une limite de ${money(y.limit)}. Vendez plus de ses navires, ou offrez moins.`
+      : own > 0 ? `Vote le ${until} : gardez ${money(own)} et votre taille jusque-là.` : `Vote le ${until} : gardez votre taille jusque-là.`);
+  };
   const draw = () => {
-    const x = TK.takeoverPreview(state, me, targetId, offer), odds = oddsAt(offer), embargo = TK.canTakeover(state, me, targetId, { offer }).embargo;
+    const x = TK.takeoverPreview(state, me, targetId, offer), odds = oddsAt(offer);
     rail.style.setProperty('--k', at(offer)); quay.scene.climb = { c: buyer, p: odds.p }; quay.moved();
-    tag.firstChild.replaceChildren(h('b', money(x.price))); range.title = [tr(`sa valeur nette + ${pctOf(offer)}`), TK.chestOf(buyer) > 0 ? tr(`Votre trésor de guerre (${money(TK.chestOf(buyer))}) paie d'abord, votre caisse ensuite.`) : null].filter(Boolean).join('\n');
+    tag.firstChild.replaceChildren(h('b', money(x.price))); range.title = [tr(`sa valeur nette + ${pctOf(offer)}`), TK.chestOf(buyer) > 0 ? tr(`Votre trésor de guerre (${money(TK.chestOf(buyer))}) paie d'abord, votre caisse ensuite.`) : null,
+      buyer.investors ? tr(`Vos investisseurs paient ce qui vous manque, jusqu'à ${money(TK.investorsOf(buyer))}.`) : null].filter(Boolean).join('\n');
     vote.replaceChildren(h('span', 'Chances qu\'ils vendent'), h('b', { style: { color: heat(odds.p) } }, oddsText(odds.p))); vote.title = `${partsTip(odds)}\n\n${tr(ruleTip)}`;
-    warn.replaceChildren(...(embargo ? [embargoWarning(state, embargo, buyer)] : []));
-    go.disabled = odds.p <= 0; go.replaceChildren(...payText(`Faire l'offre · ${money(x.fee)}`));
-    keep.textContent = tr(odds.p <= 0 ? 'À cette offre, ils refuseraient à coup sûr : montez-la.' : `Vote le ${date(state.t + (c.human ? T.bidDays : T.voteDays) * D, true)} : gardez ${money(x.price + (embargo?.fine || 0))} et votre taille jusque-là.`);
+    go.replaceChildren(...payText(`Faire l'offre · ${money(x.fee)}`));
     drawAfter();
   };
   range.oninput = () => { offer = Math.min(top, TK.offerOf(Number(range.value) / 100)); range.value = cents(offer); draw(); };
