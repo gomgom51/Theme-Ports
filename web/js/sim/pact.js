@@ -203,6 +203,7 @@ export function goalOf(kind, tier, worth, hold, g = askOf(kind, tier, hold)) {
 const termsOf = (kind, tier, hold) => ({ ask: askOf(kind, tier, hold), miss: PACT.brokenShips[tier] });
 const goalNow = (P) => goalOf(P.kind, P.tier, P.start.worth, P.hold, P.deal?.ask);
 // Navires de moins, en mots.
+export const attempts = (n) => (n > 1 ? `${n} tentatives de rachat` : `${n} tentative de rachat`);
 export const fewer = (n) => (n > 1 ? `${n} navires de moins` : 'un navire de moins');
 
 // Où en est la promesse de l'exercice (l'écran, les lettres, le verdict). final : à la réunion, le mois de juin déjà

@@ -1,5 +1,5 @@
 import { pactLine, pactAfter } from './pact.js';
-import { buysLeft, grantedNext } from '../sim/pact.js';
+import { attempts, buysLeft, grantedNext } from '../sim/pact.js';
 import { creditLimit } from '../sim/core.js';
 import { PORTS, FLAGS } from '../data/ports.js';
 import { rivalsOf, imageValue } from '../sim/core.js';
@@ -91,7 +91,7 @@ export function rankingTab(app) {
   const T = TK.TAKEOVER, notes = [];
   // Vos tentatives sont comptées dans l'en-tête ; ici, seulement quand il n'y en a plus : comment en gagner.
   const left = buysLeft(me), waiting = grantedNext(me);
-  if (!left) notes.push(h('p.small.muted', waiting ? `${waiting} tentative(s) de rachat vous attendent : signez votre prochaine promesse (Bureau → Actionnaires).`
+  if (!left) notes.push(h('p.small.muted', waiting ? `En attente : ${attempts(waiting)}. Signez votre prochaine promesse (Bureau → Actionnaires).`
     : 'Aucune tentative de rachat : promettez des rachats à vos actionnaires (Bureau → Actionnaires), et tenez la promesse.'));
   const mine = TK.reprieveOf(state, me);
   if (mine) notes.push(h('p.vic-claimed', `Vos actionnaires vous ont donné jusqu'au ${date(mine.until, true)} : aucun rachat de votre compagnie possible d'ici là.`));
