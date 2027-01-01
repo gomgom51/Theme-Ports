@@ -24,7 +24,7 @@ import { PIRACY_ZONES } from './piracy.js';
 import { inspectionThreshold } from './incidents.js';
 import { track, cutShare } from './pact.js';
 import { PERKS } from './perks.js';
-import { money, pct, pctOf, dec, monthsOf } from './format.js';
+import { money, pct, pctOf, dec } from './format.js';
 
 const D = HOURS_PER_DAY;
 const MONTH = 365 / 12 * D;
@@ -56,7 +56,7 @@ export const WATCH = {
   // rentabilité médiane de la flotte, ou en perte depuis l'achat.
   weak: { ships: 3, months: 6, share: 0.5 },
   infamy: { at: 40, viktor: 60 },
-  compass: { low: 45, grace: 80, back: 10, graceBack: 5, up: 5 }, // cap moral ; up : Viktor, de tant de points plus haut que son plus bas
+  compass: { low: 45, back: 10, up: 5 }, // cap moral ; up : Viktor, de tant de points plus haut que son plus bas
   rank: { days: 14 },     // une place perdue depuis tant de jours
   prey: { fall: 0.2, months: 6 }, // Max : votre poids face à la proie, en fois sa valeur
   record: { near: 0.1, back: 0.2 }, // Leo : un concurrent à moins de 10 % d'un de vos records
@@ -206,15 +206,14 @@ export const WATCHES = {
     return { bad: v >= (viktor ? WATCH.infamy.viktor : WATCH.infamy.at), good: false, x: { v, black: BLACKLIST.infamy, cap: Math.round(repCap(c)) }, go: 'misdeeds' };
   } },
   compass: { book: 'compass', armed: true, read(state, c, m) {
-    const v = orderOf(state), at = Math.round(v), id = c.advisor.id, x = { v: at, wake: WAKE, order: VICTORY.repOrder, hold: monthsOf(VICTORY.repHoldDays), hush: familyOn(state, 'silence') };
+    const v = orderOf(state), at = Math.round(v), id = c.advisor.id, x = { v: at, wake: WAKE, hush: familyOn(state, 'silence') };
     if (id === 'viktor') { // il le veut bas : de combien il est remonté depuis son plus bas
       m.top = m.on ? Math.max(m.top ?? v, v) : null;
       m.low = m.on && v <= m.top - WATCH.compass.up ? v : Math.min(m.low ?? v, v); // redescendu d'autant depuis sa phrase : on repart d'ici
       const up = Math.round(v - m.low);
       return { bad: up >= WATCH.compass.up, good: up < WATCH.compass.up, x: { ...x, up }, go: 'compass' };
     }
-    const grace = id === 'grace', low = grace ? WATCH.compass.grace : WATCH.compass.low, back = low + (grace ? WATCH.compass.graceBack : WATCH.compass.back);
-    return { bad: v < low, good: v >= back, x, go: 'compass' };
+    return { bad: v < WATCH.compass.low, good: v >= WATCH.compass.low + WATCH.compass.back, x, go: 'compass' };
   } },
   weak: { book: 'weak', glad: true, read(state, c, m) {
     const w = worstShip(state, c);

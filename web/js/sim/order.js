@@ -20,7 +20,7 @@ export const ORDER = {
   drift: 1,     // points par mois vers le point neutre (restOf), tout seul, de près comme de loin
   // Le point neutre (choix du propriétaire 2026-12-29, « The world remembers ») : il part de rest, et cinq actes majeurs le
   // déplacent de step points, du côté où ils poussent la jauge, pour de bon (il ne revient pas tout seul), toujours entre min et
-  // max : en Équilibre, assez bas pour que La plus respectée ait encore deux opérations de la marine à mener pour ses 75.
+  // max : en Équilibre.
   neutral: { step: 5, min: 45, max: 65, by: ['council', 'navy', 'supply', 'bigjob', 'trident'], keep: 6 }, // keep : les derniers, gardés pour l'écran
   pullMonths: 12, // traction d'une compagnie (victoire « La flotte fantôme ») : ce qu'elle a fait descendre la jauge sur 12 mois
   // Poids qui monte avec la répétition (choix du propriétaire 2026-12-09 : « minimal la première fois, de plus en plus

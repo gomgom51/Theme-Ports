@@ -534,3 +534,5 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   - **The Shadow pulls harder**: pirates supplied about twice a year from year two (-8 each, v0.110), and five points off the neutral point each time (v0.113): 45 or 50 at the end in 17 of 19
     final states. « Loi du silence » now smothers every good deed (v0.116), 75 times in the 26 games.
   - Lowering the 75 to 60 alone would change nothing in these games. Respect bought more often (13 of 26 against 6 of 20, by the sole master each time it is known) may be luck.
+  - **Decided** (owner, 2027-01-01): no compass in Respect's victory any more; two navy operations during the six months instead ([15](../mechanics/15-victories-honours.md), owner's
+    notes). Not replayed yet.

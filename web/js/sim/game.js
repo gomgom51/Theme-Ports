@@ -77,7 +77,7 @@ import { brawlDaily } from './brawl.js';
 import { stuntsCheck, tourArrived, tourUnload } from './stunts.js';
 import { maybeBigOffer, bigCargo, bigDaily } from './bigjob.js';
 import { honoursDaily, armadaHour, useMoralCredit, moralCredit, onDelivered, onPortDeal, onStain, onEliminated, onAid, onVoyageProfit, onTripPaid, DEEDS, HONOURS } from './honours.js';
-import { levelsDaily, victoryDaily } from './victory.js';
+import { levelsDaily, victoryDaily, victoryOn, navyWon, VICTORY, VICTORY_INFO } from './victory.js';
 import { advisorsDaily, newAdvisor } from './advisors.js';
 import { takeoverDaily, aiTakeover } from './takeover.js';
 import { forcedSales, aiForcedSale } from './forcedsale.js';
@@ -184,7 +184,7 @@ export function newGame(opts, ctx) {
       id: i, name: c.name, captain: c.captain || '', color: c.color || COMPANY_COLORS[i], logo: c.logo || COMPANY_LOGOS[i], human: !!c.human, mood: c.mood || null,
       homePort: c.homePort, flag, cash: diff.cash, debt: 0,
       reputation: Math.min(START_TRUST, startVirtue(flag)), confidence: START_TRUST, virtue: startVirtue(flag),
-      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, autoFuel: { fuel: null, elec: null }, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, autoRepay: 0, creditOn: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, stunts: null, hostileSeen: false,
+      portsServed: [c.homePort], delivered: 0, late: 0, bankrupt: false, bankNotice: 0, emptyUntil: 0, autoFuel: { fuel: null, elec: null }, depot: null, brokerAlerts: [], futureDone: [], hullBans: {}, lastBuyout: null, perShip: null, siegeTold: false, autoRepay: 0, creditOn: false, taxLoss: 0, taxWarned: 0, sizeWarned: [], riskWarned: {}, bidWait: {}, legendHold: null, legendTold: null, stunts: null, repNavy: null, hostileSeen: false,
       harbours: [], guests: [], // les ports gagnés chez Petruța (sim/trident/prizes.js) ; ceux de ses associées, un été (pairs.js)
       mandate: null, // la parole de Grace : un an de contrats du Conseil maritime (sim/trident/mandate.js)
       sealBroken: false, // sa cargaison confidentielle vendue à un gang (sim/trident/elsewhere.js)
@@ -997,8 +997,9 @@ function deliverContract(state, ship, rng, notes) {
   const full = !c.charity?.granary && charityDelivered(state, company, ship, c, penalty > 0); // aide d'urgence : réputation et bonne presse
   if (full) note(state, notes, 'charity', ship, `Vous avez servi en entier l'appel de ${c.charity.name} à ${portName(c.to)} : ses ${full} livraisons comptent ${HONOURS.aidFull} fois pour « ${DEEDS.aide.name} ».`);
   const helped = navyDelivered(state, company, c, penalty > 0, notes); // une cargaison promise à la marine (sim/navy.js)
-  if (helped) note(state, notes, 'info', ship, helped.all
-    ? `L'opération de la marine a réussi grâce à vous (${navyName(helped.op)}) : le calme pour ${NAVY.gone} jours, et ${NAVY.order} points de cap moral.`
+  if (helped) note(state, notes, 'info', ship, helped.all && company.repHold && victoryOn(state, 'reputation')
+    ? `L'opération de la marine a réussi grâce à vous (${navyName(helped.op)}) : le calme pour ${NAVY.gone} jours, et ${NAVY.order} points de cap moral. Pour « ${VICTORY_INFO.reputation.name} » : ${navyWon(company)} sur ${VICTORY.repNavy}.`
+    : helped.all ? `L'opération de la marine a réussi grâce à vous (${navyName(helped.op)}) : le calme pour ${NAVY.gone} jours, et ${NAVY.order} points de cap moral.`
     : `Cargaisons arrivées pour la marine (${navyName(helped.op)}) : ${navyDone(helped.op)} sur ${helped.op.cargoes.length}. Les autres d'ici le ${formatDate(helped.op.until, true)}.`);
   if (c.councilTo) { // portée ailleurs (sim/trident/elsewhere.js) : ni à l'heure ni en retard aux yeux du marché
     deliveredElsewhere(state, company, c, rng);

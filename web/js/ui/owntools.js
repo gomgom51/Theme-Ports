@@ -10,7 +10,7 @@ import { FAMILY, FAMILY_MOVES, FAMILY_IDS, familyCheck, buyFamily, councilAhead 
 import { ownPrice } from '../sim/owntools.js';
 import { proofProgress } from '../sim/proofs.js';
 import { RECORDS } from '../sim/honours.js';
-import { VICTORY_INFO, shadowReady } from '../sim/victory.js';
+import { VICTORY, VICTORY_INFO, victoryOn, navyWon, navyLeft, shadowReady } from '../sim/victory.js';
 import { MOVES, contestStops } from '../sim/warroom.js';
 import { DARK_FLAGS, starIn } from '../sim/mafia.js';
 import { councilNextAt, seatOf } from '../sim/council.js';
@@ -68,6 +68,9 @@ function planOf(app, x) {
 const GONE = () => monthsOf30(NAVY.gone);
 const won = (x) => (x.kind === 'sea' ? `Les ${NAVY.cargoes} cargaisons arrivées, plus de pirates pendant ${GONE()} mois (${navyName(x)}).` : `Les ${NAVY.cargoes} cargaisons arrivées, le gang quitte ${navyName(x)} pour ${GONE()} mois.`);
 const TO_YOU = 'Les cargaisons ne sont qu\'à vous. Les quatre pays de la flotte fantôme restent hors d\'atteinte.';
+// Ce qu'une opération fait pour « La plus respectée » (sim/victory.js navyLeft) : dit avant de payer, elle ne compte qu'une fois 100 atteint.
+const forRespect = (state, me) => (!victoryOn(state, 'reputation') || !navyLeft(me) ? null
+  : h('span', me.repHold ? `Elle compte pour « ${VICTORY_INFO.reputation.name} » : ${navyWon(me)} sur ${VICTORY.repNavy} réussies.` : `Pour « ${VICTORY_INFO.reputation.name} », elle ne compte qu'une fois son compte à rebours parti : réputation 100, niveau ${VICTORY.repLevel + 1}.`));
 /** fire(texte, prêt, action) : le bouton « Lancer » du QG stratégique. */
 export function navyOrder(app, fire) {
   const { state } = app, me = state.companies[app.ui.activeCompany], op = navyOp(state, me.id);
@@ -80,7 +83,7 @@ export function navyOrder(app, fire) {
     h('div.war-row', [h('span.war-lbl', 'Quelle mer'), list('mers', R.seas.map(row))]),
     h('div.war-row', [h('span.war-lbl', 'Ou quel port'), list('ports', R.gangs.map(row))]),
     pays('Ce que vous payez', call ? `Rien : c'est la marine qui vous appelle, jusqu'au ${date(call.until, true)}.` : [h('b', money(price)), ' ', h('span', 'pour lancer l\'opération')]),
-    pays('Ce que vous gagnez', [h('span', ready ? `${NAVY.order} points de cap moral, et ${money(plan.reduce((a, k) => a + k.pay, 0))} de fret pour les ${NAVY.cargoes} cargaisons.` : `${NAVY.order} points de cap moral, et le fret d'habitude pour chaque cargaison.`), ' ', h('span', restText(state, 1))]),
+    pays('Ce que vous gagnez', [h('span', ready ? `${NAVY.order} points de cap moral, et ${money(plan.reduce((a, k) => a + k.pay, 0))} de fret pour les ${NAVY.cargoes} cargaisons.` : `${NAVY.order} points de cap moral, et le fret d'habitude pour chaque cargaison.`), ' ', h('span', restText(state, 1)), ' ', forRespect(state, me)]),
   ], [
     x ? h('div', [h('b', won(x))]) : h('div', [h('div.war-line', call ? 'La marine demande votre aide pour chasser des pirates ou un gang : portez-lui de quoi tenir.' : 'Aidez la marine à chasser les pirates d\'une mer, ou le gang d\'un port : portez-lui de quoi tenir.'), why ? null : h('b', 'Choisissez une mer ou un port.')]),
     x && ready ? h('div.small', [h('span', `À porter avant le ${date(state.t + NAVY.days * 24, true)} :`), ...plan.map((k) => h('div', [GOODS[k.good].icon, ' ', h('span', `${GOODS[k.good].name} : ${tonnes(k.qty)}, de ${portName(k.from)} à ${portName(k.to)}`), ' · ', h('b', money(k.pay))]))]) : null,
@@ -102,7 +105,7 @@ function navyRunning(app, op, fire) {
         note: x.done ? 'arrivée' : !c ? 'bientôt proposée' : s ? `à bord du ${s.name}` : 'personne ne l\'a prise', pick: () => (s ? app.open('ship', s.id) : app.open('port', c.from)) });
     }))]),
     pays('Vous avez payé', op.price ? money(op.price) : 'Rien : c\'est la marine qui a appelé.'),
-    pays('Ce que vous gagnez', [h('span', `${NAVY.order} points de cap moral à la dernière, et le fret de chacune.`), ' ', h('span', restText(state, 1))]),
+    pays('Ce que vous gagnez', [h('span', `${NAVY.order} points de cap moral à la dernière, et le fret de chacune.`), ' ', h('span', restText(state, 1)), ' ', forRespect(state, state.companies[op.by])]),
   ], [
     h('div', [h('b', `${navyName(op)} : ${n} sur ${op.cargoes.length} arrivées, jusqu'au ${date(op.until, true)}.`)]),
     left ? h('div.small', 'Elles vous attendent dans les contrats de leur port, et parmi les opportunités.') : null,

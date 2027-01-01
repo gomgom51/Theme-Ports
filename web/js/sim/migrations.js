@@ -34,6 +34,7 @@ import { icebergShip } from '../data/eggs.js';
 import { seedDefects, syncCondition, stepCondition } from './defects.js';
 import { ORDERS } from './orders.js';
 import { ORDER } from './order.js';
+import { VICTORY } from './victory.js';
 
 export const SAVE_VERSION = 12;
 
@@ -291,6 +292,8 @@ function fillDefaults(state) {
     c.futureDone ??= []; // contrats d'avenir livrés à l'heure (bonus de confiance, sim/tech.js)
     c.lastBuyout ??= null; c.sizeWarned ??= []; c.riskWarned ??= {}; c.hostileSeen ??= false; c.bidWait ??= {}; // rachats : un réussi par an, concurrents déjà signalés à l'approche de la taille requise, dernier avis « peut vous racheter » par concurrent, scène de l'offre déjà vue, attente après un refus des actionnaires par cible (sim/takeover.js)
     c.stunts ??= null; // ses exploits, tirés au premier compte à rebours de la légende (sim/stunts.js), 0.110
+    c.repNavy ??= null; delete c.repLowTold; if (c.repHold) { delete c.repHold.low; delete c.repHold.lowTold; } // « La plus respectée », 0.117 : ses opérations de la marine, comptées au prochain jour (sim/victory.js navyCount) ; le cap moral n'y compte plus
+    if (c.advisor?.steps?.navy && !(c.repNavy >= VICTORY.repNavy)) delete c.advisor.steps.navy; // l'étape de Grace suivait le cap moral
     c.legendHold ??= null; c.legendTold ??= null; // « Compagnie légendaire » : compte à rebours des cinq records ({ since, told }), dernière annonce
     c.secretInfamy ??= 0; // dossier secret des affaires noires (sim/shadow.js) ; l'infamie déjà là reste publique
     if (c.human) c.advisor ??= newAdvisor(true); else c.advisor ??= null; // conseiller (sim/advisors.js) : Petruța d'office, point vert, sans fenêtre de choix

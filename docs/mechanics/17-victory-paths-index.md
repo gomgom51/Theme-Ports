@@ -32,7 +32,7 @@ A rule change usually touches both: `victoryProgress` (the steps on the victory 
 | Blacklist `BLACKLIST.infamy`, stars `starIn` / `DARK_FLAGS`, order `ORDER`, `orderOf` | `sim/shadow.js`, `sim/mafia.js`, `sim/order.js` | shadow |
 | The family's moves `FAMILY`, `FAMILY_MOVES`, `buyFamily`, `familyDaily`, `councilAhead`; reader `familyOn` (reports, council, customs tips) | `sim/family.js`, `sim/order.js`; bought in the war room, `ui/owntools.js` | shadow |
 | Tools of the war room's second row: `OWN` (price, once a year), `callNavy` (call the navy); `REOPEN`, `startReopen`, `reopenDaily`, `duelOf` (reopen a record) | `sim/owntools.js`, `sim/navy.js`, `sim/reopen.js` | reputation, legend |
-| Respect's compass line: `VICTORY.repOrder` 75, `repLow`; the navy's operations `NAVY`, `navyDaily`, `navyDelivered` | `sim/victory.js`, `sim/navy.js` | reputation |
+| Respect's two navy operations: `VICTORY.repNavy`, `navyWon`, `navyLeft` (`company.repNavy`); the operations `NAVY`, `navyDaily`, `navyDelivered` | `sim/victory.js`, `sim/navy.js` | reputation |
 | Pirates supplied: `SUPPLY`, `startSupply`, `supplyMet`, `watchSupply` | `sim/supplies.js` | shadow |
 | The war chest: `CHEST`, `buyDistressed`, `chestOf`, `raidCash`, `payRaid` | `sim/chest.js`, `sim/takeover.js` | domination |
 | The stunts: `STUNTS`, `drawStunts`, `stuntState`, `stuntsCheck`, `tourArrived`, `fightWon` | `sim/stunts.js` | legend |

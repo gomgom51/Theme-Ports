@@ -22,7 +22,7 @@ import { nearDeed, nearRecord, nearHonour, assetsLeft, landsLeft, bonusFades, st
 import { nextLesson, setWheels, wheelsDue, wheelsOf, wheelsOn, withoutWheels, yearsDone } from './wheels.js';
 import { cheersDaily, passCheers, cheered, praiseLine, CHEER, monthsLeft, heldMonths } from './advisorcheer.js';
 import { netWorth, assetWorth, shipsOf, ownShips, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit, loanRate, dry, repCap, TRUST, activeCompanies } from './core.js';
-import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, shadowLead, shadowReady, legendFrozen, dominationRivals } from './victory.js';
+import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, shadowLead, shadowReady, legendFrozen, dominationRivals, navyWon, navyLeft } from './victory.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { ORDER, COUNCIL, orderOf, pullOf, familyOn } from './order.js';
 import { councilWaits } from './council.js';
@@ -485,18 +485,19 @@ function routeOf(state, c, id) {
         () => { const x = near(); return sayOf(id, x ? 'deeds' : 'deedsOpen', { p: x && DEEDS[x.d].name, k: deeds, n: VICTORY.repDeeds }); },
         () => { const x = near(); return x ? `Hauts faits : ${deeds} / ${VICTORY.repDeeds} · le plus proche : ${DEEDS[x.d].name} (${x.p.text})` : `Hauts faits : ${deeds} / ${VICTORY.repDeeds}`; },
         () => deeds >= VICTORY.repDeeds, { count: () => [deeds, VICTORY.repDeeds] }),
-      // Les six mois ne comptent que le cap moral à VICTORY.repOrder ou plus (choix du propriétaire 2026-12-28).
-      stage('navy', 'Aider la marine', `Le cap moral à ${VICTORY.repOrder} ou plus`, 'war',
-        () => `Les ${months} mois de la victoire ne comptent que les jours où le cap moral est à ${VICTORY.repOrder} ou plus. La marine appelle la mieux réputée tous les ${NAVY.every} jours : ${NAVY.cargoes} cargaisons livrées, et il monte de ${NAVY.order} points. Au QG stratégique, vous pouvez l'appeler vous-même.`,
-        say('navyStep', { n: NAVY.cargoes, k: NAVY.order }),
-        () => { const op = navyOp(state, c.id), now = `Cap moral : ${Math.round(orderOf(state))} / ${VICTORY.repOrder}`; return op ? `${now} · cargaisons de la marine : ${navyDone(op)} / ${op.cargoes.length}` : now; },
-        () => orderOf(state) >= VICTORY.repOrder, { wait: ADVISE.wait.grow, count: () => [Math.round(orderOf(state)), VICTORY.repOrder] }),
-      stage('hold', 'Tenir 100', `Réputation 100, niveau ${up + 1} et cap moral à ${VICTORY.repOrder}, puis ${months} mois à 100`, 'war',
-        () => `Sous 100, vous avez ${grace} jours pour y revenir, sinon le compte repart de zéro. Si on sème le doute contre vous, ou si le cap moral passe sous ${VICTORY.repOrder}, il attend seulement. Au Conseil maritime, votre voix peut ajouter ${COUNCIL.backBoost} points pendant ${COUNCIL.backDays} jours.`,
+      // Deux opérations de la marine, une fois à 100 (choix du propriétaire 2027-01-01 : le cap moral ne compte plus). Avant, elles ne
+      // comptent pas : Grace dit d'abord de monter à 100.
+      stage('navy', 'Aider la marine', `${VICTORY.repNavy} opérations de la marine, une fois à 100`, 'war',
+        () => `À 100, la victoire demande ${months} mois et ${VICTORY.repNavy} opérations de la marine : ${NAVY.cargoes} cargaisons livrées à temps chacune. La marine appelle la compagnie la mieux réputée tous les ${NAVY.every} jours ; au QG stratégique, vous pouvez l'appeler vous-même. Une opération réussie le reste.`,
+        () => (c.repHold ? sayOf(id, 'navyStep', { n: NAVY.cargoes, k: VICTORY.repNavy }) : sayOf(id, 'navyWait', { n: VICTORY.repNavy, lv: up + 1 })),
+        () => { const op = navyOp(state, c.id), now = c.repHold || c.repNavy ? `Opérations de la marine : ${navyWon(c)} / ${VICTORY.repNavy}` : `Réputation ${Math.floor(c.reputation ?? 0)} / 100`; return op ? `${now} · cargaisons de la marine : ${navyDone(op)} / ${op.cargoes.length}` : now; },
+        () => !navyLeft(c), { wait: ADVISE.wait.grow, count: () => [navyWon(c), VICTORY.repNavy] }),
+      stage('hold', 'Tenir 100', `Réputation 100 et niveau ${up + 1}, puis ${months} mois à 100`, 'war',
+        () => `Sous 100, vous avez ${grace} jours pour y revenir, sinon le compte repart de zéro. Si on sème le doute contre vous, il attend seulement. Au Conseil maritime, votre voix peut ajouter ${COUNCIL.backBoost} points pendant ${COUNCIL.backDays} jours.`,
         say('hold', { n: months }),
         () => {
           const rep = Math.floor(c.reputation ?? 0);
-          const all = `Réputation ${rep} · niveau ${lv + 1} / ${up + 1} · cap moral ${Math.round(orderOf(state))} / ${VICTORY.repOrder}`;
+          const all = `Réputation ${rep} · niveau ${lv + 1} / ${up + 1} · opérations de la marine ${navyWon(c)} / ${VICTORY.repNavy}`;
           return c.repHold ? `${all} · ${Math.floor(heldMonths(state, c.repHold))} / ${months} mois` : all;
         }),
     ];
@@ -889,13 +890,13 @@ function pathTips(state, c) {
     if (orderOf(state) < ORDER.low[0] && !familyOn(state, 'silence')) add('shadow', sayOf(id, 'order'));
     const oil = shipsOf(state, c.id).some((s) => (s.st?.trips || []).some((tr) => tr.d0 >= state.t - MONTH && OIL_GOODS.includes(tr.good)));
     if (oil) add('contracts', sayOf(id, 'oil'));
-    // La marine (sim/navy.js) : les cargaisons promises, puis l'outil du QG stratégique tant que le cap moral reste sous ce que demande
-    // la victoire. Son appel, lui, se dit le jour même (momentsOf).
+    // La marine (sim/navy.js) : les cargaisons promises, puis l'outil du QG stratégique tant qu'il en manque à la victoire
+    // (100 atteint : avant, elles ne comptent pas). Son appel, lui, se dit le jour même (momentsOf).
     const op = navyOp(state, c.id);
     if (op) add('war', sayOf(id, 'navyNow', { n: op.cargoes.length - navyDone(op), date: formatDate(op.until, true) }), { now: op.until - state.t < MONTH });
-    if (!op && !navyCall(state, c.id) && orderOf(state) < VICTORY.repOrder && fresh(A, 'navy') && !navyWhy(state, c.id) && spare(state, c)) {
+    if (!op && !navyCall(state, c.id) && c.repHold && navyLeft(c) > 0 && fresh(A, 'navy') && !navyWhy(state, c.id) && spare(state, c)) {
       const R = navyRows(state, c.id), best = [...R.seas, ...R.gangs].find((r) => !r.why);
-      if (best) add('war', sayOf(id, 'navy', { n: NAVY.cargoes, k: NAVY.order }));
+      if (best) add('war', sayOf(id, 'navy', { n: NAVY.cargoes, k: VICTORY.repNavy }));
     }
   } else if (id === 'leo') {
     // Le compte à rebours court et il lui reste des exploits (sim/stunts.js) : le plus avancé d'abord.

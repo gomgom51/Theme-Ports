@@ -5,7 +5,7 @@ import { victoryArt } from './victoryart.js';
 import { leaderPortrait } from './leaders.js';
 import { companyFigure } from './figures.js';
 import { tr } from '../i18n.js';
-import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, roadPct, shadowLead, shadowReady, shadowFrozen, legendFrozen, repGraceLeft, repLow, levelOf } from '../sim/victory.js';
+import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, roadPct, shadowLead, shadowReady, shadowFrozen, legendFrozen, repGraceLeft, navyWon, navyLeft, levelOf } from '../sim/victory.js';
 import { closeness } from '../sim/closeness.js';
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, HONOURS, deedCount, recordHolder, hon, armadaTrack, moralCredit, MORAL, honoursHeld, IMAGE, doublesNote, firstsNote, badgesNote, legendCount } from '../sim/honours.js';
 import { repCap, TRUST, imageValue, infamyTotal, doubtLeft, shipsOf } from '../sim/core.js';
@@ -31,6 +31,7 @@ import { TAKEOVER, chestOf } from '../sim/takeover.js';
 import { familyNote, toolKey } from './owntools.js';
 import { stuntLine } from './stunts.js';
 import { STUNTS, STUNT_IDS, stuntsDone, stuntsLeft } from '../sim/stunts.js';
+import { NAVY } from '../sim/navy.js';
 import { monthsOf30 } from '../sim/format.js';
 
 const D = 24;
@@ -50,7 +51,7 @@ function missing(state, c, kind) {
   if (kind === 'reputation') return [levelOf(c) < V.repLevel ? `le niveau ${V.repLevel + 1}` : null,
     count(V.repDeeds - deedCount(c), 'un haut fait', (n) => `${n} hauts faits`),
     c.repHold ? null : count(Math.ceil(100 - c.reputation), 'un point de réputation', (n) => `${n} points de réputation`),
-    !c.repHold && repLow(state) ? `le cap moral à ${V.repOrder} (aujourd'hui ${Math.round(orderOf(state))})` : null];
+    c.repHold ? count(navyLeft(c), 'une opération de la marine', (n) => `${n} opérations de la marine`) : null];
   if (kind === 'legend') {
     const n = V.legendRecords - legendCount(state, c); // cinq records : roadLine dit que le compte à rebours attend la preuve
     return [count(n, 'un record', (k) => `${k} records`), n > 0 && legendFrozen(state, c) ? 'la preuve d\'un record contesté' : null,
@@ -80,7 +81,6 @@ function roadLine(state, c, kind, p) {
   if (kind === 'reputation' && c.repHold && c.doubt && c.rumor) return `Compte à rebours en attente : encore ${doubtLeft(c)} livraisons à l'heure pour effacer le doute.`;
   if (kind === 'reputation' && c.repHold && c.doubt) return 'Compte à rebours en attente : réputation à ramener à 100.';
   if (kind === 'reputation' && repGraceLeft(state, c) != null) return `Réputation à ramener à 100 d'ici ${repGraceLeft(state, c)} j, sinon le compte à rebours repart de zéro.`;
-  if (kind === 'reputation' && c.repHold && repLow(state)) return `Compte à rebours en attente : le cap moral à ramener à ${VICTORY.repOrder} (aujourd'hui ${Math.round(orderOf(state))}).`;
   if (kind === 'shadow' && state.shadowHold && c.blacklisted && shadowFrozen(c)) return 'Compte à rebours en attente : une étoile de gang à regagner.';
   const miss = missing(state, c, kind).filter(Boolean);
   if (miss.length) return ['Il manque : ', ...miss.flatMap((m, i) => [i ? ', ' : null, h('span', m)])];
@@ -105,12 +105,12 @@ function raceProgress(state, c, kind, p) {
 // La victoire en une ligne ; la règle entière, et ce qui l'accompagne, au survol.
 const SHORT = {
   domination: () => 'Racheter, briser ou voir tomber tous vos concurrents.',
-  reputation: () => `${VICTORY.repDeeds} hauts faits, puis une réputation de 100 pendant ${monthsOf30(VICTORY.repHoldDays)} mois, le cap moral à ${VICTORY.repOrder} ou plus.`,
+  reputation: () => `${VICTORY.repDeeds} hauts faits et une réputation de 100, puis ${monthsOf30(VICTORY.repHoldDays)} mois à tenir et ${VICTORY.repNavy} opérations de la marine à réussir.`,
   legend: () => `Tenir ${VICTORY.legendRecords} des ${RECORD_IDS.length} records pendant ${monthsOf30(VICTORY.legendHoldDays)} mois, et réussir ${STUNTS.drawn} exploits.`,
   shadow: () => `${DARK_FLAGS.length} gangs derrière vous, et le cap moral à ${VICTORY.shadowOrder}.`,
 };
 const RULES = {
-  reputation: () => [`Réputation ordinaire plafonnée à 95 ; chacun des cinq premiers hauts faits (plus bas) relève le plafond d'un point, jusqu'à 100, et la cible de votre confiance de ${TRUST.deed} points. Niveau ${VICTORY.repLevel + 1} : ${OFFICE_TIERS[VICTORY.repLevel].name.toLowerCase()} (${money(OFFICE_TIERS[VICTORY.repLevel].min)} de valeur nette, un niveau atteint est acquis). Une fois 100 atteint, le compte à rebours de ${monthsOf30(VICTORY.repHoldDays)} mois démarre ; retombée sous 100 (retards, scandale, dénigrement), votre réputation a ${VICTORY.repHoldGrace} jours pour y revenir, sinon il repart de zéro. Seuls comptent les jours où le cap moral est à ${VICTORY.repOrder} ou plus ; en dessous, le compte à rebours attend. Au conseil maritime, le siège qui tient peut se faire soutenir à son tour de l'année : ${COUNCIL.backBoost} points de plus pour la tenue pendant ${COUNCIL.backDays} jours.`],
+  reputation: () => [`Réputation ordinaire plafonnée à 95 ; chacun des cinq premiers hauts faits (plus bas) relève le plafond d'un point, jusqu'à 100, et la cible de votre confiance de ${TRUST.deed} points. Niveau ${VICTORY.repLevel + 1} : ${OFFICE_TIERS[VICTORY.repLevel].name.toLowerCase()} (${money(OFFICE_TIERS[VICTORY.repLevel].min)} de valeur nette, un niveau atteint est acquis). Une fois 100 atteint, le compte à rebours de ${monthsOf30(VICTORY.repHoldDays)} mois démarre ; retombée sous 100 (retards, scandale, dénigrement), votre réputation a ${VICTORY.repHoldGrace} jours pour y revenir, sinon il repart de zéro. Pendant ce temps ou après, ${VICTORY.repNavy} opérations de la marine sont à réussir (${NAVY.cargoes} cargaisons chacune) : elles ne comptent qu'une fois 100 atteint, et une opération réussie le reste. La marine appelle la compagnie la mieux réputée tous les ${monthsOf30(NAVY.every)} mois ; le QG stratégique peut aussi l'appeler. Au conseil maritime, le siège qui tient peut se faire soutenir à son tour de l'année : ${COUNCIL.backBoost} points de plus pour la tenue pendant ${COUNCIL.backDays} jours.`],
   legend: () => [`${countTip()} ${doublesNote()} ${firstsNote()} ${badgesNote()} Cinq records, puis les garder ${monthsOf30(VICTORY.legendHoldDays)} mois : tout le monde est prévenu au départ du compte à rebours, qui repart de zéro si un record est perdu. ${STUNTS.drawn} exploits, tirés parmi ${STUNT_IDS.length} au premier départ, sont à réussir pendant ce temps ou après ; un exploit réussi le reste.`],
   shadow: (state) => [`La liste noire tombe quand l'infamie atteint son maximum (affaires noires) : on vous prévient juste avant la ligne. Une compagnie de la liste noire ne rachète plus personne ; rachetée, elle est démantelée. Chaque gang vous donne une étoile de confiance (✮1 à ✮4) : colis, services puis affaires noires de sa ville ; une affaire trouvée par la douane en fait perdre une (à ✮3, seulement vos missions vers ✮4). Le cap moral baisse avec chaque affaire noire, colis, mois sur la liste, méfait et grosse affaire ; il remonte avec les aides d'urgence, les dénonciations, les hauts faits, les compagnies très respectées, le conseil maritime, et chaque mois tout seul vers son point neutre (${restOf(state)}). Tout le monde est prévenu à ${ORDER.low[0]} et à ${ORDER.low[1]}. Sur la liste noire et ✮4 dans les quatre pays, les coups de la famille (plus bas) étouffent pour six mois les bonnes actions, les mesures du conseil ou les tuyaux à la douane.`],
 };
@@ -130,7 +130,8 @@ const chestCount = (c) => (chestOf(c) > 0 ? ['Trésor de guerre', money(chestOf(
  * la console du QG stratégique, avec le bouton-poussoir de son outil et où en est votre compagnie. */
 export function victoryHead(app, kind) {
   const { state } = app, info = VICTORY_INFO[kind], on = shownOn(state, kind), me = state.companies[app.ui.activeCompany];
-  const race = raceOrder(state, kind).filter((x) => x.alive), i = race.findIndex((x) => x.c === me), counts = [COUNT[kind](state, me), kind === 'domination' ? chestCount(me) : kind === 'legend' && me.stunts ? ['Exploits', `${stuntsDone(me)} / ${STUNTS.drawn}`] : null].filter(Boolean);
+  const race = raceOrder(state, kind).filter((x) => x.alive), i = race.findIndex((x) => x.c === me), counts = [COUNT[kind](state, me), kind === 'domination' ? chestCount(me) : kind === 'legend' && me.stunts ? ['Exploits', `${stuntsDone(me)} / ${STUNTS.drawn}`]
+    : kind === 'reputation' && (me.repHold || me.repNavy) ? ['Opérations de la marine', `${navyWon(me)} / ${VICTORY.repNavy}`] : null].filter(Boolean);
   return h('div.vt', { 'data-vic': kind, class: on ? null : 'off' }, [
     h('div.vt-in', [victoryArt(kind), h('span.vt-medal', info.icon), h('div.vt-txt', { title: tips([info.text, ...(RULES[kind]?.(state) || [])]) }, [h('h2', info.name), h('p', SHORT[kind]())])]),
     h('div.war-cards.war-own.vt-lip', [h('span.war-own-lbl', 'QG stratégique'), toolKey(app, kind), h('span.vt-counts', [

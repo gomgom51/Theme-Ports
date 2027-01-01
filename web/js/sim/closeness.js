@@ -15,7 +15,7 @@ import { HOURS_PER_DAY } from './util.js';
 import { assetWorth, levelOf, infamyTotal, activeCompanies, netCash } from './core.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { PORTS } from '../data/ports.js';
-import { VICTORY, VICTORY_KINDS, victoryOn, dominationRivals, shadowLead, shadowReady, shadowFrozen, legendFrozen, repLow, setRoad } from './victory.js';
+import { VICTORY, VICTORY_KINDS, victoryOn, dominationRivals, shadowLead, shadowReady, shadowFrozen, legendFrozen, navyWon, navyLeft, setRoad } from './victory.js';
 import { TAKEOVER, OFFERS, mayBuy, sizeRatio, takeoverOdds, takeoverPrice, takeoverFee, chestOf, pendingBid, breakOf, breakerOf, overLimit, reprieveOf, bidWaitOf } from './takeover.js';
 import { RECORDS, RECORD_IDS, recordHolder, recordWeight, legendCount, duelOf, BADGES, DEEDS, DEED_IDS, EVIL, EVIL_IDS, hon, deedCount } from './honours.js';
 import { DARK_FLAGS, MAFIA, starIn, ladderOf, rungs, familyIn } from './mafia.js';
@@ -32,7 +32,8 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v || 0));
 export const ROAD = {
   last: 25,                                     // la dernière ligne droite, sur chaque chemin (le reste, 75 : tout préparer)
   level: 10,                                    // le niveau de bureau demandé (réputation, seul maître)
-  reputation: { deed: 9, rep: 20, from: 50 },   // chaque haut fait (cinq) ; la réputation, de `from` à 100
+  reputation: { deed: 9, rep: 20, from: 50, navy: 5 }, // chaque haut fait (cinq) ; la réputation, de `from` à 100 ; chacune des deux
+                                                // opérations de la marine (sim/victory.js navyLeft), prise sur la dernière ligne droite
   legend: { place: 15, chase: 10, proof: 5, stunt: 4 }, // une des cinq places de record : tenue ; au plus, tant qu'elle ne l'est pas ;
                                                 // ce que perd un record contesté tant que sa preuve n'est pas refaite ;
                                                 // chacun des trois exploits (sim/stunts.js), pris sur la dernière ligne droite
@@ -70,13 +71,12 @@ export function levelPart(state, c, want, more = 0) {
   const need = OFFICE_TIERS[want].min, from = lg(Math.min(c.history?.[0]?.nw ?? TAKEOVER.minWorth, need / 2));
   return part('level', null, levelOf(c) >= want ? 1 : (lg(assetWorth(state, c.id) + more) - from) / (lg(need) - from), ROAD.level);
 }
-// Le compte à rebours d'un chemin : les jours tenus. Il attend sans repartir de zéro (wait) tant que le cap moral est sous 75
-// pour « La plus respectée » (repLow), qu'un doute semé tient la réputation sous 100, qu'une enquête vise un record qu'il lui faut, ou qu'une étoile tombée n'est pas regagnée
+// Le compte à rebours d'un chemin : les jours tenus. Il attend sans repartir de zéro (wait) tant qu'un doute semé tient la réputation sous 100, qu'une enquête vise un record qu'il lui faut, ou qu'une étoile tombée n'est pas regagnée
 // (sim/victory.js, QG stratégique). left : les jours qui restent, null s'il ne court pas.
 function holdPart(state, c, kind, pts = ROAD.last) {
   const days = { reputation: VICTORY.repHoldDays, legend: VICTORY.legendHoldDays, shadow: VICTORY.shadowHoldDays }[kind];
   const H = kind === 'reputation' ? c.repHold : kind === 'legend' ? c.legendHold : shadowReady(c) || (c.blacklisted && shadowFrozen(c)) ? state.shadowHold : null;
-  const wait = !!H && (kind === 'reputation' ? !!c.doubt || repLow(state) : kind === 'legend' ? legendFrozen(state, c) : shadowFrozen(c));
+  const wait = !!H && (kind === 'reputation' ? !!c.doubt : kind === 'legend' ? legendFrozen(state, c) : shadowFrozen(c));
   const held = H ? Math.min(days, (state.t - H.since) / D) : 0;
   return { ...part('hold', null, held / days, pts), left: H && !wait ? days - held : null };
 }
@@ -132,12 +132,13 @@ function legendRoad(state, c) {
 // « La plus respectée » : le niveau, les cinq hauts faits les plus avancés, la réputation vers 100 (faite tant que la tenue
 // court à 100, soutien du conseil compris), puis le compte à rebours.
 function repRoad(state, c) {
-  const R = ROAD.reputation, H = hon(c), hold = holdPart(state, c, 'reputation');
+  const R = ROAD.reputation, H = hon(c), hold = holdPart(state, c, 'reputation', ROAD.last - VICTORY.repNavy * R.navy);
   const deeds = DEED_IDS.map((id) => part('deed', id, H.deeds?.[id] ? 1 : DEEDS[id].progress(state, c).frac, R.deed))
     .sort((a, b) => b.frac - a.frac).slice(0, VICTORY.repDeeds);
   const at100 = !!c.repHold && !c.doubt && c.repHold.below == null;
-  const parts = [levelPart(state, c, VICTORY.repLevel), ...deeds, part('rep', null, at100 ? 1 : ((c.reputation ?? R.from) - R.from) / (100 - R.from), R.rep), hold];
-  return { frac: total(parts), eta: hold.left, parts, done: deedCount(c) };
+  const parts = [levelPart(state, c, VICTORY.repLevel), ...deeds, part('rep', null, at100 ? 1 : ((c.reputation ?? R.from) - R.from) / (100 - R.from), R.rep), hold,
+    part('navy', null, navyWon(c) / VICTORY.repNavy, VICTORY.repNavy * R.navy)];
+  return { frac: total(parts), eta: !navyLeft(c) ? hold.left : null, parts, done: deedCount(c) };
 }
 // « La flotte fantôme » : l'infamie vers la liste noire, les missions vers ✮4 dans chaque pays, l'ordre des mers vers sa
 // ligne (la jauge du monde : elle ne compte que pour une compagnie de la liste noire), puis le compte à rebours. Une autre
