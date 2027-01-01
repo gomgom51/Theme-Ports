@@ -156,7 +156,7 @@ export const SUBJECTS = {
       max: 'Des avantages pour rien, capitaine ! Prenez ceux qui sont sur votre route !',
       petruta: (x) => `Avec « ${x.spotless} », la banque prête ${x.creditUp} de plus. … C'est un début.`, // mots du propriétaire (2026-12-30)
       grace: (x) => `${x.deeds} de ceux-là, et plus rien ne vous retient sous 100 ! J'ai attendu des années quelqu'un comme vous !`,
-      leo: 'De jolies médailles. Moi, je collectionne les trophées : sur notre route, seuls les records comptent.',
+      leo: 'Ce sont de jolies médailles, mais sur votre route, seuls les records comptent.',
       viktor: 'Des hauts faits. Comme c\'est mignon.',
     },
     way: {

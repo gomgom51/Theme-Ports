@@ -5467,7 +5467,7 @@ export default {
   "« {0} » relève votre crédit de {1} de votre flotte. … Bine.": "“{0}” raises your credit by {1} of your fleet. … Bine.",
   "{0} de ceux-là, et plus rien ne vous retient sous 100 ! J'ai attendu des années quelqu'un comme vous !": "{0} of these, and nothing holds you under 100 any more! I have waited years for someone like you!",
   // Leo, depuis que la légende ne compte plus que les records (2027-01-01) ; ses phrases d'avant restent, elles sont dans les journaux des parties.
-  "De jolies médailles. Moi, je collectionne les trophées : sur notre route, seuls les records comptent.": "Pretty medals. Me, I collect trophies: on our road, only records count.",
+  "Ce sont de jolies médailles, mais sur votre route, seuls les records comptent.": "They're pretty medals, but on your road only records count.",
   "Aucun record là-dedans. Un chargeur dénoncé, c'est {0} mois de cales à remplir ailleurs.": "No record in that. Report a shipper, and you have {0} months of holds to fill elsewhere.",
   "Gagnez un haut fait : {0} points, et un avantage qui reste.": "Win one good deed: {0} points, and an advantage that stays.",
   "{0} colis font un méfait, pas un record. Les vrais trophées passent par la grande porte.": "{0} parcels make a misdeed, not a record. Real trophies come in through the front door.",
