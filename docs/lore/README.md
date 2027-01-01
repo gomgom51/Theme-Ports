@@ -69,7 +69,8 @@ all of them say « Me! » when asked who decides [G].
    « there's nothing worse than an advisor saying something like : You have to go to the broker to buy new ships. After year 3. » [O]
 3. **A character is a way of looking, not a catchphrase.** If the line only sounds like the person because of a pet word, write it again. « Why is Lucia
    ALWAYS using quiero? », « and Prince Always My dear friend? » [O]. Counts in [rivals.md](rivals.md).
-4. **Read the line alone,** as a box that pops up days later. Does it say what it is about?
+4. **Read the line alone,** as a box that pops up days later. Does it say what it is about? Write whole sentences, with a verb, tied to what was just said: « nominal sentences without context sound
+   reall yAI » [O] (2027-01-01). A punchline of two words (« Take two. ») is not a joke, it is a habit. And write both languages together: a line the owner changes in one is matched in the other [O].
 5. **No gender for the player's captain** in French: the player picks the old captain or the red-haired one ([world.md](world.md) « The captain »), so a masculine
    line is wrong for half of the faces.
 6. **The world must make sense** [O]: goods under contract belong to the client, a gang keeps its name and its town, a story that starts ends in the news. The seven
@@ -106,8 +107,6 @@ Found while reading everything for this folder. What gets corrected in the game 
 
 - **The rivals' own stories never reach the player.** The game shows a name, a nickname, a company, a motto and the usual goal; the rest comes from their
   lines. Amani's lines do tell hers (« I tracked poachers for twenty years »). Hector's age and his family, and Lucía not being as frightening as she would like, are backstage only.
-- **Leo says his collections are still his** (« Commencez par ce que personne ne peut reprendre. J'ai encore les miens »), while the game gives each
-  collection to the first company that completes it. It reads as records of his own time; nothing says so.
 
 ## Keeping it true
 

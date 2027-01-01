@@ -838,13 +838,15 @@ stays readable on the page and in the past advice. Gone with it: every reminder 
 « Comment ça marche » stay in `sim/advisors.js`). The owner's rule, quoted in the notes at the end of this file: helping the player do
 the next right move comes first, flavour is added on top. So for every line:
 
-- the move first, then the reason, about 15 words, `WORDS` (18) at most, in French and in English. `node
+- the move first, then the reason, about 15 words, `WORDS` (18) at most, in French and in English (the owner's own words pass before the limit: `HIS`, `HIS_TAIL` in the tool). `node
   tools/advisor-lines.mjs` counts every line, assembled as the game assembles it (part of `npm test` and of the CI; add an id or
   `tous` to print the lines);
 - flavour is optional, after the move, five words at most, never a story about their life; the advice stands without it;
 - it adds something by being said (owner, 2026-12-30): it names the thing (the record, the country, the step) and gives the sum or the gap of the day, from
   `sim/advisorfacts.js` (`nearHonour`, `assetsLeft`, `landsLeft`, `stuckOn`, `lagFacts`). A number that would not be true today is null, and the line is said without it. Refusing to say more
   counts too (« Je n'ai rien à ajouter »);
+- whole sentences with a verb, tied to what was just said, no two-word punchline (owner, 2027-01-01, on a first try: « the syntax is super weird. nominal sentences without context sound reall yAI »).
+  A line he rewrites in one language is matched in the other (« pleae try as well to adjust the french version to the ones i modify in english and vice versa »);
 - never the name of the ship to sell, nor « votre plus petit navire »: « un petit navire », the player picks;
 - they are the stars of the game and the player's coaches (owner, 2026-12-28: « these guys are supposed to be the super stars of the game in the lore, and coaches »): each knows he is famous and talks to a champion in
   training. Big moments get room, `PRAISE_WORDS` (25): how you win (`win`), a cheer, what he thinks of a subject;
@@ -858,12 +860,13 @@ the next right move comes first, flavour is added on top. So for every line:
 | Petruța | cash, debt, freight | few words, one silence « … », no exclamation mark; « Bine » is her highest praise, kept for number one | « borrow » while freight falls, a joke |
 | Max | who is weak, and what it costs | « capitaine », exclamation marks, money | a push without its price, a lesson in morals |
 | Grace | virtue, crews, who needs help | warm, always with the next good deed | a smuggling tip (her own `fall`), a rumour under the table (her own `block`), a real loss made light of |
-| Leo | the records: who holds them, how far | sure of himself, three or four words about him | a story, a virtue lesson |
+| Leo | the records: who holds them, how far | sure of himself; he sees the film they will make about **you** (crowd, villain, suspense) and likes machines; rarely about himself (owner, 2027-01-01) | a story, a virtue lesson, a joke on lost trust or virtue |
 | Viktor | the risk of being caught, then the stars | cold, dry, mocking, no exclamation mark | a dark job without its risk, its goods, pay, port or date |
 
 A line is a text or a function of the names and numbers of the moment. What all five say with the same facts is in `SHARED` (what to
 do about a falling score `fall` / `fallUp`, how to slow the leader `block` / `blockEarly`, a War room hit `hit`, the lagging part of the shadow fleet `lag`, « finish this step first » `lagStep`); each
-adds its own end (`lossTrust`, `lead`, `hit`, `far`). Far behind a leader, each has a whole line of their own for the part of the victory that lags (`lag` on their page, numbers from `lagFacts`). Numbers written as words in a few of Viktor's lines (« deux services et un
+adds its own end (`lossTrust`, `lead`, `hit`, `far`; Leo has a second one, `hitHold`, when the move stops your countdown). An advisor's own `fall` text replaces the shared one for that cause; a function there is the whole
+line, with `n` (the points that cause took) and `net` (the month's whole fall). Far behind a leader, each has a whole line of their own for the part of the victory that lags (`lag` on their page, numbers from `lagFacts`). Numbers written as words in a few of Viktor's lines (« deux services et un
 colis », « trois affaires », « quatre pays ») follow `MAFIA.ladder` and `DARK_FLAGS` (`sim/mafia.js`), and his stage goals name the
 four embargoed countries: rewrite them if those change. Old lines stay in `i18n/en.js`: the log of a saved game still shows them.
 

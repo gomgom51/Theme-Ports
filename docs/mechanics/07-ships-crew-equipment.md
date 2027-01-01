@@ -373,7 +373,9 @@ dans les petits ports". The virtuous AI orders electric ships (with the economy 
 
 **Leo Kwan presents the year's step** (owner, 2026-12-31: « Could leo actually introduce new years innovation? »): his face and one line
 (`leo` in `STEP_TEXT`, `leoWord(year)` in `ui/tech.js`; three lines take turns from 2034), whoever the player's advisor is, in the show's
-window and in both opening acts of the ceremony ([15](15-victories-honours.md)). The line carries no information: gains and catches stay beside it.
+window and in both opening acts of the ceremony ([15](15-victories-honours.md)). The line carries no information: gains and catches stay beside it. Since 2027-01-01 it speaks of the
+machine in today's tech words (cookies, a subscription, the charger, an update), no longer of Leo (owner: « I feel leo should have something else but always
+talking about him », « you can use techy stuff as well »); two of the nine are the owner's own. The ceremony has room for about 105 characters.
 
 **Screens**: the January note `techshow` opens the ship show (`techShowDialog`: timeline of steps done, this year's
 step and next year's (the code shows several if a year has more), gains and catches in words, a line on the « dernier cri » trust bonus, figures on hover; "Voir les navires neufs" opens the Neuf tab; the 1 January ceremony of a parade year has no such button, [15](15-victories-honours.md)). The Neuf

@@ -33,13 +33,20 @@ export function aidWay(state, c, to = null) {
   }
   return best;
 }
+// Ses trois fins, à tour de rôle, une par appel (c.aidWord : le dernier annoncé, { key, n } ; relu le même jour ou plus tard, la même fin).
 const AID_ENDS = ['Allons-y !', 'On nous attend !', 'Ils comptent sur nous !'];
+function aidEnd(c, n) {
+  const key = `${n.port}:${n.until}`;
+  if (c.aidWord?.key !== key) c.aidWord = { key, n: c.aidWord ? (c.aidWord.n + 1) % AID_ENDS.length : 0 };
+  return AID_ENDS[c.aidWord.n];
+}
 // Ce que Grace annonce (note 'aid' : port, cause), ou null si aucun de vos navires ne peut y aller (le message ordinaire suffit alors).
 export function graceAid(state, c, n) {
   const way = n.cause ? aidWay(state, c, n.port) : null;
   if (!way) return null;
-  const days = Math.ceil((way.t - state.t) / D), from = portName(way.contract.from), end = AID_ENDS[Math.floor(state.t / D) % AID_ENDS.length];
-  return days > 0 ? `${n.cause} à ${portName(n.port)} ! L'aide est prête à ${from}, votre ${way.ship.name} y est dans ${days} j. ${end}`
+  const days = Math.ceil((way.t - state.t) / D), from = portName(way.contract.from), end = aidEnd(c, n);
+  return days > 1 ? `${n.cause} à ${portName(n.port)} ! L'aide est prête à ${from}, votre ${way.ship.name} y est dans ${days} jours. ${end}`
+    : days > 0 ? `${n.cause} à ${portName(n.port)} ! L'aide est prête à ${from}, votre ${way.ship.name} y est demain. ${end}`
     : `${n.cause} à ${portName(n.port)} ! L'aide est prête à ${from}, votre ${way.ship.name} est sur place. ${end}`;
 }
 
@@ -47,7 +54,7 @@ export function graceAid(state, c, n) {
 // Qui forme à chaque niveau d'équipage, et ce qu'il dit la première fois qu'on lui confie des marins.
 export const TRAINER = { 1: 'petruta', 2: 'viktor' };
 const TRAINER_SAYS = {
-  petruta: () => `Je les prends ${TRAINING.days[1]} jours, à bord. … Moins de casse. Et ils sauront lire un danger.`,
+  petruta: () => `${TRAINING.days[1]} jours… Ils apprendront que le silence parle, et que ce sont les détails qui font la différence.`, // mots du propriétaire (2027-01-01)
   viktor: () => `${TRAINING.days[2]} jours avec moi. Ils chiffreront chaque danger, au pour cent près. Ne demandez pas comment.`,
 };
 // La parole de celui qui forme à ce niveau, une fois par partie ({ advisor, text }), ou null.

@@ -724,7 +724,7 @@ function fallSay(state, c, id, F) {
   const back = F.src === BACK_TO_TARGET, fades = back && bonusFades(state, c), src = fades ? 'bonus' : F.src;
   const L = ADVISOR_LINES[id], own = L.fall?.[src], known = own || SHARED.fall[src];
   if (!L.lossTrust) return null;
-  const W = { key: `fall:${known ? src : F.key}`, text: line(known || SHARED.fallUp[F.key], { n: F.loss }) };
+  const W = { key: `fall:${known ? src : F.key}`, text: line(known || SHARED.fallUp[F.key], { n: F.loss, net: F.n }) };
   if (typeof own === 'function') return W; // la parole entière
   const why = fades ? 'un bonus s\'efface' : back ? 'fiabilité face aux autres' : F.src;
   return both(W, sayOf(id, F.key === 'virtue' ? 'lossVirtue' : 'lossTrust', { n: F.n, why }));
@@ -789,7 +789,7 @@ function warHits(state, notes, c) {
     if (m.target !== c.id || m.id <= (A.hit || 0)) continue;
     A.hit = m.id;
     if (!m.level || state.t - m.t > 2 * D) continue; // arrêté par une défense, ou d'avant ce conseiller
-    const W = hitLine(state, c, m), word = sayOf(A.id, 'hit'); // son mot à lui, la première fois
+    const W = hitLine(state, c, m), word = sayOf(A.id, /Hold/.test(W.key) && ADVISOR_LINES[A.id].hitHold ? 'hitHold' : 'hit'); // son mot à lui, la première fois
     if (speak(state, notes, c, heard(A, word) ? W : both(W, word), 'QG stratégique', { go: HIT_GO[m.move] })) hear(A, word.key);
   }
 }
