@@ -12,7 +12,7 @@ import { stillPic, photo } from './stillpic.js';
 // Ce qu'on voit d'une peinture : grande, toute la salle ; petite (un concurrent), autour de la tête. w, h : la fenêtre découpée en 2560 sur 1440 ; x (null : au
 // milieu), y. Assis, la petite a sa propre peinture (assis-petit-*) : découpée dans la grande, elle perdrait le geste d'accueil.
 const VIEW = { big: { w: 241, h: 245, x: null, y: 0 }, back: { w: 201, h: 142, x: 22, y: 10 }, seat: { w: 201, h: 142, x: 0, y: 0 } };
-const LIGHT = [['#4c456e', '#16122a'], ['#6e668c', '#1d1930'], ['#a39bb2', '#37314a'], ['#d8d2dc', '#6a6478']]; // selon l'étoile : au milieu, puis dans les coins
+const LIGHT = [['#26223f', '#080613'], ['#6e668c', '#1d1930'], ['#a39bb2', '#37314a'], ['#d8d2dc', '#6a6478']]; // selon l'étoile : au milieu, puis dans les coins ; sans étoile, on devine à peine quelqu'un (« can you make it darker when there's no stars? »)
 const ITEMS = {
   parcel: (g, x, y, s) => parcel(g, x, y, s),
   favour: (g, x, y, s) => kraft(g, x, y - 4.2 * s, s, 0.4),

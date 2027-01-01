@@ -518,7 +518,7 @@ an effect so it's not just a plain color brick ». The four pages share everythi
   - **Shadow** (`shadowRoad`), a page by night whatever the look of the game (its own base colours, CSS `.victory-page[data-vic="shadow"]`): in place of the harbour, the back room of each of the four
     countries (`ui/gangrooms.js`), painted with its chief (`web/img/gangs/`, 245 × 245, one point per screen pixel at 2560 × 1440; `dos-*` from behind, `assis-*` seated, `assis-petit-*` seated in a rival's frame, 201 × 142: its own
     picture, so that the gesture shows there too; from behind, a rival's frame is cut closer in the same painting, `VIEW`).
-    Until he is family the chief has his back to you, at his window, and each star lights the room (`LIGHT`); at ✮4 he is seated and welcomes you the way his country does, with his gang's
+    Until he is family the chief has his back to you, at his window, and each star lights the room (`LIGHT`; with none, you barely guess someone is there); at ✮4 he is seated and welcomes you the way his country does, with his gang's
     emblem on him: Iran a hand on the heart (the ship with a sabre for a sail on the wall), Venezuela open arms (the jaguar sun on his chain), Russia a raised glass (the silver wolf ring), North Korea a
     cup held in both hands (the snake's head at his cuff).
     The gang films keep their own drawn chiefs (`chief`, `ui/bigabroad.js`). On the table, what
