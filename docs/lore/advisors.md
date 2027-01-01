@@ -115,10 +115,10 @@ Her lines in the granary game were written by the owner: keep his wording ([19-t
 | French | English |
 |---|---|
 | Un record, c'est une histoire. Cinq records, ça peut devenir votre légende. | One record is a story. Five records can be your legend. |
-| Un record se reprend, il ne se pleure pas. Et le public adore les revanches, et encore plus les grands retours. | Records are won back, not cried over. And crowds love a rematch, and a comeback even more. |
+| Un record se reprend, il ne se pleure pas. Et le public adore les revanches, et encore plus les come-backs. | Records are won back, not cried over. And crowds love a rematch, and a comeback even more. |
 | Les héros ne gagnent pas avant d'avoir battu le méchant une dernière fois. | Heroes do not win before defeating the villain one last time. |
 
-The English of the three is the owner's own [O], the French is matched to it: the model to follow.
+The English of the three is the owner's own [O], and so is the French of the second; the French of the two others is matched to it. The model to follow.
 
 ## Viktor Grom « l'Iceberg »
 

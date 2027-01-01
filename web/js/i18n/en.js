@@ -5420,7 +5420,7 @@ export default {
   "Personne ne finit avant nous, capitaine ! Frappez là où ça fait mal !": "Nobody finishes before us, captain! Hit them where it hurts!",
   "S'il gagne, votre fortune ne compte plus. … Agissez maintenant, pas à 95 %.": "If they win, your fortune counts for nothing. … Act now, not at 95 %.",
   "On l'arrête au grand jour, avec notre nom dessus. Pas de rumeur.": "We stop them in the open, with our name on it. No rumours.",
-  "Un record se reprend, il ne se pleure pas. Et le public adore les revanches, et encore plus les grands retours.": "Records are won back, not cried over. And crowds love a rematch, and a comeback even more.",
+  "Un record se reprend, il ne se pleure pas. Et le public adore les revanches, et encore plus les come-backs.": "Records are won back, not cried over. And crowds love a rematch, and a comeback even more.",
   "Quelqu'un croit qu'il va gagner. Corrigez-le.": "Someone thinks they will win. Correct them.",
   "Frappez ses affaires : un concurrent trop endetté est un concurrent qu'on peut briser !": "Strike its business: a rival with too much debt is a rival we can break!",
   "Il vise la même victoire que vous ? Barrez ses rachats !": "Aiming at your own victory? Block its takeovers!",

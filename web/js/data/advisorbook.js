@@ -68,7 +68,7 @@ export const SUBJECTS = {
       max: 'Personne ne finit avant nous, capitaine ! Frappez là où ça fait mal !',
       petruta: 'S\'il gagne, votre fortune ne compte plus. … Agissez maintenant, pas à 95 %.',
       grace: 'On l\'arrête au grand jour, avec notre nom dessus. Pas de rumeur.',
-      leo: 'Un record se reprend, il ne se pleure pas. Et le public adore les revanches, et encore plus les grands retours.',
+      leo: 'Un record se reprend, il ne se pleure pas. Et le public adore les revanches, et encore plus les come-backs.',
       viktor: 'Quelqu\'un croit qu\'il va gagner. Corrigez-le.',
     },
     way: {
