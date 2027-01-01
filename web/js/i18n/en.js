@@ -12805,7 +12805,7 @@ export default {
   "Avec vos investisseurs, vous en avez {0}.": "With your investors, you have {0}.",
   "Vos investisseurs refusent : après ce rachat, vous devriez {0}, pour une limite de crédit de {1}. Vendez plus de ses navires, offrez moins, ou remboursez d'abord une partie de votre dette.": "Your investors refuse: after this takeover you would owe {0}, for a credit limit of {1}. Sell more of its ships, offer less, or pay back part of your debt first.",
   "N'appelez les investisseurs qu'une fois l'offre prête : trois mois, et ils quittent la table !": "Only call the investors once your offer is ready: three months, and they leave the table!",
-  "Des investisseurs posent {0}, capitaine : {1} est à notre portée ! Ils prennent {2} d'avance, gagné ou perdu !": "Investors will put up {0}, captain: {1} is within our reach! They take {2} up front, win or lose!",
+  "Des investisseurs posent {0}, capitaine : {1} est à notre portée ! Ils prennent {2} d'avance, gagné ou perdu !": "Investors put up {0}, captain: {1} is within our reach! They take {2} up front, win or lose!",
   "Payez {0} à l'équipage du {1} cette semaine, ou laissez-le partir à moitié prix.": "Pay the {1}'s crew {0} this week, or let it go for half price.",
   "Trouvez {0} cette semaine pour garder le {1} : empruntez, ou vendez un autre navire.": "Find {0} this week to keep the {1}: borrow, or sell another ship.",
   "Forcez la vente d'un navire de {0}, capitaine : ses actionnaires prendront peur avant votre prochaine offre !": "Force the sale of a ship from {0}, captain: its shareholders will take fright before your next offer!",
