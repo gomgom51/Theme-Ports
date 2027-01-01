@@ -299,6 +299,10 @@ export const ADVISOR_LINES = {
     // Ce que le coup arrête ; le nom de la victoire seulement quand il est trop tôt pour le jouer (early).
     lead: (x) => (x.early ? `Elle mène vers « ${x.p} ». Dommage.` : x.kind === 'domination' ? 'Sa prochaine offre y perdra. Dommage.' : 'Son compte à rebours attendra. Dommage.'),
     hit: 'Vous comptez, enfin.',
+    // Dans la lettre du mois, quand la vertu monte (sim/letter.js viktorWord).
+    virtue1: 'On dit que vous avez bon cœur. C\'est un mal nécessaire. Ne vous habituez pas.',
+    virtue2: 'De la vertu, encore. Au début, il en faut. J\'ai regardé ailleurs.',
+    virtue3: 'Encore de la vertu. J\'espérais que ça vous passerait.',
     road: (x) => `Voyez ${x.who} pour « ${x.p} » : vous y êtes dans la course.`,
     lag: {
       'Sur la liste noire': (x) => (x.k === 1 ? `Encore ${x.left} d'infamie avant la liste noire : une affaire noire suffit. ${x.r} est loin devant. Évidemment.`

@@ -666,7 +666,7 @@ La lettre du mois (choix du propriétaire, 2026-12-22 : « just focusing on the 
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `LETTER` | the subject of the file, just above | `rows`, `standing`, `cost`, `costUsual`, `days`, `stock`, `unpaid`, `spanCost`, `office`, `survey` |
+| `LETTER` | the subject of the file, just above | `rows`, `standing`, `cost`, `costUsual`, `days`, `stock`, `unpaid`, `spanCost`, `office`, `early`, `survey` |
 | `COSTS` (inside this file only) | Les postes dont on parle quand ils sortent de l'ordinaire |  |
 | `SHIP_COST` (inside this file only) | — | `reparations`, `sinistres` |
 

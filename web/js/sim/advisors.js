@@ -1039,10 +1039,20 @@ function praise(state, notes, c, k, x, extra = {}, next = null) {
 }
 // Une valeur a dérivé (sim/advisorwatch.js) : la première fois, le chiffre et « Pourquoi ? » ; la seconde, « Comment faire ? ».
 function warn(state, notes, c, w) {
-  const A = c.advisor, book = WATCHES[w.k].book, R = w.k === 'goal' && roadOf(state, c, A.id);
-  const x = R ? { ...w.x, p: stuckOn(R, Math.max(0, R.findIndex((s) => s.key === A.route?.key)), A.steps, (state.t - A.route.since) / MONTH, w.x.m).name } : w.x;
+  const A = c.advisor, book = WATCHES[w.k].book;
   warned(state, A, w);
-  return speak(state, notes, c, { key: `watch:${w.k}:${w.n}`, text: line(WARN[w.k][A.id][w.n], x) }, SUBJECTS[book].name, { go: w.go, book, ...(w.n > 0 ? { way: true } : {}) });
+  return speak(state, notes, c, { key: `watch:${w.k}:${w.n}`, text: warnText(state, c, w) }, SUBJECTS[book].name, { go: w.go, book, watch: { k: w.k, n: w.n }, ...(w.n > 0 ? { way: true } : {}) });
+}
+function warnText(state, c, w) {
+  const A = c.advisor, R = w.k === 'goal' && roadOf(state, c, A.id);
+  const x = R ? { ...w.x, p: stuckOn(R, Math.max(0, R.findIndex((s) => s.key === A.route?.key)), A.steps, (state.t - A.route.since) / MONTH, w.x.m).name } : w.x;
+  return line(WARN[w.k][A.id][w.n], x);
+}
+// La même mise en garde au moment où sa boîte la dit (ui/advisors.js), parfois des jours après : ses chiffres et son navire
+// d'aujourd'hui ({ text, go }), ou null si la valeur est revenue.
+export function warnedNow(state, c, { k, n }) {
+  const r = WATCHES[k].read(state, c, { ...c.advisor.watches?.[k] });
+  return r && (r.bad || r.hold) && r.x ? { text: warnText(state, c, { k, n, x: r.x }), go: r.go } : null;
 }
 // La route, chaque jour. Une étape franchie ouvre la suivante, dite tout de suite ; une étape qui traîne (wait) aussi, au calme
 // (spokeLately) et jamais le 1er du mois, laissé au conseil du mois. Une étape dont le moment vient (la réunion de juin, le salon

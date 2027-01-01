@@ -173,7 +173,8 @@ the other figures are a coaster's (5,000 t). Her drawing (owner's direction 2026
   quay scenes (same suit, collar, hat, bell and briefcase colours), a dapper English gentleman with square dark glasses
   and a walrus moustache who talks about hulls like vintage wine and never about money. His line on Occasion, first that
   applies: a listing of your alerts is for sale; nothing within cash plus credit; the starter listings held for you (their
-  port); else one of three greetings, changed each game week (`brokerLine`). A name easter egg may take the place of the
+  port); else one of six greetings (`GREET`), the same all week; a visit in another week gives the next one, so none comes back
+  before the others are said (kept in `company.greet`; owner 2027-01-01, after a tester met the same one on three visits). A name easter egg may take the place of the
   greeting and of the held-listings line in some weeks (`brokerQuip` in `data/eggs.js`, see 01-architecture). His lines never
   say anything the cards do not show (rule 1). The `brokerfound` scene's title uses his first name (« Augustin a trouvé
   votre navire »).

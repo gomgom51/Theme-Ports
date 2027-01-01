@@ -160,6 +160,7 @@ Key cross-links (each is explained in the target file):
 | Advisors' cheers: the moments, the streaks, how long one waits its turn, the longest one (`PRAISE_WORDS` 25) | `CHEER`, `MOMENTS` in `sim/advisorcheer.js`; the sentences `PRAISE` in `data/advisorwatch.js` |
 | The advisors' library: its 41 subjects (facts, what each one thinks, their way), the numbers in them, the words that open them | `SUBJECTS`, `CHAPTERS` in `data/advisorbook.js`; `bookNumbers` in `sim/advisorbook.js`; `KEYWORDS` in `data/advisorwords.js` |
 | Beginner tips asked each January: from which day, the subjects and their order, the steps a « no » takes off the road, how long the question stays | `ASK_FROM`, `LESSONS`, `STEPS` in `sim/wheels.js`; `ASK_MS` in `ui/advisors.js`; the questions `wheels1` to `wheelsOff` in `data/advisorlines.js` |
+| How many game days a line waits before it is dropped | `LINE_DAYS` in `ui/advisors.js` |
 | Advisors' « Montrez-moi »: which screen each key opens | `SCREENS`, `showMe` in `ui/advisors.js` |
 | Advisor's page: what each step looks for in « Vos chances aujourd'hui », how many rows; how many buoys a row holds | `STEPS`, `ALSO`, `NONE`, `MOST` in `ui/chances.js`; `plan` in `ui/seachart.js` |
 | How fast a character's words write themselves; the telegraph heard meanwhile; the two notes when they start and the pause after | `FRAME_MS`, `timeline`, `GREET_FRAMES` in `ui/advisors.js`; `KEYING`, `telegraph`, `greeting` in `ui/sounds.js` |

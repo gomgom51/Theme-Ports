@@ -40,7 +40,7 @@ import { pointsEarned, dropStep } from './crew.js';
 import { piracyZoneAt, piracyNow } from './piracy.js';
 import { money, pctOf } from './format.js';
 import { styleOf, STYLE_SAFE_CASH, aiMisses } from '../data/aistyles.js';
-import { leaderSay, leaderSigned } from './leadersay.js';
+import { leaderLearns, leaderSay, leaderSigned } from './leadersay.js';
 import { PROOF, PROOF_MULT, newProof, proofPreview, proofTodo, proofDone, proofSlips } from './proofs.js';
 import { reopenWhy, REOPEN } from './reopen.js';
 import { matesOf } from './trident/kit.js';
@@ -459,7 +459,7 @@ function leak(state, m) {
     queueNote(state, c, 'scandal', fine ? `Scandale : « ${M.name} » contre ${tg.name} s'est ébruité. Vertu −${WAR.leakVirtue} et amende de ${money(fine)}.`
       : `Scandale : « ${M.name} » contre ${tg.name} s'est ébruité. Vertu −${WAR.leakVirtue}.`);
     leaderSay(state, c, tg, 'exposed');
-    leaderSay(state, tg, c, 'moveOn', { move: M.name }); // la cible sait enfin qui : un dirigeant s'en souviendra
+    leaderLearns(state, tg, c, M.name); // la cible sait enfin qui : un dirigeant s'en souviendra
   }
   const who = payers.map((c) => c.name);
   news(state, who.length > 1 ? `Scandale : ${who[0]} et ${who[1]} sont accusées d'avoir joué « ${M.name} » contre ${tg.name}.` : `Scandale : ${who[0]} est accusée d'avoir joué « ${M.name} » contre ${tg.name}.`, { company: m.by, kind: 'disaster' });

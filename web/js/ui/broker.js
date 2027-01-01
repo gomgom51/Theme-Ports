@@ -12,33 +12,38 @@ import { animationsOn } from './motion.js';
 import { brokerQuip } from '../data/eggs.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { singleHull } from '../sim/incidents.js';
+import { rand01 } from '../sim/util.js';
 import { SINGLE_HULL } from './shiproles.js';
 
 export const BROKER = { name: 'Augustin Carène', first: 'Augustin' };
 // Noms propres intraduisibles, même dans une phrase (« Augustin a trouvé votre navire »).
 registerNames([BROKER.name, BROKER.first]);
 
-// Bienvenue : une réplique par semaine de jeu (la liste du courtier se renouvelle chaque semaine), la même d'un
-// rafraîchissement du panneau à l'autre.
+// Bienvenue : la même toute la semaine de jeu (la liste du courtier se renouvelle chaque semaine) ; à la visite d'une autre semaine, la
+// suivante. Aucune ne revient avant que les autres soient dites (choix du propriétaire, 2027-01-01) : company.greet, gardé.
 const GREET = [
   'Chaque coque a son millésime. Goûtez, comparez, prenez votre temps.',
   'Un vieux cargo, c\'est comme un vieux bordeaux : du caractère… et quelques surprises.',
   'Un navire se juge comme un vin : à l\'âge, à la robe, à la tenue.',
+  'Arrivage de la semaine. Attention à la marche.',
+  'Ne vous fiez pas à l\'étiquette. Moi, je regarde le bouchon.',
+  'Une bouteille pour chaque table. Dites-moi d\'abord où vous allez.',
 ];
 const WEEK = 7 * 24; // heures de jeu
 // kind : 'alert' (une annonce de vos alertes est en vente), 'none' (rien dans vos moyens), 'kept' (les navires de départ
-// gardés pour vous : n, port), sinon la bienvenue. company : le nom de la compagnie, pour sa
+// gardés pour vous : n, port), sinon la bienvenue. company : la compagnie ; son nom, pour sa
 // réplique d'œuf de nom (data/eggs.js, brokerQuip) : ses semaines-là, elle passe avant la bienvenue et les navires gardés
 // (chaque carte gardée le dit déjà : « réservé pour vous »), jamais avant une alerte ni « rien dans vos moyens ».
-export function brokerLine(state, kind, { n = 0, port = '', company = '' } = {}) {
+export function brokerLine(state, kind, company, { n = 0, port = '' } = {}) {
   if (kind === 'alert') return 'Votre cuvée est arrivée. Elle ne restera pas longtemps en cave.';
   if (kind === 'none') return 'Rien dans vos moyens cette semaine. La cave se renouvelle : repassez.';
-  const week = Math.floor(state.t / WEEK), quip = brokerQuip(company);
+  const week = Math.floor(state.t / WEEK), quip = brokerQuip(company.name);
   if (quip && week % quip.every === 0) return quip.line;
   if (kind === 'kept') return n > 1
     ? `J'ai mis quelques bouteilles de côté pour vous à ${port}. Personne n'y touchera ce mois-ci.`
     : `J'ai mis une bouteille de côté pour vous à ${port}. Personne n'y touchera ce mois-ci.`;
-  return GREET[week % GREET.length];
+  if (company.greet?.week !== week) company.greet = { week, n: company.greet ? company.greet.n + 1 : Math.floor(rand01(state.seed, 'bienvenue') * GREET.length) };
+  return GREET[company.greet.n % GREET.length];
 }
 
 // Sa note de dégustation sur chaque carte d'occasion (choix du propriétaire, 2026-12-13) : une ligne courte, tirée de ce
