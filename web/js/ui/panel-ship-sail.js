@@ -6,7 +6,7 @@ import * as O from '../sim/orders.js';
 import { fuelAdvice } from '../sim/advice.js';
 import { ABANDON, abandonFee } from '../sim/clients.js';
 import { CANAL_NAMES } from '../sim/context.js';
-import { contractById, hasCargo, portName, shipById } from '../sim/core.js';
+import { contractById, hasCargo, portName, shipById, slowGain, slowMiles } from '../sim/core.js';
 import { grudgeAt, vendettaOf } from '../sim/dark.js';
 import { holdingDefects } from '../sim/defects.js';
 import { weatherAt } from '../sim/events.js';
@@ -32,7 +32,7 @@ import { ELECTRIC } from '../data/tech.js';
 import { departSpots } from './aim.js';
 import { wreckTick } from './deadship.js';
 import { darkLines, vendettaAsk } from './dark.js';
-import { date, days, dialog, duration, h, money, num, num1, pct, pctOf, searchBox, tips, tonnes } from './dom.js';
+import { date, days, dialog, duration, h, money, num, num1, numMax1, pct, pctOf, searchBox, tips, tonnes } from './dom.js';
 import { sailAsk } from './eggs.js';
 import { flagEl } from './flags.js';
 import { flagOf, routeLine } from './fleetrow.js';
@@ -42,6 +42,7 @@ import { destPayInfo, fuelTipLine } from './intel.js';
 import { partnerTag } from './mafia.js';
 import { lineTick, lineWanted, startLine } from './orders.js';
 import { stat } from './panel-kit.js';
+import { factIcon } from './tile.js';
 import { defectLossLine, dueAt, ecoHint, EMBARGO_TAG, iceLines, moveCostLine, pressRoute, sailTags, slowButton, speedControl, speedRow, tripEstimate } from './panel-ship-kit.js';
 import { tradeAtSea } from './panel-ship-trade.js';
 import { patrolLine, piracyLine } from './piracy.js';
@@ -417,11 +418,13 @@ export function voyageTab(app, ship) {
   box.append(...hurricaneVoyage(app, ship));
   if (T.sail) { box.append(h('p.muted', sailWords())); return box; }
 
-  // L'allure réelle, écrite quand elle diffère de l'allure ordonnée ; le carburant pour finir suit la réglette.
+  // L'allure réelle, écrite quand elle diffère de l'allure ordonnée ; le carburant pour finir et la vertu à l'arrivée (les milles faits, puis
+  // le reste à cette allure : sim/core.js slowMiles) suivent la réglette.
   const real = Math.abs(realKnots(ship, T.maxSpeed) - T.maxSpeed) < 0.05 ? null
     : h('span.muted.small.speed-real', { title: 'Vitesse réelle : l\'allure ordonnée, moins les nœuds perdus aux avaries des machines, plus ceux des mécaniciens et des moteurs.' });
-  const fuelOut = h('div.small.later');
+  const fuelOut = h('div.small.later'), virtue = h('span.speed-virtue'), company = state.companies[ship.owner];
   const upd = (q) => {
+    virtue.replaceChildren(factIcon('💚', `+${numMax1(slowGain(company, slowMiles(v.slow, left, q, T.speed)))}`, 'Vertu à l\'arrivée, si le navire garde cette allure. Chaque mille compte à l\'allure où il est fait.'));
     const need = act.fuelToFinish(state, ctx, ship, q), short = need > ship.fuel;
     if (real) real.textContent = `réelle : ${num1(realKnots(ship, q))}`;
     fuelOut.className = `small later ${short ? 'neg' : 'muted'}`;
@@ -430,6 +433,6 @@ export function voyageTab(app, ship) {
     fuelOut.replaceChildren(what, ...(short ? [', ', h('b', 'insuffisant !')] : []));
   };
   upd(v.speed);
-  box.append(speedRow(app, ship, { min: 6, speed: v.speed, words: () => ecoHint(T), extra: real, onmove: upd, onset: (q) => app.act(() => act.setSpeed(state, ship.id, q)) }), fuelOut);
+  box.append(speedRow(app, ship, { min: 6, speed: v.speed, words: () => ecoHint(T), extra: [virtue, real], onmove: upd, onset: (q) => app.act(() => act.setSpeed(state, ship.id, q)) }), fuelOut);
   return box;
 }

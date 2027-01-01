@@ -140,7 +140,7 @@ can't be split, and bargain lots already give trust once per company, so they ne
 | Salon naval parade, each ship that parades (owner's picks 2026-12-19) | +0.5 per anchor, max +2 per ship; Pavillon d'honneur +2; the jury's favourite +0.5 above the cap | boatshow.judge ([15](15-victories-honours.md)) |
 | Denouncing a dishonest shipper | +2, × 0.5 per earlier report since 1 January (`DENOUNCE_WEAR`, `denounceK`) | clients.reportClient |
 | The Seven Seas Trident ([19](19-trident.md)): the granary filled, for every company that helped / Viktor's crate handed back / Grace's prize taken towards order | +5 / +8 / +15 (`TRIDENT.granary.virtue`, `crate.back.virtue`, `compassVirtue`) | trident/granary.js, crate.js, prizes.js |
-| Slow steaming (≤ 95 % of service speed, full at 75 %, × sea days/10) | up to +1.2 dégressive | game.arrive |
+| Slow steaming, mile by mile (nothing above 95 % of service speed, full at 75 %; average over the miles sailed, × sea days/10) | up to +1.2 dégressive | game.arrive (`slowGain`) |
 | Clean conduct (180 days without grey/black act or spill) | +2.5/month × (1 − v/110) | honours.cleanConduct |
 | Forgetting (below 50) | up to +4/month toward 50, whatever you do | honours.cleanConduct |
 | Oil loaded ship departs (contract or trade, once per cargo) | −1 × (0.2 + virtue/100) | actions.launch |
@@ -224,7 +224,7 @@ above say how the code does it). Keep them up to date with the code like the res
   keeps everyone under ~90: new-ship and "future" contract bonuses (`techTrustBonuses`, `TECH_TRUST` in `sim/tech.js`) feed it through `trustTargetBonuses` in `sim/trust.js`, and so does each of the first five deeds (+3 on the target, `TRUST.deed`, owner's pick 2026-12-07: without it an all-in honest company never won, 0 of 28). Virtue 💚 (`virtue`): the
   greater good, or at least the press image ("you cannot win just by being efficient") — emergency aid, reporting
   dishonest shippers, useful goods (cereals, coffee and cacao, fruit and meat, wood), golden deals and tenders on cargo
-  neither fossil nor polluting, the maritime council's contracts (trust too, [19](19-trident.md)), slow steaming (bonus shown under the speed slider), a slow monthly gain for clean
+  neither fossil nor polluting, the maritime council's contracts (trust too, [19](19-trident.md)), slow steaming (on hover of the speed strip in port, « 💚 +0,4 » beside it at sea), a slow monthly gain for clean
   conduct and, below 50, forgetting; oil spills, smuggling, embargo fines, bribes, dark jobs, dirty tricks and scandals
   lower it. Reputation = the lower of the two; it judges the reputation victory and, from 60, the trusted carrier pay (and shows as ★ next to the cash,
   the limiting score in red). Infamy caps both scores (the price of dark jobs). « Semer le doute » (war room, [14](14-rivalry-takeovers.md)) hits one: trust officially, virtue under the table; the trust comes back in ten on-time deliveries.
@@ -273,3 +273,9 @@ above say how the code does it). Keep them up to date with the code like the res
   5, four first parcels in four cities would lift a reputation of 20 out of it. A flag's starting virtue puts a few home ports
   under 40 on day one: Es Sider loses 3.5 %, Nampo 3 %, the Russian ports without a gang of their own 1 %, Puerto La Cruz 0.5 %,
   on honest goods only, until virtue drifts back up. Not balance-tested.
+- Slow steaming counts every mile (owner's pick 2027-01-01, after « Slow on arrival only is an issue »: « Yes, every mile counts » among three).
+  Until v0.116 only the speed at arrival counted: a coaster from Rotterdam to Algeciras at 50 virtue earned +0.45 slow all the way (6.6 days),
+  +0.64 at full speed then 6 knots for the last twelve hours (4.7 days), and nothing when it hurried on the last day. Now: +0.45, +0.01 and +0.33. A voyage
+  at one speed earns what it did, so nothing moves for computer companies, which never change speed at sea. The figure beside the strip
+  on the Voyage tab is the virtue on arrival if the ship keeps that speed. A ship already at sea when an older save loads counts her past miles at the
+  speed she has then (`fillDefaults`). Not picked on the same card: slow all the way or nothing. Not balance-tested.

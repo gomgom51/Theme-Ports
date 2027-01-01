@@ -598,7 +598,7 @@ Every 5 years from its build date a ship needs a yard survey (`ship.surveyDue`, 
 the hull bar of the ship sheet, `defectTotalsEl` (`ui/logbook.js`) adds up every defect: extra fuel and lost knots in red,
 then « +N autres effets » (all on hover, the logbook on click). The departure card and the Voyage tab say what they
 cost on this trip (« Avaries sur ce trajet : +0,4 j de mer, +13 t de carburant », `defectLoss` in `ui/gauge.js`), and the
-Voyage tab writes the real speed after the speed strip when it differs from the ordered one (« réelle : 14,5 »). The gauge forgot the lost knots until v0.061 and
+Voyage tab writes the real speed after the speed strip when it differs from the ordered one (« réelle : 14,5 »), and always the virtue the voyage brings at that speed (« 💚 +0,4 », [13](13-reputation.md)). The gauge forgot the lost knots until v0.061 and
 promised an arrival the ship could not make.
 
 **A ship's year** (owner's pick 2026-12-22, « Add all five »): the Navire tab opens on what the ship earned this

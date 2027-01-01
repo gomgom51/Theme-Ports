@@ -1592,6 +1592,7 @@ select.input { width: auto; max-width: 100%; }
 .voyage-way { grid-template-columns: auto 1fr auto; margin: 10px 0; font-variant-numeric: tabular-nums; }
 .voyage-way .fw-port:last-child { align-items: flex-end; text-align: right; }
 .speed-real { min-width: 72px; }
+.speed-virtue { min-width: 54px; } /* place fixe : la réglette ne change pas de longueur sous la souris */
 .log { display: flex; flex-direction: column; gap: 4px; }
 .log-line { font-size: 13px; padding: 5px 8px; border-radius: 6px; background: var(--paper-2); }
 .log-line.disaster { border-left: 3px solid var(--bad); }

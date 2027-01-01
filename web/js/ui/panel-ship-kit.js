@@ -255,18 +255,18 @@ export function defectLossLine(state, ship, need, legDays, port = null) {
     port && !isSail(ship) ? `🔧 Avaries sur ce trajet : ${what} (≈ ${money(x.fuel * eco.fuelPrice(state, port, ship))})` : `🔧 Avaries sur ce trajet : ${what}`);
 }
 /** La rangée « Vitesse » et sa réglette, au port comme en mer (onglet Voyage). words(v) : le survol de la rangée à cette allure, après la
- *  phrase sur le carburant ; extra : ce qui suit la réglette ; onmove : la réglette bouge ; onset : elle est lâchée. */
+ *  phrase sur le carburant ; extra : ce qui suit la réglette (un élément ou plusieurs) ; onmove : la réglette bouge ; onset : elle est lâchée. */
 export function speedRow(app, ship, { min, speed, words, extra = null, onmove = null, onset }) {
   const T = SHIP_TYPES[ship.type], out = h('b', `${num1(speed)} nœuds`), row = h('div.speed-row.later');
   const tip = (v) => { row.title = tips(['Ralentir économise beaucoup de carburant (consommation ∝ vitesse³) mais allonge le voyage et les frais fixes.', words(v), `Vitesse de service : ${num1(T.speed)} nœuds · au plus : ${num1(T.maxSpeed)} nœuds.`]); };
   tip(speed);
   const strip = speedStrip(app, ship, { min, max: T.maxSpeed, step: 0.5, service: T.speed, value: speed, label: 'Vitesse',
     oninput: (v) => { out.textContent = `${num1(v)} nœuds`; tip(v); onmove?.(v); }, onchange: onset });
-  row.append(h('span', 'Vitesse : '), out, strip, ...(extra ? [extra] : []));
+  row.append(h('span', 'Vitesse : '), out, strip, ...[extra].flat().filter(Boolean));
   return row;
 }
 // Sous quelle allure la vertu commence (l'eau verte et les cœurs de la réglette).
-export const ecoHint = (T) => `💚 Sous ${num1(T.speed * VIRTUE_SOURCES.slowStart)} nœuds, l'allure économique rapporte un peu de vertu : moins d'émissions.`;
+export const ecoHint = (T) => `💚 Sous ${num1(T.speed * VIRTUE_SOURCES.slowStart)} nœuds, chaque mille rapporte un peu de vertu : moins d'émissions.`;
 // Vitesse du prochain départ, propre à chaque navire (app.form.speed) : la même réglette dans Appareiller et en tête
 // des contrats (choix de Clement, 2026-12-05). destNm : milles du trajet, ou 0.
 export function speedControl(app, ship, speed, destNm) {
