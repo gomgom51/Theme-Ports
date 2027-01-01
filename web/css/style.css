@@ -4151,10 +4151,13 @@ button.road-cell { cursor: pointer; } .road-star { cursor: help; }
 .road-top { position: relative; display: grid; place-items: end center; width: 100%; height: 68px; padding-bottom: 7px; } .road-top::after { content: ''; position: absolute; inset: auto -3px 0; height: 8px; background: linear-gradient(#c08a4e, #7c4f26); box-shadow: 0 3px 3px rgba(10, 20, 30, 0.3); }
 .road-cup { position: relative; display: block; line-height: 0; } .road-cup i.lit { position: absolute; inset: 0; } .road-cup svg { width: 46px; height: 61px; }
 .road-top em { position: absolute; z-index: 1; right: calc(50% - 38px); bottom: 12px; padding: 1px 5px; border-radius: 8px; font: 800 11px/1.3 var(--sans, sans-serif); color: #fff; background: #8a5a1c; }
-.road-cell.on.two { grid-column: span 2; }
-.road-empty { width: 30px; height: 40px; border: 2px dashed currentColor; border-radius: 15px 15px 4px 4px; opacity: 0.35; }
 .road-shelf .road-name { width: 100%; box-sizing: border-box; } .road-of { font-size: 12px; font-weight: 700; } .road-perk { font-size: 11.5px; font-weight: 600; color: var(--flag-good); } :is(.road-hang, .road-case) .road-perk { color: #ffdf8a; } .road-name > .road-cap { margin-top: 2px; } .road-name .neg { color: var(--neg, #a33); } .road-hang .road-name .neg { color: #ffb3a6; }
-.road-hang.road-shelf { top: 18px; } .road-hang.road-shelf .road-name { margin-top: 5px; } .road-hang .road-empty { color: #fff; opacity: 0.7; }
+/* « Compagnie légendaire » : les dix trophées debout sur le quai (ui/stuntart.js quayStone), leurs plaques sur le mur de pierre. */
+.victory-page[data-vic="legend"] .lot-view { height: auto; } .road-sea { height: 196px; overflow: hidden; } .road-quay { position: relative; display: flow-root; } .road-quay > .still-pic { position: absolute; inset: 0; }
+.road-hang.road-stand { --x: calc(var(--go) * (100% + 3px)); position: relative; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin-top: -62px; padding: 0 6px 8px; }
+.road-stand .road-cup:not(.on) i:not(.lit) { opacity: 0.88; } .road-stand .road-top { padding-bottom: 0; filter: drop-shadow(0 2px 2px rgba(10, 20, 30, 0.5)); } .road-stand .road-top::after { display: none; } .road-stand .road-top em { bottom: 4px; } .road-stand .road-top em.who { right: auto; left: calc(50% - 40px); } .road-stand .road-name { flex: 1; align-content: start; width: 100%; box-sizing: border-box; margin-top: 10px; padding: 3px 3px 5px; } .road-stand .road-name > :last-child { align-self: end; } .road-stand .road-name { grid-template-rows: auto 1fr; }
+.road-hang.road-stand .road-name { background: rgba(16, 26, 36, 0.9); }
+.road-hang.road-stand button.road-cell:hover .road-cup { transform-origin: 50% 100%; }
 .road-row .road-shelf .road-name { margin-top: 4px; }
 /* La vitrine des records libres. */
 .road-case { margin-block: 7px; border: 5px solid #7c4f26; border-radius: 8px; padding: 6px 8px 8px; color: #f3ead6; background: linear-gradient(115deg, rgba(255, 255, 255, 0.13) 0 18%, transparent 18% 24%, rgba(255, 255, 255, 0.08) 24% 31%, transparent 31%), linear-gradient(#22384a, #16242f); box-shadow: inset 0 0 0 2px #c08a4e, 0 3px 7px rgba(20, 30, 40, 0.25); }

@@ -58,11 +58,11 @@ export function banner(d, x, y, col, logo, t, M, mast = true) {
 
 export class CompanyScene extends HarbourScene {
   want = () => (shipStyle() === 'chunky' ? 330 : 480);
-  constructor(app, company, { room = 0 } = {}) { super(app, company.homePort); Object.assign(this, { company, room }); }
+  constructor(app, company, { room = 0, sea = 0 } = {}) { super(app, company.homePort); Object.assign(this, { company, room, sea }); }
 
   build(st) {
     const { port, company: c } = this, P = PORTS[port], { W, H } = st, back = (this.back = new Duo(W, H)), d = (this.layer = new Duo(W, H)), look = lookOf(port), k = (this.k = Math.min(1, H / 150));
-    const WL = (this.WL = H - Math.max(12, Math.round(H * 0.15))), Q = (this.Q = WL - 7), HZ = (this.HZ = WL - 24), deck = look.land === 'red' ? '#b98a6c' : ['dry', 'crags', 'med'].includes(look.land) ? '#b9aa8c' : '#a7a396', stone = '#8d8b84';
+    const WL = (this.WL = H - Math.max(12, Math.round(H * (0.15 + this.sea)))), Q = (this.Q = WL - 7), HZ = (this.HZ = WL - 24), deck = look.land === 'red' ? '#b98a6c' : ['dry', 'crags', 'med'].includes(look.land) ? '#b9aa8c' : '#a7a396', stone = '#8d8b84';
     this.lamps = []; this.cranes = []; this.level = levelOf(c);
     this.mark = Math.round(W * 0.47); this.high = paintShore(back, HZ, port, this.mark, k, k * 1.5);
     const E = (this.E = 104); // le quai du siège ; au-delà, l'eau du port

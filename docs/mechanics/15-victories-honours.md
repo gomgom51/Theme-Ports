@@ -510,9 +510,10 @@ an effect so it's not just a plain color brick ». The four pages share everythi
     second click brings them back. Only your picture changes, the rivals keep their nine; no button with no medal or with all nine; the choice lasts until the game is closed.
     Before the countdown your frame shows the deeds and the reputation; once it runs, two lamps instead: the months held and the navy operations (`held`), also in the frame of a rival whose countdown runs.
     They stay under a warning (reputation fallen under 100). The console has no second counter for them.
-  - **Legend** (`legendRoad`): a record has one holder, so each trophy stands once in colour, at whoever holds it: on your shelf of five places (×2 for the two that count double), on a rival's, or in the cabinet of the records to take (`.road-case`). Under a trophy: its advantage, and your % to take it in a framed bar (`capsule`,
-    `recordReach`); nothing for a collection held by another; « contesté » while its proof is asked. A rival's empty places show the records it is closest to, by name, with its own %. A click opens the card where
-    the trophy stands (`recordCard`); the ten cards no longer stand below. The stunts are in your frame (`stuntsBoard`): one picture each that shows where you are (`ui/stuntart.js`: your fullest port, with the
+  - **Legend** (`legendRoad`): like Respect, the ten trophies in one row, standing on your quay (`quayStone`, `ui/stuntart.js`; the harbour behind leaves water for them, `sea` of `quayView`), the nearest first: gold
+    when you hold it, grey and coloured from the bottom up as you get closer (`recordReach`), with the logo of the rival who holds it. On the quay's wall, its name, its advantage, then ✓, your % in a framed
+    bar (`capsule`), « pris » for a collection held by another for good, or « contesté » while its proof is asked; ×2 for the two that count double. The same toggle as Respect (`sliding`, `wonOnly`) slides the
+    trophies you don't have off the quay. Rivals: the same ten columns on a plank, with their own %. A click opens the card in your frame (`recordCard`). The stunts are in your frame (`stuntsBoard`): one picture each that shows where you are (`ui/stuntart.js`: your fullest port, with the
     missing ships in white; a sun on each sea where you have a ship in port; your ship's real route on an old map; the two crews), then a few words and a framed bar, or the ports where rival crews are
     docked; the full rule on hover, a stamp with the date once done. Before the draw, the four possible ones.
   - **Shadow** (`shadowRoad`), a page by night whatever the look of the game (its own base colours, CSS `.victory-page[data-vic="shadow"]`): in place of the harbour, the back room of each of the four
@@ -1319,3 +1320,4 @@ above say how the code does it). Keep them up to date with the code like the res
 - Legend: records only again (owner, 2027-01-01 14:29 UTC): « From now on we will drop deeds for legend. RIght now this victory type doesnt need help. » Two deeds or misdeeds had counted as one record,
   twice at most, since v0.107 (his idea of 2026-12-25). He had asked for a test first (« check if Legend victory wins less but still wins a bit without deeds? »): on the same 13 starts of v0.116, the Legend won
   8 games with the swap and 9 without, one game being luck (`docs/balance/history.md`). Deeds and misdeeds keep everything else: their advantage, the worth of the honours, the yearly promise.
+  The page, 21:09 UTC: « for legendary, is the view similar to reputation is possible? (of course we wouldn't hang up trophees) »: the cabinet of the records to take is gone, the ten trophies stand on the quay.

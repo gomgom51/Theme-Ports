@@ -156,7 +156,7 @@ function roadList(app, kind) {
   const mine = all.find((x) => x.c === co), rivals = all.filter((x) => x !== mine);
   const open = (near, card, k = kind) => ({ id: picked[k] === undefined ? near(state, co) : picked[k], set(id) { picked[k] = this.id === id ? null : id; app.refresh(); }, card: (id) => card(app, id) });
   return h('div.road-list', kind === 'reputation' ? respectRoad(app, mine, rivals, open(nearestDeed, deedCard), deedNotes(state, co))
-    : kind === 'legend' ? legendRoad(app, mine, rivals, open(nearestRecord, (a, id) => recordCard(a, 'record', id)), { head: (n) => h('span', { title: recordRule() }, n ? `Records à prendre · ${n}` : 'Tous les records sont pris'), line: imageLine(state, co) })
+    : kind === 'legend' ? legendRoad(app, mine, rivals, open(nearestRecord, (a, id) => recordCard(a, 'record', id)), { rule: recordRule(), notes: h('div.road-notes-foot', imageLine(state, co)) })
       : shadowRoad(app, mine, rivals, open(nearestGang, (a, f) => gangsCard(state, co, f)), open(() => null, (a, id) => recordCard(a, 'evil', id), 'evil'),
         { pull: pullTip(state, co), rule: evilRule(), line: imageLine(state, co), notes: h('div.road-notes-foot', [coverNote(co), starsLine(co)]) }));
 }

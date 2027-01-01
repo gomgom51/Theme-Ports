@@ -1,8 +1,7 @@
 // La course sur « La plus respectée », « Compagnie légendaire » et « La flotte fantôme » (ui/victory.js roadList), dans le dessin de la page
 // des rachats (ui/companylot.js) : votre quai en grand, ce que la route demande pendu dans l'image ; dessous, chaque concurrente dans son cadre,
 // sur les mêmes colonnes. Ce qui manque est gris et se colore de bas en haut à mesure qu'on avance, avec son %.
-// La légende se montre autrement (propriétaire, 2027-01-01) : un record n'existe qu'une fois. Chaque trophée est donc chez qui le tient, sur votre
-// planche ou sur la sienne, et les libres dans la vitrine, avec où vous en êtes. Un clic sur une médaille ou un trophée ouvre sa carte sur place.
+// La légende : les dix trophées debout sur votre quai, chez vos concurrentes sur une planche. Un clic sur une médaille ou un trophée ouvre sa carte sur place.
 import { DEEDS, DEED_IDS, RECORDS, RECORD_IDS, EVIL, EVIL_IDS, hon, deedCount, recordHolder, recordsHeld, recordWeight, legendCount, duelOf, openProof } from '../sim/honours.js';
 import { VICTORY, roadPct, shadowLead, navyWon, navyLeft } from '../sim/victory.js';
 import { nextStar, recordReach } from '../sim/closeness.js';
@@ -25,6 +24,7 @@ import { starSVG } from './mafiastar.js';
 import { flagEl } from './flags.js';
 import { listLine } from './dark.js';
 import { quayView } from './quays.js';
+import { quayStone } from './stuntart.js';
 import { gangRoom, stillCompass } from './gangrooms.js';
 import { animationsOn } from './motion.js';
 import { lamp, boss, capsule } from './companylot.js';
@@ -38,7 +38,7 @@ const face = (c, n) => (c.ai?.leader ? leaderPortrait(c.ai.leader.id, n) : compa
 const road = (x) => h('div.lot-road', [x.bar, h('b', pctOf(roadPct(x.p.frac) / 100))]);
 // Une médaille, un trophée : au survol, son nom, ce qu'il faut faire, où l'on en est et son avantage ; un clic ouvre sa carte.
 const perk = (D) => h('span.road-perk', tr(D.perk).replace(/ (?=[:%])/g, '\u00a0')); // « +30 % » ne se coupe pas
-const about = (D, now = null) => tips([D.name, D.text, now, D.perk ? `Avantage : ${tr(D.perk)}` : null]);
+const about = (D, ...now) => tips([D.name, D.text, ...now, D.perk ? `Avantage : ${tr(D.perk)}` : null]);
 const cell = (open, id, cls, title, kids, style = null) => h('button.road-cell', { type: 'button', style, class: [cls, open.id === id ? 'picked' : null].filter(Boolean).join(' ') || null, title, 'aria-expanded': `${open.id === id}`, onclick: () => open.set(id) }, kids);
 const card = (open, ids) => (ids.includes(open.id) ? h('div.road-card', open.card(open.id)) : null);
 // Votre cadre : l'image et ce qui y pend, votre nom, votre capitaine, votre barre, et ce qui manque (lamps) ou la phrase d'un compte à rebours.
@@ -50,7 +50,7 @@ const rivalBox = (x, n, who, cells, shelf = null, ...more) => h('div.lot.road-ro
   plate(x.c, x.rank, 20, [h('span.road-boss', { title: x.title }, x.c.human ? 'Joueur' : LEADER_ROSTER[x.c.ai?.leader?.id]?.name || boss(x.c)), road(x), who]),
   h('div.road-cols', { class: shelf, style: { '--n': n } }, [h('div.road-who', { title: x.title }, x.who || face(x.c, 46)), ...cells]),
   x.line ? h('div.lot-note', x.line) : null, x.extra ? h('div.road-extra', x.extra) : null, ...more]);
-const score = (n, of, what) => h('span.road-score', [h('b', `${n} / ${of}`), ' ', h('span', what)]);
+const scoreOf = (n, of, what) => h('span.road-score', [h('b', `${n} / ${of}`), ' ', h('span', what)]);
 
 // ---------- La plus respectée : les neuf hauts faits ----------
 const medal = (id, f) => { const html = deedIcon(id, DEEDS[id].icon); return h('span.deed-medal', { class: f >= 1 ? 'on' : null, style: { '--f': `${Math.round(f * 100)}%` } }, [h('span.deed-ribbon'), h('span.deed-disc', { html }), f > 0 && f < 1 ? h('span.deed-disc.lit', { html }) : null]); };
@@ -59,9 +59,12 @@ export const nearestDeed = (state, c) => DEED_IDS.map((id) => ({ id, ...deedAt(s
 // « Gagnés seulement » (propriétaire, 2027-01-01 : « a slide button (like a menu button, not a physical one) », « a ui toggle button situated under the
 // image ») : toutes les médailles glissent vers la droite, celles qui manquent sortent de l'image, les gagnées restent ; un second clic les ramène. La page
 // se redessine pendant ce temps : le mouvement reprend d'après l'heure du clic (--since).
-const rack = { won: false, at: -1e9 }, SLIDE = 1500;
-const since = () => (animationsOn() ? performance.now() - rack.at : 1e9);
-const wonOnly = (app) => toggle('Gagnés seulement', rack.won, (on) => { rack.at = performance.now(); rack.won = on; app.refresh(); }, rack.won ? 'Montrer tous les hauts faits' : 'Montrer seulement les hauts faits gagnés');
+const racks = { reputation: { won: false, at: -1e9 }, legend: { won: false, at: -1e9 } }, SLIDE = 1500;
+const wonOnly = (app, kind) => { const r = racks[kind]; return toggle('Gagnés seulement', r.won, (on) => { r.at = performance.now(); r.won = on; app.refresh(); }); };
+function sliding(kind, won, n) { // la classe et les repères de la rangée : won gagnés sur n
+  const r = racks[kind], t = animationsOn() ? performance.now() - r.at : 1e9, some = won > 0 && won < n;
+  return { class: !some ? null : t < SLIDE ? (r.won ? 'leave' : 'back') : r.won ? 'gone' : null, style: { '--n': n, '--go': n - won, '--since': `${Math.round(Math.min(t, 1e5))}ms` } };
+}
 // Son compte à rebours parti : les mois tenus et les opérations de la marine (sim/victory.js navyLeft), toujours visibles, même sous une alerte.
 function held(state, c) {
   const of = VICTORY.repHoldDays / 30, m = Math.min(of, (state.t - c.repHold.since) / HOURS_PER_DAY / 30);
@@ -69,42 +72,35 @@ function held(state, c) {
 }
 export function respectRoad(app, mine, rivals, open, notes) {
   const { state } = app, c = mine?.c, at = (co, id) => deedAt(state, co, id), ids = c ? [...DEED_IDS].sort((a, b) => at(c, b).f - at(c, a).f) : DEED_IDS, n = ids.length, V = VICTORY;
-  const won = c ? deedCount(c) : 0, some = won > 0 && won < n, t = since(), move = !some ? null : t < SLIDE ? (rack.won ? 'leave' : 'back') : rack.won ? 'gone' : null;
+  const won = c ? deedCount(c) : 0;
   const row = (co, big) => ids.map((id, i) => { const D = DEEDS[id], a = at(co, id); return cell(open, id, [a.won ? 'on' : null, big && !a.won ? 'far' : null].filter(Boolean).join(' ') || null, about(D, a.text), [medal(id, a.f), h('span.road-name', [big ? h('span', D.name) : null, h('b', a.won ? '✓' : pc(a.f))])], big ? { '--i': i } : null); });
-  return [mine ? mineBox(mine, [quay(app, mine, 'reputation'), h('div.road-cols.road-hang', { class: move, style: { '--n': n, '--go': n - won, '--since': `${Math.round(Math.min(t, 1e5))}ms` } }, [h('i'), ...row(c, true)])], c.repHold ? held(state, c) : [
+  return [mine ? mineBox(mine, [quay(app, mine, 'reputation'), h('div.road-cols.road-hang', sliding('reputation', won, n), [h('i'), ...row(c, true)])], c.repHold ? held(state, c) : [
     levelOf(c) < V.repLevel ? lamp(false, `bureau de niveau ${V.repLevel + 1}`) : null, lamp(deedCount(c) >= V.repDeeds, `${deedCount(c)} / ${V.repDeeds} hauts faits`),
-    lamp(c.reputation >= 100, `réputation ${Math.floor(c.reputation)} / 100`)], some ? wonOnly(app) : null, card(open, ids), notes) : null,
-  ...rivals.map((x) => rivalBox(!x.c.repHold ? x : { ...x, extra: held(state, x.c) }, n, score(deedCount(x.c), V.repDeeds, 'hauts faits'), row(x.c, false)))];
+    lamp(c.reputation >= 100, `réputation ${Math.floor(c.reputation)} / 100`)], won > 0 && won < n ? wonOnly(app, 'reputation') : null, card(open, ids), notes) : null,
+  ...rivals.map((x) => rivalBox(!x.c.repHold ? x : { ...x, extra: held(state, x.c) }, n, scoreOf(deedCount(x.c), V.repDeeds, 'hauts faits'), row(x.c, false)))];
 }
 
-// ---------- Compagnie légendaire : dix records, chacun chez qui le tient ----------
+// ---------- Compagnie légendaire : les dix records ----------
+// Comme « La plus respectée » (propriétaire, 2027-01-01 : « is the view similar to reputation is possible? (of course we wouldn't hang up trophees) ») :
+// les dix trophées debout sur votre quai, dorés si vous les tenez, gris sinon, colorés de bas en haut à mesure que vous approchez ; le logo de qui tient
+// un record que vous n'avez pas. Chaque concurrente dessous, sur les mêmes colonnes.
 const cup = (html, f) => h('span.road-cup', { class: f >= 1 ? 'on' : null, style: { '--f': `${Math.round(f * 100)}%` } }, [h('i', { html }), f > 0 && f < 1 ? h('i.lit', { html }) : null]);
-const record = (id) => honourSVG('record', id, { size: 64 });
 const kept = (id) => RECORDS[id].binary; // une collection : au premier qui la complète, pour de bon
 export const nearestRecord = (state, c) => RECORD_IDS.filter((id) => recordHolder(state, id)?.holder !== c.id).map((id) => ({ id, f: recordReach(state, id, c) })).sort((a, b) => b.f - a.f)[0]?.id ?? RECORD_IDS[0];
-// Un trophée sur sa planche : f, ce qu'il en paraît en couleur ; sous son nom, son avantage (propriétaire, 2027-01-01 : « I would rather put under
-// records their bonuses »), puis more : un record contesté, ou votre capsule.
-const stand = (open, id, f, more, cls = null) => cell(open, id, [cls, recordWeight(id) > 1 ? 'two' : null].filter(Boolean).join(' '), about(RECORDS[id], kept(id) ? 'Au premier qui la complète, pour de bon.' : null),
-  [h('span.road-top', [cup(record(id), f), recordWeight(id) > 1 ? h('em', { title: 'Ce record compte pour deux.' }, '×2') : null]), h('span.road-name', [h('span.road-of', RECORDS[id].name), perk(RECORDS[id]), ...more.filter(Boolean)])]);
-const blank = () => h('span.road-cell.blank', [h('span.road-top', [h('i.road-empty')])]);
-// Les cinq places d'une compagnie (davantage si elle en tient plus) ; ce qui reste vide : chez vous des places à remplir (la vitrine est juste
-// dessous), chez une concurrente les records dont elle est le plus près, en gris, avec son %.
-function shelfOf(state, c, open, note, chase = false) {
-  const ids = recordsHeld(state, c.id), left = Math.max(0, VICTORY.legendRecords - legendCount(state, c));
-  return [...ids.map((id) => stand(open, id, 1, note(id), 'on')),
-    ...(chase ? RECORD_IDS.filter((id) => !ids.includes(id)).map((id) => ({ id, f: recordReach(state, id, c) })).sort((a, b) => b.f - a.f).slice(0, left).map(({ id, f }) => cell(open, id, null, about(RECORDS[id]), [h('span.road-top', [cup(record(id), f)]), h('span.road-name', [h('span.road-of', RECORDS[id].name), capsule(f, pc(f))])]))
-      : Array.from({ length: left }, blank))];
+// Un trophée : sous son nom, son avantage (« I would rather put under records their bonuses »), puis où en est la compagnie.
+function trophy(state, c, id, open, big, i) {
+  const D = RECORDS[id], by = state.companies[recordHolder(state, id)?.holder], mine = by === c, lost = by && !mine && kept(id), f = mine ? 1 : recordReach(state, id, c), two = recordWeight(id) > 1;
+  const now = mine ? (duelOf(state, id) || openProof(c, id) ? h('b.neg', 'contesté') : h('b', '✓')) : lost ? h('b', 'pris') : big ? capsule(f, pc(f)) : h('b', pc(f));
+  return cell(open, id, [mine ? 'on' : null, big && !mine ? 'far' : null].filter(Boolean).join(' ') || null, about(D, by && !mine ? `Tenu par ${by.name}.` : null, kept(id) ? 'Au premier qui la complète, pour de bon.' : null), [
+    h('span.road-top', [cup(honourSVG('record', id, { size: 64 }), f), two ? h('em', { title: 'Ce record compte pour deux.' }, '×2') : null, big && by && !mine ? h('em.who', badge(by, 18)) : null]),
+    h('span.road-name', [...(big ? [h('span.road-of', D.name), perk(D)] : []), now])], big ? { '--i': i } : null);
 }
 export function legendRoad(app, mine, rivals, open, foot) {
-  const { state } = app, me = mine?.c, V = VICTORY, free = RECORD_IDS.filter((id) => !recordHolder(state, id)).sort((a, b) => (me ? recordReach(state, b, me) - recordReach(state, a, me) : 0));
-  const cols = (c) => Math.max(V.legendRecords, legendCount(state, c)), disputed = (c, id) => duelOf(state, id) || openProof(c, id);
-  const yours = (id, text = (p) => p) => { if (!me) return null; const f = recordReach(state, id, me); return capsule(f, text(pc(f))); };
-  const note = (c) => (id) => [disputed(c, id) ? h('b.neg', 'contesté') : null, c === me || kept(id) ? null : yours(id, (p) => `vous ${p}`)];
-  const wide = free.length > 6 ? Math.ceil(free.length / 2) : free.length, rows = wide < free.length ? [free.slice(0, wide), free.slice(wide)] : [free]; // une planche jusqu'à six, sinon deux
-  return [mine ? mineBox(mine, [quay(app, mine, 'legend'), h('div.road-cols.road-hang.road-shelf', { style: { '--n': cols(me) } }, [h('i'), ...shelfOf(state, me, open, note(me))])], [
-    lamp(legendCount(state, me) >= V.legendRecords, `${legendCount(state, me)} / ${V.legendRecords} records`), lamp(me.stunts && stuntsDone(me) >= STUNTS.drawn, `${me.stunts ? stuntsDone(me) : 0} / ${STUNTS.drawn} exploits`)], null, card(open, recordsHeld(state, me.id)), stuntsBoard(app, me)) : null,
-  h('div.road-case', [h('h3.records-head', foot.head(free.length)), ...rows.map((ids) => h('div.road-shelf', { style: { '--n': Math.max(4, wide) } }, ids.map((id) => stand(open, id, me ? recordReach(state, id, me) : 0, [yours(id)])))), card(open, free), foot.line]),
-  ...rivals.map((x) => rivalBox(x, cols(x.c), score(legendCount(state, x.c), V.legendRecords, 'records'), shelfOf(state, x.c, open, note(x.c), true), 'road-shelf', card(open, recordsHeld(state, x.c.id))))];
+  const { state } = app, me = mine?.c, V = VICTORY, n = RECORD_IDS.length, reach = Object.fromEntries(RECORD_IDS.map((id) => [id, me ? recordReach(state, id, me) : 0])), ids = [...RECORD_IDS].sort((a, b) => reach[b] - reach[a]);
+  const won = me ? recordsHeld(state, me.id).length : 0, row = (c, big) => ids.map((id, i) => trophy(state, c, id, open, big, i)), score = `${me ? legendCount(state, me) : 0} / ${V.legendRecords} records`;
+  return [mine ? mineBox(mine, [h('div.road-sea', quayView(app, me, { key: 'road-legend', sea: 0.13 }).cv), h('div.road-quay.records-head', [quayStone(state), h('div.road-cols.road-hang.road-stand', sliding('legend', won, n), row(me, true))])], [
+    lamp(legendCount(state, me) >= V.legendRecords, score, foot.rule), lamp(me.stunts && stuntsDone(me) >= STUNTS.drawn, `${me.stunts ? stuntsDone(me) : 0} / ${STUNTS.drawn} exploits`)], won > 0 && won < n ? wonOnly(app, 'legend') : null, card(open, ids), stuntsBoard(app, me), foot.notes) : null,
+  ...rivals.map((x) => rivalBox(x, n, scoreOf(legendCount(state, x.c), V.legendRecords, 'records'), row(x.c, false), 'road-shelf'))];
 }
 
 // ---------- La flotte fantôme : les quatre patrons, l'infamie, le cap moral ----------

@@ -5,7 +5,7 @@
 import { PORTS } from '../data/ports.js';
 import { shipsOf } from '../sim/core.js';
 import { stuntState } from '../sim/stunts.js';
-import { Duo } from './livingstage.js';
+import { Duo, R as dice } from './livingstage.js';
 import { paintShore } from './harbourlooks.js';
 import { HarbourScene } from './livingharbour.js';
 import { gameShip, metres } from './livingsea.js';
@@ -91,3 +91,19 @@ export function stuntPicture(app, c, k) {
   const foe = state.companies.find((o) => o.id !== c.id && !o.bankrupt && !o.absorbed);
   return stillPic(state, 'stunt-fight', `${x.done}|${c.color}|${foe?.color}`, (g, W, H) => fight(g, W, H, c.color, foe?.color || '#b8502a', x.done != null));
 }
+
+// ---------- Le quai des trophées ----------
+// Le bord de votre quai, au premier plan de la page « Compagnie légendaire » (ui/roadlot.js) : le dallage où les dix trophées tiennent debout, et le
+// mur de pierre dessous, où pendent leurs plaques.
+/** Le quai des trophées, qui remplit son cadre. */
+export const quayStone = (state) => stillPic(state, 'legend-quay', '', (g, W, H) => {
+  const u = Math.max(1, Math.round(W / 487)), F = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * u, y * u, w * u, h * u); }, w = Math.ceil(W / u), h = Math.ceil(H / u), top = 9;
+  F(0, 0, w, top, '#b4ae9e'); F(0, 0, w, 1, '#8f8a7d'); for (let x = 0; x < w; x++) for (let y = 1; y < top - 2; y++) if (dice(x * 13 + y * 7) > 0.93) F(x, y, 2, 1, dice(x + y * 9) > 0.5 ? '#c6c0b0' : '#9f9989');
+  for (let x = 11; x < w; x += 34) for (let y = 1; y < top - 2; y++) F(x - Math.round(y * 0.6), y, 1, 1, '#98927f'); // les joints des dalles, en fuite
+  F(0, top - 2, w, 2, '#d3cdbd'); F(0, top, w, 1, '#5f5b52');
+  for (let y = top + 1, r = 0; y < h; y += 11, r++) for (let x = -(r % 2) * 15; x < w; x += 30) { // le mur, pierre par pierre
+    const k = dice(x * 3 + r * 31), c = k > 0.66 ? '#8f8b81' : k > 0.33 ? '#86827a' : '#7c7970';
+    F(x, y, 29, 10, c); F(x, y, 29, 1, '#a19c90'); F(x, y + 9, 29, 1, '#6a675f'); F(x + 29, y, 1, 11, '#57544c'); F(x, y + 10, 30, 1, '#57544c');
+    for (let i = 0; i < 5; i++) F(x + 2 + Math.floor(dice(x + i * 7 + r) * 24), y + 2 + Math.floor(dice(x * 5 + i + r * 3) * 6), 2, 1, i % 2 ? '#9a968b' : '#716e66');
+  }
+});

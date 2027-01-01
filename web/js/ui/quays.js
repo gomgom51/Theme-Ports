@@ -51,10 +51,10 @@ export function sceneView(app, key, sign, make) {
   return v;
 }
 /** Le quai d'une compagnie : { cv, scene }. flag : la compagnie dont le mât porte les couleurs, une fois rachetée ; key : 'deal' pour la
- * fenêtre de l'offre, un quai neuf à chaque fois. climb (scene) : le pavillon de l'acheteur, qui monte (moved()). */
-export function quayView(app, c, { flag = null, key = c.id } = {}) {
+ * fenêtre de l'offre, un quai neuf à chaque fois. sea : la part de la hauteur laissée en eau devant le quai (les trophées de la légende). climb (scene) : le pavillon de l'acheteur, qui monte (moved()). */
+export function quayView(app, c, { flag = null, key = c.id, sea = 0 } = {}) {
   const sign = [shipStyle(), !!emblemMask(c.logo, 12, 9), flag?.id, levelOf(c), c.color, c.logo, ...shipsOf(app.state, c.id).map((s) => s.id)].join();
-  const v = sceneView(app, key, sign, () => new CompanyScene(app, c));
+  const v = sceneView(app, key, sign, () => new CompanyScene(app, c, { sea }));
   v.scene.flag = flag;
   return v;
 }
