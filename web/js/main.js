@@ -143,6 +143,7 @@ app.map = new MapView($('#map'), {
     card.scrollIntoView({ block: 'center' });
     card.classList.remove('focus-flash'); void card.offsetWidth; card.classList.add('focus-flash');
   },
+  onFar: (id) => app.focusPort(id), // l'étiquette en flèche d'un port hors de vue (ui/mapprices.js)
   // Le pavillon d'un récif : son état, et de quoi le replanter (ui/reefs.js).
   onReef: (id) => { if (app.mode === 'game') reefWindow(app, id); },
   onWreck: (id) => { if (app.mode === 'game') wreckWindow(app, id); }, // la croix d'une épave (ui/mapwrecks.js)

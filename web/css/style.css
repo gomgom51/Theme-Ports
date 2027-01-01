@@ -2554,6 +2554,8 @@ html:not(.no-motion) .row.selected.focus-flash { animation-name: focus-flash-sel
 /* ---------- Cartes d'opportunité (en bas à gauche, au-dessus du classement) ---------- */
 .opps { position: fixed; z-index: 9; left: calc(12px + var(--safe-l)); bottom: 46px; display: none; flex-direction: column; gap: 5px; width: 372px; max-width: calc(calc(100 * var(--vw)) - var(--rail-w) - 24px); overflow-y: auto; scrollbar-width: thin; }
 .in-game .opps:not([hidden]) { display: flex; }
+.opps.loose { pointer-events: none; }
+.opps.loose > * { pointer-events: auto; }
 .opps-toggle { align-self: flex-start; border: 1px solid var(--line); background: rgba(251, 248, 241, 0.97); border-radius: 999px; padding: 3px 12px; font-size: 12.5px; font-weight: 800; color: var(--ink-2); box-shadow: var(--shadow); }
 /* Trois ou quatre lignes ; boutons dans la colonne de droite ; le détail se déplie au survol. */
 /* Couleur de chaque sorte de carte (--kind) : le bord gauche, et le bandeau « FLASH » d'une carte qui arrive (aussi sur
@@ -4055,3 +4057,50 @@ span.juke-btn { cursor: default; border-style: dashed; }
 .loan-keep { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .loan-auto:not(.on) .loan-keep { opacity: 0.55; }
 .loan-auto .seg button.active { background: var(--navy); color: #fff; }
+
+/* ---------- Marchés : l'ardoise des prix (ui/marketslate.js), celle des films de prix (ui/bigrates.js slate) ---------- */
+.mk-top { display: flex; align-items: center; gap: 14px; margin: 6px 0; }
+.mk-top p { margin: 0; flex: 1; }
+.mk-top .search-box { width: 190px; margin: 0; flex: none; }
+.mk-top .btn { flex: none; white-space: nowrap; }
+.mk-slate { margin-bottom: 8px; padding: 9px 6px 8px; color: #f4f0e0; border: 9px solid #8a5a30; border-color: #b47a45 #8a5a30 #6e4523 #9c6838; border-radius: 5px;
+  background: repeating-linear-gradient(177deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 9px), radial-gradient(120% 90% at 30% 20%, #2f403b, #22302c 60%, #1c2825);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55), 0 2px 5px rgba(60, 40, 15, 0.35); }
+/* Le trait de craie entre les deux moitiés : celui de gauche sort du cadre, et avec lui celui de la seconde quand elle passe dessous (panneau étroit). */
+.mk-halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); row-gap: 12px; overflow: hidden; }
+.mk-halves > * { margin-left: -2px; padding: 0 14px; border-left: 2px solid rgba(244, 240, 224, 0.32); min-width: 0; }
+.mk-side { display: flex; flex-direction: column; }
+.mk-side:is(.buy, .sell) { min-height: 300px; } /* la même ardoise des deux côtés : rien ne saute quand on bascule */
+.mk-side h3 { margin: 0 0 5px; padding-bottom: 4px; color: #f4f0e0; border-bottom: 2px solid rgba(244, 240, 224, 0.32); text-align: center; }
+.mk-toggle { margin: 0 0 8px; border: 2px solid rgba(244, 240, 224, 0.55); }
+.mk-toggle button { flex: 1; padding: 6px 10px; background: none; color: #d9dccf; font-family: var(--stencil); font-size: 17px; letter-spacing: 0.03em; }
+.mk-toggle button + button { border-left: 2px solid rgba(244, 240, 224, 0.55); }
+.mk-toggle button:hover { background: rgba(244, 240, 224, 0.1); }
+/* Achat orange, vente bleue : les couleurs des étiquettes de la carte (ui/mapprices.js SIDE). */
+.mk-toggle button.active.buy { background: #f09a2a; color: #14243a; }
+.mk-toggle button.active.sell { background: #1f5fae; color: #fff; }
+.mk-row { display: grid; grid-template-columns: 21px minmax(0, 1fr) auto auto; align-items: center; gap: 9px; width: 100%; min-height: 28px; padding: 1px 4px;
+  text-align: left; font: inherit; color: inherit; background: none; border: 0; border-radius: 4px; }
+.mk-row:hover { background: rgba(244, 240, 224, 0.1); }
+.mk-row[hidden], .mk-short .mk-far { display: none; }
+.mk-name { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
+.mk-name .tag { margin: 0; }
+.mk-stock { color: #a9b5ab; font-size: 13px; font-variant-numeric: tabular-nums; }
+.mk-price { grid-column: 4; min-width: 78px; text-align: right; font-family: var(--stencil); font-size: 18px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+.buy .mk-price { color: #ffb765; }
+.sell .mk-price { color: #93c8ff; }
+.mk-emb { margin: 3px 0 0; }
+.mk-emb .tag { margin: 0; }
+.mk-slate .tag.warn { color: #a8670b; border-color: #e2c08a; background: #fbf8f1; }
+/* Le cours mondial à la craie. */
+.mk-halves > .mk-world { display: flex; flex-direction: column; gap: 12px; padding-top: 6px; }
+.mk-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; white-space: nowrap; }
+.mk-line b { font-family: var(--stencil); font-size: 28px; }
+.mk-line small { color: #a9b5ab; font-size: 13px; }
+.mk-curve { line-height: 0; }
+.mk-curve svg { width: 100%; height: auto; }
+.mk-curve path { fill: none; stroke: #f4f0e0; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.mk-curve .dust { stroke-width: 1.6; stroke-dasharray: 5 2 9 3; opacity: 0.4; }
+.mk-curve circle { fill: #f4f0e0; }
+.mk-pct { font-weight: 700; font-variant-numeric: tabular-nums; }
+.mk-wait { margin: 0; color: #a9b5ab; }

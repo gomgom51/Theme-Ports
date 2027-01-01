@@ -184,6 +184,7 @@ function fillDefaults(state) {
   state.payments ??= [];
   state.receivables ??= [];
   state.marketHistory ??= [];
+  state.goodsHistory ??= []; // cours mondial de chaque marchandise, semaine par semaine (sim/game.js recordHistory, 0.117)
   state.spills ??= [];
   state.offers ??= [];
   // Douane en attente de réponse (sim/shady.js) : avant la 0.100, le navire repartait au bout de 60 jours et l'affaire
