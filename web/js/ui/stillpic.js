@@ -17,6 +17,12 @@ function paintAll() {
     try { p.paint(g, W, H); } catch (e) { console.error(e); } // jamais de page bloquée pour une image
   }
 }
+// Une peinture (un fichier de web/img/) pour ces images : null tant qu'elle n'est pas là ; à son arrivée, tout ce qui est affiché se repeint.
+const photos = new Map(); // fichier → Image chargée, ou null (en route, ou introuvable)
+export function photo(src) {
+  if (!photos.has(src)) { photos.set(src, null); const i = new Image(); i.onload = () => { photos.set(src, i); for (const p of pics.values()) p.seen = null; if (!due) { due = true; nextFrame(paintAll); } }; i.src = src; }
+  return photos.get(src);
+}
 /** Une image fixe qui remplit son cadre : paint(g, largeur, hauteur) ; sign : ce qui la fait repeindre. */
 export function stillPic(state, key, sign, paint) {
   if (game !== state) { pics.clear(); game = state; }
