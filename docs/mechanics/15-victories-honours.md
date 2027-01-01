@@ -626,6 +626,12 @@ Each human company has its own; computer rivals have none. No random draw (seeds
   comes later, and the line stops while a window or a film is in front; full size (portrait 264) up to
   the open panel or the rail, smaller (portrait ×2) when room is short (`place`). Animations off: resting face, no
   slide, the whole text at once. Lines are kept in the advisor's log, not in the public newspaper.
+- **A line has a life** (owner 2027-01-01, « Lines should have a TTL », after an AI player heard lines 7 to 54 game days late): a line waiting in the
+  box's queue is dropped after `LINE_DAYS` (15) game days (`lapsed` in `ui/advisors.js`), advisors and computer leaders alike; an advisor's line stays in « Conseils
+  passés », with the dot on his button. Two kinds are read again instead, when their turn comes (`now`): a warning (`watch` on the note, `warnedNow` in
+  `sim/advisors.js`: today's figure and ship, or nothing if the value is back) and Grace's aid (today's ship and days, or nothing once the aid is gone). A question (`ask`)
+  waits for its answer. Order (`nextLine`): what there is to do first, cheers last; a full queue (4) loses a cheer first. **A replaced advisor falls silent** (`replaced`): their
+  waiting lines, the one on screen, their tip in a letter not shown yet; one who is there for their specialty (`role`) still speaks.
 - **The telegraph** (owner's ask 2026-12-24: « the words write themselves, and we need a sound for this […] something video gamey
   from the 90s that is in the style of a telegraph »; heard first on Lucía, « if it works on her, it works on all »): while the
   words write themselves, in the box (advisors and computer leaders) and on the cards ([18](18-first-game.md)), each word taps its
@@ -771,7 +777,7 @@ From top to bottom:
   The monthly tip is left out of these rows when it only says the current step again (the bubble says it) or names the leader already in the red row (`freshTip`).
 - **Only when there is something to say**, as rows of the same list: the rival about to win and how to slow it down (`warnings`; « Le plus
   riche » also names those at 75 %, `blockHow`), up to two values that drift with « Pourquoi ? » (`driftRows`), and this month's tip.
-- **Foot**: past advice (folded; « En savoir plus » opens the subject of a warning or a cheer), the beginner tips' switch after the first year (above), the next free change, « Changer de conseiller ».
+- **Foot**: past advice (folded; « En savoir plus » opens the subject of a warning or a cheer; a former advisor's lines carry their name), the beginner tips' switch after the first year (above), the next free change, « Changer de conseiller ».
 
 **A new step** (`stage(…)` in `sim/advisors.js`) works on its own: its buoy, its goal, its line. To make it useful, give it `count: () =>
 [done, needed]` (its ring and « 2 / 5 »), and a line in `STEPS` (`ui/chances.js`) under its key with what to look for.
@@ -1051,6 +1057,8 @@ above say how the code does it). Keep them up to date with the code like the res
   $20.41M aside for a takeover, and had no attempt before July 2029: « from feeling cheated »). Before June he gives both dates (ships now, or takeovers from next July; ships push them one more year), « Bigger
   ships » names the kept takeover promise as well as the assets, and he never asks for takeover money or blows against a rival while no attempt is in hand. One source for the date: `buysFrom` in `sim/pact.js` (the page's
   chances use it too). No rule changed: two years are still the early game, takeovers don't come earlier.
+- Comments that fit the moment (owner, 2027-01-01, on the report of an AI player who judged every comment): « Lines should have a TTL. » Viktor when virtue rises: « The advisor understands that some
+  compromises are necessary early game, but doesn't like it. » Viktor's « Un navire qui ne sert à rien, ça se remarque » stays. Ours, not theirs: 15 days, warnings read again instead of dropped, cheers last.
 - Never the same advice twice, and more than a gimmick (owner, 2026-12-28, after five blind players: « A plus remove any fucking repetition. There's nothing more bothering nowadays than hearing an
   advisor giving the same advice over and over again. They need to find something else to say »; « We need to actually have an extended library of advices for advisors. Its not supposed to be just a
   gimmick »). His example: « max I notice your reputation is close to 30. This can harm your business. Click here to know why. If he clicks, max explains trust and virtue and then : "click on virtue to know how my way of doing

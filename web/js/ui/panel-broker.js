@@ -98,7 +98,7 @@ const portShare = (T) => { const all = Object.values(PORTS); return all.filter((
 function firstShips(app, list, { pick, three }) {
   const { state, ctx } = app, company = app.company();
   return h('div', [
-    brokerDesk(brokerLine(state, 'greet', { n: 0, port: '', company: company.name }), []),
+    brokerDesk(brokerLine(state, 'greet', company), []),
     h('div.list.first-ships', three.map((l) => {
       const T = SHIP_TYPES[l.type], look = { typeId: l.type, condition: l.condition, age: l.age, name: l.name, color: LIVERIES[l.id % LIVERIES.length], logo: LOGO_IDS[l.id % LOGO_IDS.length], seed: l.id + l.name, gen: l.gen || 0, look: l.look, opts: [] };
       const p = purchase(app, l.price), R = listingRepairs(state, l), V = listingVisit(state, l), danger = listingRisk(state, look);
@@ -172,7 +172,7 @@ function usedTab(app) {
   const tasted = new Map(); // ses notes de dégustation alternent le long de la liste (brokerTaste)
   const say = list.some(alerted) ? 'alert' : !within.length ? 'none' : kept.length ? 'kept' : 'greet';
   return h('div', [
-    brokerDesk(brokerLine(state, say, { n: kept.length, port: kept.length ? portName(kept[0].port) : '', company: company.name }), [
+    brokerDesk(brokerLine(state, say, company, { n: kept.length, port: kept.length ? portName(kept[0].port) : '' }), [
       // Une ligne : ce que vous pouvez dépenser, le pacte (choix du propriétaire, 2026-12-29).
       h('div.chips.broker-means', [h('span', { title: tips([`Trésorerie : ${money(company.cash)} · crédit disponible : ${money(room)}.`, 'Un navire d\'occasion vous attend dans le port où il est à vendre.', `Indice des prix des navires : ${num(state.market.shipIndex * 100)} (100 = prix habituel)`]) },
         [h('span', 'Vous pouvez dépenser'), ' ', h('b', money(Math.max(0, company.cash) + room))]), ...fleetTags(state, company.id)]),

@@ -51,7 +51,9 @@ function resultRow(c, L) {
 // Le conseil de l'année : le navire qui a perdu de l'argent, et son inspection si elle approche.
 const loserTip = (x) => ({ text: [h('span', `Le ${x.name} a perdu ${money(x.lost)} dans l'année.`), ' ', h('span', x.survey ? `Son inspection tombe le ${date(x.survey, true)} : vendez-le avant, ou remettez-le en état.` : 'Remettez-le en état, changez-le de route ou vendez-le.')], go: `ship:${x.ship}` });
 
-function show(app, c, L) {
+function show(app, c, was) {
+  // Un conseiller remplacé depuis n'y parle plus : ni son conseil, ni son mot.
+  const his = (x) => (x && x.advisor === c.advisor?.id ? x : null), L = { ...was, tip: his(was.tip), word: his(was.word) };
   const G = firstGame(app), first = !!G && !G.letters, close = () => { if (G) G.letters = (G.letters || 0) + 1; waiting.delete(c.id); open = null; hideCalm('letter'); };
   const tip = (first && goalAdvice(app, c)) || (L.loser && shipsOf(app.state, c.id).some((s) => s.id === L.loser.ship) ? loserTip(L.loser) : null) || L.tip;
   if (tip !== L.tip && !first && L.tip) advisorSay(app, L.tip); // la place est prise : il le dit dans sa boîte, la lettre rangée
@@ -63,6 +65,7 @@ function show(app, c, L) {
     title: first ? 'Votre premier mois' : L.span === 'year' ? `L'année ${L.year}` : [h('span', L.span === 'quarter' ? QUARTER[Math.floor(L.month / 3)] : MONTH[L.month]), ` ${L.year}`],
     body: [
       h('div.letter-rows', [resultRow(c, L), ...L.facts.map((f) => factRow(f, L.span))]),
+      L.word ? h('p.letter-tip', L.word.text) : null, // ce qu'il pense de ce qui est écrit au-dessus (sim/letter.js viktorWord)
       tip ? h('p.letter-tip', tip.text) : null,
     ],
     buttons: [tip?.on ? { label: tip.label, kind: 'primary', on: () => { close(); tip.on(); } } : tip?.go ? { label: tip.label || 'Montrez-moi', kind: 'primary', on: () => { close(); showMe(app, tip.go); } } : null, link].filter(Boolean),

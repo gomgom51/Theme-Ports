@@ -150,7 +150,7 @@ export function advisorPanel(app) {
       seaChart(state, { ...route, medal: pathIcon(path), ship: shipsOf(state, c.id)[0] || null, onPick: pick }),
       stepCard(app, A.id, route, () => pick(route.stages[route.at].key)),
       h('div.adv-foot', [
-        A.log.length ? fold('conseiller-carnet', `Conseils passés (${A.log.length})`, () => h('div.adv-log', A.log.slice().reverse().map((l) => h('div.adv-log-row', [h('span.adv-log-date', formatDate(l.t, true)), h('b', l.title || ADVISOR_INFO[l.id]?.name || ''), ...(l.prog ? [' · ', h('span', l.prog)] : []), h('p', l.text), l.book ? h('button.link-btn', { type: 'button', onclick: () => openBook(app, l.book, !!l.way) }, 'En savoir plus') : null])))) : null,
+        A.log.length ? fold('conseiller-carnet', `Conseils passés (${A.log.length})`, () => h('div.adv-log', A.log.slice().reverse().map((l) => h('div.adv-log-row', [h('span.adv-log-date', formatDate(l.t, true)), h('b', l.title || ADVISOR_INFO[l.id]?.name || ''), ...(l.title && l.id !== A.id && ADVISOR_INFO[l.id] ? [' · ', h('span', { 'data-no-tr': '' }, ADVISOR_INFO[l.id].name)] : []), ...(l.prog ? [' · ', h('span', l.prog)] : []), h('p', l.text), l.book ? h('button.link-btn', { type: 'button', onclick: () => openBook(app, l.book, !!l.way) }, 'En savoir plus') : null])))) : null,
         wheelsRow(app, c),
         h('span.adv-free', free ? 'Changement libre : maintenant' : `Changement libre : ${formatDate(nextChange(c))}`),
         h('button.btn.small', { type: 'button', disabled: free ? null : true, onclick: () => pickAdvisor(app, { change: A.picked }) }, A.picked ? 'Changer de conseiller' : 'Choisir maintenant'),
