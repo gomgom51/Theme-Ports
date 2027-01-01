@@ -1,7 +1,6 @@
 // Les prix de la page Marchés sur la carte (choix du propriétaire, 2027-01-01) : elle pâlit comme pour les contrats (ui/mapoffers.js)
-// et chaque port montré sur l'ardoise (ui/marketslate.js) porte son étiquette, orange où l'on achète, bleue où l'on vend. Le mouvement
-// dit la même chose sans la couleur : les ondes SORTENT du port où l'on achète (la marchandise part) et SE REFERMENT sur celui où
-// l'on vend (elle arrive). Sous embargo : étiquette crème au bord rouge. Le meilleur port hors de vue attend au bord, en flèche.
+// et chaque port montré sur l'ardoise (ui/marketslate.js) porte son étiquette. Le mouvement dit le côté : les ondes
+// SORTENT du port où l'on achète (la marchandise part) et SE REFERMENT sur celui où l'on vend (elle arrive). Sous embargo : étiquette crème au bord rouge. Le meilleur port hors de vue attend au bord, en flèche.
 import { tr } from '../i18n.js';
 import { PORTS } from '../data/ports.js';
 import { darkMode } from './darkmode.js';
@@ -10,12 +9,10 @@ import { fitOffers, placeTags, tagFonts } from './mapoffers.js';
 import { mapSize } from './mapships.js';
 import { reducedMotion } from './motion.js';
 
-// Les mêmes orange et bleu que l'interrupteur de l'ardoise (css .mk-toggle). wave, night : l'onde et l'anneau, de jour et en mode
-// sombre ; text : la somme sur une étiquette crème.
-const SIDE = {
-  buy: { word: 'Achat', tag: '#f09a2a', ink: '#14243a', wave: '#d9700a', night: '#ffb057', text: '#a8520a' },
-  sell: { word: 'Vente', tag: '#1f5fae', ink: '#ffffff', wave: '#1f5fae', night: '#86bdff', text: '#1f5fae' },
-};
+// Une seule couleur : un seul côté se voit à la fois, l'interrupteur de l'ardoise dit lequel (propriétaire, 2027-01-02, qui a refusé
+// l'orange des achats). tag : l'étiquette, l'anneau et l'onde de jour, le bouton choisi (css .mk-toggle) ; night : anneau et onde en mode sombre.
+const BLUE = { tag: '#1f5fae', night: '#86bdff' };
+const WORD = { buy: 'Achat', sell: 'Vente' };
 const PRICE = {
   period: 2.6, reach: 30, // secondes d'une onde, et jusqu'où elle va autour du port
   pop: 220, step: 55, // à l'ouverture, les étiquettes se posent une à une, la meilleure d'abord (ms)
@@ -24,7 +21,7 @@ const PRICE = {
 };
 const PAPER = '#fbf8f1', EMBARGO = '#b8322a';
 const at = (map, o) => map.toScreen(PORTS[o.to].lon, PORTS[o.to].lat);
-const inkOf = (o) => (darkMode() ? SIDE[o.side].night : SIDE[o.side].wave);
+const inkOf = () => (darkMode() ? BLUE.night : BLUE.tag);
 
 // prices : { id, list: [{ to, side, sum, emb, ice, top }], on, t0 }, le meilleur en premier ; on : le port de la ligne sous le pointeur.
 export function drawPrices(map, g, prices, sans) {
@@ -44,7 +41,7 @@ export function drawPrices(map, g, prices, sans) {
 }
 
 function rings(g, [x, y], o, u, big, T) {
-  const near = 9 * u, far = PRICE.reach * big * u, ink = inkOf(o);
+  const near = 9 * u, far = PRICE.reach * big * u, ink = inkOf();
   g.strokeStyle = ink; g.lineWidth = 3.4 * u;
   for (const k of reducedMotion() ? [] : [0, 0.5]) {
     const f = (T / PRICE.period + k) % 1, q = o.side === 'buy' ? f : 1 - f; // vers le dehors, ou vers le port
@@ -54,7 +51,7 @@ function rings(g, [x, y], o, u, big, T) {
   g.globalAlpha = 1;
   g.beginPath(); g.arc(x, y, 8.5 * u, 0, Math.PI * 2); g.fillStyle = PAPER; g.fill();
   g.lineWidth = 4 * u; g.strokeStyle = o.emb ? EMBARGO : ink; g.stroke();
-  g.beginPath(); g.arc(x, y, 3.6 * u, 0, Math.PI * 2); g.fillStyle = SIDE[o.side].wave; g.fill();
+  g.beginPath(); g.arc(x, y, 3.6 * u, 0, Math.PI * 2); g.fillStyle = BLUE.tag; g.fill();
 }
 
 // Une étiquette posée loin de son port (la place était prise) : un trait les relie, sinon elle semble parler d'un autre.
@@ -63,7 +60,7 @@ function leader(g, [px, py], { o, x, y, w, h }, u) {
   if (d < 20 * u) return;
   g.beginPath(); g.moveTo(px + ((nx - px) * 10 * u) / d, py + ((ny - py) * 10 * u) / d); g.lineTo(nx, ny);
   g.lineWidth = 5 * u; g.strokeStyle = darkMode() ? 'rgba(6,16,30,0.7)' : 'rgba(251,248,241,0.9)'; g.stroke();
-  g.lineWidth = 2.6 * u; g.strokeStyle = o.emb ? EMBARGO : inkOf(o); g.stroke();
+  g.lineWidth = 2.6 * u; g.strokeStyle = o.emb ? EMBARGO : inkOf(); g.stroke();
 }
 
 // Ce qui se voit, et où. Un port caché (hors de l'écran, sous un panneau) n'a pas d'étiquette, sauf le meilleur et celui de la ligne
@@ -72,7 +69,7 @@ function settle(map, g, prices, u, sans, now) {
   const { cx, cy, scale } = map.view, key = `${cx}|${cy}|${scale}|${map.w}|${map.h}|${prices.on}`, old = prices.set;
   if (old?.key === key && now - old.at < PRICE.place) return old;
   for (const o of prices.list) {
-    o.sumText = `${tr(SIDE[o.side].word)} ${tr(o.sum)}`;
+    o.sumText = `${tr(WORD[o.side])} ${tr(o.sum)}`;
     o.where = [tr(PORTS[o.to].name), o.emb ? tr('embargo') : null, o.ice ? tr('glaces') : null].filter(Boolean).join(' · ');
   }
   const right = map.visibleRight(), top = map.topInset() + 10 * u, m = 12 * u;
@@ -100,7 +97,7 @@ function edgeTag(map, g, o, u, sans, { right, top, used }) {
 }
 
 function drawPrice(g, { o, k, x, y, w, h, nib }, u, sans) {
-  const [f1, f2] = tagFonts(k, u, sans), S = SIDE[o.side];
+  const [f1, f2] = tagFonts(k, u, sans);
   const shape = () => {
     g.beginPath();
     if (!nib) { g.roundRect(x, y, w, h, 5 * u); return; }
@@ -109,17 +106,17 @@ function drawPrice(g, { o, k, x, y, w, h, nib }, u, sans) {
   };
   g.save();
   g.shadowColor = 'rgba(20,30,45,0.45)'; g.shadowBlur = 8 * u; g.shadowOffsetY = 2 * u;
-  shape(); g.fillStyle = o.emb ? PAPER : S.tag; g.fill();
+  shape(); g.fillStyle = o.emb ? PAPER : BLUE.tag; g.fill();
   g.restore();
   shape(); g.lineWidth = 2 * u; g.strokeStyle = o.emb ? EMBARGO : PAPER; g.stroke();
   const tx = x + 10 * k * u, fw = 16 * k * u, fh = 11 * k * u, cy = y + h * 0.73, flag = flagImage(PORTS[o.to].flag);
   g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.fillStyle = o.emb ? S.text : S.ink; g.font = f1; g.fillText(o.sumText, tx, y + h * 0.33);
+  g.fillStyle = o.emb ? BLUE.tag : '#fff'; g.font = f1; g.fillText(o.sumText, tx, y + h * 0.33);
   if (flag.complete && flag.naturalWidth) {
     g.drawImage(flag, tx, cy - fh / 2, fw, fh);
     g.lineWidth = 0.8 * u; g.strokeStyle = 'rgba(20,36,58,0.45)'; g.strokeRect(tx, cy - fh / 2, fw, fh);
   }
-  g.fillStyle = o.emb ? EMBARGO : S.ink; g.font = f2; g.fillText(o.where, tx + fw + 5 * k * u, cy);
+  g.fillStyle = o.emb ? EMBARGO : '#fff'; g.font = f2; g.fillText(o.where, tx + fw + 5 * k * u, cy);
 }
 
 // À l'ouverture, et pour une autre marchandise ou l'autre côté : la carte glisse vers les meilleurs ports, comme pour les contrats.

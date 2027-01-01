@@ -53,7 +53,7 @@ export function slate(app, g, side, rows, more, search) {
     h('b.mk-price', { title: hover }, r.fixed ? fixedGrain(state, r.p, g, 'span') : `${unit(r.v)}/t`)]);
   const pick = (k) => { app.form.marketSide = k; app.refresh(); };
   const toggle = h('div.seg.mk-toggle', [['buy', 'Acheter'], ['sell', 'Vendre']].map(([k, label]) => h('button', {
-    type: 'button', class: k === side ? `active ${k}` : '', 'aria-pressed': k === side ? 'true' : 'false', onclick: () => pick(k) }, label)));
+    type: 'button', class: k === side ? 'active' : '', 'aria-pressed': k === side ? 'true' : 'false', onclick: () => pick(k) }, label)));
   const free = rows.filter((r) => !r.emb), barred = rows.filter((r) => r.emb);
   const box = h('div.mk-slate', [h('div.mk-halves', [
     h('div.mk-side', { class: side }, [toggle, ...free.map(row), barred.length ? h('div.mk-emb', [EMBARGO_TAG()]) : null, ...barred.map(row)]),
