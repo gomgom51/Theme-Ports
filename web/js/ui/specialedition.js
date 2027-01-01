@@ -1,14 +1,14 @@
 // L'édition spéciale du « Perroquet bourré » : elle paraît d'elle-même le jour où le défi de l'été est joué (sim/trident.js, note
 // 'closed'). Le vainqueur en une, le classement final, un mot de l'hôte, le rendez-vous du 15 septembre et une brève. Les textes :
-// data/tridentpress.js ; le titre, la date et l'image viennent du journal (ui/newspaper.js), le classement de ui/challenge.js.
+// data/tridentpress.js ; le titre, la date et l'image viennent du journal (ui/newspaper.js), le classement de ui/summerrank.js.
 import { TRIDENT_GAMES, TRIDENT_HOSTS } from '../data/trident.js';
 import { TRIDENT_PRESS } from '../data/tridentpress.js';
 import { namesOf, tridentNow } from '../sim/trident.js';
 import { advisorPortrait } from './advisors.js';
-import { rankingEl } from './challenge.js';
 import { h, dialog } from './dom.js';
 import { animationsOn } from './motion.js';
 import { dateLine, mastTitle, tridentPicture } from './newspaper.js';
+import { rankingEl } from './summerrank.js';
 
 export async function specialEdition(app) {
   const { state } = app, now = tridentNow(state), me = app.ui.activeCompany;
