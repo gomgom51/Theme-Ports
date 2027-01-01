@@ -242,6 +242,7 @@ function dubiousBuyCard(app, ship, l, hold) {
         risk('–', 'Tel quel : ne se revend que dans un port louche'),
         risk('–', `Papiers réécrits (+${pct(DUBIOUS.papers * 100)}) : se vend partout, risque à la douane ${riskWords(DUBIOUS.check * 0.08, crewLv)} à ${riskWords(DUBIOUS.check * 0.35, crewLv)}`, 'Hors des ports louches, la douane peut découvrir la fraude à la vente : du plus laxiste au plus strict.'),
         risk('⚠', `Pris : marchandise saisie, amende de la moitié de sa valeur, 🤝 −${DUBIOUS.trust}, 💚 −${DUBIOUS.virtue}`),
+        isEmbargoed(l.port) ? embargoRisk(state, ship, price(false), true) : null,
       ]),
       h('div.card-facts', { title: `À ${portName(l.port)}, ${dubiousStory(l)}.` }, `${tonnes(l.left)} à vendre · jusqu'au ${date(l.until, true)}`),
       price(false) > cash ? lockEl(`Il manque ${money(price(false) - cash)} (payé comptant)`) : null,
@@ -350,7 +351,7 @@ function tradeSlider(app, ship, g, full, dests) {
       d.tender ? pro('Une partie au prix promis de l\'appel d\'offres') : null,
       trendReason(state, ship, d.p, g, q, d.est.totalDays) || (d.tender || d.fixed != null || unsteady ? null : but(sea > 1 ? `Le prix peut bouger pendant ces ${sea} jours` : 'Le prix peut bouger d\'ici là')),
       unsteady ? shakenRisk(state, g, d.est.totalDays) : null, // un prix instable (une crise du monde) : dit à la place, et jamais écarté
-      isEmbargoed(d.p) ? embargoRisk(state, ship, d.mark) : null,
+      d.mark ? embargoRisk(state, ship, d.mark, !isEmbargoed(d.p)) : null, // à l'achat comme à la vente
       pirateReason(app, ship, d.est),
       short ? risk('⛽', short) : null,
       respectReason(company, ship.port, d.p),

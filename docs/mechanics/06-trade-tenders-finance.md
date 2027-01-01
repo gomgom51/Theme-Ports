@@ -9,7 +9,7 @@ Quantity: one slider per good (`tradeSlider`), 100 t to a full hold (or the stoc
 a cargo loan (best of this port's merchants and the best destination's buyers) and the bank go, grey beyond
 (Buy disabled, and one 🔒 line says the sum missing and the most the means allow). The card is a clear tile (owner's pick
 2026-12-22): route and arrival, how much dearer it sells there, what the price may do (`trendReason` in `ui/intel.js` when the
-crew or the record feels the trend, else « le prix peut bouger »), an embargo risk always (the fine on hover, for the quantity chosen, [11](11-grey-black-trade.md)), the estimated profit in large; stock and
+crew or the record feels the trend, else « le prix peut bouger »), an embargo risk always, at the purchase as at the sale (the fine on hover, for the quantity chosen, [11](11-grey-black-trade.md)), the estimated profit in large; stock and
 world price on hover of the price, and pirates on the route (`pirateReason`, ☠, owner's pick 2026-12-22: trading only, contract
 cards say nothing). All follow the slider; when the quantity only fits with a cargo loan, the profit shown has its interest and
 short-loan fee taken off (« prêt payé », `loanPay`); shortcuts « Max, voyage payé », Max with a loan, Full hold; the last quantity per ship

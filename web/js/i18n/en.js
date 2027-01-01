@@ -10514,6 +10514,8 @@ export default {
   "{0} jours de retard probable : payé {1} de moins, et votre confiance baisse": "Probably {0} days late: paid {1} less, and your trust drops",
   "1 jour de retard probable : payé {0} de moins, et votre confiance baisse": "Probably 1 day late: paid {0} less, and your trust drops",
   "Marchandise périssable : chaque jour de retard en gâte 4 %.": "Perishable goods: each day late spoils 4% of it.",
+  "Achat sous embargo : le navire reste marqué un an de plus": "Bought under embargo: the ship stays marked for one more year",
+  "Achat sous embargo : une amende est possible pendant un an": "Bought under embargo: a fine is possible for one year",
   "Pays sous embargo : le navire reste marqué un an de plus": "Country under embargo: the ship stays marked for one more year",
   "Pays sous embargo : une amende est possible pendant un an": "Country under embargo: a fine is possible for one year",
   "Contrat d'avenir : réservé aux navires neufs de {0} ou plus récents, fret mieux payé.": "Contract of the future: only for new ships from {0} or later, better paid.",

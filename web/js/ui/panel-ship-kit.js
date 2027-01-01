@@ -197,10 +197,13 @@ export function tripEstimate(app, ship, to, speed, qty = 0, hold = null) {
 // caisse ne paie pas).
 export const slowButton = (app, ship, v, attrs = {}) => h('button.btn.small.primary', { ...attrs, title: 'Plus lentement, il brûle moins de carburant et le voyage dure plus longtemps.', onclick: () => { app.form.speed[ship.id] = ship.pace = v; app.refresh(); } }, `Ralentir à ${num1(v)} nœuds`);
 
-// value : ce que l'affaire ajoute à la valeur marquée ; l'amende se lit au survol (ui/embargofine.js).
-export function embargoRisk(state, ship, value) {
-  const { title, card } = embargoFine(state, ship, value);
-  return { ...risk('⚖', taintActive(state, ship) ? 'Pays sous embargo : le navire reste marqué un an de plus' : 'Pays sous embargo : une amende est possible pendant un an', title), card };
+// value : ce que l'affaire ajoute à la valeur marquée ; l'amende se lit au survol (ui/embargofine.js). bought : seul l'achat est sous
+// embargo, pas la destination que la carte nomme (ajouté le 2027-01-02, propriétaire).
+export function embargoRisk(state, ship, value, bought = false) {
+  const { title, card } = embargoFine(state, ship, value), marked = taintActive(state, ship);
+  const text = bought ? (marked ? 'Achat sous embargo : le navire reste marqué un an de plus' : 'Achat sous embargo : une amende est possible pendant un an')
+    : marked ? 'Pays sous embargo : le navire reste marqué un an de plus' : 'Pays sous embargo : une amende est possible pendant un an';
+  return { ...risk('⚖', text, title), card };
 }
 // Le même, en signe, sur un contrat : l'amende reste écrite (règle n° 1).
 export function embargoSign(state, ship, c) {
