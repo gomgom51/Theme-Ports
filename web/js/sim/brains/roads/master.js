@@ -1,10 +1,11 @@
 // « Seul maître à bord », nouvel expert (sim/brains/planner.js) : racheter ou briser tout le monde (règles : sim/takeover.js,
 // sim/victory.js). Le chemin de l'argent : les navires et les cargaisons d'abord, un rachat dès qu'il est payable.
 // - À la réunion des actionnaires, il regarde un an devant (les tentatives n'arrivent qu'à la réunion d'après) : ce qu'il
-//   pèsera et ce que pèsera chaque concurrent, au rythme de l'année écoulée. Il demande des tentatives dès qu'un rachat
-//   sera à sa portée, des navires sinon.
+//   pèsera et ce que pèsera chaque concurrent, au rythme de l'année écoulée. Il demande TRIES tentatives par rachat qui sera à
+//   sa portée, et garde ses autres places en navires.
 // - Une tentative est rare, l'argent d'une offre refusée revient (les frais seuls sont perdus) : il offre ce qui donne la
-//   meilleure chance pour ce que vaut la cible, pas le moins cher.
+//   meilleure chance pour ce que vaut la cible, pas le moins cher. Un refus use ses actionnaires (sim/takeover.js odds.worn) :
+//   avec plusieurs tentatives, il compte aussi ce que vaudra l'offre suivante, et une offre sans grande chance devient un pas.
 // - Il épargne pour un rachat dès qu'il peut le payer dans l'année (saving : le prix, qui monte avec la cible, contre sa
 //   trésorerie et son bénéfice) : plus un navire de plus, mais les cargaisons continuent ; il ne vide ses cales qu'au dernier
 //   mois (reserve).
@@ -13,8 +14,8 @@
 //   48 parties du 2026-12-25, c'est la vertu qui tenait sa réputation basse neuf mois sur dix, et le pétrole d'abord.
 import * as eco from '../../economy.js';
 import { netWorth, assetWorth, levelOf, shipsOf, tradeStock, standing, oilVirtueLoss, slowVirtue, netCash } from '../../core.js';
-import { canTakeover, makeBid, raidCash, chestOf, investorsOf, alone, sellToFit, TAKEOVER, OFFERS, takeoverOdds, takeoverPrice, takeoverFee, sizeGauge, ownBid, canBreak, fileBreak, ownBreak, overLimit, breakerOf, reprieveOf, bidWaitOf } from '../../takeover.js';
-import { buysLeft, PACT } from '../../pact.js';
+import { canTakeover, makeBid, raidCash, chestOf, investorsOf, alone, sellToFit, TAKEOVER, OFFERS, takeoverOdds, takeoverPrice, takeoverFee, sizeGauge, refusedBy, ownBid, canBreak, fileBreak, ownBreak, overLimit, breakerOf, reprieveOf, bidWaitOf } from '../../takeover.js';
+import { buysLeft, buysPledged, PACT } from '../../pact.js';
 import { dateOf } from '../../util.js';
 import { warPrice, WAR } from '../../warroom.js';
 import { dominationRivals } from '../../victory.js';
@@ -32,6 +33,8 @@ const EARLY = 0.75;   // une tentative accordée se garde : il la demande dès q
 const SOON = 0.08;    // un rachat « en vue » : payable en moins de cette part d'une année de bénéfice (un mois)
 const AHEAD = 12;     // il épargne pour un rachat qu'il paiera en moins de ces mois
 const WAIT = 0.93;    // ce que garde un rachat remis d'un mois : la cible grandit, la partie avance
+const TRIES = 2;      // les tentatives qu'un rachat demande (64 parties de la 0.117 : 86 offres votées, 41 acceptées)
+const DEEP = 4;       // les offres d'affilée à la même compagnie qu'il prévoit, au plus
 const FLEET = 0.35;   // il ne vend pas sa flotte pour une chance plus petite
 const FLOOR = 0.15;   // sous cette chance, il garde sa tentative
 const LAST = 0.03;    // …sauf pour le dernier concurrent : une tentative gardée n'y sert plus à rien
@@ -68,24 +71,34 @@ export const master = {
   monthShare: () => 0.1, // rien à acheter sur la route que des rachats, payés en trésorerie nette ; un dixième pour le QG stratégique
   purseCap(x) { const { st, cid } = x; return st.companies.filter((r) => r.id !== cid && !r.bankrupt).reduce((a, r) => Math.max(a, warPrice(st, r.id) * (365 / WAR.aiEvery)), 0); },
   rivals(x) { return x.st.companies.filter((r) => r.id !== x.cid && !r.bankrupt); },
-  // L'offre : la chance d'être acceptée × ce que vaut la cible, moins son prix ; null si aucune ne passe ou ne se paie.
+  // L'offre : la chance d'être acceptée × ce que vaut la cible, moins son prix ; null si aucune ne passe ou ne se paie. Avec d'autres
+  // tentatives, un refus garde la valeur de l'offre d'après, trois mois plus tard, à des actionnaires plus usés ; q : la chance de
+  // l'avoir avant de les avoir toutes usées.
   offerFor(x, r) {
-    const { st, c } = x, floor = this.rivals(x).length === 1 ? LAST : FLOOR;
-    let best = null;
+    const { st, c } = x, O = TAKEOVER.odds, floor = this.rivals(x).length === 1 ? LAST : FLOOR, prize = PRIZE * Math.max(TAKEOVER.minWorth, netWorth(st, r.id)), fee = takeoverFee(st, r);
+    const rows = [];
     for (const offer of OFFERS) {
-      const p = takeoverOdds(st, c, r, offer).p, price = takeoverPrice(st, r, c, offer), fee = takeoverFee(st, r);
-      const chk = canTakeover(st, x.cid, r.id, { offer }), fine = chk.embargo?.fine || 0;
-      if (p < floor || !chk.ok || (price + fee + fine) * KEEP > raidCash(st, c, price, fee, { k: KEEP, fine })) continue;
-      const v = p * (PRIZE * Math.max(TAKEOVER.minWorth, netWorth(st, r.id)) - price - fine) - fee;
-      if (!best || v > best.v) best = { offer, p, price, fee, fine, v };
+      const price = takeoverPrice(st, r, c, offer), chk = canTakeover(st, x.cid, r.id, { offer }), fine = chk.embargo?.fine || 0;
+      if (chk.ok && (price + fee + fine) * KEEP <= raidCash(st, c, price, fee, { k: KEEP, fine })) rows.push({ offer, price, fee, fine, raw: takeoverOdds(st, c, r, offer).raw });
     }
-    return best;
+    const wait = WAIT ** (TAKEOVER.waitDays / 30), best = (refusals, left) => {
+      const after = left > 1 && rows.length ? best(refusals + 1, left - 1) : null;
+      let top = null;
+      for (const w of rows) {
+        const p = Math.max(0, Math.min(O.max, w.raw + refusals * O.worn));
+        if (p < floor && !after) continue;
+        const v = p * (prize - w.price - w.fine) - fee + (after ? (1 - p) * wait * after.v : 0);
+        if (v > 0 && (!top || v > top.v)) top = { ...w, p, v, q: p + (after ? (1 - p) * after.q : 0) };
+      }
+      return top;
+    };
+    return best(0, Math.min(DEEP, buysLeft(c)));
   },
   // Quand il aura une tentative : 0 s'il en a une, les mois jusqu'à la réunion si sa promesse en rapporte, null sinon.
   tryIn(x) {
     const { st, c } = x, P = c.pact;
     if (buysLeft(c) > 0) return 0;
-    if (P?.reward !== 'buys' || P.open) return null;
+    if (!buysPledged(c) || P.open) return null;
     const d = dateOf(st.t), y = d.getUTCFullYear(), end = (k) => Date.UTC(k, PACT.month, 1);
     return ((end(y) > d ? end(y) : end(y + 1)) - d) / (30.4 * 864e5);
   },
@@ -103,7 +116,7 @@ export const master = {
     for (const r of all) {
       const offer = OFFERS.find((k) => takeoverOdds(st, c, r, k).p >= 0.5) ?? TAKEOVER.offerMax, o = takeoverOdds(st, c, r, offer);
       const chk = canTakeover(st, x.cid, r.id, { offer });
-      if (o.p <= 0) continue;
+      if (o.p <= 0 && buysLeft(c) < TRIES) continue; // une seule tentative n'userait personne assez
       const price = (chk.price || 0) + (chk.fee || 0) + (chk.embargo?.fine || 0), g = growthOf(st, r), size = Math.max(TAKEOVER.minWorth, netWorth(st, r.id));
       const until = Math.max(reprieveOf(st, r)?.until ?? 0, bidWaitOf(st, c, r.id) ?? 0), from = Math.max(ready, until > st.t ? (until - st.t) / (30.4 * D) : 0);
       const left = (k) => net + (year * k) / 12 - price * KEEP * g ** (k / 12), big = (k) => mine + (year * k) / 12 >= TAKEOVER.size * 0.95 * size * g ** (k / 12);
@@ -142,9 +155,10 @@ export const master = {
     }
     return n;
   },
-  reward(x) {
+  // Les places de la promesse de juin qu'il change en tentatives (planner.js pact).
+  tries(x) {
     const { st, c } = x, broken = this.rivals(x).some((r) => overLimit(st, r) && breakerOf(st, r)?.c === c);
-    return this.within(x) + (broken ? 1 : 0) > buysLeft(c) ? 'buys' : 'ships';
+    return Math.max(0, TRIES * this.within(x) + (broken ? 1 : 0) - buysLeft(c));
   },
   day(x) {
     const { st, cid, c } = x;
@@ -159,15 +173,15 @@ export const master = {
       const k = fileBreak(st, cid, r.id);
       if (k.ok) { x.note(`créance déposée sur ${r.name} (${m(k.claim.price)})`); return; }
     }
-    // Rien à racheter seul : des investisseurs, si leur argent ouvre une offre aujourd'hui (base.js invest).
+    // Rien à racheter seul, ou presque sans chance : des investisseurs, si leur argent ouvre une vraie offre aujourd'hui (base.js invest).
     let best = this.pick(x);
-    if (best ? x.slip() : !x.invest()) return;
-    best ??= this.pick(x);
+    if ((!best || best.p < TAKEOVER.aiOddsMin) && x.invest()) best = this.pick(x);
+    else if (best && x.slip()) return;
     if (!best) return;
     // Il garde les navires qui gagnent le plus tant qu'il a des places, et vend les autres.
     const room = Math.max(0, x.shipTarget() - x.fleetCount()), theirs = shipsOf(st, best.r.id).map((s) => ({ s, y: x.shipYearly(s) })).sort((a, b) => b.y - a.y);
     const order = theirs.map((t) => t.s.id), sell = sellToFit(st, cid, best.r.id, best.offer, order.slice(room), order.reverse()), r = makeBid(st, cid, best.r.id, null, { sell, offer: best.offer });
-    if (r.ok) x.note(`offre de rachat à ${best.r.name} pour ${m(best.price)} (+${Math.round(best.offer * 100)} %, ${Math.round(best.p * 100)} % de chances ; frais ${m(r.fee)})`);
+    if (r.ok) x.note(`offre de rachat à ${best.r.name} pour ${m(best.price)} (+${Math.round(best.offer * 100)} %, ${Math.round(best.p * 100)} % de chances${refusedBy(c, best.r.id) ? `, ${refusedBy(c, best.r.id)} refus avant` : ''} ; frais ${m(r.fee)})`);
   },
   // La meilleure offre payable aujourd'hui ({ r, offer, p, price… }), ou null.
   pick(x) {
@@ -180,7 +194,7 @@ export const master = {
       // Une tentative est rare : la meilleure offre, payable bientôt, vaut mieux (sauf avec des investisseurs : ils repartent).
       if (!investorsOf(c) && t?.id === r.id && t.at > 0 && t.v * WAIT ** t.at > o.v) continue;
       const threat = Math.max(...['reputation', 'legend', 'shadow', 'domination'].map((k) => x.progress(r, k)));
-      const s = (o.p * (1 + 2 * threat)) / o.price;
+      const s = (o.q * (1 + 2 * threat)) / o.price;
       if (!best || s > best.s) best = { r, s, ...o };
     }
     return best;

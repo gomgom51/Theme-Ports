@@ -225,22 +225,19 @@ master): the promises are shares of the company's own assets, or reputation poin
   safely. Warn them."; the board is "here to make money, not hear excuses").
 - **Tiers** (`PACT.tiers`): Prudent +1 ship / ceiling 40 %, Ambitious +2 / 50 %, Bold +3 / 60 %, on top of last year's
   limit.
-- **Ships or buyouts, not both** (owner's idea 2026-12-20: « The right to try a buy out is earned during the share holder
-  meeting. If you want to buy a company, you need to convince your board first, by delivering. The board will give you
-  either boat slots, or buying attempts for next year. Not both. »; `REWARDS`, `pact.reward`): with the promise the
-  player picks what it pays in (`.pact-reward` chips « des navires » / « des rachats », `rewardOn` in `ui/pact.js`).
-  Ships: the extra ships above, from the signing. Buyouts (`buys`): no extra ship (the limit stays at last year's, and a
-  short or broken verdict's ship loss waits for the next ship pact), the bank ceiling of the tier; kept, the next meeting
-  grants `PACT.buys` 1 / 2 / 3 buyout attempts by tier (short: one less; broken: none; `buysFor`; `buysFrom` says from which July a first offer is possible: the meeting that judges a takeover promise, or a year after the next meeting when none is signed), stored in `pact.buys`
-  on top of those left, and kept until used (owner's pick 2026-12-24; they were lost at the next meeting before). Each takeover offer or claim on a rival uses one, won
-  or lost ([14](14-rivalry-takeovers.md)). At the meeting, the verdict says they are handed over when the next promise is
-  signed (`grantLine`), and until then the companies page counts them as waiting (`grantedNext`; owner 2026-12-24, « Keep it at the
-  signature »: only the words changed). The tab shows « Tentatives de rachat », the promise card and the options table
-  show the attempts a tier would give, a rival's pact line shows its attempts or « promet des rachats ». Computer rivals
-  without a leader pick buyouts when they are conquerors with a rival at `aiSight` 80 % of the size rule (`aiPick`); the
-  brains decide through `reward` ([16](16-ai.md)). Old saves: `reward` 'ships', no attempt until a « rachats » promise is
-  judged. No promise: the limit stays, the ceiling falls to 30 %, nothing is judged. Reputation `repHigh` 70+: +1 ship on
-  any pact; under `repLow` 30: −1 (never below +0).
+- **One pool of places, split between ships and takeover attempts** (owner 2027-01-02: « Since ships and buying attempts are the same number
+  in the shareholder's meetings, you can make the player choose : how many ship slots how many takeover attempts. »; it replaces « Not both » of
+  2026-12-20; `tierGives`, `pact.tries`). A tier is worth `PACT.tiers` places, +1 at reputation `repHigh` 70+, −1 under `repLow` 30, minus the last
+  penalty, none under watch, never below 0. Before the tiers the player says how many become attempts (`splitRow` in `ui/pact.js`, chips 0 to the
+  most a tier can give; a smaller tier changes all it has). The others are ships, from the signing. The attempts come at the next meeting: all of them if the promise
+  is kept, one less if short, none if broken (`buysFor`). They add to those left in `pact.buys` and stay until used (owner's pick 2026-12-24); each takeover
+  offer or claim on a rival uses one, won or lost ([14](14-rivalry-takeovers.md)). `buysFrom` says from which July a first offer is possible. At the meeting,
+  the verdict says they are handed over when the next promise is signed (`grantLine`), and until then the companies page counts them as waiting
+  (`grantedNext`; owner 2026-12-24, « Keep it at the signature »). Two consequences, ours and not the owner's words: a penalty or the watch now takes attempts
+  as it takes ships (before, the penalty waited for the next ship pact), and a respected company's bold promise can give four attempts. Computer rivals
+  without a leader change all their places when they are conquerors with a rival at `aiSight` 80 % of the size rule (`aiPick`); the
+  brains decide through `tries` ([16](16-ai.md)). Old saves: a promise « des rachats » becomes its tier's 1 / 2 / 3 places, all changed (`migrations.js`).
+  No promise: the limit stays, the ceiling falls to 30 %, nothing is judged. NOT balance-tested.
 - **Four kinds** (`PACT.goal`, by tier): profit 20 / 45 / 75 % of the assets at the start of the year (`assetWorth`, image
   left out); respect +5 / +10 / +15 reputation points, or a level to hold at the end of June, 85 / 90 / 95 (`PACT.hold`),
   for a company already at 80+ (`holdFrom`: from 80 the points land exactly on those levels, so there is no jump, and no
@@ -338,7 +335,7 @@ master): the promises are shares of the company's own assets, or reputation poin
   bonne voie » / « à la limite » / « en retard » (at the year's pace; the dividend against today's cash, amber until
   March), with a gauge, a mark where the promise should be today, and what is left (« il reste 311 k$ à faire en 8 mois,
   environ 39 k$ par mois »). *Fewer lines* (design review of 2027-01-01, « agreed »; seven before): the goal, the gauge, where you stand, « Tenue : 2
-  tentatives de rachat » for a takeover promise, « Rompue : … ». « À prévoir fin juin » shows only for a profit that heads for broken (a
+  tentatives de rachat » when places were changed into attempts, « Rompue : … ». « À prévoir fin juin » shows only for a profit that heads for broken (a
   dividend already says what is missing). On hover: the share of the assets, what the mark is, the goods counted in, the whole price of a broken promise. The same line stays in the important notifications all year (`ui/alerts.js`: information
   while on track, to watch when à la limite or behind, urgent when behind in the last quarter), replaced by the amount to
   set aside from March for a money promise. And a box of its own in the top bar (`paintHudPact` in `ui/pact.js`,
@@ -461,7 +458,7 @@ above say how the code does it). Keep them up to date with the code like the res
 - Buyout attempts stay until used (owner's pick 2026-12-24, « Build all five » on the card of the balance check). In the
   28 games of the check where it was counted (v0.103 rules), 108 of the 131 attempts granted ran out in June without an
   offer. A kept « rachats » promise now adds its attempts to
-  the ones left; a broken one grants none and takes none back. « Not both » (ships or buyouts) is unchanged. The size rule
+  the ones left; a broken one grants none and takes none back. « Not both » (ships or buyouts) was unchanged then; the places are split since 2027-01-02 (below). The size rule
   moved the same day, from 2.5 to 2 times ([14](14-rivalry-takeovers.md)).
 - The bank loan (owner 2026-12-29: « can someone work on improving banking credit and reimbursing? »): one bar, a loan that repays itself, free credit
   before the 20 % overdraft, and « heavy debt costs more » (picked over the same thing without the 3 points). Borrowing is signed, buying is not: « I would
@@ -469,3 +466,6 @@ above say how the code does it). Keep them up to date with the code like the res
   signing sound » (his recording). « Emprunter X et acheter » stays a buying key: it buys.
 - The signed promise (design review of 2027-01-01: « seven lines in Shareholders, with "attempt(s)" in it », « agreed »): four lines and the gauge, six when it also has a price or a takeover to tell, the rest on
   hover, and takeover attempts counted in plain words (`attempts` in `sim/pact.js`).
+- Places split between ships and attempts (owner 2027-01-02, « modular approach »: « you can make the player choose : how many ship slots how many takeover
+  attempts »), the first of three changes for Sole Master, with the investors who grow with the level and the shareholders worn down by refused offers
+  ([14](14-rivalry-takeovers.md), owner's notes). It takes back his « Not both » of 2026-12-20. NOT balance-tested.

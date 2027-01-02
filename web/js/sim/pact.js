@@ -7,12 +7,13 @@
 // - Chaque réunion : le verdict de l'exercice (tenue, à la limite, rompue), puis une promesse pour le suivant (un genre, un
 //   palier) ou aucune. Le palier fixe la limite de navires (au-delà, la part des actionnaires sur le bénéfice du mois)
 //   et le plafond de la banque. Le prêteur de l'ombre ignore le pacte (sim/core.js bankShare).
-// - Navires ou rachats (choix du propriétaire 2026-12-20 : « The right to try a buy out is earned during the share holder
-//   meeting… by delivering. The board will give you either boat slots, or buying attempts for next year. Not both ») :
-//   la promesse rapporte des navires de plus (dès la signature, comme avant) ou des tentatives de rachat (PACT.buys par
-//   palier), accordées seulement à la réunion suivante, si elle est tenue (une de moins si elle est à la limite, aucune si elle
-//   est rompue), et valables jusqu'à la réunion d'après. Un rachat ne se défait pas : il ne s'accorde qu'après les
-//   résultats. Une tentative : une offre aux actionnaires d'un concurrent, acceptée ou non, ou une créance (sim/takeover.js).
+// - Des places à partager (choix du propriétaire 2027-01-02 : « modular approach. Since ships and buying attempts are the same
+//   number in the shareholder's meetings, you can make the player choose : how many ship slots how many takeover attempts » ;
+//   l'un ou l'autre depuis le 2026-12-20, « Not both ») : un palier donne des places (tierGives), et la compagnie en change
+//   autant qu'elle veut (P.tries) en tentatives de rachat. Un navire de plus vient dès la signature ; une tentative seulement à la
+//   réunion suivante, si la promesse est tenue (une de moins si elle est à la limite, aucune si elle est rompue), et se garde
+//   tant qu'elle ne sert pas : un rachat ne se défait pas, il ne s'accorde qu'après les résultats. Une tentative : une offre aux
+//   actionnaires d'un concurrent, acceptée ou non, ou une créance (sim/takeover.js).
 // - Le navire vendu par le conseil (choix du propriétaire 2026-12-23 : « the money is kept by shareholders, and does not
 //   deduct from any future payments; This happens because you failed to deliver. it's a shareholder compensation ») :
 //   une promesse rompue, pas dédommagée, avec une flotte au-delà de la limite où elle retombe, comptée le jour de la
@@ -29,11 +30,11 @@ const D = HOURS_PER_DAY;
 
 // Les réglages du pacte (doc 12, choix du propriétaire 2026-12-19 ; chiffres proposés, non mesurés) :
 // charter / floor : la charte de l'an 1 (navires, part de la flotte que prête la banque), plancher du plafond bancaire ;
-// tiers : navires de plus et plafond bancaire de chaque palier ; goal : ce que promet chaque genre, par palier
+// tiers : places de plus (navires, ou tentatives de rachat) et plafond bancaire de chaque palier ; goal : ce que promet chaque genre, par palier
 // (bénéfice et dividende en part de la valeur des actifs, points de réputation gagnés, hauts faits ou méfaits gagnés,
 // un record comptant double) ; hold : la réputation à tenir pour une compagnie déjà à holdFrom ou plus (à la limite à
 // holdShort points près ; de 80, +5 / +10 / +15 tombent sur 85 / 90 / 95 : sans saut, et jamais au-dessus du plafond de 95) ; short : part tenue au moins pour un verdict « à la limite » ; repHigh / repLow / repKept : la
-// réputation lue par le conseil (un navire de plus, un de moins, promesse tenue à 90 %) ; missShips : navires de moins
+// réputation lue par le conseil (une place de plus, une de moins, promesse tenue à 90 %) ; missShips : places de moins
 // au pacte suivant après un verdict à la limite ; brokenShips / missBank : navires de moins, selon le palier rompu, et
 // points de plafond après une promesse rompue ; brokenTrust : confiance perdue sur une
 // promesse rompue ; makeGood : le dédommagement, en multiple de ce qui manque ; cut : la part des actionnaires sur le
@@ -54,10 +55,8 @@ export const PACT = {
   short: 0.75, repHigh: 70, repLow: 30, repKept: 0.9,
   missShips: 1, brokenShips: [1, 2, 3], missBank: 0.15, brokenTrust: 5, makeGood: 1.5,
   cut: 0.06, month: 6, letters: { 0: 6, 3: 3 }, provide: 2, pickDays: 7,
-  buys: [1, 2, 3],      // tentatives de rachat d'une promesse « rachats » tenue, par palier (une de moins si elle est à la limite)
   aiSight: 0.8,         // l'ordinateur sans dirigeant promet des rachats quand un concurrent est à 80 % de la taille requise
 };
-export const REWARDS = ['ships', 'buys']; // ce qu'une promesse tenue rapporte : des navires de plus, ou des tentatives de rachat
 export const PACT_KINDS = ['profit', 'respect', 'dividend', 'honours']; // les quatre promesses
 export const KIND_NAMES = { profit: 'bénéfice', respect: 'respect', dividend: 'dividende', honours: 'honneurs' };
 export const GRADE_NAMES = { kept: 'tenue', short: 'à la limite', broken: 'rompue' }; // « à la limite », pas « à la limite » (propriétaire 2026-12-21)
@@ -76,7 +75,7 @@ export function newPact(state, c) {
   return {
     stage: 'charter', limit: PACT.charter, prevLimit: PACT.charter, bank: PACT.floor, kind: null, tier: null,
     deal: null, // les termes signés de la promesse en cours (termsOf) : un réglage changé depuis ne la touche pas
-    reward: 'ships', buys: 0, // ce que rapporte la promesse en cours ; tentatives de rachat accordées, gardées tant qu'elles ne servent pas
+    tries: 0, buys: 0, // places de la promesse en cours changées en tentatives de rachat ; tentatives accordées, gardées tant qu'elles ne servent pas
     start, last: null, chain: null, watch: false, pen: { ships: 0, bank: 0 }, ...empty(),
     over: 0, days: 0, lastCut: null, // navires-jours au-delà de la limite ce mois-ci, et la part prise le mois dernier
     sale: null, // le navire que le conseil vend dès qu'il est libre ({ id, name, t }), après une promesse rompue (boardSales)
@@ -99,16 +98,16 @@ export const pactRoom = (c) => c.pact?.limit ?? Infinity;
 export const buysLeft = (c) => (c.pact ? c.pact.buys || 0 : Infinity);
 // L'année de la prochaine réunion (fin juin) : celle-ci avant juillet, la suivante après.
 export const meetingYear = (state) => { const d = dateOf(state.t); return d.getUTCFullYear() + (d.getUTCMonth() >= PACT.month ? 1 : 0); };
-// Une promesse « rachats » est signée : ses tentatives viendront à la réunion qui la juge, si elle est tenue.
-export const buysPledged = (c) => c.pact?.kind != null && c.pact.reward === 'buys';
+// Des tentatives sont demandées : elles viendront à la réunion qui juge la promesse en cours, si elle est tenue.
+export const buysPledged = (c) => c.pact?.kind != null && c.pact.tries > 0;
 // Quand une première offre sera possible, au plus tôt, pour qui n'a plus de tentative (« juillet 2029 ») : à la prochaine réunion si
-// des rachats sont promis, sinon un an après celle où on les promettra. later : des navires promis d'abord, donc un an de plus.
+// des tentatives sont demandées, sinon un an après celle où on les demandera. later : des navires d'abord, donc un an de plus.
 // Une réunion ouverte (PACT.pickDays jours) est encore celle où l'on choisit.
 export const buysFrom = (state, c, later = 0) => `${MONTHS[PACT.month]} ${meetingYear(state) - (c.pact?.open ? 1 : 0) + (buysPledged(c) ? 0 : 1) + later}`;
-// Tentatives qu'accorde, à la réunion, une promesse « rachats » d'un palier selon son verdict final (outcome).
-export const buysFor = (grade, tier) => (grade === 'kept' ? PACT.buys[tier] : grade === 'short' ? Math.max(0, PACT.buys[tier] - 1) : 0);
+// Tentatives qu'accorde, à la réunion, une promesse qui en demandait `tries`, selon son verdict final (outcome).
+export const buysFor = (grade, tries) => (grade === 'kept' ? tries : grade === 'short' ? Math.max(0, tries - 1) : 0);
 // Tentatives gagnées par la promesse jugée, qui attendent la signature de la prochaine (settle les remet alors).
-export const grantedNext = (c) => { const v = c.pact?.open?.verdict; return v?.reward === 'buys' ? buysFor(outcome(c, v).grade, v.tier) : 0; };
+export const grantedNext = (c) => { const v = c.pact?.open?.verdict; return v?.tries > 0 ? buysFor(outcome(c, v).grade, v.tries) : 0; };
 // Part du bénéfice du mois prise pour k navires au-delà de la limite (k peut être une moyenne du mois) : jamais plus que
 // le bénéfice entier.
 export const cutShare = (k) => (k > 0 ? Math.min(1, PACT.cut * k * (k + 1) / 2) : 0);
@@ -122,8 +121,8 @@ const cutBase = (b) => Math.max(0, monthResult(b) - (b.impots || 0) - (b.actionn
 // Un achat n'est donc pas une perte avant la vente, et une cargaison achetée en juin, vendue en juillet, ne met que sa marge
 // sur le nouvel exercice. live : avec le mois en cours, entamé.
 const promiseProfit = (state, c, live) => c.pact.profit + (live ? monthResult(bookNow(state, c)) : 0);
-// Réputation lue par le conseil : un navire de plus à repHigh, un de moins sous repLow (jamais sous +0).
-const repShips = (c) => (c.reputation >= PACT.repHigh ? 1 : c.reputation < PACT.repLow ? -1 : 0);
+// Réputation lue par le conseil : une place de plus à repHigh, une de moins sous repLow (jamais sous +0).
+const repPlaces = (c) => (c.reputation >= PACT.repHigh ? 1 : c.reputation < PACT.repLow ? -1 : 0);
 
 // Le verdict appliqué, sans rien changer (la réunion le montre, settle le signe) : le verdict final (dédommagé, il
 // devient « à la limite » ; deux « à la limite » de suite comptent comme une promesse rompue), la limite d'où part le pacte suivant,
@@ -139,13 +138,12 @@ export function outcome(c, verdict, makeGood = false) {
   if (grade === 'kept') { pen = { ships: 0, bank: 0 }; watch = false; }
   return { grade, base, pen, watch };
 }
-// Ce qu'un palier donnerait (navires de plus, plafond), d'après un verdict appliqué (outcome) : sanction et mise sous
-// surveillance comprises, réputation lue aujourd'hui.
-// reward 'buys' : pas de navire de plus ; les tentatives viendront à la réunion suivante, si la promesse est tenue.
-export function tierGives(c, tier, o, reward = 'ships') {
-  const T = PACT.tiers[tier];
-  const ships = reward === 'buys' || o.watch ? 0 : Math.max(0, T.ships - o.pen.ships + repShips(c));
-  return { ships, bank: Math.max(PACT.floor, T.bank - o.pen.bank), buys: reward === 'buys' ? PACT.buys[tier] : 0 };
+// Ce qu'un palier donnerait (places, plafond), d'après un verdict appliqué (outcome) : sanction et mise sous surveillance
+// comprises, réputation lue aujourd'hui. tries : les places changées en tentatives de rachat (autant qu'il y en a, au plus),
+// qui viendront à la réunion suivante si la promesse est tenue ; les autres sont des navires, dès la signature.
+export function tierGives(c, tier, o, tries = 0) {
+  const T = PACT.tiers[tier], places = o.watch ? 0 : Math.max(0, T.ships - o.pen.ships + repPlaces(c)), buys = Math.min(places, Math.max(0, tries));
+  return { places, ships: places - buys, buys, bank: Math.max(PACT.floor, T.bank - o.pen.bank) };
 }
 
 // ---------- Le navire vendu par le conseil ----------
@@ -318,7 +316,7 @@ function judge(state, c) {
     P.paid = pay;
   }
   const p = progress(state, c, true), grade = gradeOf(c, p);
-  return { grade, kind: P.kind, tier: P.tier, reward: P.reward || 'ships', have: p.have, need: p.need, ratio: p.ratio, hold: !!p.hold, money: !!p.money, makeGood: makeGoodPrice(P, p, grade) };
+  return { grade, kind: P.kind, tier: P.tier, tries: P.tries || 0, have: p.have, need: p.need, ratio: p.ratio, hold: !!p.hold, money: !!p.money, makeGood: makeGoodPrice(P, p, grade) };
 }
 // Ce que la compagnie a fait de l'exercice clos, pour chaque genre de promesse : ce que montre la réunion (« l'an
 // dernier »), et ce que lit l'ordinateur pour choisir. Bénéfice et trésorerie en part des actifs d'aujourd'hui, la base
@@ -384,30 +382,30 @@ function meeting(state, c, notes) {
 }
 // Choix de l'ordinateur sans dirigeant (lu de son propre exercice, sans bascule à date fixe) : le palier le plus haut
 // qu'il aurait tenu, dans le genre qui lui ressemble à palier égal ; aucune promesse s'il n'aurait rien tenu. Une
-// conquérante promet des rachats quand un concurrent est en vue (PACT.aiSight de la taille requise : sizeOk). Les
+// conquérante demande des tentatives de rachat quand un concurrent est en vue (PACT.aiSight de la taille requise : sizeOk). Les
 // dirigeants et les joueurs experts choisissent avec leur armateur (sim/brains/base.js pact, doc 16).
 const TASTE = { conquerant: 'profit', vertueux: 'respect', ombre: 'honours', batisseur: 'honours' };
 let sizeOk = () => false; // posé par sim/takeover.js (pas d'import dans ce sens : takeover.js lit le pacte)
 export const setBuySight = (fn) => { sizeOk = fn; };
 function aiPick(state, c, stats) {
   const first = TASTE[c.ai?.leaning], order = [first, ...PACT_KINDS.filter((k) => k !== first)].filter(Boolean);
-  const reward = c.ai?.leaning === 'conquerant' && sizeOk(state, c, PACT.aiSight) ? 'buys' : 'ships';
+  const tries = c.ai?.leaning === 'conquerant' && sizeOk(state, c, PACT.aiSight) ? Infinity : 0; // toutes ses places (tierGives)
   for (let tier = c.pact.watch ? 0 : 2; tier >= 0; tier--) {
     const kind = order.find((k) => !risky(k, tier, stats));
-    if (kind) return { kind, tier, reward };
+    if (kind) return { kind, tier, tries };
   }
   return { kind: null, tier: null };
 }
 // La réunion se clôt : dédommagement éventuel, verdict appliqué, nouveau pacte signé (ou aucune promesse).
 // ship : le navire cédé au conseil si la promesse est rompue avec une flotte au-delà de la limite (saleDue) ; sans lui,
 // ou s'il n'est pas à la compagnie, le dernier acheté (boardPick). Une vente d'avant qui attend encore : pas de seconde.
-function settle(state, c, { verdict, start, makeGood = false, kind = null, tier = null, reward = 'ships', ship = null }) {
+function settle(state, c, { verdict, start, makeGood = false, kind = null, tier = null, tries = 0, ship = null }) {
   const P = c.pact, pay = !!makeGood && verdict?.makeGood != null && verdict.grade === 'broken' && c.cash >= verdict.makeGood;
   const o = outcome(c, verdict, pay);
   const sold = !P.sale && saleDue(o, meetingShips(state, c)) ? ownShips(state, c.id).find((s) => s.id === ship) || boardPick(state, c) : null;
-  // Les tentatives de rachat : une promesse « rachats » jugée en accorde selon son verdict, en plus de celles qui restent
+  // Les tentatives de rachat : la promesse jugée accorde celles qu'elle demandait, selon son verdict, en plus de celles qui restent
   // (choix du propriétaire 2026-12-24 ; elles expiraient en juin, et 108 sur 131 n'avaient jamais servi).
-  const buys = verdict?.reward === 'buys' ? buysFor(o.grade, verdict.tier) : 0;
+  const buys = buysFor(o.grade, verdict?.tries || 0);
   P.buys = (P.buys || 0) + buys;
   if (pay) book(state, c, -verdict.makeGood, 'actionnaires');
   if (o.grade === 'broken') {
@@ -415,17 +413,16 @@ function settle(state, c, { verdict, start, makeGood = false, kind = null, tier 
     news(state, `${c.name} manque la promesse faite à ses actionnaires : ses limites baissent.`, { company: c.id, kind: 'event' });
   }
   P.chain = o.grade;
-  if (o.grade) P.last = { grade: o.grade, kind: verdict.kind, tier: verdict.tier, reward: verdict.reward, buys, have: verdict.have, need: verdict.need, hold: verdict.hold, money: verdict.money, paid: pay ? verdict.makeGood : 0, sold: sold?.name ?? null, year: dateOf(state.t).getUTCFullYear() };
+  if (o.grade) P.last = { grade: o.grade, kind: verdict.kind, tier: verdict.tier, tries: verdict.tries, buys, have: verdict.have, need: verdict.need, hold: verdict.hold, money: verdict.money, paid: pay ? verdict.makeGood : 0, sold: sold?.name ?? null, year: dateOf(state.t).getUTCFullYear() };
   P.pen = o.pen; P.watch = o.watch;
   if (o.watch && tier != null) tier = 0; // sous surveillance : le palier prudent seulement
   P.stage = 'pact';
   P.lent = 0;
   P.prevLimit = o.base;
-  if (kind == null) Object.assign(P, { kind: null, tier: null, deal: null, reward: 'ships', limit: o.base, bank: PACT.floor }); // la sanction attend la prochaine promesse
+  if (kind == null) Object.assign(P, { kind: null, tier: null, deal: null, tries: 0, limit: o.base, bank: PACT.floor }); // la sanction attend la prochaine promesse
   else {
-    const G = tierGives(c, tier, o, reward);
-    // Une promesse « rachats » laisse la sanction d'un verdict à la limite ou rompu (navires de moins) au prochain pacte à navires.
-    Object.assign(P, { kind, tier, reward, limit: o.base + G.ships, bank: G.bank, pen: reward === 'buys' ? { ships: o.pen.ships, bank: 0 } : { ships: 0, bank: 0 } });
+    const G = tierGives(c, tier, o, tries);
+    Object.assign(P, { kind, tier, tries: G.buys, limit: o.base + G.ships, bank: G.bank, pen: { ships: 0, bank: 0 } });
   }
   Object.assign(P, empty(), { start: start || snap(state, c) });
   P.hold = kind === 'respect' && P.start.rep >= PACT.holdFrom;
@@ -434,13 +431,13 @@ function settle(state, c, { verdict, start, makeGood = false, kind = null, tier 
   return o.grade;
 }
 // Le choix du joueur, à la réunion (ui/pact.js) : verdict appliqué, promesse signée pour l'exercice.
-export function pickPact(state, cid, { kind = null, tier = null, makeGood = false, reward = 'ships', ship = null } = {}) {
+export function pickPact(state, cid, { kind = null, tier = null, makeGood = false, tries = 0, ship = null } = {}) {
   const c = state.companies[cid], P = c?.pact;
   if (!P?.open) return { ok: false, msg: 'Pas de réunion en cours.' };
-  if (kind != null && (!PACT_KINDS.includes(kind) || !PACT.tiers[tier] || !REWARDS.includes(reward))) return { ok: false, msg: 'Promesse inconnue.' };
+  if (kind != null && (!PACT_KINDS.includes(kind) || !PACT.tiers[tier])) return { ok: false, msg: 'Promesse inconnue.' };
   if (makeGood && P.open.verdict?.makeGood != null && c.cash < P.open.verdict.makeGood) return { ok: false, msg: 'Pas assez de trésorerie pour dédommager.' };
   const { verdict, start } = P.open;
-  settle(state, c, { verdict, start, makeGood, kind, tier, reward, ship });
+  settle(state, c, { verdict, start, makeGood, kind, tier, tries, ship });
   return { ok: true, buys: P.buys, sold: P.sale?.t === state.t ? P.sale : null };
 }
 

@@ -438,7 +438,7 @@ class Recorder {
         now.add(b.id);
         let row = map.get(b.id);
         if (!row) {
-          row = { id: b.id, kind, by: b.by, target: b.target, t: yr(b.t), until: yr(b.until), price: M(b.price), fee: M(b.fee), offer: b.offer ?? null, odds: b.odds != null ? pc(b.odds) : null, fate: 'pending' };
+          row = { id: b.id, kind, by: b.by, target: b.target, t: yr(b.t), until: yr(b.until), price: M(b.price), fee: M(b.fee), offer: b.offer ?? null, odds: b.odds != null ? pc(b.odds) : null, worn: b.worn || 0, fate: 'pending' };
           map.set(b.id, row);
           out.push(row);
         }
@@ -475,8 +475,8 @@ class Recorder {
       this.pactLast.set(c.id, P.last);
       this.data.pacts.push({
         cid: c.id, y: this.y(), year: dateOf(st.t).getUTCFullYear(),
-        verdict: last ? { grade: last.grade, kind: last.kind, tier: last.tier, reward: last.reward, have: last.money ? M(last.have) : r1(last.have), need: last.money ? M(last.need) : r1(last.need), money: !!last.money, paid: M(last.paid), sold: last.sold || null } : null, // sold : le navire vendu par le conseil (promesse rompue, flotte au-delà de la limite)
-        promise: P.kind ? { kind: P.kind, tier: P.tier, reward: P.reward } : null, limit: P.limit, buys: P.buys || 0, bank: pc(P.bank), watch: !!P.watch,
+        verdict: last ? { grade: last.grade, kind: last.kind, tier: last.tier, tries: last.tries || 0, have: last.money ? M(last.have) : r1(last.have), need: last.money ? M(last.need) : r1(last.need), money: !!last.money, paid: M(last.paid), sold: last.sold || null } : null, // sold : le navire vendu par le conseil (promesse rompue, flotte au-delà de la limite)
+        promise: P.kind ? { kind: P.kind, tier: P.tier, tries: P.tries || 0 } : null, limit: P.limit, buys: P.buys || 0, bank: pc(P.bank), watch: !!P.watch,
       });
     }
   }
@@ -697,9 +697,8 @@ class Recorder {
     const k = canTakeover(st, c.id, r.id);
     if (k.ok) return aiOffer(st, c.id, r.id) ? { rank: 7, step: 'can act', why: `can bid for ${r.name}` } : { rank: 2, step: 'shareholders would refuse', why: `${r.name}: odds too low at any offer it can pay` };
     if (k.small) return overLimit(st, r) ? { rank: 3, step: 'rival in debt, not its top attacker', why: `${r.name} over its credit limit` } : { rank: 1, step: 'no rival small enough', why: `${r.name}: ${Math.round((k.ratio || 0) * 10) / 10}× of ${TAKEOVER.size}×` };
-    if (k.never) return { rank: 2, step: 'shareholders would never sell', why: r.name };
     if (k.wait || k.reprieve) return { rank: 4, step: 'waiting after a refusal or reprieve', why: r.name };
-    if (k.noBuys) return { rank: 5, step: 'no buy attempt left', why: `${r.name} is in reach; the shareholders grant attempts for a promise rewarded in buys` };
+    if (k.noBuys) return { rank: 5, step: 'no buy attempt left', why: `${r.name} is in reach; the shareholders grant attempts for the places of a kept promise changed into attempts` };
     if ((k.cash ?? 0) < (k.price || 0) + (k.fee || 0)) return { rank: 6, step: 'cash short', why: `${r.name}: net cash ${M(k.cash)} of ${M((k.price || 0) + (k.fee || 0))} M$` };
     return { rank: 0, step: 'other', why: `${r.name}: ${k.why || ''}` };
   }

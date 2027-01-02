@@ -45,16 +45,18 @@ export const domination = {
     }
     return best;
   },
-  // À la réunion des actionnaires : des rachats plutôt que des navires seulement quand un concurrent se rachète ou se brise
+  // À la réunion des actionnaires : des tentatives à la place de navires seulement quand un concurrent se rachète ou se brise
   // déjà (niveau des rachats atteint, et un concurrent à la taille requise, ou endetté au-delà de sa limite avec lui en tête
   // de ceux qui ont dépensé contre lui) ; sinon des navires, pour grandir jusqu'à la taille. Choix du propriétaire
   // (2026-12-20, option B : « you cannot build complex rules for AI ») : avant, il promettait des rachats dès qu'un
   // concurrent était à 80 % de la taille ; les écarts restaient à 1,8-2,2 fois pendant des années, sa limite du pacte ne
   // montait plus (5 ou 6 navires après 12 ans) et il n'atteignait jamais 2,5 fois (la taille demandée alors).
-  reward(x) {
+  // Les places de juin qu'il change en tentatives (base.js pact) : deux par concurrent à portée (une offre sur deux passe), une par créance.
+  tries(x) {
     const { st, cid, c } = x;
-    if (levelOf(c) < TAKEOVER.minLevel) return 'ships';
-    return st.companies.some((r) => r.id !== cid && !r.bankrupt && (sizeRatio(st, alone(c), r) >= TAKEOVER.size || (overLimit(st, r) && breakerOf(st, r)?.c === c))) ? 'buys' : 'ships';
+    if (levelOf(c) < TAKEOVER.minLevel) return 0;
+    const want = st.companies.filter((r) => r.id !== cid && !r.bankrupt).reduce((a, r) => a + (overLimit(st, r) && breakerOf(st, r)?.c === c ? 1 : sizeRatio(st, alone(c), r) >= TAKEOVER.size ? 2 : 0), 0);
+    return Math.max(0, want - buysLeft(c));
   },
   // La trésorerie nette gardée (base.js reserved), en plus du trésor de guerre (sim/chest.js), avec la marge de l'IA (TAKEOVER.aiReserve) : le prix d'une offre en
   // cours au jour d'aujourd'hui (la valeur de la cible bouge pendant la semaine du vote), celui d'une créance déposée, ou

@@ -33,7 +33,7 @@ export function shipShelf(state, me, targetId, sell, onChange) {
     grid]);
 }
 // ---------- Ce qui fait la chance du vote, au survol : chaque part en points, signée ----------
-const PARTS = { offer: 'votre offre', rep: 'sa réputation', infamy: 'son infamie', buyerRep: 'votre réputation', buyerInfamy: 'votre infamie', barred: 'rachats barrés' };
+const PARTS = { offer: 'votre offre', rep: 'sa réputation', infamy: 'son infamie', buyerRep: 'votre réputation', buyerInfamy: 'votre infamie', worn: 'offres déjà refusées', barred: 'rachats barrés' };
 const partsTip = (odds) => odds.parts.map((x) => [Math.round(x.v * 100), x.key]).filter(([n]) => n).map(([n, k]) => `${n > 0 ? '+' : '−'}${num(Math.abs(n))} ${tr(PARTS[k])}`).join('\n');
 const heat = (p) => `color-mix(in oklab, ${p < 0.5 ? `#c98a1e ${Math.round(p * 200)}%, #b3382c` : `#2c8a57 ${Math.round(p * 200 - 100)}%, #c98a1e`})`;
 const from = (a, b, bad) => [`${a}`, h('i', '→'), h('b', { class: bad ? 'warn-text' : null }, `${b}`)];
@@ -72,8 +72,8 @@ export async function offerWindow(app, targetId, { ruleTip, dismantle, embargoWa
     after.replaceChildren(...afterLine(state, buyer, x, fleet, gone, y));
     warn.replaceChildren(...[now.embargo ? embargoWarning(state, now.embargo, buyer) : null,
       y.left > 0 && !now.over && y.june != null && y.debt > y.june ? h('div.warn-text', `Promesse de juin rompue, votre limite tomberait à ${money(y.june)} : au-dessus, un concurrent pourrait vous briser.`) : null].filter(Boolean));
-    go.disabled = p <= 0 || !now.ok;
-    keep.textContent = tr(p <= 0 ? 'À cette offre, ils refuseraient à coup sûr : montez-la.' : now.over ? `Vos investisseurs refusent : vous devriez ${money(y.debt)}, pour une limite de ${money(y.limit)}. Vendez plus de ses navires, ou offrez moins.`
+    go.disabled = !now.ok;
+    keep.textContent = tr(p <= 0 && now.ok ? 'À cette offre, ils refuseront à coup sûr.' : now.over ? `Vos investisseurs refusent : vous devriez ${money(y.debt)}, pour une limite de ${money(y.limit)}. Vendez plus de ses navires, ou offrez moins.`
       : own > 0 ? `Vote le ${until} : gardez ${money(own)} et votre taille jusque-là.` : `Vote le ${until} : gardez votre taille jusque-là.`);
   };
   const draw = () => {
@@ -100,7 +100,7 @@ export async function offerWindow(app, targetId, { ruleTip, dismantle, embargoWa
       h('div.deal-title', 'Après le rachat'), after,
       !gone && crossesLine(buyer, pv.infamy - (buyer.infamy || 0)) ? h('p.warn-text', `⛔ Son infamie porterait la vôtre à ${Math.round(pv.infamy + (buyer.secretInfamy || 0))} : à ${BLACKLIST.infamy}, votre compagnie entrerait sur la liste noire internationale, pour toujours.`) : null,
       warn,
-      h('div.deal-foot', [h('div.grow', [keep, h('div', `Qu'ils vendent ou non, vous perdez ${money(pv.fee)} et une tentative. S'ils refusent : ${Math.round(T.waitDays / 30)} mois d'attente.`), c.human ? h('div.warn-text', 'Un joueur la dirige : il peut demander six mois à ses actionnaires.') : null]),
+      h('div.deal-foot', [h('div.grow', [keep, h('div', `Qu'ils vendent ou non, vous perdez ${money(pv.fee)} et une tentative. S'ils refusent : ${Math.round(T.waitDays / 30)} mois d'attente, puis ${num(T.odds.worn * 100)} points de plus.`), c.human ? h('div.warn-text', 'Un joueur la dirige : il peut demander six mois à ses actionnaires.') : null]),
         h('button.btn.ghost', { onclick: () => close(false) }, 'Annuler'), go]),
     ]);
   } });
