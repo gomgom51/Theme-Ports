@@ -1,7 +1,8 @@
 // Les oui du propriétaire, PR par PR : ce qu'une release peut prendre, et ce qu'elle doit laisser (choix du 2027-01-02, après des
 // barres annoncées « prêtes » sans avoir jamais été approuvées). Chaque PR qui change le jeu porte ses mots exacts, leur date et le message,
 // dans la section « Clement's yes » de son texte (forme : .github/pull_request_template.md).
-// Usage : node tools/approvals.mjs [numéros de PR]   (sans numéro : toutes les PR ouvertes ; il faut `gh`)
+// Usage : node tools/approvals.mjs [--json] [numéros de PR]   (sans numéro : toutes les PR ouvertes ; il faut `gh`)
+// --json : les mêmes lignes pour la page « Waiting for you » de Clement, une par PR (marche à suivre : mémoire du projet, approval-record).
 //
 // Une PR reste dehors (HOLD) sans aucun oui, si une partie attend encore le sien, ou si le jeu a changé après le commit que le oui
 // couvre. Le script lit la forme, pas la vérité : la release ouvre ensuite chaque message listé et compare les mots.
@@ -54,22 +55,27 @@ function changedSince(from, head) {
   catch { return null; }
 }
 
-function main(numbers) {
+function main(args) {
+  const numbers = args.filter((a) => /^\d+$/.test(a)), json = args.includes('--json'), rows = [];
   const prs = (numbers.length ? numbers : pages('pulls?state=open').map((p) => p.number).sort((a, b) => a - b)).map((n) => gh(`pulls/${n}`));
   const told = [], read = [];
   let held = 0;
+  const say = json ? () => {} : console.log;
   for (const pr of prs) {
     const files = pages(`pulls/${pr.number}/files`).map((f) => f.filename), R = readYes(pr.body);
     const why = holds(pr, files, (from) => changedSince(from, pr.head.sha));
     if (why.length) held++;
-    console.log(`\n${why.length ? 'HOLD' : 'OK  '}  #${pr.number} ${pr.title}${files.some((f) => GAME.test(f)) ? '' : ' (no file of the game: no yes needed)'}`);
-    for (const w of why) console.log(`      ✕ ${w}`);
-    for (const y of R?.yes ?? []) { console.log(`      « ${y.words} » ${y.at} UTC · ${y.what}`); read.push(`${y.ids.join(' ')}  « ${y.words} »`); }
+    const last = R?.yes.at(-1);
+    rows.push({ pr: pr.number, title: pr.title, url: pr.html_url, game: files.some((f) => GAME.test(f)), waits: why.length ? (R && !NOTHING.test(R.waits) && R.waits) || why[0] : '', words: last?.words ?? '', at: last ? `${last.at.replace(' ', 'T')}:00Z` : '' });
+    say(`\n${why.length ? 'HOLD' : 'OK  '}  #${pr.number} ${pr.title}${files.some((f) => GAME.test(f)) ? '' : ' (no file of the game: no yes needed)'}`);
+    for (const w of why) say(`      ✕ ${w}`);
+    for (const y of R?.yes ?? []) { say(`      « ${y.words} » ${y.at} UTC · ${y.what}`); read.push(`${y.ids.join(' ')}  « ${y.words} »`); }
     if (R && !NOTHING.test(R.told)) told.push(`#${pr.number} ${R.told}`);
   }
-  if (told.length) console.log(`\nTell Clement before the merge (told once, never answered):\n  ${told.join('\n  ')}`);
-  if (read.length) console.log(`\nOpen each message (read_messages_by_id) and compare the words; a card has its question, then the press:\n  ${read.join('\n  ')}`);
-  console.log(`\n${prs.length - held} of ${prs.length} can go in the release.`);
+  if (told.length) say(`\nTell Clement before the merge (told once, never answered):\n  ${told.join('\n  ')}`);
+  if (read.length) say(`\nOpen each message (read_messages_by_id) and compare the words; a card has its question, then the press:\n  ${read.join('\n  ')}`);
+  say(`\n${prs.length - held} of ${prs.length} can go in the release.`);
+  if (json) console.log(JSON.stringify(rows));
   process.exitCode = held ? 1 : 0;
 }
 
