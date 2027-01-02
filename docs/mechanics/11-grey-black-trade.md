@@ -30,6 +30,9 @@ signed with (`c.embargo`: a mark only if it was signed under embargo, rule 1).
   purchase and the whole sale made under embargo, not the profit (`mark` in `tradeSlider`). The window below counts the same way.
   Goods bought in an embargoed port for a clean one have the line too, « Achat sous embargo : … » (owner's yes 2027-01-02: nothing said it for a
   ship already marked), and so does a dubious lot sold there (`dubiousBuyCard`), whose purchase marks the ship without the window below.
+  Two more since his next yes (2027-01-02), `embargoLine` in `ui/panel-ship-kit.js`: the card of the goods on board when they can be sold in an embargoed
+  port, and each « Charger » key of a warehouse in an embargoed home port (ship's tabs and port page), which marks the ship without the window below.
+  Not in the card: a cargo loan from the lenders of an embargoed port adds its amount to the marked value on top of the goods (`buyCargo`).
 - Why do it: embargoed ports pay imports ×1.08, sell exports ×0.95 (thin markets move fast),
   freight ×1.25, generous cargo loans (LTV 0.9 at 30 %), dark jobs, oil contracts during the refinery crisis. Selling
   there again and again with a profit brings in the city's gang (« The partnership » below, 2026-12-21).

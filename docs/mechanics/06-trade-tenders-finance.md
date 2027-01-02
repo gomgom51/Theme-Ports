@@ -407,7 +407,7 @@ the same good, origin, grade and hold merge). The computer never builds one (its
 - **Use**: buy straight into it at the home market (`buyIntoDepot`: exported goods, market stock only, family discount
   and grade-A kept, cash only); unload a ship's trade cargo into it (`storeCargo`: not financed, not dubious, not dark,
   damaged part thrown away, partial if it does not fit); load an empty ship from a lot (`loadFromDepot`, embargo stamp
-  as a purchase there); sell a lot at the home market (`sellFromDepot`). Handling is paid each way (book `entrepot`).
+  as a purchase there, said in front of the key, [11](11-grey-black-trade.md)); sell a lot at the home market (`sellFromDepot`). Handling is paid each way (book `entrepot`).
   Perishables (fruit, vaccines) are refused.
 - **Guards**: a lot bought at the home port and sold there (from the warehouse, or reloaded on a ship: `cargo.boughtAt`
   keeps its origin) only gets its cost back, as for any cargo; stock never serves a tender of its own port (a ship

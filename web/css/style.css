@@ -850,6 +850,9 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 /* Entrepôt : sous un lot du stock, les touches qui le chargent sur vos navires à quai. */
 .depot-lot { flex-wrap: wrap; }
 .depot-load { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.depot-mark { flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.depot-mark .why-list { margin: 0; }
+.depot-mark .btn { flex: none; }
 .card {
   display: flex; gap: 10px; align-items: center; background: var(--paper-2); border: 1px solid var(--line);
   border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px;

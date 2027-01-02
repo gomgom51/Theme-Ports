@@ -27,7 +27,7 @@ import { maxBlock, maxCall } from './maxcall.js';
 import { respectLine, respectReason } from './lowrespect.js';
 import { gangCutLine, partnerLine, partnerReason, partnerTag } from './mafia.js';
 import { stat } from './panel-kit.js';
-import { EMBARGO_TAG, embargoFilter, embargoOk, embargoRisk, pirateReason, pressRoute, shakenOk, shakenRisk, shortCash, tripCash, tripEstimate } from './panel-ship-kit.js';
+import { EMBARGO_TAG, embargoFilter, embargoLine, embargoOk, embargoRisk, pirateReason, pressRoute, shakenOk, shakenRisk, shortCash, tripCash, tripEstimate } from './panel-ship-kit.js';
 import { gradeTag, virtueSign } from './panel-ship-tags.js';
 import { piracyLine } from './piracy.js';
 import { routeChip } from './route.js';
@@ -72,7 +72,7 @@ export function tradeTab(app, ship) {
     const G = GOODS[ship.cargo.good];
     const q = act.quoteSale(state, ship);
     const dub = q.dubious; // marchandise louche (lot louche) : où la vendre, et le risque ici
-    const loan = ship.cargo.loan;
+    const loan = ship.cargo.loan, mark = q.possible ? q.net + (q.gang?.taken || 0) : 0; // mark : la vente entière, ce qu'elle ajoute à la valeur marquée
     box.append(h('div.card.highlight', [
       h('div.card-main', [
         h('div.card-title', [h('span.good-icon', G.icon), `${G.name} — ${tonnes(ship.cargo.qty)} à bord`, ship.cargo.grade ? gradeTag(G, ship.cargo.grade) : null]),
@@ -84,6 +84,7 @@ export function tradeTab(app, ship) {
           q.possible ? stat('Vente ici', `${money(q.net / ship.cargo.qty)}/t`, h('div.stat-sub', `${money(q.net)} net, manutention déduite`)) : null,
           q.possible ? stat('Résultat', h('span', { class: q.profit >= 0 ? 'pos' : 'neg' }, `${money(q.profit, true)}`), h('div.stat-sub', q.profit >= 0 ? `bénéfice de ${pct(q.profit / ship.cargo.cost * 100)}` : `perte de ${pct(-q.profit / ship.cargo.cost * 100)}`)) : null,
         ]),
+        q.possible && dub?.sellable !== false ? embargoLine(state, ship, mark) : null,
         q.possible && q.tender ? h('div.card-sub', [h('span.tag.good', '📣 appel d\'offres'), ` ${tonnes(q.tender.qty)} payées ${money(q.tender.tender.unit)}/t ici, le reste au cours.`]) : null,
         q.possible && q.fixed ? h('div.card-sub', [grainTag(state, here, ship.cargo.good), ' ', h('span', grainPaid(q))]) : null,
         q.possible && q.cut ? respectLine(company, ship.cargo.boughtAt, here, { lost: q.lost }) : null, // mauvaise réputation (ui/lowrespect.js)
@@ -107,7 +108,7 @@ export function tradeTab(app, ship) {
       ]),
       h('div.card-side', [q.possible && dub?.sellable !== false ? h(`button.btn.small.${q.profit >= 0 ? 'primary' : 'danger'}`, { title: receivedTip(q), onclick: async () => {
         // Déjà dit et accepté à l'achat de cette cargaison, pour cette ville (buyDialog) : pas deux fois.
-        if (app.form.embargoSaid?.get(ship.cargo) !== here && !(await embargoOk(app, ship, here, q.net, q.profit, 'une fois la cargaison payée'))) return;
+        if (app.form.embargoSaid?.get(ship.cargo) !== here && !(await embargoOk(app, ship, here, mark, q.profit, 'une fois la cargaison payée'))) return;
         // Bilan du négoce (ui/salereceipt.js) : la fenêtre remplace la confirmation de vente à perte, et la caisse
         // sonne avec « Vendre » dans la fenêtre. Papiers réécrits face à la douane : la fenêtre de la douane d'abord.
         const verdict = dub?.risk > 0 || !saleReceiptOn() ? null : tradeVerdict(state, ship, q);

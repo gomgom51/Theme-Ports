@@ -30,7 +30,7 @@ import { justWarn } from './risk.js';
 import { maxBlock, maxCall, maxRange } from './maxcall.js';
 import { routeChip } from './route.js';
 import { speedStrip } from './speedstrip.js';
-import { risk, signBad } from './tile.js';
+import { reasonsEl, risk, signBad } from './tile.js';
 import { longPress } from './tooltip.js';
 
 // Commercer avec un pays sous embargo marque le navire un an : on demande avant, si le
@@ -205,6 +205,8 @@ export function embargoRisk(state, ship, value, bought = false) {
     : marked ? 'Pays sous embargo : le navire reste marqué un an de plus' : 'Pays sous embargo : une amende est possible pendant un an';
   return { ...risk('⚖', text, title), card };
 }
+// La même ligne, seule, pour une affaire faite dans ce port même (vendre, charger depuis l'entrepôt) ; rien hors embargo.
+export const embargoLine = (state, ship, value) => (isEmbargoed(ship.port) ? reasonsEl([embargoRisk(state, ship, value)]) : null);
 // Le même, en signe, sur un contrat : l'amende reste écrite (règle n° 1).
 export function embargoSign(state, ship, c) {
   const { title, card } = embargoFine(state, ship, contractMark(c));
