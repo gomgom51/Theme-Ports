@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-567 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+568 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -543,6 +543,7 @@ Boucle de simulation : création d'une partie, avancée du temps heure par heure
 | `STARTER_DAYS` (inside this file only) | Annonces de départ : réservées un mois à la compagnie du port d'attache (actions.listingOpen) |  |
 | `GEAR_NEWS` (inside this file only) | Un équipement d'avenir arrive (data/equipment.js `from`, choix du propriétaire 2026-12-13) : une ligne de nouvelles et, pour chaque compagnie humaine, une note `newgear` (son film, ui ; sans scène, le message) | `ia`, `rotors`, `nanos` |
 | `ORDER_SAY` (inside this file only) | les cinq paliers de la jauge (orderBand), mêmes noms que la carte du classement | `-2`, `-1`, `0`, `1`, `2` |
+| `PRICE_WEEKS` (inside this file only) | relevés gardés du cours mondial de chaque marchandise (un par semaine) : un an, la courbe de l'ardoise de Marchés |  |
 
 ### `sim/gangstars.js`
 

@@ -45,24 +45,25 @@ export function drawOffers(map, g, offers, sans) {
   for (const t of placeTags(map, g, offers, u, sans)) drawTag(g, t, u, sans);
 }
 
-const fonts = (k, u, sans) => [`800 ${Math.round(17 * k * u)}px ${sans}`, `600 ${Math.round(12.5 * k * u)}px ${sans}`];
+export const tagFonts = (k, u, sans) => [`800 ${Math.round(17 * k * u)}px ${sans}`, `600 ${Math.round(12.5 * k * u)}px ${sans}`];
 
 // Une place par étiquette, près de sa ville : ni sur une autre étiquette, ni sur une ville des contrats, ni sous le panneau.
-function placeTags(map, g, offers, u, sans) {
+// Sert aussi aux prix de Marchés (ui/mapprices.js) : pas de navire (from), et les deux lignes déjà écrites (sumText, where ; un drapeau devant la seconde).
+export function placeTags(map, g, offers, u, sans) {
   const { cx, cy, scale } = map.view, key = `${cx}|${cy}|${scale}|${map.w}|${map.h}`, now = performance.now();
   if (offers.spots && offers.spotKey === key && now - offers.spotAt < TAG.place) return offers.spots;
   const used = [], hit = (b) => used.some((q) => b.x1 < q.x2 && b.x2 > q.x1 && b.y1 < q.y2 && b.y2 > q.y1);
-  const at = (id) => map.toScreen(PORTS[id].lon, PORTS[id].lat), [sx, sy] = at(offers.from);
-  used.push({ x1: sx - 60 * u, x2: sx + 60 * u, y1: sy - 46 * u, y2: sy + 12 * u }); // le navire et son nom
+  const at = (id) => map.toScreen(PORTS[id].lon, PORTS[id].lat);
+  if (offers.from) { const [sx, sy] = at(offers.from); used.push({ x1: sx - 60 * u, x2: sx + 60 * u, y1: sy - 46 * u, y2: sy + 12 * u }); } // le navire et son nom
   for (const o of offers.list) { const [x, y] = at(o.to); used.push({ x1: x - 8 * u, x2: x + 8 * u, y1: y - 8 * u, y2: y + 8 * u }); }
   const spots = [], top = map.topInset() + 4 * u;
   for (const o of offers.list) {
     const [x, y] = at(o.to);
     if (x < 0 || x > map.w || y < 0 || y > map.h) continue;
-    const k = o.top ? 1.12 : 0.92, [f1, f2] = fonts(k, u, sans);
-    const sum = `${o.gold ? '★ ' : ''}${o.icon} ${tr(o.pay)}`, where = [tr(PORTS[o.to].name), tr(o.days), o.warn ? tr(o.warn) : null].filter(Boolean).join(' · ');
+    const k = o.top ? 1.12 : 0.92, [f1, f2] = tagFonts(k, u, sans);
+    const sum = o.sumText || `${o.gold ? '★ ' : ''}${o.icon} ${tr(o.pay)}`, where = o.where || [tr(PORTS[o.to].name), tr(o.days), o.warn ? tr(o.warn) : null].filter(Boolean).join(' · ');
     g.font = f1; const w1 = g.measureText(sum).width;
-    g.font = f2; const w2 = g.measureText(where).width;
+    g.font = f2; const w2 = g.measureText(where).width + (o.where ? 21 * k * u : 0);
     const W = Math.max(w1, w2) + 20 * k * u, H = 45 * k * u, m = 13 * u;
     const tries = [[m, -H / 2], [-W - m, -H / 2], [-W / 2, -H - m], [-W / 2, m], [m, -H - 4], [-W - m, -H - 4], [m, 4], [-W - m, 4], [m, H * 0.7], [-W - m, H * 0.7], [m, -H * 1.8], [-W - m, -H * 1.8], [m, H * 1.7], [-W - m, H * 1.7]];
     const free = ([dx, dy]) => {
@@ -79,7 +80,7 @@ function placeTags(map, g, offers, u, sans) {
 }
 
 function drawTag(g, { o, k, sum, where, x, y, w, h }, u, sans) {
-  const [f1, f2] = fonts(k, u, sans), box = () => { g.beginPath(); g.roundRect(x, y, w, h, 5 * u); };
+  const [f1, f2] = tagFonts(k, u, sans), box = () => { g.beginPath(); g.roundRect(x, y, w, h, 5 * u); };
   g.save();
   g.shadowColor = 'rgba(20,30,45,0.35)'; g.shadowBlur = 7 * u; g.shadowOffsetY = 2 * u;
   box(); g.fillStyle = o.top ? TAG.best : TAG.paper; g.fill();
@@ -91,9 +92,9 @@ function drawTag(g, { o, k, sum, where, x, y, w, h }, u, sans) {
 }
 
 // L'onglet s'ouvre : la carte glisse pour montrer le navire et ses contrats entre les opportunités et le panneau, le
-// meilleur d'abord, autant qu'il en tient sans dézoomer plus que le monde. Rien ne bouge s'ils sont déjà tous en vue.
-export function fitOffers(map, { from, list }) {
-  const u = mapSize().ui, right = map.visibleRight(), pad = 70 * u, y0 = map.topInset() + 70 * u, y1 = map.h - 40 * u;
+// meilleur d'abord, autant qu'il en tient sans dézoomer plus que le monde. Rien ne bouge s'ils sont déjà tous en vue. edge : la marge laissée autour.
+export function fitOffers(map, { from, list, edge = 70 }) {
+  const u = mapSize().ui, right = map.visibleRight(), pad = edge * u, y0 = map.topInset() + 70 * u, y1 = map.h - 40 * u;
   const opps = document.querySelector('.opps')?.getBoundingClientRect(); // la colonne des opportunités, dépliée
   const left = opps?.height > 120 * u ? opps.right : 0;
   const w = right - left - 2 * pad, h = y1 - y0 - 2 * pad, { scale } = map.view, P = PORTS[from];

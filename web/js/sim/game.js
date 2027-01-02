@@ -3,7 +3,7 @@ import { portKind, winterKit, startPort, homeDaily, familyContract, seaLearnK, g
 import { PORTS, PORT_IDS } from '../data/ports.js';
 import { seizingFlag, icebergShip, icebergWaters, ICEBERG } from '../data/eggs.js';
 import { SHIP_TYPES, CREW_LEVELS, SURVEY, pickLook, yardLook } from '../data/ships.js';
-import { GOODS, USEFUL_GOODS, isCleanGood, FUTURE_GOODS, FUTURE_ROUTES } from '../data/goods.js';
+import { GOODS, MARKET_GOODS, USEFUL_GOODS, isCleanGood, FUTURE_GOODS, FUTURE_ROUTES } from '../data/goods.js';
 import { Rng, HOURS_PER_DAY, formatDate, dateOf, yearOf } from './util.js';
 import * as eco from './economy.js';
 import { forgetCalls } from './maxcall.js';
@@ -129,7 +129,7 @@ export function newGame(opts, ctx) {
       hardcore: !!opts.hardcore,
     },
     saveSeq: 0, // numéro de la dernière sauvegarde (issues définitives : un onglet en retard n'écrase pas la partie)
-    market, ports,
+    market, ports, goodsHistory: [],
     companies: [], ships: [], contracts: [], used: [], orders: [],
     storms: [], portStorms: {}, canals: {}, strikes: {}, news: [], goodsOpen: [], gearOpen: [], over: null, payments: [], receivables: [], trustReport: null,
     seaOrder: null, council: null, // ordre des mers (sim/order.js) et conseil maritime (sim/council.js), créés au premier besoin
@@ -1393,6 +1393,7 @@ function checkEmpty(state, ctx, company, notes) {
   if (company.human) notes.push({ kind: 'bankrupt', company: company.id, text: `${company.name} est en faillite : plus aucun navire, et une dette au-delà de sa limite de crédit.` });
 }
 
+const PRICE_WEEKS = 53; // relevés gardés du cours mondial de chaque marchandise (un par semaine) : un an, la courbe de l'ardoise de Marchés
 export function recordHistory(state) {
   state.marketHistory = state.marketHistory || [];
   state.marketHistory.push({
@@ -1400,6 +1401,8 @@ export function recordHistory(state) {
     freight: { ...state.market.freight },
   });
   if (state.marketHistory.length > 600) state.marketHistory.splice(0, state.marketHistory.length - 600);
+  state.goodsHistory.push({ t: state.t, world: Object.fromEntries(MARKET_GOODS.map((g) => [g, Math.round(state.market.world[g] * 1000) / 1000])) });
+  state.goodsHistory.splice(0, state.goodsHistory.length - PRICE_WEEKS);
   for (const c of state.companies) {
     c.history.push({ t: state.t, nw: Math.round(netWorth(state, c.id)) });
     if (c.history.length > 600) c.history.splice(0, c.history.length - 600);

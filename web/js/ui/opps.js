@@ -391,7 +391,7 @@ function tenderCard(app, o) {
   const committed = t.commits.reduce((s, c) => s + c.qty, 0), others = promised(t.commits, cid, false), mine = promised(t.commits, cid, true);
   // Vos navires qui transportent cette marchandise, et leur délai jusqu'au port acheteur.
   const able = reachList(state, app.ctx, usable(state, cid).filter((s) => eco.holdFor(s.type, t.good) && eco.fitsPort(t.port, s)), t.port);
-  const look = () => { app.form.good = t.good; app.open('markets', null, 'produits'); };
+  const look = () => { Object.assign(app.form, { good: t.good, marketSide: 'buy' }); app.open('markets', null, 'produits'); };
   const prep = o.open ? tenderPrep(state, app.ctx, cid, t) : null;
   const prepare = () => {
     const { ship, src } = prep;
@@ -676,6 +676,7 @@ export function renderOpps(app) {
       return card;
     })),
   );
+  root.classList.toggle('loose', root.scrollHeight <= root.clientHeight + 1); // rien à faire défiler : sous la dernière carte, la carte du monde se touche
   // Les flashs en cours (une carte arrivée avec son son) reprennent sur les cartes redessinées.
   if (!animationsOn()) breaking.clear(); // animations coupées entre-temps
   const now = performance.now();

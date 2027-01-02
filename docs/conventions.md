@@ -155,12 +155,17 @@ Read the bullet for what you are changing before you start; a change to one of t
   each: the race, then domination → the companies (ranking, one line to buy or break each rival); reputation → deeds; legend →
   records; shadow → the shadow road and misdeeds.
   The reputation star ★ is always gold (`--star` / `.star` in `style.css`).
+- **Slate, paper, pictures** (owner, 2027-01-02): the black slate is for prices only, where one buys or sells (Markets, a port's goods, the « Ports » page once a good is
+  chosen); a contract is a paper slip with its shipper's plaque. Filters and facts are small painted scenes with their word (`web/img/ports/`, `tools/yard-pictures/`):
+  lit, with depth, never a flat outlined icon (« really ugly, and does not match the rest of the game », on the first flat ones). One box keeps one place and only what says
+  the state changes in it; no text or figure inside the picture; the inspector and the customs officer look the same in all of them.
 - Buttons (owner's pick 2026-12-24, « Buttons » in `style.css`): raised = press me, flat and filled = chosen, flat and pale = not possible. A
   `.btn` is a key with a rim and a lit top edge, like those of the control panel: cream, `.primary` navy, `.danger` red words; bright gold on the Mafia's dark ground, the show's own brass and navy on the ship show's, never one for
   the other; a wooden plank with its hatch (`.btn.stow`, 2026-12-24) only for « Cacher à bord » in the discreet offers. The small ✕ ✎ ❮ ❯ ← (`.icon-btn`, `.dialog-close`) are the same keys. The relief is drawn inside the button's box, so no frame
   cuts it. Another colour or size goes through the variables `--key`, `--key-rim`, `--key-lit`, `--key-over`, `--key-flat`, `--by`,
   `--bx`, never through `background`, `border-color` or `padding`; night values in `dark.css`. Tabs, filters and settings (`.chip`) and
-  switches (`.seg`) stay flat, navy when chosen, the goods of Markets and Ports included (no yellow for a choice). A setting with two states shows both,
+  switches (`.seg`) stay flat, navy when chosen, the goods of Markets and Ports included (no yellow for a choice). One exception: « Buy | Sell » on a slate, the blue of its prices on the map (navy would be lost on the slate).
+  **No orange on a filled flat surface** (owner, 2027-01-02, on the orange « Buy » side of Markets: « i dont like it in this game on filling flat surfaces »). A setting with two states shows both,
   the running one in navy (owner's pick 2026-12-29, language and music): never one button that names now what runs, now what a click would start. A yes / no option on a page is a sliding switch,
   its name on the left, under the picture or above the list it filters (`toggle`, owner 2027-01-01: « should look like a ui toggle button situated under the image », the Trade tab's embargo option too), never on a picture. What pays, borrows or sells is
   never a `.chip`: fuel, borrow, repay, survey, depot stock. Not concerned: the War room, the control panel, the top ribbon, the newspaper.
@@ -190,7 +195,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   a little greener (« just a small color difference », then 2026-12-29 « a tad greener on the color so we can see the separation »), and a few virtue
   hearts bubble up there (« less virtue hearts »: about five at a time, `APART`), more of them where there is more to earn.
 - Section titles (owner's pick 2026-12-24): one kind, the Fleet page's: Stardos Stencil, 15 px, capitals, teal. One rule in `style.css` (`h3,
-  .order-head, .goods-fam, .ps-label, …`): a new title class joins it and only sets its margins. On Markets the goods' shelf keeps its colour band.
+  .order-head, .goods-fam, .pt-label, …`): a new title class joins it and only sets its margins. On Markets the goods' shelf keeps its colour band.
 - Control panel (right of the map, `ui/rail.js` + `ui/railart.js`, owner's picks 2026-12-23): part of the ship's machinery, never an
   object standing on the map (a lighthouse, a crane remote: « it's a world map level, it doesn't work if we itemize ») and no brass
   (« the brass is loading the interface »): brushed steel, a line of rivets, lit industrial push buttons. The drawing sits on the coloured

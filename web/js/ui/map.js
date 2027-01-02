@@ -32,6 +32,7 @@ import { drawStyledGround, mapStyle, seasonMoved, SEA_INK, LAND_INK } from './ma
 import { buildWaters } from './mapwaters.js';
 import { drawSeaNames, drawCountryNames, placeZoneFlags } from './mapnames.js';
 import { drawRoute } from './maproutes.js';
+import { drawPrices, fitPrices, priceAt, priceInk } from './mapprices.js';
 import { drawOffers, fadeMap, fitOffers, offerAt, FADE } from './mapoffers.js';
 import { starAt } from '../sim/mafia.js';
 import { hasCargo } from '../sim/core.js';
@@ -145,10 +146,20 @@ export class MapView {
   // Carte nue (touche patron) : terres, mers, frontières, noms des mers, rien du jeu.
   setBare(on) { this.bare = on; this.dirty = true; }
   // Recherche de ports (ui/portsearch.js) : les ports qui conviennent, ou null quand le panneau est fermé ou sans filtre.
+  // ids.prices : ceux de la page Marchés, chacun avec son prix (ui/mapprices.js).
   setMatchPorts(ids) {
-    const key = ids ? ids.join(',') + '|' : '';
+    this.setPrices(ids?.prices || null);
+    const key = ids ? ids.join(',') + (ids.prices ? '$' : '') + '|' : '';
     if (key === this.matchKey) return;
     this.matchKey = key; this.matchPorts = ids ? new Set(ids) : null; this.dirty = true;
+  }
+
+  // Une autre marchandise, ou l'autre côté : les étiquettes se reposent et la carte glisse vers elles ; sinon, seuls les chiffres changent.
+  setPrices(prices) {
+    const old = this.prices, same = !!old && old.id === prices?.id;
+    this.prices = prices && Object.assign(prices, { t0: same ? old.t0 : performance.now(), on: same ? old.on : null });
+    if (prices) prices.ids = new Set(prices.list.map((o) => o.to));
+    if (prices && !same && !prices.still) fitPrices(this, prices);
   }
 
   // Les contrats que peut prendre le navire à quai dont l'onglet Contrats est ouvert (ui/mapoffers.js), ou null. La partie
@@ -362,6 +373,8 @@ export class MapView {
     if (this.aim) { const [lon, lat] = this.toWorld(x, y); this.lastTap = { kind: 'aim' }; this.aim.pick(((lon + 540) % 360 + 360) % 360 - 180, lat); return; } // on vise un point de la mer (ui/aim.js)
     const offer = offerAt(this.offers, x, y);
     if (offer) { this.handlers.onOffer?.(offer.id); return; }
+    const price = priceAt(this.prices, x, y); // une étiquette de prix : son port ; en flèche, la carte va le chercher
+    if (price) { if (price.nib) this.handlers.onFar?.(price.o.to); else this.handlers.onPort?.((this.lastTap = { kind: 'port', id: price.o.to }).id, false); return; }
     if (santaAt(this, x, y)) { this.lastTap = { kind: 'santa' }; this.handlers.onSanta?.(); return; } // il passe au-dessus de tout
     const zs = mapSize().ship * this.shipZ;
     let best = null, bestD = 18 * zs;
@@ -573,11 +586,11 @@ export class MapView {
         // Port trouvé par la recherche : halo sarcelle et anneau liseré de blanc, au-delà des anneaux des compagnies
         // (le point, l'anneau rouge de l'embargo et ceux des ports d'attache restent tels quels).
         const hit = !!this.matchPorts?.has(id);
-        if (hit) {
+        if (hit && !this.prices?.ids.has(id)) {
           const tg = g.createRadialGradient(x, y, r, x, y, r + 16 * u);
           tg.addColorStop(0, 'rgba(15,111,118,0.38)'); tg.addColorStop(1, 'rgba(15,111,118,0)');
           g.fillStyle = tg; g.beginPath(); g.arc(x, y, r + 16 * u, 0, Math.PI * 2); g.fill();
-          g.beginPath(); g.arc(x, y, r + 7.5 * u, 0, Math.PI * 2); g.lineWidth = 2.6 * u; g.strokeStyle = C.portHl; g.stroke();
+          g.beginPath(); g.arc(x, y, r + 7.5 * u, 0, Math.PI * 2); g.lineWidth = 2.6 * u; g.strokeStyle = this.prices ? priceInk() : C.portHl; g.stroke();
           g.beginPath(); g.arc(x, y, r + 9.3 * u, 0, Math.PI * 2); g.lineWidth = 1.2 * u; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.stroke();
         }
         if (emb) {
@@ -629,12 +642,14 @@ export class MapView {
     // Recherche de ports en cours : les ports trouvés passent juste après le port sélectionné et gardent toujours leur
     // nom ; les autres ne gardent le leur que s'ils ont un état à connaître, des navires à quai ou un siège (règle n° 1).
     const homes = this.matchPorts ? new Set((this.state?.companies || []).filter((c) => !c.bankrupt).map((c) => c.homePort)) : null;
-    const named = (d) => !homes || d.hit || d.marks.length || docked.has(d.id) || builds.has(d.id) || homes.has(d.id);
-    const order = dots.filter((d) => named(d) && (d.hl || d.hit || d.marks.length || docked.has(d.id) || builds.has(d.id) || d.P.size >= 5 || scale > (d.P.size >= 4 ? 3 : 4.2)))
+    const named = (d) => !homes || d.hit || d.id === this.prices?.from || d.marks.length || docked.has(d.id) || builds.has(d.id) || homes.has(d.id);
+    const order = dots.filter((d) => named(d) && (d.hl || d.id === this.prices?.from || d.hit || d.marks.length || docked.has(d.id) || builds.has(d.id) || d.P.size >= 5 || scale > (d.P.size >= 4 ? 3 : 4.2)))
       .sort((a, b) => (b.hl - a.hl) || (b.hit - a.hit) || ((b.marks.length > 0) - (a.marks.length > 0)) || ((mine(b.id) || builds.has(b.id)) - (mine(a.id) || builds.has(a.id)))
         || (docked.has(b.id) - docked.has(a.id)) || (b.P.size - a.P.size));
     for (const d of order) {
       const { id, P, x, y, r, hl, hit, marks } = d;
+      // Marchés : l'étiquette de prix porte déjà le nom (et l'embargo). Un port à l'état à connaître ou avec des navires garde le sien.
+      if (hit && this.prices?.ids.has(id) && !docked.has(id) && !builds.has(id) && marks.every((m) => m === 'embargo' || m === 'fragile')) continue;
       const groups = (docked.get(id) || []).map((gr) => ({ ...gr, own: gr.co === co, ...this.tagSize(ng, gr.ships.length, gr.co === co ? k : k * RIVAL_TAG_K) }));
       if (builds.has(id)) groups.splice(groups[0]?.own ? 1 : 0, 0, { co, own: true, build: builds.get(id), ships: [], ...this.tagSize(ng, builds.get(id).length, k) });
       const tagsW = groups.reduce((sum, gr) => sum + gr.w + gap, 0);
@@ -675,7 +690,7 @@ export class MapView {
       ng.lineWidth = 3 * Math.sqrt(k);
       ng.strokeStyle = C.halo;
       ng.strokeText(label, tx, ly);
-      ng.fillStyle = hl || hit ? C.portHl : C.ink;
+      ng.fillStyle = hit && this.prices ? priceInk() : hl || hit ? C.portHl : C.ink;
       ng.fillText(label, tx, ly);
       // Les étiquettes au bout du nom, loin du point : la vôtre d'abord, puis celles des concurrents.
       let cx = pick.side === 'left' ? tx - gap : tx + tw + gap;
@@ -748,12 +763,12 @@ export class MapView {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, this.w, this.h);
     if (state) followStorms(this, frac);
-    const offers = this.offers; // les contrats d'un navire à quai : le reste de la carte pâlit
-    drawSea(this, g, !this.bare && !!state && !offers); // la mer bouge, sous tout le reste (ui/mapsea.js)
+    const offers = this.offers, pale = !!(offers || this.prices); // les contrats d'un navire à quai, les prix de Marchés : le reste de la carte pâlit
+    drawSea(this, g, !this.bare && !!state && !pale); // la mer bouge, sous tout le reste (ui/mapsea.js)
     if (this.bare) return; // touche patron : ni navires, ni routes, ni zones, ni glaces
-    const names = () => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if (offers) g.globalAlpha = FADE.names; g.drawImage(this.names, 0, 0); g.restore(); };
+    const names = () => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if (pale) g.globalAlpha = FADE.names; g.drawImage(this.names, 0, 0); g.restore(); };
     if (!state) { names(); return; }
-    if (offers) fadeMap(this, g);
+    if (pale) fadeMap(this, g);
     const { scale } = this.view;
     const ui = this.ui || {};
     const late = []; // dessiné après les noms des ports : navire choisi, pastilles
@@ -766,15 +781,15 @@ export class MapView {
     // (par pas de 120 milles : la toile d'un récif ne se repeint pas à chaque image).
     const left = (route, nm) => { const p = pointAlong(route, nm); return [[p.lon, p.lat], ...route.points.filter((_, i) => route.cum[i] > nm)]; };
     const lines = state.ships.filter((s) => s.status === 'sea' && (s.owner === ui.activeCompany || s.id === ui.selectedShip)).map((s) => ctx.shipRoute(s) && left(ctx.shipRoute(s), Math.floor(s.voyage.progress / 120) * 120));
-    drawReefs(this, g, [...lines, this.preview?.points].filter(Boolean), seaT, offers ? FADE.waters : 1);
-    drawDarkWater(this, g, zones, seaT, offers ? FADE.waters : 1);
-    if (!offers) drawCurrents(this, g, zones, seaLook() === 'pen'); // les courants marins, effacés avec la mer
+    drawReefs(this, g, [...lines, this.preview?.points].filter(Boolean), seaT, pale ? FADE.waters : 1);
+    drawDarkWater(this, g, zones, seaT, pale ? FADE.waters : 1);
+    if (!pale) drawCurrents(this, g, zones, seaLook() === 'pen'); // les courants marins, effacés avec la mer
     const inkAt = (lon, lat) => (inDarkWater(zones, lon, lat) ? nightInk : C); // sur l'eau noire, les encres de la nuit
     this.shipZ = shipZoom(this.view.scale, this.minScale); // les navires grandissent avec le zoom
     this.reefSpots = []; // les pavillons des récifs à l'écran (pour le toucher)
     this.shipScreenPos = []; // une entrée par copie visible d'un navire (pour le toucher)
     const now = performance.now() / 1000;
-    planSummer(this, !offers); // le défi de l'été en pleine mer (ui/mapsummer.js)
+    planSummer(this, !pale); // le défi de l'été en pleine mer (ui/mapsummer.js)
     // Tout ce qui est posé en un point du monde, sur chaque copie visible (le monde peut se répéter sur un écran
     // très large).
     this.eachCopy(() => {
@@ -824,7 +839,7 @@ export class MapView {
       drawWrecks(this, g, inkAt);
 
       // Route prévisualisée (onglet « Appareiller ») ; celle d'un contrat pointé dans l'onglet Contrats : ui/mapoffers.js.
-      const ahead = this.preview && !offers && [this.preview.points, 0, C.preview, [7, 5], 2.4];
+      const ahead = this.preview && !pale && [this.preview.points, 0, C.preview, [7, 5], 2.4];
       if (ahead) {
         this.polyline(g, ...ahead);
         insideZones(this, g, zones, () => this.polyline(g, ahead[0], 0, nightInk.preview, ahead[3], ahead[4]));
@@ -840,7 +855,7 @@ export class MapView {
 
       // Routes des navires du joueur actif, et du navire choisi (ui/maproutes.js) ; la nuit, redessinées plus claires.
       const active = ui.activeCompany, sailing = [];
-      for (const ship of offers ? [] : state.ships) {
+      for (const ship of pale ? [] : state.ships) {
         if (ship.status !== 'sea') continue;
         const selected = ship.id === ui.selectedShip;
         if (ship.owner !== active && !selected) continue;
@@ -880,7 +895,7 @@ export class MapView {
         const own = ship.owner === active;
         seen.push({ ship, company, moving, pos, x, y, own, heading, sailed: (v.progress / 60) * scale });
       }
-      g.globalAlpha = offers ? FADE.ships : 1;
+      g.globalAlpha = pale ? FADE.ships : 1;
       for (const s of seen) if (s.moving) this.shipWake(g, s.x, s.y, s.ship, s.heading, s.company.color, s.own, s.ship.voyage.speed, s.sailed);
       g.globalAlpha = 1;
       for (const { ship, company, moving, pos, x, y, own, heading } of seen) {
@@ -897,7 +912,7 @@ export class MapView {
             if (moving) this.shipWake(...at, v.speed);
             this.drawShip(...at, moving ? v.speed : 0);
           }
-          if (offers) g.globalAlpha = FADE.ships;
+          if (pale) g.globalAlpha = FADE.ships;
           const hf = this.drawShip(g, x + ox, y + oy, ship, heading, company.color, own, moving ? v.speed : 0, sel);
           g.globalAlpha = 1;
           drawEggFx(this, g, fx, x + ox, y + oy, hf, pos, ship, t, moving);
@@ -918,9 +933,10 @@ export class MapView {
       drawOffers(this, g, offers, SANS);
       const [x, y] = this.toScreen(PORTS[offers.from].lon, PORTS[offers.from].lat);
       this.nameFlag(g, x, y - 9 * mapSize().ui, offers.ship.name, state.companies[offers.ship.owner].color);
-    } else this.drawTagBadges(g, state, ui.activeCompany, now);
+    } else if (this.prices) drawPrices(this, g, this.prices, SANS);
+    else this.drawTagBadges(g, state, ui.activeCompany, now);
     for (const f of late) f();
-    if (!offers) drawSanta(this, g); // du 23 au 25 décembre, au-dessus des terres dans la nuit
+    if (!pale) drawSanta(this, g); // du 23 au 25 décembre, au-dessus des terres dans la nuit
     // Navire recherché (« Centrer sur la carte », liste de la flotte) : il clignote un instant.
     if (this.flash) {
       const f = this.flash, el = performance.now() - f.t0;
@@ -1232,7 +1248,7 @@ export class MapView {
     const r = this.over.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
     if (this.aim) { const [lon, lat] = this.toWorld(x, y); this.aim.at = { lon, lat }; this.over.style.cursor = 'crosshair'; hidePortTip(); return; }
     const m = this.bare ? null : summerAt(this, x, y), b = this.bare || m ? null : this.nameAt(x, y), w = m || b ? null : wreckAt(this, x, y);
-    this.over.style.cursor = m || b || w || offerAt(this.offers, x, y) || santaAt(this, x, y) || (!this.bare && reefAtScreen(this, x, y)) ? 'var(--cursor-click)' : '';
+    this.over.style.cursor = m || b || w || offerAt(this.offers, x, y) || priceAt(this.prices, x, y) || santaAt(this, x, y) || (!this.bare && reefAtScreen(this, x, y)) ? 'var(--cursor-click)' : '';
     const me = this.state.companies[this.ui?.activeCompany];
     showPortTip(b ? portMarks(this.state, b.id, me) : [], e.clientX, e.clientY, false, b && stoppedAt(this.state, b.id), m ? seaTip(this.state, m) : w ? wreckTip(w) : b && summerTip(this.state, this.ui, b.id));
   }

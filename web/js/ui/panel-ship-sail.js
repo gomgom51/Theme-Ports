@@ -46,7 +46,7 @@ import { factIcon } from './tile.js';
 import { defectLossLine, dueAt, ecoHint, EMBARGO_TAG, iceLines, moveCostLine, pressRoute, sailTags, slowButton, speedControl, speedRow, tripEstimate } from './panel-ship-kit.js';
 import { tradeAtSea } from './panel-ship-trade.js';
 import { patrolLine, piracyLine } from './piracy.js';
-import { searchText } from './portsearch.js';
+import { searchText } from './portfilters.js';
 import { reefDetour } from './reefs.js';
 import { isStrict, riskLines } from './risk.js';
 import { routeChip } from './route.js';

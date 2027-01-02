@@ -16,7 +16,7 @@ export const followLine = (text) => h('div.opp-follow', [h('b', 'Suite'), ' · '
 function closedLines(app, x) {
   const { state } = app, T = SEQUELS[x.good], t = reliefOf(state, x), P = PORTS[x.port];
   const less = x.out ? `Plus aucun contrat à l'arrivée (${goodName(x.good)}) ni au départ (${goodName(x.out)}).` : `Plus aucun contrat à l'arrivée (${goodName(x.good)}).`;
-  const look = () => { app.form.good = x.good; app.open('markets', null, 'produits'); };
+  const look = () => { Object.assign(app.form, { good: x.good, marketSide: 'buy' }); app.open('markets', null, 'produits'); };
   return h('div.port-sequel', [
     h('p.warn-text', [h('span', '🏭'), ' ', h('b', x.done ? [h('span', T.mark), ' ', h('span', `jusqu'au ${date(x.until, true)}`), '.'] : `À ${P.name}, ${T.shut} le ${date(x.from, true)}, pour ${SEQUEL.close.years} ans.`), ' ', h('span', less), x.done ? null : h('span', ' Les contrats signés sont honorés.')]),
     t && t.left > 0 ? h('div.row', [

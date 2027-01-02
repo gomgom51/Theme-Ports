@@ -106,7 +106,7 @@ button:disabled { cursor: var(--cursor); }
 h1, h2 { margin: 0; line-height: 1.2; font-family: var(--serif); font-weight: 700; letter-spacing: 0.01em; }
 h2 { font-family: var(--stencil); letter-spacing: 0.03em; }
 /* Le titre d'une partie de page : un seul, partout (choix du propriétaire, 2026-12-24). Une nouvelle classe de titre s'ajoute ici. */
-h3, .order-head, .goods-fam, .ps-label, .adv-h, .adv-line-title, .field-label, .port-group { font-family: var(--stencil); font-size: 15px; line-height: 1.25; text-transform: uppercase; letter-spacing: 0.07em; color: var(--teal); font-weight: 700; }
+h3, .order-head, .goods-fam, .pt-label, .adv-h, .adv-line-title, .field-label, .port-group { font-family: var(--stencil); font-size: 15px; line-height: 1.25; text-transform: uppercase; letter-spacing: 0.07em; color: var(--teal); font-weight: 700; }
 h3 { margin: 18px 0 8px; }
 p { margin: 6px 0; }
 [hidden] { display: none !important; }
@@ -843,10 +843,6 @@ html.no-motion .office-juke-spot.juke-on .juke-notes { display: none; } /* anima
 /* ---------- Listes et cartes ---------- */
 .list { display: flex; flex-direction: column; gap: 8px; }
 .list.compact { gap: 4px; }
-/* Marchandises d'un port : l'icône reste à gauche du nom (même sur deux lignes), le stock passe dessous, le prix tient sur une ligne. */
-.goods-row { gap: 8px; }
-.goods-row > .grow { display: flex; flex-direction: column; gap: 1px; }
-.goods-row > b { white-space: nowrap; }
 /* Entrepôt : sous un lot du stock, les touches qui le chargent sur vos navires à quai. */
 .depot-lot { flex-wrap: wrap; }
 .depot-load { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
@@ -1582,7 +1578,6 @@ select.input { width: auto; max-width: 100%; }
 .log-line { font-size: 13px; padding: 5px 8px; border-radius: 6px; background: var(--paper-2); }
 .log-line.disaster { border-left: 3px solid var(--bad); }
 .log-line.event { border-left: 3px solid var(--teal); }
-.two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; }
 .table th { text-align: right; color: var(--muted); font-weight: 700; padding: 6px; border-bottom: 1px solid var(--line); }
 .table th:first-child, .table td:first-child { text-align: left; }
@@ -2139,7 +2134,6 @@ html.no-motion .slot .input.refused { animation: none; }
 @media (max-width: 700px) {
   .panel { width: calc(calc(100 * var(--vw)) - var(--rail-w)); }
   .panel-open .panel-grip { display: none; }
-  .two-cols { grid-template-columns: 1fr; }
   .port-choice { grid-template-columns: 1fr; height: auto; }
   .port-list { max-height: calc(40 * var(--vh)); }
   .card.with-art { grid-template-columns: 110px 1fr; }
@@ -2545,6 +2539,8 @@ html:not(.no-motion) .row.selected.focus-flash { animation-name: focus-flash-sel
 /* ---------- Cartes d'opportunité (en bas à gauche, au-dessus du classement) ---------- */
 .opps { position: fixed; z-index: 9; left: calc(12px + var(--safe-l)); bottom: 46px; display: none; flex-direction: column; gap: 5px; width: 372px; max-width: calc(calc(100 * var(--vw)) - var(--rail-w) - 24px); overflow-y: auto; scrollbar-width: thin; }
 .in-game .opps:not([hidden]) { display: flex; }
+.opps.loose { pointer-events: none; }
+.opps.loose > * { pointer-events: auto; }
 .opps-toggle { align-self: flex-start; border: 1px solid var(--line); background: rgba(251, 248, 241, 0.97); border-radius: 999px; padding: 3px 12px; font-size: 12.5px; font-weight: 800; color: var(--ink-2); box-shadow: var(--shadow); }
 /* Trois ou quatre lignes ; boutons dans la colonne de droite ; le détail se déplie au survol. */
 /* Couleur de chaque sorte de carte (--kind) : le bord gauche, et le bandeau « FLASH » d'une carte qui arrive (aussi sur
@@ -3273,31 +3269,6 @@ span.juke-btn { cursor: default; border-style: dashed; }
 }
 
 /* ---------- Marchés → Marchandises : rayons par navire, tuiles de 32 px ---------- */
-/* Recherche de ports (ui/portsearch.js) : un encart de filtres (une ligne par sorte), puis les ports allumés sur la carte.
-   Choisi = marine plein, comme partout ; « sauf » = contour marine épais et le mot « sans » (pas de rouge). */
-.ps-filters { display: grid; gap: 10px; margin: 10px 0 6px; padding: 10px 12px; background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px; }
-.ps-row { display: grid; grid-template-columns: 1fr; gap: 3px; }
-.ps-chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-.ps-chips .chip { padding: 4px 10px; font-size: 12.5px; display: inline-flex; align-items: center; gap: 4px; }
-.ps-chips .seg button { padding: 5px 9px; }
-.ps-ic { line-height: 1; }
-/* Les familles, séparées d'un trait : porté à gauche de chacune, il tombe hors du cadre en début de ligne. */
-.ps-chips:has(.ps-shelf) { overflow-x: clip; }
-.ps-shelf { position: relative; display: inline-flex; gap: 3px; margin-right: 8px; }
-.ps-shelf::before { content: ''; position: absolute; left: -7px; top: 0; bottom: 0; width: 1px; background: var(--line); }
-.ps-good { width: 32px; height: 32px; border-radius: 8px; background: var(--fam-bg); border: 1px solid var(--fam-line); font-size: 21px; line-height: 1; padding: 0; }
-.ps-good:hover { border-color: var(--fam); }
-.ps-good.active { background: var(--navy); border-color: var(--navy); }
-.ps-chips .chip.ps-excl { color: var(--navy); border: 2px solid var(--navy); background: var(--paper-3); padding: 3px 9px; }
-.ps-chips .chip.ps-size { padding: 4px 8px; }
-.chip.ps-size.active .grade { color: #fff; }
-.ps-count { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 14px; }
-.ps-count .btn { margin-left: auto; }
-.ps-from { margin: 1px 0 6px; }
-.ps-names { display: flex; flex-wrap: wrap; gap: 6px; }
-.ps-name { display: inline-flex; gap: 6px; align-items: center; border: 1.5px solid #8fc4c3; background: #e3f2f1; color: var(--teal); border-radius: 999px; padding: 5px 12px 5px 8px; font-weight: 700; font-size: 13px; }
-.ps-name:hover { border-color: var(--teal); }
-.ps-days { font-weight: 600; color: #4f8f8f; font-size: 12px; }
 .goods-shelves { margin: 4px 0 10px; }
 .goods-fam { padding-left: 7px; border-left: 3px solid var(--fam); margin: 10px 0 5px; }
 .goods-shelves .goods-fam:first-child { margin-top: 2px; }
@@ -4308,3 +4279,119 @@ button.road-cell { cursor: pointer; } .road-star { cursor: help; }
 .worth-key i { display: inline-block; width: 18px; height: 11px; }
 .worth-key i.sea { border-top: 3px solid #2f7ca3; background: #9fcbd8; }
 .worth-key i.sky { border-bottom: 3px solid #1b2228; background: #68737d; }
+
+/* ---------- Marchés : l'ardoise des prix (ui/marketslate.js), celle des films de prix (ui/bigrates.js slate) ---------- */
+.mk-top { display: flex; align-items: center; gap: 14px; margin: 6px 0; }
+.mk-top p { margin: 0; flex: 1; }
+.mk-top .search-box { width: 190px; margin: 0; flex: none; }
+.mk-top .btn { flex: none; white-space: nowrap; }
+.mk-slate { margin-bottom: 8px; padding: 9px 6px 8px; color: #f4f0e0; border: 9px solid #8a5a30; border-color: #b47a45 #8a5a30 #6e4523 #9c6838; border-radius: 5px;
+  background: repeating-linear-gradient(177deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 9px), radial-gradient(120% 90% at 30% 20%, #2f403b, #22302c 60%, #1c2825);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55), 0 2px 5px rgba(60, 40, 15, 0.35); }
+/* Le trait de craie entre les deux moitiés : celui de gauche sort du cadre, et avec lui celui de la seconde quand elle passe dessous (panneau étroit). */
+.mk-halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); row-gap: 12px; overflow: hidden; }
+.mk-halves > * { margin-left: -2px; padding: 0 14px; border-left: 2px solid rgba(244, 240, 224, 0.32); min-width: 0; }
+.mk-side { display: flex; flex-direction: column; }
+.mk-side:is(.buy, .sell) { min-height: 300px; } /* la même ardoise des deux côtés : rien ne saute quand on bascule */
+.mk-side h3 { margin: 0 0 5px; padding-bottom: 4px; color: #f4f0e0; border-bottom: 2px solid rgba(244, 240, 224, 0.32); text-align: center; }
+.mk-toggle { margin: 0 0 8px; border: 2px solid rgba(244, 240, 224, 0.55); }
+.mk-toggle button { flex: 1; padding: 6px 10px; background: none; color: #d9dccf; font-family: var(--stencil); font-size: 17px; letter-spacing: 0.03em; }
+.mk-toggle button + button { border-left: 2px solid rgba(244, 240, 224, 0.55); }
+.mk-toggle button:hover { background: rgba(244, 240, 224, 0.1); }
+.mk-toggle button.active { background: #1f5fae; color: #fff; } /* le bleu des étiquettes de la carte (ui/mapprices.js BLUE) */
+.mk-row { display: grid; grid-template-columns: 21px minmax(0, 1fr) auto auto; align-items: center; gap: 9px; width: 100%; min-height: 28px; padding: 1px 4px;
+  text-align: left; font: inherit; color: inherit; background: none; border: 0; border-radius: 4px; }
+.mk-row:hover { background: rgba(244, 240, 224, 0.1); }
+.mk-row[hidden], .mk-short .mk-far { display: none; }
+.mk-name { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
+.mk-name .tag { margin: 0; }
+.mk-stock { color: #a9b5ab; font-size: 13px; font-variant-numeric: tabular-nums; }
+.mk-price { grid-column: 4; color: #93c8ff; min-width: 78px; text-align: right; font-family: var(--stencil); font-size: 18px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+.mk-emb { margin: 3px 0 0; }
+.mk-emb .tag { margin: 0; }
+.mk-slate .tag.warn { color: #a8670b; border-color: #e2c08a; background: #fbf8f1; }
+/* Le cours mondial à la craie. */
+.mk-halves > .mk-world { display: flex; flex-direction: column; gap: 12px; padding-top: 6px; }
+.mk-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; white-space: nowrap; }
+.mk-line b { font-family: var(--stencil); font-size: 28px; }
+.mk-line small { color: #a9b5ab; font-size: 13px; }
+.mk-curve { line-height: 0; }
+.mk-curve svg { width: 100%; height: auto; }
+.mk-curve path { fill: none; stroke: #f4f0e0; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; }
+.mk-curve .dust { stroke-width: 1.6; stroke-dasharray: 5 2 9 3; opacity: 0.4; }
+.mk-curve circle { fill: #f4f0e0; }
+.mk-pct { font-weight: 700; font-variant-numeric: tabular-nums; }
+.mk-wait { margin: 0; color: #a9b5ab; }
+.mk-ic { display: grid; place-items: center; font-size: 17px; }
+.mk-less { margin: 0 4px 3px; color: #a9b5ab; font-size: 13px; border-bottom: 1px dashed rgba(244, 240, 224, 0.28); }
+.mk-slate > .mk-side { padding: 0 14px; }
+
+/* ---------- La page « Ports » : ses filtres en images (ui/portfilters.js), ses ports (ui/portsearch.js) ----------
+   Les scènes peintes de web/img/ports/ : un point du dessin = 1,5 px ici, soit 2 px de l'écran du propriétaire. */
+.pt-search { flex: 1; width: auto; min-width: 0; margin: 0 14px 0 20px; }
+.pt-filters { display: grid; gap: 9px; margin: 8px 0 4px; }
+.pt-filters .fold { margin: 0; }
+.pt-label { margin-bottom: 3px; font-size: 14px; }
+.pt-label b, .pt-filters summary b { color: var(--navy); }
+.pt-tiles { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; }
+.pt-tile { display: block; padding: 0; overflow: hidden; text-align: center; color: var(--ink); background: var(--paper-2); border: 2px solid #33434d; border-radius: 6px;
+  cursor: var(--cursor-click); transition: filter 0.15s, opacity 0.15s; }
+.pt-frame { display: block; position: relative; height: 60px; overflow: hidden; }
+.pt-tile.low .pt-frame { height: 36px; }
+.pt-pic { position: absolute; left: 50%; top: 0; height: 60px; max-width: none; transform: translateX(-50%); image-rendering: pixelated; }
+.pt-word { display: block; padding: 2px 4px; font-size: 12px; font-weight: 700; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 2px solid #33434d; }
+.pt-word::first-letter { text-transform: uppercase; }
+.pt-tile:hover { border-color: var(--teal); filter: brightness(1.06); }
+.pt-tile.on { border-color: var(--navy); box-shadow: 0 0 0 2px var(--navy); }
+.pt-tile.on .pt-word { color: #fff; background: var(--navy); }
+.pt-tile.off, .pt-quay.off { filter: saturate(0.5) opacity(0.68); }
+.pt-tile.off:hover, .pt-quay.off:hover { filter: none; }
+.pt-tile.not .pt-word { padding-inline: 0; font-size: 11px; line-height: 15.6px; letter-spacing: -0.03em; } /* « Sans côte fragile » tient dans sa case */
+.pt-tile.not .pt-word span + span { text-transform: lowercase; }
+.pt-tile.not .pt-pic { filter: grayscale(1); }
+.pt-tile.not .pt-frame::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top right, transparent calc(50% - 3px), #c2322c calc(50% - 3px) calc(50% + 3px), transparent calc(50% + 3px)); }
+.pt-sea { display: block; height: 100%; background: url("../img/ports/quay.webp") 50% -6px / 247.5px 78px; image-rendering: pixelated; }
+.pt-ship { position: absolute; left: 6%; right: 6%; bottom: 1px; line-height: 0; }
+.pt-ship > * { width: 100%; height: auto; }
+.pt-more { position: absolute; top: 2px; right: 2px; padding: 0 4px; color: #fff; background: var(--navy); border-radius: 3px; font-size: 11.5px; font-weight: 800; line-height: 15px; }
+.pt-quays { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pt-quay { position: relative; height: 82px; overflow: hidden; border: 2px solid #33434d; border-radius: 6px; }
+.pt-quay > .pt-pic { height: 78px; }
+.pt-quay > .pt-ship { left: 24%; right: 24%; bottom: 41px; }
+.pt-goods { position: absolute; left: 0; right: 0; bottom: 4px; display: flex; justify-content: center; gap: 6px; }
+.pt-good { width: 36px; height: 34px; padding: 0; font-size: 24px; line-height: 1; background: var(--fam-bg); border: 1px solid var(--fam-line); border-bottom-width: 3px; border-radius: 5px; }
+.pt-good:hover { border-color: var(--fam); }
+.pt-good.active { background: var(--navy); border-color: var(--navy); }
+.port-search .mk-top { margin: 0 0 6px; }
+.port-search .mk-side:is(.buy, .sell) { min-height: 0; }
+.pt-ports { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pt-port { display: flex; align-items: center; gap: 9px; padding: 5px 8px; text-align: left; background: var(--paper-2); border: 1px solid var(--line); border-radius: 8px; cursor: var(--cursor-click); }
+.pt-port:hover { border-color: var(--teal); }
+.pt-port .port-plaque { flex: none; width: 62px; margin: 0; }
+.pt-pname { display: grid; gap: 1px; min-width: 0; font-size: 13px; }
+.pt-pname b { display: flex; align-items: center; gap: 6px; font-size: 14px; white-space: nowrap; }
+.pt-pname .tag { margin: 0 0 0 6px; }
+
+/* ---------- La page d'un port : ses cinq cases (ui/portfacts.js), son ardoise et ses contrats (ui/portslate.js) ---------- */
+.port-page > :is(.blurb, .hint, p) { margin: 4px 0; }
+.pt-facts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 5px 0 6px; }
+.pt-fact { padding-left: 4px; line-height: 1.25; }
+.pt-box { display: block; width: 139.5px; height: 75px; margin: 0 0 3px -4px; image-rendering: pixelated; }
+.pt-fact .stat-label { display: block; }
+.pt-fact b { font-weight: 800; }
+.pt-fact b.two { font-size: 12.5px; line-height: 19px; letter-spacing: -0.01em; white-space: nowrap; } /* deux profondeurs : le chenal et le grand quai */
+.pt-slate { padding: 7px 16px 5px; }
+.pt-slate .mk-toggle { max-width: 360px; margin: 0 auto 6px; }
+.pt-slate .mk-halves { min-height: 88px; margin: 0 -14px; }
+.pt-jobs-head { display: flex; align-items: center; justify-content: space-between; margin: 5px 0 4px; }
+.pt-jobs-head h3 { margin: 0; }
+.pt-jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 4px 6px; }
+.pt-job { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 3px 10px 3px 7px; text-align: left; background: #fffdf6; border: 1px solid var(--line-2);
+  border-radius: 4px; box-shadow: 0 2px 0 var(--line); cursor: var(--cursor-click); }
+.pt-job:hover { border-color: var(--teal); }
+.pt-job .shipper-logo { display: grid; place-items: center; width: 36px; height: 36px; margin: 0; font-size: 22px; }
+.pt-jmain { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; font-size: 13px; line-height: 1.35; white-space: nowrap; }
+.pt-jmain b { display: flex; align-items: center; gap: 6px; font-size: 14.5px; }
+.pt-jmain .muted { display: flex; gap: 4px; }
+.pt-jmain .muted span { overflow: hidden; text-overflow: ellipsis; } /* un nom trop long se coupe, jamais le tonnage */
+.pt-jpay { align-self: stretch; display: grid; place-items: center end; min-width: 82px; padding-left: 9px; color: var(--navy); font-family: var(--stencil); font-size: 19px; border-left: 2px dashed var(--line-2); }

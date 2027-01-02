@@ -1,6 +1,7 @@
 """Assemble les images d'une scène (build.mjs) : cadre de laiton, boucle WebP sans perte et image fixe.
+Une seule image (pages de port) : l'image fixe seulement, sous le nom demandé.
 
-Usage : python3 encode.py <dossier des PNG> <fichier de sortie, sans extension>
+Usage : python3 encode.py <dossier des PNG> <fichier de sortie, sans extension> [--sans-cadre]
 """
 import sys
 from pathlib import Path
@@ -27,7 +28,11 @@ def framed(path):
 
 
 src, dst = Path(sys.argv[1]), sys.argv[2]
-frames = [framed(p) for p in sorted(src.glob("*.png"))]
+frames = [Image.open(p).convert("RGBA") if "--sans-cadre" in sys.argv else framed(p) for p in sorted(src.glob("*.png"))]
+if len(frames) == 1:
+    frames[0].save(f"{dst}.webp", lossless=True, quality=100, method=6)
+    print(f"{Path(dst).name} : {Path(dst + '.webp').stat().st_size / 1024:.1f} Ko")
+    sys.exit()
 ms = [round((i + 1) * LOOP_MS / len(frames)) - round(i * LOOP_MS / len(frames)) for i in range(len(frames))]
 frames[0].save(f"{dst}.webp", save_all=True, append_images=frames[1:], duration=ms, loop=0, lossless=True, quality=100, method=6)
 frames[0].save(f"{dst}-fixe.webp", lossless=True, quality=100, method=6)

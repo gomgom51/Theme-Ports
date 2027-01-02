@@ -1,22 +1,20 @@
 // Panneau Marchés : les indices du fret, et chaque marchandise (prix, tendance, où l'acheter et la vendre).
 import * as eco from '../sim/economy.js';
-import { portName } from '../sim/core.js';
-import { seesTrends } from '../sim/perks.js';
 import { goodGen } from '../sim/tech.js';
 import { yearOf } from '../sim/util.js';
-import { FUTURE_ROUTES, GOODS, HOLDS, MARKET_GOODS } from '../data/goods.js';
-import { PORT_IDS, PORTS } from '../data/ports.js';
+import { GOODS, HOLDS, MARKET_GOODS } from '../data/goods.js';
 import { tr } from '../i18n.js';
-import { fold, h, lineChart, money, num, num1, searchBox, tips, tonnes } from './dom.js';
-import { marketTrendTag } from './intel.js';
+import { fold, h, lineChart, num, num1, searchBox, tips } from './dom.js';
+import { futureSlate, sideList, slate, slatePorts } from './marketslate.js';
 import { stat } from './panel-kit.js';
-import { searchText } from './portsearch.js';
-import { fixedGrain } from './summerkit.js';
 
 // ---------- Marchés ----------
 // Une page (choix du propriétaire, 2026-12-22) : les marchandises, et repliés dessous le fret, le fuel et le prix des navires.
+// L'ardoise des prix (ui/marketslate.js) montre un côté à la fois, et la carte le même (mapPorts, ui/mapprices.js).
 export function marketsPanel(app) {
-  return { title: 'Marchés', body: h('div', [goodsTab(app), fold('courbes-marche', h('span.market-charts', 'Fret, carburant et prix des navires : chiffres et courbes'), () => indicesTab(app))]) };
+  const g = app.form.good || 'cereales', side = app.form.marketSide || 'buy', rows = GOODS[g].future ? null : sideList(app.state, g, side);
+  const curves = fold('courbes-marche', h('span.market-charts', 'Fret, carburant et prix des navires : chiffres et courbes'), () => indicesTab(app));
+  return { title: 'Marchés', body: h('div', [goodsTab(app, g, side, rows), curves]), mapPorts: rows && slatePorts(g, side, rows) };
 }
 
 function trendOf(history, pick) {
@@ -75,9 +73,8 @@ const GOOD_SHELVES = [
   ['divers', ['manufactures', 'machines', 'cafe_cacao', 'acier', 'bois'], 'Conteneurs et divers'],
   ['speciaux', ['fruits', 'vehicules', 'camions', 'colis'], 'Navires spéciaux'],
 ];
-function goodsTab(app) {
+function goodsTab(app, g, side, rows) {
   const { state } = app;
-  const g = app.form.good || 'cereales';
   const G = GOODS[g];
   const box = h('div');
   // Rayons par navire qui les porte (une couleur chacun) : on reconnaît une marchandise sans lire.
@@ -90,36 +87,13 @@ function goodsTab(app) {
   box.append(h('div.goods-shelves', shelves.flatMap(([fam, ids, name]) => [h('div.goods-fam', { 'data-fam': fam }, name),
     h('div.chips', { 'data-fam': fam }, ids.map((id) => h('button.chip.good-tile', { class: id === g ? 'active' : '', onclick: () => { app.form.good = id; app.refresh(); } },
       [h('span.gi', { 'aria-hidden': 'true' }, GOODS[id].icon), h('span.gn', GOODS[id].name)])))])));
-  if (G.future) { // ni achat ni vente : qui l'envoie, qui la reçoit (FUTURE_ROUTES), et pour quels navires
-    const R = FUTURE_ROUTES[g] || { exp: {}, imp: {} };
-    box.append(h('p', `Contrats d'avenir seulement, pas de négoce : pour les navires de ${goodGen(g)} ou plus récents.`));
-    box.append(h('table.table', [
-      h('thead', h('tr', [h('th', 'Port'), h('th', 'Rôle')])),
-      h('tbody', [...Object.keys(R.exp).map((p) => [p, true]), ...Object.keys(R.imp).map((p) => [p, false])].filter(([p]) => PORTS[p])
-        .map(([p, exp]) => h('tr', [h('td', portName(p)), h('td', exp ? h('span.tag.good', 'exporte') : h('span.tag', 'importe'))]))),
-    ]));
+  if (!rows) { // une marchandise d'avenir : ni achat ni vente
+    box.append(h('p', `Contrats d'avenir seulement, pas de négoce : pour les navires de ${goodGen(g)} ou plus récents.`), futureSlate(app, g));
     return box;
   }
-  box.append(h('p', [h('span', 'Cours mondial :'), ' ', h('b', `${money(G.price * state.market.world[g])}/t`), ' · ', h('span', 'transport :'), ' ', ...G.holds.flatMap((x, i) => [i ? ' ' : null, i ? h('span', 'ou') : null, i ? ' ' : null, h('span', HOLDS[x])])]));
-  const search = searchBox(app.form, 'marketSearch');
-  box.append(search.input);
-  const rows = PORT_IDS.map((p) => ({ p, role: eco.role(p, g), exp: eco.exportsGood(p, g), buy: eco.buyPrice(state, p, g), sell: eco.sellPrice(state, p, g), stock: eco.availableStock(state, p, g) }))
-    .filter((r) => r.exp || (PORTS[r.p].imp[g] > 0))
-    .sort((a, b) => a.buy - b.buy);
-  // Record « Tout ce qui flotte » : la tendance à un mois de chaque cours de vente (ui/intel.js marketTrendTag).
-  const cid = app.company()?.id, trends = seesTrends(state, cid);
-  if (trends) box.append(h('p.hint.small', 'Votre record « Tout ce qui flotte » : ▲ ▼ montrent où va chaque cours de vente d\'ici un mois. Une tendance, pas une promesse.'));
-  box.append(h('table.table', [
-    h('thead', h('tr', [h('th', 'Port'), h('th', 'Rôle'), h('th', 'Achat'), h('th', 'Vente'), h('th', 'Stock')])),
-    h('tbody', rows.map((r) => h('tr', { 'data-search': searchText(r.p) }, [
-      h('td', portName(r.p)),
-      h('td', r.exp ? h('span.tag.good', 'exporte') : h('span.tag', 'importe')),
-      h('td', r.exp ? `${money(r.buy)}` : '—'),
-      fixedGrain(state, r.p, g, 'td') || h('td', [h('span', money(r.sell)), trends ? ' ' : null, trends ? marketTrendTag(state, cid, r.p, g) || h('span.tag.trend', { style: 'visibility:hidden', 'aria-hidden': 'true' }, '■') : null]), // stable : la place de la flèche reste, les prix restent alignés
-      h('td.muted', r.exp ? tonnes(r.stock) : '—'),
-    ]))),
-  ]));
-  box.append(h('p.hint', { title: `On ne peut acheter que dans les ports exportateurs. Vendre en masse fait baisser le prix local, acheter beaucoup le fait monter : la trace s'efface peu à peu, la moitié en ${Math.round(eco.TRADE_MARK.days * Math.LN2)} jours environ.` }, 'Achat dans les ports exportateurs · les gros volumes font bouger les prix.'));
+  const search = searchBox(app.form, 'marketSearch'), more = h('button.btn.small.ghost', { type: 'button' });
+  const holds = G.holds.flatMap((x, i) => [i ? ' ' : null, i ? h('span', 'ou') : null, i ? ' ' : null, h('span', HOLDS[x])]);
+  box.append(h('div.mk-top', [h('p', [h('span', 'Transport :'), ' ', ...holds]), more, search.input]), slate(app, g, side, rows, more, search));
   search.apply(box);
   return box;
 }

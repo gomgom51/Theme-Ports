@@ -143,6 +143,7 @@ app.map = new MapView($('#map'), {
     card.scrollIntoView({ block: 'center' });
     card.classList.remove('focus-flash'); void card.offsetWidth; card.classList.add('focus-flash');
   },
+  onFar: (id) => app.focusPort(id), // l'étiquette en flèche d'un port hors de vue (ui/mapprices.js)
   // Le pavillon d'un récif : son état, et de quoi le replanter (ui/reefs.js).
   onReef: (id) => { if (app.mode === 'game') reefWindow(app, id); },
   onWreck: (id) => { if (app.mode === 'game') wreckWindow(app, id); }, // la croix d'une épave (ui/mapwrecks.js)
@@ -403,7 +404,7 @@ function renderPanel(auto = false) {
   }
   if (scrollMemory.has(key)) body.scrollTop = scrollMemory.get(key);
   if (!motion) putBack(body);
-  if (typing) { const el = body.querySelector(`[data-focus-key="${typing.k}"]`); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(typing.a, typing.b); } catch { /* champ sans sélection */ } } }
+  if (typing) { const el = panelEl.querySelector(`[data-focus-key="${typing.k}"]`); if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(typing.a, typing.b); } catch { /* champ sans sélection */ } } }
   // Section demandée (ex. « La Mafia » depuis la fiche d'un navire) : on y va, elle s'illumine.
   // Plusieurs classes : on défile jusqu'à la première trouvée, toutes s'illuminent.
   if (p.focus) {

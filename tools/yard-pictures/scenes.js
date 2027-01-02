@@ -2,19 +2,20 @@
 // équipement de l'onglet Chantier et par option de construction, chacune avec sa lumière. Peintes avec le moteur des images
 // vivantes (web/js/ui/livingstage.js), puis enregistrées par build.mjs : le jeu ne montre que les fichiers.
 // Une boucle dure LOOP secondes : tout ce qui bouge y fait un nombre entier de tours.
-import { Stage, F, L, R, rnd, shade, shipOf } from '/js/ui/livingstage.js';
-import { bay, ramp } from '/js/ui/pixelship.js';
+import { Stage, F, L, R, shade, shipOf } from '/js/ui/livingstage.js';
+import { ramp } from '/js/ui/pixelship.js';
+import { bay, rnd } from '/js/ui/pixmath.js';
 
 export const W = 104, H = 66, LOOP = 2;
-const env = (o) => ({ hour: 11, cover: 0.2, swell: 0, wind: 0.2, rain: 0, fog: 0, gloom: 0, aurora: 0, snow: 0, white: 0, wave: 0.7, band: 3, flash: 0, glow: 1, ...o });
-const TAU = Math.PI * 2, turn = (t, n = 1) => (t / LOOP) * TAU * n; // un angle qui boucle
-const INSIDE = { HZ: 0, WL: 400, sun: [0, 0, 0], moon: [0, 0, 0] };
+export const env = (o) => ({ hour: 11, cover: 0.2, swell: 0, wind: 0.2, rain: 0, fog: 0, gloom: 0, aurora: 0, snow: 0, white: 0, wave: 0.7, band: 3, flash: 0, glow: 1, ...o });
+export const TAU = Math.PI * 2, turn = (t, n = 1) => (t / LOOP) * TAU * n; // un angle qui boucle
+export const INSIDE = { HZ: 0, WL: 400, sun: [0, 0, 0], moon: [0, 0, 0] };
 const BRONZE = ramp('#cf9a33');
 
 // ---------- Pièces ----------
-const disc = (d, cx, cy, rx, ry, c, e, al = 1) => { for (let y = -ry; y <= ry; y++) { const w = rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)); F(d, cx - w, cy + y, w * 2 + 1, 1, c, al, e); } };
+export const disc = (d, cx, cy, rx, ry, c, e, al = 1) => { for (let y = -ry; y <= ry; y++) { const w = rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)); F(d, cx - w, cy + y, w * 2 + 1, 1, c, al, e); } };
 // Un marin ou un ouvrier, debout sur y : gilet c, casque ou casquette hat. face : le bras tendu à droite (1) ou à gauche (-1).
-function man(d, x, y, c, { h = 13, hat = '#f2efe6', face = 0, skin = '#c99a72', legs = '#2b3440', arm = 5 } = {}) {
+export function man(d, x, y, c, { h = 13, hat = '#f2efe6', face = 0, skin = '#c99a72', legs = '#2b3440', arm = 5 } = {}) {
   const u = h / 13, P = (a, b, w, k, col) => F(d, x + (face < 0 ? 4 * u - a - w : a) * 1, y - b * u, w, k * u, col);
   P(0, 13, 4 * u, 2, hat); P(0, 11, 3 * u, 2, skin); P(-1, 9, 5 * u, 5, c); P(-1, 9, 1, 5, shade(c, 0.25)); P(0, 4, 1.6 * u, 4, legs); P(2 * u, 4, 1.6 * u, 4, shade(legs, -0.2));
   if (face) P(4 * u, 8, arm, 1.4, c);
@@ -38,12 +39,12 @@ function rotor(d, x, y, w, h, t, co) { // cylindre blanc qui tourne : une spiral
   F(d, x0 - p, top - 1, w + p * 2, Math.max(2, p), '#c6ced0'); F(d, x0 - p, top - 1, w + p * 2, 1, '#ffffff'); F(d, x0 - p, top - 1 + Math.max(2, p), w + p * 2, 1, '#3c474d'); F(d, x0 - 1, top, 1, h, '#4a555b'); F(d, x + w / 2, top, 1, h, '#4a555b');
 }
 // Une gerbe d'étincelles et l'éclair de l'arc, en (x, y).
-function weld(st, d, x, y, t, { n = 16, dir = 0, r = 34, fall = 13 } = {}) {
+export function weld(st, d, x, y, t, { n = 16, dir = 0, r = 34, fall = 13 } = {}) {
   for (let i = 0; i < n; i++) { const v = (t * 1.5 + R(i)) % 1; F(d, x + (R(i * 3) - 0.5 + dir) * 22 * v, y + v * v * fall, 1, 1, v < 0.4 ? '#fff6cf' : '#ffb347', 1, v < 0.7 ? '#ffc870' : '#a03c10'); }
   F(d, x, y, 2, 2, '#ffffff', 1, '#ffffff'); const k = 0.75 + 0.25 * rnd(Math.floor(t * 12)); st.light(x, y, r, [0.7 * k, 0.95 * k, 1.4 * k], 1);
 }
-const panel = (d, x, y, w, h, c, rib = 13) => { F(d, x, y, w, h, c); for (let a = rib - 1; a < w; a += rib) { F(d, x + a, y, 1, h, shade(c, -0.25)); F(d, x + a + 1, y, 1, h, shade(c, 0.12)); } for (let a = 3; a < w; a += rib) for (let b = 4; b < h; b += 9) F(d, x + a, y + b, 1, 1, shade(c, 0.22)); };
-const crate = (d, x, y, w, h, c) => { F(d, x, y - h, w, h, shade(c, -0.45)); F(d, x + 1, y - h + 1, w - 2, h - 2, c); F(d, x + 1, y - h + 1, w - 2, 1, shade(c, 0.3)); L(d, x + 2, y - h + 2, x + w - 3, y - 3, shade(c, -0.25)); F(d, x + 1, y - Math.round(h / 2), w - 2, 1, shade(c, -0.25)); };
+export const panel = (d, x, y, w, h, c, rib = 13) => { F(d, x, y, w, h, c); for (let a = rib - 1; a < w; a += rib) { F(d, x + a, y, 1, h, shade(c, -0.25)); F(d, x + a + 1, y, 1, h, shade(c, 0.12)); } for (let a = 3; a < w; a += rib) for (let b = 4; b < h; b += 9) F(d, x + a, y + b, 1, 1, shade(c, 0.22)); };
+export const crate = (d, x, y, w, h, c) => { F(d, x, y - h, w, h, shade(c, -0.45)); F(d, x + 1, y - h + 1, w - 2, h - 2, c); F(d, x + 1, y - h + 1, w - 2, 1, shade(c, 0.3)); L(d, x + 2, y - h + 2, x + w - 3, y - 3, shade(c, -0.25)); F(d, x + 1, y - Math.round(h / 2), w - 2, 1, shade(c, -0.25)); };
 
 // ---------- Les scènes ----------
 // scene(st, d, t, co) peint l'image à l'instant t et rend l'horizon, la ligne d'eau et l'astre. co : la couleur de la compagnie.
@@ -307,12 +308,13 @@ export const SCENES = {
 
 let stage = null;
 // Une image, à l'instant t de la boucle : { W, H, data } en PNG.
-export function render(name, t, co, dpr) {
+export function render(name, t, co, dpr, set = { SCENES, W, H }) {
   stage ||= new Stage(document.createElement('canvas'));
-  stage.fit({ clientWidth: W / dpr, clientHeight: H / dpr }, W);
+  const [w, h] = set.size ? set.size(name) : [set.W, set.H];
+  stage.fit({ clientWidth: w / dpr, clientHeight: h / dpr }, w);
   stage.t = 20 + (1 - Math.cos(turn(t))) / 2; stage.cam = 0; // la mer va et vient : la boucle se referme sans saut
   stage.env = env({}); stage.begin();
-  const o = SCENES[name](stage, stage.scene, t, co);
+  const o = set.SCENES[name](stage, stage.scene, t, co);
   stage.end(o);
   return stage.canvas.toDataURL('image/png');
 }

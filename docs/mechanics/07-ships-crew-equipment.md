@@ -451,7 +451,7 @@ where it is made, the good up close, the first lot on a ship of the good's year,
 scenes off, or ☰ → Scènes « Événements du monde » off: a toast, no pause);
 each good once (`state.goodsOpen`; a loaded save starts with the goods already there, so nothing replays). They never
 reach the markets (`MARKET_GOODS`: no price, no trade); once arrived, Markets shows them on their own shelf,
-« Marchandises d'avenir », with their routes and the ships they need instead of prices (`goodsTab` in `ui/panel-markets.js`,
+« Marchandises d'avenir », with their routes and the ships they need instead of prices (`futureSlate` in `ui/marketslate.js`,
 where the film's « Marchés » button leads); each exporter in `FUTURE_ROUTES` (no embargoed country) offers one contract at a
 time (`FUTURE_CONTRACTS`: pay × 1.4), only for ships ordered in the good's arrival year or later (`minGen`, doc 05). Six of
 the eight carried on real voyages take the record « Tout l'avenir à bord » (counts as two; its holder's contracts of the
@@ -890,7 +890,8 @@ holds…), the same for every ship; the wind rotors wear the company's colour. `
 `web/img/options/<id>.webp`, a 2 s loop, or `<id>-fixe.webp` with animations off; ice class has one scene for both lists. The
 scenes are code: `tools/yard-pictures/scenes.js`, drawn with the painter of the living pictures, then
 `node tools/yard-pictures/build.mjs [ids]` writes the files (104 × 66 pixels plus the brass frame, shown at 2 screen pixels each at
-2560 × 1440). **A new piece of equipment or build option needs its scene there.** The small pictures in the ship's header
+2560 × 1440). **A new piece of equipment or build option needs its scene there.** The same tool paints the still pictures of a port's page
+and of the « Ports » page's filters (`node tools/yard-pictures/build.mjs --ports [image]`, `web/img/ports/`, [01](01-architecture.md)). The small pictures in the ship's header
 (`gearMini`) stay the brass drawings of `web/img/equipement/`: the scenes can't be read at 36 px.
 
 ### The ship sheet's tabs (owner's pick 2026-12-22, « Do all 17 lines »)
