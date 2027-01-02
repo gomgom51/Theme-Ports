@@ -75,7 +75,7 @@ export const SUBJECTS = {
       max: [['war', 'Frappez ses affaires : un concurrent trop endetté est un concurrent qu\'on peut briser !'], ['war', 'Il vise la même victoire que vous ? Barrez ses rachats !']],
       petruta: [['war', 'Choisissez le coup qui répond à sa victoire. … Un seul suffit, s\'il vient tôt.'], ['war', 'Payez avec ce que votre but ne demande pas : de la vertu, ou un honneur en gage.']],
       grace: [['war', 'Contre une compagnie de l\'ombre, choisissez la chasse aux trafics au Conseil maritime.'], ['war', 'Payez en argent, par la voie officielle. Notre vertu reste à nous.']],
-      leo: [['war', 'Contestez un de ses records : son compte à rebours attend qu\'il refasse la preuve.'], ['records', 'Personne ne se rappelle qui a perdu en finale.']],
+      leo: [['war', 'Contestez un de ses records : son compte à rebours attend qu\'il refasse la preuve.'], ['records', 'Ou battez ce record vous-même : personne ne se rappelle qui a perdu en finale.']],
       viktor: [['informant', 'Prévenez la douane de ses cargaisons noires.'], ['war', 'Semez le doute sous la table. Cela coûte de la vertu. Vous n\'en avez pas à perdre.']],
     },
   },

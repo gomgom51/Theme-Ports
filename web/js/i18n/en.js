@@ -5404,7 +5404,7 @@ export default {
   "Contre une compagnie de l'ombre, choisissez la chasse aux trafics au Conseil maritime.": "Against a shadow company, choose the hunt for traffickers at the maritime council.",
   "Payez en argent, par la voie officielle. Notre vertu reste à nous.": "Pay in money, officially. Our virtue stays ours.",
   "Contestez un de ses records : son compte à rebours attend qu'il refasse la preuve.": "Contest one of its records: its countdown stops until it proves it again.",
-  "Personne ne se rappelle qui a perdu en finale.": "Nobody ever remembers who lost the finals.",
+  "Ou battez ce record vous-même : personne ne se rappelle qui a perdu en finale.": "Or beat that record yourself: nobody ever remembers who lost the finals.",
   "Prévenez la douane de ses cargaisons noires.": "Tip off customs about its dark cargo.",
   "Semez le doute sous la table. Cela coûte de la vertu. Vous n'en avez pas à perdre.": "Spread doubt under the table. It costs virtue. You have none to lose.",
   "Le QG stratégique": "The war room",
