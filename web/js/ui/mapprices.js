@@ -1,6 +1,8 @@
 // Les prix de la page Marchés sur la carte (choix du propriétaire, 2027-01-01) : elle pâlit comme pour les contrats (ui/mapoffers.js)
 // et chaque port montré sur l'ardoise (ui/marketslate.js) porte son étiquette. Le mouvement dit le côté : les ondes
-// SORTENT du port où l'on achète (la marchandise part) et SE REFERMENT sur celui où l'on vend (elle arrive). Sous embargo : étiquette crème au bord rouge. Le meilleur port hors de vue attend au bord, en flèche.
+// SORTENT du port où l'on achète (la marchandise part) et SE REFERMENT sur celui où l'on vend (elle arrive). Sous embargo : étiquette crème au bord rouge. Le meilleur port hors de vue
+// attend au bord, en flèche. Les mêmes étiquettes servent à la page « Ports » (jours de mer, ui/portsearch.js) et à celle d'un port
+// (où revendre, où va un contrat, ui/portslate.js) : still, la carte ne bouge pas ; from, le port de la page, qui garde son nom.
 import { tr } from '../i18n.js';
 import { PORTS } from '../data/ports.js';
 import { darkMode } from './darkmode.js';
@@ -21,9 +23,9 @@ const PRICE = {
 };
 const PAPER = '#fbf8f1', EMBARGO = '#b8322a';
 const at = (map, o) => map.toScreen(PORTS[o.to].lon, PORTS[o.to].lat);
-const inkOf = () => (darkMode() ? BLUE.night : BLUE.tag);
+export const priceInk = () => (darkMode() ? BLUE.night : BLUE.tag);
 
-// prices : { id, list: [{ to, side, sum, emb, ice, top }], on, t0 }, le meilleur en premier ; on : le port de la ligne sous le pointeur.
+// prices : { id, still, from, list: [{ to, side, sum, emb, ice, top }], on, t0 }, le meilleur en premier ; on : le port de la ligne sous le pointeur.
 export function drawPrices(map, g, prices, sans) {
   const u = mapSize().ui, now = performance.now(), { spots, edges, seen } = settle(map, g, prices, u, sans, now);
   seen.forEach((o, i) => rings(g, at(map, o), o, u, o.to === prices.on ? 1.5 : o.top ? 1.25 : 1, now / 1000 + i * 0.34));
@@ -41,7 +43,7 @@ export function drawPrices(map, g, prices, sans) {
 }
 
 function rings(g, [x, y], o, u, big, T) {
-  const near = 9 * u, far = PRICE.reach * big * u, ink = inkOf();
+  const near = 9 * u, far = PRICE.reach * big * u, ink = priceInk();
   g.strokeStyle = ink; g.lineWidth = 3.4 * u;
   for (const k of reducedMotion() ? [] : [0, 0.5]) {
     const f = (T / PRICE.period + k) % 1, q = o.side === 'buy' ? f : 1 - f; // vers le dehors, ou vers le port
@@ -60,7 +62,7 @@ function leader(g, [px, py], { o, x, y, w, h }, u) {
   if (d < 20 * u) return;
   g.beginPath(); g.moveTo(px + ((nx - px) * 10 * u) / d, py + ((ny - py) * 10 * u) / d); g.lineTo(nx, ny);
   g.lineWidth = 5 * u; g.strokeStyle = darkMode() ? 'rgba(6,16,30,0.7)' : 'rgba(251,248,241,0.9)'; g.stroke();
-  g.lineWidth = 2.6 * u; g.strokeStyle = o.emb ? EMBARGO : inkOf(); g.stroke();
+  g.lineWidth = 2.6 * u; g.strokeStyle = o.emb ? EMBARGO : priceInk(); g.stroke();
 }
 
 // Ce qui se voit, et où. Un port caché (hors de l'écran, sous un panneau) n'a pas d'étiquette, sauf le meilleur et celui de la ligne
@@ -69,7 +71,7 @@ function settle(map, g, prices, u, sans, now) {
   const { cx, cy, scale } = map.view, key = `${cx}|${cy}|${scale}|${map.w}|${map.h}|${prices.on}`, old = prices.set;
   if (old?.key === key && now - old.at < PRICE.place) return old;
   for (const o of prices.list) {
-    o.sumText = `${tr(WORD[o.side])} ${tr(o.sum)}`;
+    o.sumText = [WORD[o.side], o.sum].filter(Boolean).map((w) => tr(w)).join(' '); // sans côté : des jours de mer, ou la paie d'un contrat
     o.where = [tr(PORTS[o.to].name), o.emb ? tr('embargo') : null, o.ice ? tr('glaces') : null].filter(Boolean).join(' · ');
   }
   const right = map.visibleRight(), top = map.topInset() + 10 * u, m = 12 * u;

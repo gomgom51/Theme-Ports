@@ -890,7 +890,8 @@ holds…), the same for every ship; the wind rotors wear the company's colour. `
 `web/img/options/<id>.webp`, a 2 s loop, or `<id>-fixe.webp` with animations off; ice class has one scene for both lists. The
 scenes are code: `tools/yard-pictures/scenes.js`, drawn with the painter of the living pictures, then
 `node tools/yard-pictures/build.mjs [ids]` writes the files (104 × 66 pixels plus the brass frame, shown at 2 screen pixels each at
-2560 × 1440). **A new piece of equipment or build option needs its scene there.** The small pictures in the ship's header
+2560 × 1440). **A new piece of equipment or build option needs its scene there.** The same tool paints the still pictures of a port's page
+and of the « Ports » page's filters (`node tools/yard-pictures/build.mjs --ports [image]`, `web/img/ports/`, [01](01-architecture.md)). The small pictures in the ship's header
 (`gearMini`) stay the brass drawings of `web/img/equipement/`: the scenes can't be read at 36 px.
 
 ### The ship sheet's tabs (owner's pick 2026-12-22, « Do all 17 lines »)

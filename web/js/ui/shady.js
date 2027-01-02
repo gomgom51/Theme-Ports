@@ -2,7 +2,7 @@
 // avant de s'engager (douane, sanctions), décision après une saisie.
 import { PORTS, FLAGS } from '../data/ports.js';
 import { isSealed } from '../data/goods.js';
-import { EMBARGOED, embargoOn, LIFTABLE, ENFORCING, SHADY_PORTS, customsLevel, corruption, gangName } from '../data/sanctions.js';
+import { EMBARGOED, embargoOn, LIFTABLE, ENFORCING, SHADY_PORTS, customsLevel, gangName } from '../data/sanctions.js';
 import { BRIBE, bribeOffers, bribeParts, canBribe, customsMemory, officerKnows } from '../sim/bribe.js';
 import { darkPort } from '../sim/dark.js';
 import { gangHere, freedAt } from '../sim/gangstars.js';
@@ -275,18 +275,17 @@ function memoryText(company, port) {
   return m.no ? `Vous y avez essuyé un refus : plus personne n'y prendra votre argent avant le ${date(m.until, true)}.`
     : `Un douanier vous y connaît jusqu'au ${date(m.until, true)} : vos navires y sont fouillés deux fois moins, mais son prix a monté.`;
 }
-// Fiche du port : douane, corruption, embargo ; company : la compagnie qui regarde.
+// Fiche du port : embargo, douanier acheté, gang (la douane a sa case, ui/portfacts.js) ; company : la compagnie qui regarde.
 export function portShadyInfo(id, state, company) {
   const P = PORTS[id], F = FLAGS[P.flag];
   const lines = [];
   if (embargoOn(P.flag)) lines.push(h('p.warn-text', `⚖ Pays sous embargo (${EMBARGOED[P.flag].why}) : ses importations se paient cher, son brut est bradé et le fret y est mieux payé, mais un navire qui y commerce risque des amendes pendant un an dans les pays qui appliquent les sanctions.`));
   if (ENFORCING.has(P.flag)) lines.push(h('p.hint', `${F.name} applique les sanctions : un navire passé par un pays sous embargo dans l'année peut y être mis à l'amende.`));
-  lines.push(h('p.hint', `Douane ${customsWord(P.flag)}${corruption(P.flag) > 0.15 ? ', fonctionnaires réputés accommodants' : ''}.${gangHere(state, id) ? ' Des intermédiaires y proposent des colis discrets.' : ''}`));
   const known = memoryText(company, id);
   if (known) lines.push(h('p.hint', { class: officerKnows(company, id) ? '' : 'warn-text' }, ['✉ ', h('span', known), officerKnows(company, id) ? h('span', ` Il sera remplacé si le cap moral dépasse ${BRIBE.lostAt}.`) : null]));
   const free = freedAt(state, id);
   if (free) lines.push(h('p.hint', `🚷 ${state.companies[free.by].name} a chassé ${gangName(id)} : ni colis, ni marchandise volée, ni papiers réécrits ici jusqu'au ${date(free.until, true)}.`));
-  if (gangHere(state, id)) lines.push(h('p.hint', `🕴 Papiers réécrits chez ${gangName(id)} : prix du moment ${rateWord(papersRate(state, id))}.`));
+  if (gangHere(state, id)) lines.push(h('p.hint', `🕴 Colis discrets, et papiers réécrits chez ${gangName(id)} : prix du moment ${rateWord(papersRate(state, id))}.`));
   return lines;
 }
 

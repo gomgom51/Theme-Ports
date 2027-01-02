@@ -1,33 +1,31 @@
 // Panneau d'un port : ce qu'il achète et vend, ses services, sa douane, ses contrats, vos navires à quai.
 import * as eco from '../sim/economy.js';
-import { portName } from '../sim/core.js';
 import { DARK, darkPort, grudgeAt, vendettaOf } from '../sim/dark.js';
 import { pctOf } from '../sim/format.js';
 import { forecastText, iceOpen } from '../sim/ice.js';
 import { WORN } from '../sim/incidents.js';
 import { FRAGILE, hullBanUntil } from '../sim/pollution.js';
 import { projectOf, worksAt, worksEffects } from '../sim/works.js';
-import { loadText } from '../sim/trident/mandate.js';
-import { GOODS, HOLDS } from '../data/goods.js';
-import { draftParts, FLAGS, PORTS } from '../data/ports.js';
+import { HOLDS } from '../data/goods.js';
+import { FLAGS, PORTS } from '../data/ports.js';
 import { embargoOn } from '../data/sanctions.js';
 import { SHIP_TYPES } from '../data/ships.js';
 import { harbourLine } from './challenge.js';
 import { boardLines, vendettaDialog } from './dark.js';
 import { depotSection } from './depot.js';
-import { date, h, money, num, tonnes } from './dom.js';
+import { date, h } from './dom.js';
 import { farPanel } from './farport.js';
 import { flagEl } from './flags.js';
 import { portStormText } from './hurricane.js';
 import { livingHarbour } from './living.js';
-import { badge, stat } from './panel-kit.js';
-import { contractPay } from './panel-ship-contracts.js';
+import { badge } from './panel-kit.js';
 import { informantSection } from './plots.js';
+import { portFacts } from './portfacts.js';
 import { portPlaque } from './portplaque.js';
+import { pointedPorts, portJobs, portSlate } from './portslate.js';
 import { isStrict } from './risk.js';
 import { portSequels } from './sequels.js';
 import { portShadyInfo } from './shady.js';
-import { fixedGrain } from './summerkit.js';
 
 const REPAIR_LABEL = ['Aucun chantier', 'Petit chantier (jusqu\'à 70 %)', 'Chantier naval', 'Grand chantier naval'];
 const SIZE_LABEL = ['', 'Petit port', 'Port moyen', 'Grand port', 'Très grand port', 'Port géant'];
@@ -38,26 +36,18 @@ export function portPanel(app, id) {
   const P = PORTS[id];
   if (P.far) return farPanel(app, id); // ui/farport.js
   const F = FLAGS[P.flag];
-  const body = h('div');
+  const body = h('div.port-page');
   body.append(h('p.blurb', (!embargoOn(P.flag) && P.blurbFree) || P.blurb)); // blurbFree : sanctions levées (data/sanctions.js)
-  body.append(h('div.ship-stats', [
-    stat('Pays', F.name),
-    stat('Tirant d\'eau max', draftParts(P)),
-    stat('Carburant', `${num(eco.fuelPrice(state, id))} $/t`),
-    stat('Taxes portuaires', P.fees > 1.05 ? 'élevées' : P.fees < 0.92 ? 'faibles' : 'moyennes'),
-    stat('Inspections', isStrict(id) ? 'sévères' : 'rares'),
-  ]));
+  body.append(portFacts(state, id));
   body.append(...portSequels(app, id)); // activité fermée, pirates autour du port, ville qui a grandi (ui/sequels.js)
   body.append(...portShadyInfo(id, state, state.companies[app.ui.activeCompany]));
-  const intel = informantSection(app, id);
-  if (intel) body.append(intel);
   const ban = app.company()?.bans?.[P.flag];
   if (ban > state.t) body.append(h('p.warn-text', `⛔ ${F.name} interdit ses ports à votre compagnie jusqu'au ${date(ban, true)} (pollution).`));
   if (P.fragile) body.append(h('p.hint', { title: `Côte fragile (${P.fragile}) : une marée noire à l'approche coûte ${FRAGILE.virtue} points de vertu et un nettoyage bien plus cher, et la ville ferme son port ${Math.round(FRAGILE.banDays / 30.4)} mois aux pétroliers sans coque renforcée du pollueur.` }, `Côte fragile : marée noire = vertu −${FRAGILE.virtue}, ville fermée aux pétroliers sans coque renforcée du pollueur.`));
   const hullBan = hullBanUntil(app.company(), id);
   if (hullBan > state.t) body.append(h('p.warn-text', `🐦 Marée noire : ${P.name} refuse vos pétroliers sans coque renforcée jusqu'au ${date(hullBan, true)}.`));
   if (isStrict(id)) body.append(h('p.hint', { title: `Port exigeant : les navires usés (sous ${WORN.below} %, ${WORN.belowOld} % après ${WORN.oldAge} ans) y sont souvent inspectés ; une avarie 🏛 au carnet les fait immobiliser, mettre à l'amende et réparer d'office aux frais de l'armateur.` }, `Port exigeant : navires usés inspectés (sous ${WORN.below} %, ${WORN.belowOld} % après ${WORN.oldAge} ans), immobilisés pour une avarie 🏛.`));
-  body.append(h('p', ['Terminaux : ', ...P.terminals.map((t) => h('span.tag', HOLDS[t]))]));
+  body.append(h('p', ['Terminaux : ', ...(P.terminals.length === Object.keys(HOLDS).length ? [h('b', 'tous')] : P.terminals.map((t) => h('span.tag', HOLDS[t])))]));
   const owned = harbourLine(state, id, app.ui.activeCompany); // un port gagné la nuit du Trident (ui/challenge.js)
   if (owned) body.append(owned);
   if (state.strikes[id] > state.t) body.append(h('p.warn-text', `Grève des dockers jusqu'au ${date(state.strikes[id], true)}.`));
@@ -74,26 +64,10 @@ export function portPanel(app, id) {
   // Port noir : l'étoile de son gang et ses avantages (sim/mafia.js, choix du propriétaire 2026-12-10) ; les missions et les
   // affaires ne se voient qu'à quai.
   if (darkPort(id) && app.company()) body.append(...boardLines(state, app.company(), id));
-  // Icône à gauche, nom (le stock dessous, en petit), prix à droite sur une ligne : la colonne est étroite,
-  // les noms longs sont abrégés (le nom entier au survol).
-  const goodRow = (g, kind) => h('div.row.goods-row', [
-    h('span.goods-icon', GOODS[g].icon),
-    h('span.grow', [h('span', GOOD_SHORT[g] ? { title: GOODS[g].name } : {}, GOOD_SHORT[g] || GOODS[g].name), kind === 'exp' ? h('span.muted.small', `stock ${tonnes(eco.availableStock(state, id, g))}`) : null]),
-    kind === 'imp' && fixedGrain(state, id, g) || h('b', `${money(kind === 'exp' ? eco.buyPrice(state, id, g) : eco.sellPrice(state, id, g))}/t`),
-  ]);
-  const exp = Object.keys(P.exp), imp = Object.keys(P.imp);
-  body.append(h('div.two-cols', [
-    h('div', [h('h3', 'Exporte'), exp.length ? h('div.list.compact', exp.map((g) => goodRow(g, 'exp'))) : h('p.muted', 'Rien')]),
-    h('div', [h('h3', 'Importe'), imp.length ? h('div.list.compact', imp.map((g) => goodRow(g, 'imp'))) : h('p.muted', 'Rien')]),
-  ]));
+  body.append(portSlate(app, id), ...portJobs(app, id)); // ui/portslate.js
+  const intel = informantSection(app, id);
+  if (intel) body.append(intel);
   if (app.company()?.human && id === app.company().homePort) body.append(depotSection(app)); // entrepôt (ui/depot.js)
-  const contracts = state.contracts.filter((c) => c.from === id && c.takenBy === null && eco.cargoOpen(c, app.ui.activeCompany))
-    .sort((a, b) => !!b.charity - !!a.charity); // l'aide d'urgence d'abord : sa carte d'opportunité mène ici
-  body.append(h('h3', `Contrats au départ (${contracts.length})`));
-  body.append(contracts.length ? h('div.list.compact', contracts.slice(0, 8).map((c) => h('div.row', [
-    h('span.grow', [c.charity ? '❤ ' : null, h('span', `${GOODS[c.good].icon} ${GOODS[c.good].name} · ${loadText(c)} → ${portName(c.to)}`)]),
-    h('b', money(contractPay(state, app.company(), c))),
-  ])), contracts.length > 8 ? h('div.muted.small', `+${contracts.length - 8}`) : null) : h('p.muted', 'Aucun pour le moment.'));
   // Tous les navires à quai, les vôtres d'abord : sur la carte, l'étiquette d'une compagnie au bout du nom du port
   // (ui/map.js) ouvre ce port sur cette liste quand elle compte plusieurs navires.
   const me = app.ui.activeCompany;
@@ -112,8 +86,5 @@ export function portPanel(app, id) {
   const headArt = portPlaque(P, `${SIZE_LABEL[P.size]} · ${REPAIR_LABEL[P.repair]}`);
   const view = livingHarbour(app, id, P.name); // le port vivant, sous son nom (ui/living.js)
   if (view) body.prepend(view);
-  return { title: P.name, subtitle: `${F.name} · ${SIZE_LABEL[P.size]}`, icon: flagEl(P.flag, F.name), headArt, body };
+  return { title: P.name, subtitle: `${F.name} · ${SIZE_LABEL[P.size]}`, icon: flagEl(P.flag, F.name), headArt, body, mapPorts: pointedPorts(id) };
 }
-
-// Noms abrégés des marchandises, là où la place manque (colonnes Exporte / Importe d'un port).
-const GOOD_SHORT = { raffines: 'P. raffinés', chimie: 'P. chimiques' };

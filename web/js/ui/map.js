@@ -32,7 +32,7 @@ import { drawStyledGround, mapStyle, seasonMoved, SEA_INK, LAND_INK } from './ma
 import { buildWaters } from './mapwaters.js';
 import { drawSeaNames, drawCountryNames, placeZoneFlags } from './mapnames.js';
 import { drawRoute } from './maproutes.js';
-import { drawPrices, fitPrices, priceAt } from './mapprices.js';
+import { drawPrices, fitPrices, priceAt, priceInk } from './mapprices.js';
 import { drawOffers, fadeMap, fitOffers, offerAt, FADE } from './mapoffers.js';
 import { starAt } from '../sim/mafia.js';
 import { hasCargo } from '../sim/core.js';
@@ -158,7 +158,8 @@ export class MapView {
   setPrices(prices) {
     const old = this.prices, same = !!old && old.id === prices?.id;
     this.prices = prices && Object.assign(prices, { t0: same ? old.t0 : performance.now(), on: same ? old.on : null });
-    if (prices && !same) fitPrices(this, prices);
+    if (prices) prices.ids = new Set(prices.list.map((o) => o.to));
+    if (prices && !same && !prices.still) fitPrices(this, prices);
   }
 
   // Les contrats que peut prendre le navire à quai dont l'onglet Contrats est ouvert (ui/mapoffers.js), ou null. La partie
@@ -585,11 +586,11 @@ export class MapView {
         // Port trouvé par la recherche : halo sarcelle et anneau liseré de blanc, au-delà des anneaux des compagnies
         // (le point, l'anneau rouge de l'embargo et ceux des ports d'attache restent tels quels).
         const hit = !!this.matchPorts?.has(id);
-        if (hit && !this.prices) {
+        if (hit && !this.prices?.ids.has(id)) {
           const tg = g.createRadialGradient(x, y, r, x, y, r + 16 * u);
           tg.addColorStop(0, 'rgba(15,111,118,0.38)'); tg.addColorStop(1, 'rgba(15,111,118,0)');
           g.fillStyle = tg; g.beginPath(); g.arc(x, y, r + 16 * u, 0, Math.PI * 2); g.fill();
-          g.beginPath(); g.arc(x, y, r + 7.5 * u, 0, Math.PI * 2); g.lineWidth = 2.6 * u; g.strokeStyle = C.portHl; g.stroke();
+          g.beginPath(); g.arc(x, y, r + 7.5 * u, 0, Math.PI * 2); g.lineWidth = 2.6 * u; g.strokeStyle = this.prices ? priceInk() : C.portHl; g.stroke();
           g.beginPath(); g.arc(x, y, r + 9.3 * u, 0, Math.PI * 2); g.lineWidth = 1.2 * u; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.stroke();
         }
         if (emb) {
@@ -641,14 +642,14 @@ export class MapView {
     // Recherche de ports en cours : les ports trouvés passent juste après le port sélectionné et gardent toujours leur
     // nom ; les autres ne gardent le leur que s'ils ont un état à connaître, des navires à quai ou un siège (règle n° 1).
     const homes = this.matchPorts ? new Set((this.state?.companies || []).filter((c) => !c.bankrupt).map((c) => c.homePort)) : null;
-    const named = (d) => !homes || d.hit || d.marks.length || docked.has(d.id) || builds.has(d.id) || homes.has(d.id);
-    const order = dots.filter((d) => named(d) && (d.hl || d.hit || d.marks.length || docked.has(d.id) || builds.has(d.id) || d.P.size >= 5 || scale > (d.P.size >= 4 ? 3 : 4.2)))
+    const named = (d) => !homes || d.hit || d.id === this.prices?.from || d.marks.length || docked.has(d.id) || builds.has(d.id) || homes.has(d.id);
+    const order = dots.filter((d) => named(d) && (d.hl || d.id === this.prices?.from || d.hit || d.marks.length || docked.has(d.id) || builds.has(d.id) || d.P.size >= 5 || scale > (d.P.size >= 4 ? 3 : 4.2)))
       .sort((a, b) => (b.hl - a.hl) || (b.hit - a.hit) || ((b.marks.length > 0) - (a.marks.length > 0)) || ((mine(b.id) || builds.has(b.id)) - (mine(a.id) || builds.has(a.id)))
         || (docked.has(b.id) - docked.has(a.id)) || (b.P.size - a.P.size));
     for (const d of order) {
       const { id, P, x, y, r, hl, hit, marks } = d;
       // Marchés : l'étiquette de prix porte déjà le nom (et l'embargo). Un port à l'état à connaître ou avec des navires garde le sien.
-      if (hit && this.prices && !docked.has(id) && !builds.has(id) && marks.every((m) => m === 'embargo' || m === 'fragile')) continue;
+      if (hit && this.prices?.ids.has(id) && !docked.has(id) && !builds.has(id) && marks.every((m) => m === 'embargo' || m === 'fragile')) continue;
       const groups = (docked.get(id) || []).map((gr) => ({ ...gr, own: gr.co === co, ...this.tagSize(ng, gr.ships.length, gr.co === co ? k : k * RIVAL_TAG_K) }));
       if (builds.has(id)) groups.splice(groups[0]?.own ? 1 : 0, 0, { co, own: true, build: builds.get(id), ships: [], ...this.tagSize(ng, builds.get(id).length, k) });
       const tagsW = groups.reduce((sum, gr) => sum + gr.w + gap, 0);
@@ -689,7 +690,7 @@ export class MapView {
       ng.lineWidth = 3 * Math.sqrt(k);
       ng.strokeStyle = C.halo;
       ng.strokeText(label, tx, ly);
-      ng.fillStyle = hl || hit ? C.portHl : C.ink;
+      ng.fillStyle = hit && this.prices ? priceInk() : hl || hit ? C.portHl : C.ink;
       ng.fillText(label, tx, ly);
       // Les étiquettes au bout du nom, loin du point : la vôtre d'abord, puis celles des concurrents.
       let cx = pick.side === 'left' ? tx - gap : tx + tw + gap;
