@@ -536,3 +536,35 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   - Lowering the 75 to 60 alone would change nothing in these games. Respect bought more often (13 of 26 against 6 of 20, by the sole master each time it is known) may be luck.
   - **Decided** (owner, 2027-01-01): no compass in Respect's victory any more; two navy operations during the six months instead ([15](../mechanics/15-victories-honours.md), owner's
     notes). Not replayed yet.
+- **Sixty-four games on v0.117** (2027-01-02, owner's « let's play even more. go with 64. »). Seeds 101 to 164, ten years, four Very hard computer companies, each holding one victory
+  plan for the whole game; home ports and table order turn with the seed. After a win the game goes on without that victory. No crash, no NaN.
+
+  | | Respect | Shadow | Legend | Sole Master | nobody |
+  |---|---|---|---|---|---|
+  | First win (64 games) | 33 | 15 | 11 | 2 | 3 |
+  | Middle year of those first wins | 6.8 | 6.5 | 6.7 | 3.7 | |
+  | Wins within ten years, other wins set aside | 40 | 15 | 26 | 3 | |
+
+  - **New seats, so not comparable with the 26 games of v0.116**: these are real computer companies, where the earlier test players were human seats that never answered the navy's free
+    call, and whose rivals did not watch the Shadow's cargoes. Use computer companies for the next test of a whole game.
+  - **Respect**: still in the race, it wins 33 games of 46; 40 of its 45 countdowns finish. Rivals sow about five doubts during a countdown, which stretches the six months to eleven. The second
+    navy operation was never what it waited for (won 0.4 year after the start in the middle).
+  - **Legend** starts its six months at the same time as Respect (year 5.7 against 5.9) but takes twice as long (2.0 years against 0.9): 17 of its 26 wins come the day of the last stunt.
+    - « Round the world » was never finished in 17 games. In 33 of 90 yearly saves with that stunt still to do, the ship on tour had been docked without a cargo for more than three days; after 25 days
+      (`AIM.tired`, `sim/brains/stunts.js`) another ship starts from zero. Game 117: dropped with 335° behind her.
+    - The crew fight came 1.7 years after the start in the middle, and never in 10 games. The computer does nothing for it: 2 % a day in a port where rival crews meet.
+  - **Shadow** wins 12 of the 18 games where Respect was bought first, 3 of the 46 others: the navy's operations hold the compass up (+14 a year).
+  - **Sole Master** buys at least one rival in 29 games (41 purchases, 22 of them with investors called the same day), rarely all three. 7 to 10 ships from year four on, when Respect and Legend
+    have 11 to 18: a June meeting that earns attempts earns no ships.
+  - **Companies without a ship**: in 8 games one of the four spends more than two years without any (up to nearly ten), its debt under its credit limit, so no bankruptcy, and too little cash to
+    buy one (three of them are then bought for next to nothing). 5 of the 22 companies whose first ship was an old tanker ended so or went bankrupt early, 7 of the 234 others. One came back: it won Leo's race in year four, then the game in
+    year nine.
+  - **Estimates from the same records, not played** (rivals would have reacted): with the trip round the world finished within a year, first wins would be about Respect 29, Legend 19, Shadow 12;
+    with the fight too, Legend 30, Respect 23, Shadow 9. Dropping the Shadow's compass number, with two supplies to the pirates instead: Shadow 31, Respect 21, Legend 7. Giving the
+    Shadow's countdown Respect's thirty days of grace changes nothing.
+  - **Two computer mistakes corrected** (owner's yes 2027-01-02: « ok for your 2 adjusted fixes then »), no rule changed, no new balance games:
+    - The trip round the world. The ship was not waiting for a better price: in 37 of 39 yearly saves where she lay empty, the port had no cargo that led on (27 had none at all for her). Tankers and reefers were
+      sent, which never find a cargo in every port. She now plans the whole way first. Checked by playing on from saved games: on the finished version 12 trips of 12 ended, in 46 to 108 days.
+    - The old tanker as first ship. The ship is good: 144 bought in year one and still owned after two years earned 6.9 M$ a year in the middle (price 3.1), 6 lost money. Alone and with its repairs unpaid it ruined
+      5 starts of 22. Repairs now fit in the cash and their money waits. First four months of 12 of these starts played again: 4 of the 5 lost ones stand at 5.7 to 6.5 M$ instead of 0.8 to 3.2; the fifth (game 131)
+      goes the same way as before, its trouble came later; of the seven others four unchanged, two higher, one slightly lower.

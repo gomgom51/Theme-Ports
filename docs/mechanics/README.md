@@ -329,7 +329,7 @@ Three ways to find a setting:
   `aiRisk` 0.2) in `web/js/sim/supplies.js` with the wave (`PIRACY.supply`: `k` 2.5, `days` 45, `ransom` 0.2) in `web/js/sim/piracy.js`, the company in trouble
   (`CHEST`: `from` 2, `open` 20 to 320, `days` 30, `price` 0.5, `aiWait` 3 to 12, `aiReserve` 1.1) in `web/js/sim/chest.js`, the Legend's stunts (`STUNTS`: `drawn` 3,
   `photo` 8, `turn` 180, `stops` 30) in `web/js/sim/stunts.js` and the computer players' way to them (`AIM`: `week` 7, `far` 80, `late` 20, `slack` 12, `spare` 1,
-  `step` 15, `worth` 0.05, `tired` 25) in `web/js/sim/brains/stunts.js`, `PLAN.stuntDays` 30 in `web/js/sim/brains/planner.js`, a record to reopen (`REOPEN`: `days` 180, `half` 0.5, `by` 2, `holder` 1, `aiMonths` 5,
+  `hurry` 0.0006, `worth` 0.02, `load` 0.4, `port` 4, `sure` 140, `near` 1.25, `tired` 25) in `web/js/sim/brains/stunts.js`, `PLAN.stuntDays` 30 in `web/js/sim/brains/planner.js`, a record to reopen (`REOPEN`: `days` 180, `half` 0.5, `by` 2, `holder` 1, `aiMonths` 5,
   `aiLead` 0.9) in `web/js/sim/reopen.js`, shipper poaching
   (`EXPOSE`, `SCANDAL`, `AI_POACH_CHANCE`) and tip-offs (`TIP_*`) in `web/js/sim/plots.js`,
   the customs bribe (`BRIBE`: envelopes, odds by order of the seas, hunt and stars, bounds, days of memory, search factor,

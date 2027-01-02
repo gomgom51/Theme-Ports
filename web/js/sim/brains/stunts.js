@@ -3,20 +3,24 @@
 // les navires qu'ils ont déjà : aucun achat, aucune somme fixe.
 //  photo, soleil : un rendez-vous (c.stunts.plan { k, at: { navire: port }, meet, until }), le plus proche dans le temps ; chaque navire
 //    appelé prend d'ici là ce qui le ramène à temps, sinon il y va, puis il attend les autres.
-//  tour : un navire (c.stunts.world { ship, since }) dont chaque voyage avance dans le même sens, sans canal, une cargaison à chaque escale.
+//  tour : un navire (c.stunts.world { ship, since }) qui sait comment finir avant de partir (wayHome) : une marchandise à charger dans chaque
+//    port jusqu'au retour, sans canal. Un pétrolier, un gazier ou un frigorifique n'en trouve jamais assez : le tour va à un autre navire.
+//    Dans les 64 parties de v0.117, aucun tour fini dans les 17 où il fallait le faire : le navire se retrouvait dans un port qui n'avait rien pour lui.
 //  quai : rien à décider. Les équipages se croisent assez souvent dans les ports (une rivale à quai avec eux : 97 % sur six mois).
-import { PORT_IDS } from '../../data/ports.js';
+import { PORTS, PORT_IDS } from '../../data/ports.js';
 import { SHIP_TYPES } from '../../data/ships.js';
 import { HOURS_PER_DAY } from '../util.js';
 import { ownShips, assetWorth, shipById } from '../core.js';
+import { shipDwt } from '../tech.js';
 import * as eco from '../economy.js';
 import { strictRisk } from '../incidents.js';
+import { buyableStock, buysHere } from '../trade.js';
 import { isSeasonal } from '../ice.js';
 import { grudgeAt, vendettaOf } from '../dark.js';
 import { SIX_SEAS, seaOf } from '../regions.js';
 import { legendCount } from '../honours.js';
 import { VICTORY, victoryOn } from '../victory.js';
-import { STUNTS, stuntOpen, stuntState, stuntStays, turned } from '../stunts.js';
+import { STUNTS, stuntOpen, stuntStays, turned } from '../stunts.js';
 
 const D = HOURS_PER_DAY;
 const AIM = {
@@ -25,9 +29,13 @@ const AIM = {
   late: 20,     // jours attendus après la date du rendez-vous avant d'en chercher un autre
   slack: 12,    // jours d'avance au moins pour prendre encore un voyage avant le rendez-vous
   spare: 1,     // navires appelés en plus des STUNTS.photo, quand la flotte le permet
-  step: 15,     // degrés de longitude gagnés au moins par une étape du tour
-  worth: 0.05,  // ce que vaut un tour entier dans le choix d'une étape, en part des actifs
-  tired: 25,    // jours sans cargaison qui avance avant de laisser le tour à un autre navire
+  hurry: 0.0006, // ce que vaut un tour fini un jour plus tôt dans le choix d'une étape, en part des actifs
+  worth: 0.02,  // ce qu'une étape mal payée peut coûter au plus, en part des actifs
+  load: 0.4,    // un port sert au tour s'il a de quoi remplir cette part du navire (le moins que charge l'ordinateur, sim/ai.js jobOptions)
+  port: 4,      // jours à quai comptés à chaque escale
+  sure: 140,    // jusqu'à tant de degrés entre deux ports, la route part du plus court côté ; au-delà, on regarde la vraie route (Los Angeles → Mombasa part à l'ouest)
+  near: 1.25,   // entre des navires dont le tour dure à peu près autant (à cette fois près), le plus petit y va
+  tired: 25,    // jours sans cargaison avant de laisser le tour à un autre navire
 };
 const wants = (st, c) => !!c.stunts && !c.bankrupt && victoryOn(st, 'legend') && (!!c.legendHold || legendCount(st, c) >= VICTORY.legendRecords - 1);
 const usable = (s) => !s.lent && !s.seized && !s.hijacked && !s.dark && !s.aiRetire;
@@ -72,9 +80,7 @@ export function stuntsDay(st, ctx, c) {
   if (!on || Math.floor(st.t / D) % AIM.week) return;
   const fleet = ownShips(st, c.id).filter(usable).map((s) => ({ s, F: freeAt(st, s) })).filter((x) => x.F);
   if (stuntOpen(c, 'tour') && !S.world) {
-    // Le navire déjà le plus avancé, sinon le plus rapide des plus petites cales (elles se remplissent partout) ; pas celui qui vient d'échouer.
-    const lead = stuntState(st, c, 'tour').ship, free = fleet.filter((x) => x.s.id !== S.tired && !x.F.still);
-    const pick = free.find((x) => x.s === lead) || free.sort((a, b) => SHIP_TYPES[a.s.type].dwt / SHIP_TYPES[a.s.type].speed - SHIP_TYPES[b.s.type].dwt / SHIP_TYPES[b.s.type].speed)[0];
+    const pick = tourShip(st, ctx, c, fleet.filter((x) => x.s.id !== S.tired && !x.F.still)); // pas celui qui vient d'échouer
     if (pick) S.world = { ship: pick.s.id, since: pick.F.t };
     S.tired = null;
   }
@@ -88,25 +94,98 @@ export function stuntsDay(st, ctx, c) {
 /** Le navire du tour vend à chaque escale, même si un autre port paierait mieux : sans livraison, le tour recommence. */
 export const stuntSells = (c, ship) => c.stunts?.world?.ship === ship.id && !!ship.cargo && !ship.cargo.contractId;
 
-// L'étape suivante du tour : la cargaison qui avance le plus dans le même sens, sans canal, au meilleur prix par jour ; de retour vers une
-// escale déjà faite une fois le globe derrière lui, celle-là d'abord.
-function worldJob(st, ctx, c, ship, jobs) {
-  const T = ship.tour?.cid === c.id ? ship.tour.stops : [], e = T.at(-1), on = e && e.p === ship.port && (e.ok || T.length === 1);
-  const stops = on ? T : [{ p: ship.port, x: 0 }], x = stops.at(-1).x, x0 = stops[0].x, dir = Math.sign(x - x0), shut = ctx.closedCanals(st, ship);
-  const dry = (from, to) => { const r = ctx.route(from, to, shut); return r && !r.canals.some((k) => k !== 'nsr') ? r : null; };
-  const deg = (AIM.worth * assetWorth(st, c.id)) / 360;
-  let best = null;
-  for (const o of jobs) {
-    const r = dry(ship.port, o.to);
-    if (!r) continue;
-    const d = turned(r), nx = x + d, home = stops.some((s) => s.p === o.to && Math.abs(nx - s.x) > STUNTS.turn);
-    if (!home && ((dir || Math.sign(d)) * d < AIM.step || Math.abs(nx - x0) > 330)) continue;
-    // À mi-tour, une étape d'où l'on ne peut plus rentrer sans canal ne sert à rien.
-    if (!home && Math.abs(nx - x0) > 150 && !stops.some((s) => s.p !== o.to && dry(o.to, s.p))) continue;
-    const v = (o.profit + Math.abs(d) * deg + (home ? 90 * deg : 0)) / Math.max(1, o.days);
-    if (v > 0 && (!best || v > best.v)) best = { o, v };
+// ---------- Le tour du monde, prévu jusqu'au bout ----------
+const east = (a, b) => (((PORTS[b].lon - PORTS[a].lon + 540) % 360) + 360) % 360 - 180; // degrés d'un port à l'autre, par le plus court côté
+// Les escales qui comptent encore si le navire repart de ce port (sim/stunts.js tourArrived) : { p, x } ; aucune, et le tour part d'ici.
+function stopsFrom(c, ship, port) {
+  const T = ship.tour?.cid === c.id ? ship.tour.stops : [], e = T.at(-1), v = ship.status === 'sea' ? ship.voyage : null;
+  if (!e || !(e.ok || T.length === 1)) return [{ p: port, x: 0 }];
+  if (e.p === port && !v) return T;
+  return v && e.p === v.from && v.to === port && ship.cargo && !v.canal ? [...T, { p: port, x: e.x + east(e.p, port) }] : [{ p: port, x: 0 }];
+}
+// Les étapes que ce navire peut faire chargé : d'un port qui a de quoi le remplir vers un port qui l'achète, sans canal. Rangées par
+// port d'arrivée : { arrivée: [{ a: départ, x: degrés, d: jours }] }. Tout vient des tables (ports, distances), aucune route n'est calculée.
+function legsInto(st, ctx, c, ship) {
+  const T = SHIP_TYPES[ship.type], shut = ctx.closedCanals(st, ship), ports = PORT_IDS.filter((p) => enters(st, c, ship, p)), into = {};
+  for (const a of ports) {
+    const goods = Object.keys(PORTS[a].exp).map((g) => [g, eco.holdFor(ship.type, g)]).filter(([g, h]) => h && eco.portHandles(a, h) && buyableStock(st, a, g, c) >= shipDwt(ship) * AIM.load);
+    if (goods.length) for (const b of ports) {
+      if (a === b || !goods.some(([g, h]) => buysHere(st, b, g) && eco.portHandles(b, h))) continue;
+      const r = ctx.distanceInfo(a, b, shut);
+      if (!r || r.canals.some((k) => k !== 'nsr')) continue;
+      (into[b] ??= []).push({ a, x: east(a, b), d: r.nm / T.speed / D + AIM.port });
+    }
   }
-  return best?.o || null;
+  return into;
+}
+// Le chemin de chaque port au bout du tour, chargé à chaque étape. Le bout : une de ses escales, un tour plus loin d'un côté ou de l'autre ;
+// on remonte depuis là, le plus court d'abord. left(port, degrés parcourus) : les jours qui restent, Infinity s'il n'y a pas de chemin.
+// sure(port, degrés) : pareil, les longues étapes de ce chemin-là vérifiées sur la vraie route (AIM.sure), le calcul refait s'il y en a une fausse.
+function wayHome(st, ctx, c, ship, stops) {
+  const into = legsInto(st, ctx, c, ship), o = stops[0], shut = ctx.closedCanals(st, ship);
+  const key = (p, x) => `${p} ${Math.round((x - o.x - ((east(o.p, p) + 360) % 360)) / 360)}`;
+  let way;
+  const solve = () => {
+    const open = new Map();
+    way = new Map();
+    for (const s of stops) for (const k of [360, -360]) open.set(key(s.p, s.x + k), { p: s.p, x: s.x + k, d: 0 });
+    while (open.size) {
+      let k = null, at = null;
+      for (const [i, v] of open) if (!at || v.d < at.d) { k = i; at = v; }
+      open.delete(k); way.set(k, at);
+      for (const leg of into[at.p] || []) {
+        const x = at.x - leg.x, i = key(leg.a, x), d = at.d + leg.d;
+        if (Math.abs(x - o.x) < 720 && !way.has(i) && !(open.get(i)?.d <= d)) open.set(i, { p: leg.a, x, d, leg, next: at });
+      }
+    }
+  };
+  solve();
+  const left = (p, x) => way.get(key(p, x))?.d ?? Infinity;
+  const sure = (p, x) => {
+    let wrong = false;
+    for (let n = way.get(key(p, x)); n?.leg; n = n.next) if (Math.abs(n.leg.x) > AIM.sure && !n.leg.seen) {
+      const r = ctx.route(n.p, n.next.p, shut), real = r ? turned(r) : n.leg.x;
+      n.leg.seen = true;
+      if (Math.abs(real - n.leg.x) > 5) { n.leg.x = real; wrong = true; }
+    }
+    if (!wrong) return left(p, x);
+    solve();
+    return sure(p, x);
+  };
+  return { left, sure };
+}
+// Le navire qui aurait fini le plus tôt, ce qu'il a déjà parcouru compris ; entre deux à peu près pareils, le plus petit. Seul le chemin de
+// celui qu'on retient est vérifié (way.sure) : s'il était plus long que prévu, on regarde de nouveau.
+function tourShip(st, ctx, c, fleet) {
+  const rows = fleet.map(({ s, F }) => {
+    const stops = stopsFrom(c, s, F.from), x = stops.at(-1).x, way = wayHome(st, ctx, c, s, stops), wait = (F.t - st.t) / D;
+    return { s, F, days: wait + way.left(F.from, x), sure: () => wait + way.sure(F.from, x) };
+  });
+  for (;;) {
+    const soon = Math.min(...rows.map((x) => x.days)) * AIM.near, pick = rows.filter((x) => x.days < Infinity && x.days <= soon).sort((a, b) => SHIP_TYPES[a.s.type].dwt - SHIP_TYPES[b.s.type].dwt)[0];
+    if (!pick) return null;
+    const days = pick.sure();
+    if (days === pick.days) return pick;
+    pick.days = days;
+  }
+}
+
+// L'étape suivante du tour, parmi les chargements d'ici qui le rapprochent du bout (sinon il ferait la navette entre deux ports qui
+// paient) : celle qui le laisse finir le plus tôt, à son bénéfice près, même mal payée.
+// null : rien à charger aujourd'hui ; false : plus aucun chemin depuis ce port pour ce navire.
+function worldJob(st, ctx, c, ship, jobs) {
+  const stops = stopsFrom(c, ship, ship.port), x = stops.at(-1).x, way = wayHome(st, ctx, c, ship, stops), shut = ctx.closedCanals(st, ship), worth = assetWorth(st, c.id);
+  const rows = jobs.filter((o) => o.profit > -AIM.worth * worth).map((o) => ({ o, r: ctx.route(ship.port, o.to, shut) })).filter(({ r }) => r && !r.canals.some((k) => k !== 'nsr')).map(({ o, r }) => ({ o, x: x + turned(r) }));
+  for (;;) {
+    const here = way.sure(ship.port, x);
+    let best = null;
+    for (const w of rows) {
+      const left = way.left(w.o.to, w.x), v = w.o.profit - (w.o.days + left) * AIM.hurry * worth;
+      if (left < here && (!best || v > best.v)) best = { ...w, left, v };
+    }
+    if (!best) return here < Infinity ? null : false;
+    if (way.sure(best.o.to, best.x) === best.left) return best.o; // sinon une longue étape partait de l'autre côté : on recommence
+  }
 }
 
 /** Un navire vide à quai qui a un rôle dans un exploit reçoit sa consigne. api : { jobs() (les chargements d'ici : to, days, profit),
@@ -116,8 +195,9 @@ export function stuntMove(st, ctx, c, ship, api) {
   if (!S || !stuntStays(c, ship)) return false;
   if (S.world?.ship === ship.id) {
     const o = worldJob(st, ctx, c, ship, api.jobs());
+    if (o === false) { S.world = null; S.tired = ship.id; return false; } // il reprend son travail, un autre navire fera le tour (stuntsDay)
     if (o && api.take(o)) { S.world.since = st.t + o.days * D; return true; }
-    api.pause(24); // d'autres contrats demain ; au bout de AIM.tired jours, un autre navire (stuntsDay)
+    api.pause(24); // d'autres cargaisons demain ; au bout de AIM.tired jours, un autre navire (stuntsDay)
     return true;
   }
   const P = S.plan, to = P.at[ship.id], here = ship.port === to || (P.k === 'soleil' && seaOf(ship.port) === seaOf(to)), left = (P.meet - st.t) / D;

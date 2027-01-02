@@ -51,6 +51,9 @@ node tools/experts/play.mjs --path domination|reputation|legend|shadow|all|leade
 One game of 14 years takes 1 to 3 minutes on one core. Single games are for watching an expert play; any ruling on balance
 needs several seeds and home ports (ask Clement before running many).
 
+**To judge the balance of a whole game, seat computer companies, not these players** (2027-01-02): nobody answers the navy's free call for a
+human seat, and its rivals don't pay to have the Shadow's cargoes watched, so Respect is held back and the Shadow favoured ([history.md](history.md), v0.117).
+
 ## The seat (rules every expert keeps)
 
 - **A player's seat**: the expert's company is `human: true`. It acts only through the player's actions
