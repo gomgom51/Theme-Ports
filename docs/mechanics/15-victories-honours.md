@@ -493,6 +493,9 @@ an effect so it's not just a plain color brick ». The four pages share everythi
 - **Header** (`victoryHead`; the panel's `banner` replaces its icon and name): the material of the medal, large and moving
   (`victoryArt`: flag cloth in the wind, gold-veined marble with a passing light, deep-sea swell, drifting shadows; 12 pictures a
   second, a still one with ☰ → Animations off), the medal, the name and the goal in one line (`SHORT`; the whole rule on hover).
+  The medal is the icon's drawing (same shapes, same places) in metal and enamel (`victoryMedal` in `ui/victoryart.js`; owner's pick 2027-01-02): painted by
+  `node tools/victory-medals/build.mjs` into `web/img/medals/`, one point per screen pixel (152 at 2560 × 1440, 114 at 1920 × 1080). The flat icon stays everywhere else
+  (control panel, buttons, advisors): change a logo in `tools/icons/icons.mjs` and in `tools/victory-medals/medal.js`.
   The other proposal, a moving scene with the player's ships, was turned down: « it's showing too much about the ending ». Never
   show on these pages what the ending film shows.
 - **Strip of the War room's console**: the push button of the page's own tool, what is counted on that road (`COUNT`: buyout
@@ -1332,3 +1335,5 @@ above say how the code does it). Keep them up to date with the code like the res
   twice at most, since v0.107 (his idea of 2026-12-25). He had asked for a test first (« check if Legend victory wins less but still wins a bit without deeds? »): on the same 13 starts of v0.116, the Legend won
   8 games with the swap and 9 without, one game being luck (`docs/balance/history.md`). Deeds and misdeeds keep everything else: their advantage, the worth of the honours, the yearly promise.
   The page, 21:09 UTC: « for legendary, is the view similar to reputation is possible? (of course we wouldn't hang up trophees) »: the cabinet of the records to take is gone, the ten trophies stand on the quay.
+- The medals at the top of the victory pages (owner, 2027-01-02 01:10 UTC): « the logo of the medal, while it looks cool on the right side of the table, looks a bit simple compared to the
+  rest of the game right now. Could we enhance the logo's graphical aspect without changing it? » Hence the same logos in metal and enamel, on these pages only; the control panel keeps its own.

@@ -10,6 +10,7 @@ import { hash, R, rgb } from './pixel.js';
 import { animationsOn } from './motion.js';
 import { pixelRatio } from './scale.js';
 import { bay } from './pixmath.js';
+import { stillPic, photo } from './stillpic.js';
 
 const FRAME_MS = 80; // douze images par seconde
 const STILL = 3.4;   // s : l'instant montré quand les animations sont coupées
@@ -156,3 +157,13 @@ export function victoryArt(kind) {
   if (!raf && animationsOn()) raf = requestAnimationFrame(step);
   return canvas;
 }
+
+// ---------- La médaille ----------
+// La grande médaille de la page : le dessin de l'icône en métal et en émail, à un point par pixel de l'écran (choix du propriétaire,
+// 2027-01-02 : en grand, l'icône plate paraissait « a bit simple compared to the rest of the game »). Peinte par tools/victory-medals/ en
+// deux tailles ; entre les deux, la plus proche est réduite ou agrandie en douceur. Ailleurs (panneau de commande, boutons), l'icône reste.
+/** La grande médaille d'une victoire, qui remplit son cadre. */
+export const victoryMedal = (state, kind) => stillPic(state, `medal-${kind}`, '', (g, W, H) => {
+  const pic = photo(`img/medals/${kind}-${W > 133 ? 152 : 114}.webp`); if (!pic) return; // pas encore là : stillpic.js repeint à son arrivée
+  g.imageSmoothingEnabled = pic.width !== W; g.imageSmoothingQuality = 'high'; g.drawImage(pic, 0, 0, W, H);
+});
