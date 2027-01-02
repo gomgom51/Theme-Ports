@@ -60,7 +60,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   other side of the map, and the line then crosses the whole screen.
   The side panel can't be dragged wider than on a 16:9 screen of the same height. Write `calc(N * var(--vw))` / `var(--vh)` instead of `vw` / `vh`, convert screen coordinates with `localRect()` /
   `viewport()` before positioning an element, and size a canvas with `pixelRatio()`; the map stays `.unzoom` and scales its own drawings.
-- The four victory pages share one layout, coloured by the victory: header with the medal's moving material, strip of the War room's console, race
+- The four victory pages share one layout, coloured by the victory: header with the medal's moving material and the medal itself in metal and enamel (`tools/victory-medals/`, owner's pick 2027-01-02), strip of the War room's console, race
   (owner's pick 2026-12-27, `victoryHead`; the companies in pictures since 2027-01-01, each in one frame of its own colour so that one sees who goes with which picture; [15](mechanics/15-victories-honours.md) « The victory pages »); never a picture that gives the ending away.
 - The advisor's page (owner's pick 2026-12-28, « B: the sea chart ») takes the top of the victory pages, then a painted chart that stays the
   same by day and by night (`sea-…` in `OBJECTS`, `ui/darkmode.js`): `ui/seachart.js`, [15](mechanics/15-victories-honours.md) « The advisor's page ».

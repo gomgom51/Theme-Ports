@@ -1,7 +1,7 @@
 // Une page par victoire (médailles de l'écran principal) : son en-tête (victoryHead), la course, puis ce qui s'y rattache (hauts faits, records,
 // route de l'ombre et méfaits ; les compagnies et leurs rachats, ui/rivals.js). Assemblées par victoryPanel (ui/panel-victory.js).
 import { h, date, money, num, numMax1, pctOf, dec, tips } from './dom.js';
-import { victoryArt } from './victoryart.js';
+import { victoryArt, victoryMedal } from './victoryart.js';
 import { companyFigure } from './figures.js';
 import { tr } from '../i18n.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress, roadPct, shadowReady, shadowFrozen, legendFrozen, repGraceLeft, navyLeft, levelOf } from '../sim/victory.js';
@@ -123,7 +123,7 @@ export function victoryHead(app, kind) {
   const { state } = app, info = VICTORY_INFO[kind], on = shownOn(state, kind), me = state.companies[app.ui.activeCompany];
   const race = raceOrder(state, kind).filter((x) => x.alive), i = race.findIndex((x) => x.c === me), counts = [COUNT[kind](state, me), kind === 'domination' ? chestCount(me) : kind === 'legend' && me.stunts ? ['Exploits', `${stuntsDone(me)} / ${STUNTS.drawn}`] : null].filter(Boolean);
   return h('div.vt', { 'data-vic': kind, class: on ? null : 'off' }, [
-    h('div.vt-in', [victoryArt(kind), h('span.vt-medal', info.icon), h('div.vt-txt', { title: tips([info.text, ...(RULES[kind]?.(state) || [])]) }, [h('h2', info.name), h('p', SHORT[kind]())])]),
+    h('div.vt-in', [victoryArt(kind), h('span.vt-medal', victoryMedal(state, kind)), h('div.vt-txt', { title: tips([info.text, ...(RULES[kind]?.(state) || [])]) }, [h('h2', info.name), h('p', SHORT[kind]())])]),
     h('div.war-cards.war-own.vt-lip', [h('span.war-own-lbl', 'QG stratégique'), toolKey(app, kind), h('span.vt-counts', [
       ...counts.map(counter), on && i >= 0 ? counter([roadPct(race[i].p.frac) ? place(i, race.length) : 'Vous', pctOf(roadPct(race[i].p.frac) / 100)]) : null])]),
   ]);
