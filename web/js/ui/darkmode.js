@@ -37,10 +37,10 @@ export async function applyDarkMode() {
 // ---------- La feuille recolorée ----------
 const TEXT = /^(color|fill|caret-color|-webkit-text-fill-color|text-decoration-color|text-decoration)$/;
 const LINE = /^(border|outline|column-rule)/;
-// Des objets dessinés (plaques et poignée de laiton, chemises cartonnées, panneau de commande, page du journal, tambours et papier de
-// la barre du haut, mer des paliers du pacte, carte marine du conseiller), pas du papier d'interface :
+// Des objets dessinés (plaques et poignée de laiton, chemises cartonnées, panneau de commande, page et touche du journal, tambours, papier,
+// cases et étoile de la barre du haut, mer des paliers du pacte, carte marine du conseiller), pas du papier d'interface :
 // ils restent comme de jour (css/dark.css leur rend l'encre foncée).
-const OBJECTS = /\.(office-plate|office-tag|war-file|war-card|war-launch|war-link|panel-grip|panel-pull|rail|rail-label|panel-press|np-[a-z]+|drum|hud-paper|pen-[a-z]+|pb-tier-name|pb-stake|pb-big|sea-(?:chart|grid|ahead|bed|buoy|name))\b/;
+const OBJECTS = /\.(office-plate|office-tag|war-file|war-card|war-launch|war-link|panel-grip|panel-pull|rail|rail-label|panel-press|np-[a-z]+|drum|hud-paper|hud-seg|hud-star|hud-news-tag|news-front|pen-[a-z]+|pb-tier-name|pb-stake|pb-big|sea-(?:chart|grid|ahead|bed|buoy|name))\b/;
 const NAVY_HUE = 0.585, CREAM_HUE = 0.11;
 
 // La copie sombre d'une feuille : mêmes règles, mêmes priorités (elle se pose après l'originale), autres couleurs.

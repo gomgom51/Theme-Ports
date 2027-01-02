@@ -1,8 +1,11 @@
-// Le panneau de commande à droite de la carte (choix du propriétaire, 2026-12-23) : sept boutons-poussoirs qui s'allument tant
+// Le panneau de commande à droite de la carte (choix du propriétaire, 2026-12-23) : sept touches blanches qui s'allument tant
 // que leur page est ouverte, leur nom peint dessous, l'interrupteur de la musique, les quatre médailles et leurs huit lampes.
-// Les dessins sont dans ui/railart.js ; ici, on les pose à la taille de l'écran et on suit la partie. Tout se compte en
+// Les dessins sont dans ui/railart.js et ui/railkeys.js ; ici, on les pose à la taille de l'écran et on suit la partie. Tout se compte en
 // points : --dot, 1,5 px de l'interface, moins quand la hauteur manque (interface agrandie dans le menu ☰).
-import { HALO, KEY, PANEL_W, RING, SWITCH, key, lamps, musicSwitch, panel } from './railart.js';
+import { PANEL_W, RING, SWITCH, lamps, musicSwitch } from './railart.js';
+import { BARS, barLook, corner, panel, rivets, strip } from './bars.js';
+import { HALO, KEY, key } from './railkeys.js';
+import { darkMode } from './darkmode.js';
 import { animationsOn } from './motion.js';
 import { localRect, pixelRatio } from './scale.js';
 import { shownStyle } from './portraits.js';
@@ -16,7 +19,7 @@ const HEIGHT = 678; // ce que tout demande, en points : un écran 16:9
 const TIGHT = { step: 42, height: 418 }; // écran très bas (téléphone couché) : sans les noms, les médailles deux par deux
 const KEY_X = 15, RING_X = 8;
 
-let layout = '', pushed = null, swing = null;
+let layout = '', bar = '', pushed = null, swing = null;
 let office = { key: '', tier: 0 }; // la maison peinte sur le bouton Bureau
 
 // Un dessin à la taille voulue (px de l'écran) : agrandi net, puis réduit en douceur quand ce n'est pas un nombre rond.
@@ -41,7 +44,7 @@ function show(el, cls, sig, paint, half = true) {
 
 // La place de chacun, d'après la hauteur du panneau.
 function place(rail) {
-  const { height } = localRect(rail), sig = `${Math.round(height)}|${pixelRatio()}`;
+  const { height } = localRect(rail), sig = `${barLook()}|${Math.round(height)}|${pixelRatio()}`;
   if (!height || sig === layout) return;
   layout = sig;
   const tight = height < HEIGHT, pr = pixelRatio(), want = Math.min(DOT, height / (tight ? TIGHT.height : HEIGHT)) * pr;
@@ -56,13 +59,31 @@ function place(rail) {
   const music = 8 + keys.length * step + 6, vic = tight ? music + SWITCH + 4 : h - medals.length * MEDAL - 1;
   put($('#hud-music'), KEY_X, music);
   medals.forEach((b, i) => put(b, tight ? RING_X + (i % 2) * 27 : RING_X, tight ? vic + (i >> 1) * 27 : vic + i * MEDAL - 4));
-  const old = rail.querySelector(':scope > .rail-steel'), steel = fitted(panel(h, {
+  const old = rail.querySelector(':scope > .rail-steel'), steel = fitted(panel(barLook(), h, {
     seams: [music - 5, music + SWITCH + 3],
     blanks: keys.map((_, i) => [KEY_X + 2, 8 + i * step + 2, KEY.w - 4, KEY.h - 4]),
     rounds: tight ? [] : medals.map((_, i) => [RING_X + 11, vic + i * MEDAL + 7, RING - 22]),
-  }), px);
+  }), px / 2);
   steel.className = 'rail-steel'; steel.setAttribute('aria-hidden', 'true');
   if (old) old.replaceWith(steel); else rail.prepend(steel);
+  rail.querySelector('.bar-corner')?.remove();
+  const bend = fitted(corner(barLook()), px);
+  bend.className = 'bar-corner'; bend.setAttribute('aria-hidden', 'true');
+  steel.after(bend);
+}
+
+// La barre du haut, derrière ce qu'elle porte ; ses trois rivets, entre l'argent et la réputation.
+function placeBar(hud) {
+  const { width, height } = localRect(hud), pr = pixelRatio(), id = barLook(), M = BARS[id], sig = `${id}|${Math.round(width)}|${Math.round(height)}|${pr}`;
+  if (!height || sig === bar) return;
+  bar = sig;
+  document.documentElement.classList.toggle('bars-deep', !!M.deep);
+  hud.style.setProperty('--bar-lo', M.lo); hud.style.setProperty('--bar-hi', M.hi);
+  for (const [home, cls, c] of [[hud, 'hud-steel', strip(id, Math.round(width * pr), Math.round(height * pr), DOT * pr)], [$('#hud-rep'), 'hud-rivets', fitted(rivets(id, 38), DOT * pr / 2)]]) {
+    c.className = cls; c.setAttribute('aria-hidden', 'true');
+    home.querySelector(`:scope > .${cls}`)?.remove();
+    home.prepend(c);
+  }
 }
 
 // L'état du panneau : appelé quand une page s'ouvre ou se ferme, et par la barre du haut (main.js updateHud).
@@ -70,18 +91,19 @@ export function paintRail(app) {
   const rail = $('.rail'), c = app.mode === 'game' ? app.company() : null;
   if (!rail || !c) return;
   place(rail);
+  placeBar($('#hud'));
   // La maison suit le bureau affiché, relu une fois par jour, comme l'usure des plaques du ruban (ui/ribbon.js).
   const s = app.state, day = `${s.seed}|${c.id}|${c.level}|${Math.floor(s.t / HOURS_PER_DAY)}`;
   if (office.key !== day) office = { key: day, tier: shownTier(c, assetWorth(s, c.id)) };
-  const open = app.ui.panel;
+  const open = app.ui.panel, dark = darkMode();
   for (const b of rail.querySelectorAll('.rail-key')) {
-    const k = b.dataset.panel, on = open?.type === k, down = on || pushed === b, lit = on || (k === 'alerts' && !$('#badge-alerts').hidden);
+    const k = b.dataset.panel, on = open?.type === k, down = on || pushed === b, ring = k === 'alerts' && !$('#badge-alerts').hidden;
     if (b.hidden) continue;
-    const look = { down, lit, color: c.color, advisor: c.advisor?.id, office: office.tier };
-    b.classList.toggle('lit', lit);
+    const look = { down, lit: on, ring, dark, color: c.color, advisor: c.advisor?.id, office: office.tier };
+    b.classList.toggle('lit', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.style.setProperty('--halo', HALO[k]);
-    show(b, 'rail-art', [layout, down, lit, k === 'fleet' || k === 'office' ? c.color : '', k === 'office' ? office.tier : '', k === 'advisor' ? `${look.advisor} ${shownStyle()}` : ''].join('|'), () => key(k, look));
+    show(b, 'rail-art', [layout, down, on, ring, dark, k === 'office' ? `${c.color} ${office.tier}` : '', k === 'advisor' ? `${look.advisor} ${shownStyle()}` : ''].join('|'), () => key(k, look));
   }
   for (const b of rail.querySelectorAll('.vic-btn')) {
     const k = b.dataset.victory, on = open?.type === 'victory' && open.id === k, p = b.classList.contains('off') ? 0 : +b.dataset.p || 0;
@@ -121,7 +143,8 @@ export function initRail(app) {
   });
   $('#hud-music').addEventListener('click', () => { app.audio.setMusic(!app.audio.settings.music); paintMusic(app); flip(app); paint(); });
   window.addEventListener('uiscale', paint);
-  new ResizeObserver(paint).observe(rail);
+  const size = new ResizeObserver(paint);
+  size.observe(rail); size.observe($('#hud'));
 }
 
 // Ce que dit l'interrupteur ; la musique se coupe aussi par ☰ → Son ou le juke-box.

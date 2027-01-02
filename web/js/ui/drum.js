@@ -21,8 +21,11 @@ const DRUM = {
 };
 const INK = '#1c2a33', BAD = '#b8322a';
 const TONES = { good: '#22703f', bad: BAD, knife: '#5b3a8c', star: '#9a6b10' }; // les mêmes que dans les textes ; violet et or : les deux côtés du cap moral
-// Le papier d'un tambour : [haut, bas, filet]. good : ça vous rapporte ; bad : ça vous coûte ; sea : votre navire.
-const PAPER = { plain: ['#fffaec', '#f0e6cf', '#7d8a92'], good: ['#dcf0dc', '#b9dcbf', '#2c7a4b'], bad: ['#fbdcd3', '#efb9ac', BAD], sea: ['#dbe8ee', '#b9d0da', '#1e3a55'] };
+// Tous sur le même papier, du blanc des touches de la barre ; ce que la boîte vous fait se lit sur un seul onglet plein, à gauche,
+// avec son icône en blanc (choix du propriétaire, 2027-01-02 : « the green, blue and white mixes are not really helping »).
+// TAB : good, ça vous rapporte ; bad, ça vous coûte ; sea, votre navire ; plain, bon à savoir.
+const PAPER = ['#fffdf6', '#efe7d3'], TAB = { plain: '#66747d', good: '#23774a', bad: BAD, sea: '#1e3a55' };
+const BAND = 5; // px : l'onglet d'une boîte sans icône
 const sans = (px, w) => `${w} ${px}px PdaIcons, Saira, sans-serif`;
 const stencil = (px) => `700 ${px}px PdaIcons, 'Stardos Stencil', Georgia, serif`;
 
@@ -69,9 +72,9 @@ function sheet() {
     return g;
   } };
 }
-function paper(g, w, tall, [a, b]) {
+function paper(g, w, tall) {
   const G = g.createLinearGradient(0, 0, 0, tall);
-  G.addColorStop(0, a); G.addColorStop(1, b);
+  PAPER.forEach((c, i) => G.addColorStop(i, c));
   g.fillStyle = G; g.fillRect(0, 0, w, tall);
 }
 // Le rond du tambour : ses deux bords s'éloignent dans l'ombre, un trait de lumière en haut.
@@ -174,8 +177,8 @@ export function counter(el, px = 28) {
         x -= o.w;
         if (o.post) { g.fillStyle = INK; g.fillRect(x, 0, o.w, tall); continue; }
         const s = o.steps[0], face = (t, k) => () => {
-          if (!k) { paper(g, o.w, tall, PAPER.plain); leaf(g, o.w, tall); g.fillStyle = ink; g.fillText(t, o.w / 2, base); return; }
-          if (o.w > o.goal) paper(g, o.w, tall, PAPER.plain); // elle rétrécit encore : du papier sur ses côtés
+          if (!k) { paper(g, o.w, tall); leaf(g, o.w, tall); g.fillStyle = ink; g.fillText(t, o.w / 2, base); return; }
+          if (o.w > o.goal) paper(g, o.w, tall); // elle rétrécit encore : du papier sur ses côtés
           const card = wornCard(k, t, i, { w: o.goal, tall, q }, ink, font, (p) => { p.textAlign = 'center'; p.textBaseline = 'alphabetic'; p.fillText(t, o.goal / 2, base); });
           g.drawImage(card, Math.floor((x + (o.w - o.goal) / 2) * q) / q - x, 0, card.width / q, card.height / q); // au pixel près : le signe reste net
         };
@@ -199,7 +202,7 @@ export function counter(el, px = 28) {
 //   key : dit tout ce qu'elle montre ; turn : il tourne quand celui-ci change, sinon la face est réimprimée sur place ;
 //   icon : à gauche, en grand ; lines : une ou deux, chacune une liste de morceaux, ou [morceaux, morceaux à droite] ;
 //   morceau : { t : texte, c : couleur (TONES), w : graisse, s : au pochoir, tiles : chaque chiffre sur sa plaque }, { dir, c } : flèche, ou { flag } ;
-//   fill : [part, couleur] sous la deuxième ligne ; fresh : le losange sarcelle ; pad : px avant et après (sinon 8).
+//   fill : [part, couleur], une fine jauge sous les mots ; fresh : le losange sarcelle ; pad : px avant et après (sinon 8).
 const sizeOf = (tall) => (tall < 16 ? 11.2 : tall < DRUM.tall ? 13 : 13.5);
 const fontOf = (p, px) => (p.s ? stencil(px * 1.26) : sans(px, p.w || 700));
 const gapOf = (px) => px * 0.36;
@@ -211,9 +214,10 @@ export function broken(text, last = []) {
   const cuts = [...text.matchAll(/ /g)].map((m) => m.index), mid = text.length / 2, at = cuts.sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0];
   return text.length > 10 && at ? [[{ t: text.slice(0, at) }], [{ t: text.slice(at + 1) }, ...last]] : [[{ t: text }, ...last]];
 }
+const bandOf = (f) => (!f.icon && f.paper && f.paper !== 'plain' ? BAND : 0);
 export function faceWidth(f, tall = DRUM.tall) {
   const px = sizeOf(tall), pad = f.pad ?? 8, text = Math.max(0, ...f.lines.map((l) => { const [a, b] = sidesOf(l); return sideW(a, px) + (b.length ? px + sideW(b, px) : 0); }));
-  return Math.ceil(2 * pad + (f.icon ? px * 1.8 : 0) + (f.icon && text ? 6 : 0) + text);
+  return Math.ceil(2 * pad + (f.icon ? px * 1.8 : bandOf(f)) + (f.icon && text ? 7.5 : 0) + text);
 }
 function printSide(g, list, x, y, px, tall) {
   for (const p of list) {
@@ -236,24 +240,45 @@ function printSide(g, list, x, y, px, tall) {
     x += w + gapOf(px);
   }
 }
+// Une icône en deux tons, pour son onglet : ses traits sombres prennent la couleur de l'onglet, foncée, le reste devient blanc.
+const icons = new Map(); // dessinées une fois
+function inked(icon, px, tab, q) {
+  const id = [icon, px, tab, q].join('|');
+  if (icons.has(id)) return icons.get(id);
+  const c = document.createElement('canvas'), n = c.width = c.height = Math.ceil(px * 2.4 * q), g = c.getContext('2d', { willReadFrequently: true });
+  g.scale(q, q); g.fillStyle = INK; g.font = sans(px * 1.78, 400); g.fillText(icon, 0, px * 1.58);
+  const img = g.getImageData(0, 0, n, n), d = img.data, low = [1, 3, 5].map((i) => parseInt(tab.slice(i, i + 2), 16) * 0.62);
+  for (let i = 0; i < d.length; i += 4) {
+    const k = clamp(((d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) / 255 - 0.16) / 0.42, 0, 1) ** 0.7;
+    low.forEach((v, j) => { d[i + j] = v + (255 - v) * k; });
+  }
+  g.putImageData(img, 0, 0);
+  icons.set(id, c);
+  return c;
+}
 function print(g, f, w, tall, flat) {
-  const px = sizeOf(tall), pad = f.pad ?? 8, two = f.lines.length > 1, ink = PAPER[f.paper || 'plain'];
-  paper(g, w, tall, ink);
-  if (flat) leaf(g, w, tall); else { g.fillStyle = ink[2]; g.fillRect(0, 0, w, 1); } // l'arête, vue quand il tourne
+  const px = sizeOf(tall), pad = f.pad ?? 8, two = f.lines.length > 1, tab = TAB[f.paper || 'plain'], band = bandOf(f);
+  paper(g, w, tall);
+  if (flat) leaf(g, w, tall); else { g.fillStyle = tab; g.fillRect(0, 0, w, 1); } // l'arête, vue quand il tourne
   if (f.fill) {
-    const [part, color] = f.fill, y = tall * 0.53, x = w * clamp(part, 0, 1);
-    g.fillStyle = color; g.globalAlpha = 0.42; g.fillRect(0, y, x, tall); g.globalAlpha = 1;
-    if (part > 0 && part < 1) g.fillRect(x - 1.5, y, 1.5, tall);
+    const [part, color] = f.fill, y = tall - 6.5, track = w - 2 * pad;
+    g.fillStyle = 'rgba(28, 42, 51, 0.16)'; g.fillRect(pad, y, track, 3.5);
+    g.fillStyle = color; g.fillRect(pad, y, track * clamp(part, 0, 1), 3.5);
   }
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   let x = pad;
-  if (f.icon) { g.fillStyle = INK; g.font = sans(px * 1.78, 400); g.fillText(f.icon, x - 1, tall / 2 + px * 0.64); x += px * 1.8 + 6; }
+  if (f.icon || band) {
+    const wide = Math.min(w, f.icon ? pad + px * 1.8 + 1.5 : band), q = g.getTransform().a;
+    g.fillStyle = tab; g.fillRect(0, 0, wide, tall);
+    g.fillStyle = 'rgba(255, 255, 255, 0.22)'; g.fillRect(0, 0, wide, 1);
+    if (f.icon) { const c = inked(f.icon, px, tab, q); g.drawImage(c, pad - 4, tall / 2 - px * 0.94, c.width / q, c.height / q); x += px * 1.8 + 7.5; } else x += band;
+  }
   f.lines.forEach((line, i) => {
     const [a, b] = sidesOf(line), y = two ? tall * (i ? 0.804 : 0.435) : tall / 2 + px * 0.36;
     printSide(g, a, x, y, px, tall);
     if (b.length) printSide(g, b, w - pad - sideW(b, px), y, px, tall);
   });
-  if (f.fresh) for (const [r, c] of [[5, '#fffaec'], [3.7, '#0f6f76']]) { g.save(); g.translate(9, 9); g.rotate(Math.PI / 4); g.fillStyle = c; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); }
+  if (f.fresh) { g.save(); g.translate(7.5, 7.5); g.rotate(Math.PI / 4); g.fillStyle = PAPER[0]; g.fillRect(-4.6, -4.6, 9.2, 9.2); g.restore(); }
 }
 
 // flip : à plat, il bascule au lieu de tourner (la valeur du cap moral).

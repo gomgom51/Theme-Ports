@@ -1650,6 +1650,14 @@ export default {
   "Nuit à l'heure réelle": "Real-time night",
   "Mer": "Sea",
   "Eau vivante": "Living water",
+  "Barres autour de la carte": "Bars around the map",
+  "Acier brossé": "Brushed steel",
+  "Gris marine": "Navy grey",
+  "Vert du port": "Harbour green",
+  "Paquebot blanc": "White liner",
+  "Vieille tôle": "Rusty plate",
+  "Pont de teck": "Teak deck",
+  "Acajou verni": "Varnished mahogany",
   "Courants marins": "Ocean currents",
   "Filets d'eau": "Threads of water",
   "Flèches": "Moving arrows",
@@ -4952,6 +4960,7 @@ export default {
   "Pour vous :": "For you:",
   "Pour vous": "For you",
   "N° {0}": "No. {0}",
+  "Perroquet": "Parrot", // the newspaper's key in the top bar (ui/worldnow.js)
   "Le Perroquet": "The Drunken", // the title is cut in two around the parrot (ui/newspaper.js): « Le Perroquet | bourré », "The Drunken | Parrot"
   "bourré": "Parrot",
   "En bref": "In brief",

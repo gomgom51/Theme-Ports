@@ -344,8 +344,8 @@ master): the promises are shares of the company's own assets, or reputation poin
   set aside from March for a money promise. And a box of its own in the top bar (`paintHudPact` in `ui/pact.js`,
   `#hud-pact` in `index.html`, painted by `main.js` with the date; owner 2026-12-21: « the goal of this value under the
   date is to know: what did i chose? and how far from it I am »; 2026-12-23: « Profit promise should have his own
-  encapsualtion »): the kind (« Promesse de bénéfice ») and the tier in its colours, where the promise stands on black
-  tiles against its printed goal (« 2,62 M$ sur 5,27 M$ »), over a thin bar green, amber or red like the card; while a
+  encapsualtion »): the kind (« Promesse de bénéfice ») and the tier in its colours, where the promise stands
+  against its goal (« 2,62 M$ sur 5,27 M$ »), over a thin gauge green, amber or red like the card (`fill` in `ui/drum.js`); while a
   meeting waits, the box turns over to « Promesse à choisir » in red; a click opens Office → Actionnaires. Board letters at 6 and 3 months before the meeting when the promise is
   behind (`PACT.letters`, note `pactLetter`, letter film). The important notifications also hold a meeting waiting for
   an answer and a fleet past the limit.

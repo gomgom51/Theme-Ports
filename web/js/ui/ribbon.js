@@ -1,4 +1,4 @@
-// La barre du haut (choix du propriétaire, 2026-12-24) : un ruban blanc sur le temps qui passe. Ici, l'argent, la date et le
+// La barre du haut (choix du propriétaire, 2026-12-24) : le temps qui passe, sur la même matière que la barre de droite (ui/bars.js). Ici, l'argent, la date et le
 // navire sélectionné : les deux premiers sur des plaques qui basculent (ui/flap.js, son choix du 2026-12-29), le navire sur un tambour (ui/drum.js). Autour : la réputation (main.js), la touche 📰 et
 // les nouvelles (ui/worldnow.js), la plume et son papier (ui/hudpen.js), la promesse (ui/pact.js), les touches du temps (ui/timekeys.js).
 import { h, money, num, num1, pctOf, tips } from './dom.js';
@@ -148,7 +148,7 @@ function paintContext(app, fresh) {
   el.title = [sea ? tr(`Arrivée le ${formatDate(eta)}`) : '', sea && !sail ? tr('Carburant à bord / nécessaire pour finir le voyage') : ''].filter(Boolean).join('\n');
   el.setAttribute('aria-label', [ship.name, sea ? fuel.t : '', port, when].filter(Boolean).join(', '));
   plate.show({
-    key, turn: `${ship.id}|${sea}|${at}`, paper: 'sea', pad: 12,
+    key, turn: `${ship.id}|${sea}|${at}`, paper: 'sea', icon: '🚢',
     lines: [[[{ t: ship.name, s: true }], sea ? [fuel] : []], [[{ t: `${sea ? '→' : '⚓'} ${port}`, w: 600 }, { flag: PORTS[at].flag }], when ? [{ t: when, w: 600 }] : []]],
   }, fresh);
 }

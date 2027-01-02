@@ -29,7 +29,7 @@ the moments follow the company at the helm.
 | `trust` | first delivery | the trust bar in the top bar, alone and full-coloured (its column alone in the hover card) |
 | `port` | first delivery, or no contract here for the ship | the ship sheet's tabs: Contracts, Shipyard, Set sail, Ship (selling included) |
 | `alerts` | first delivery, or an urgent alert at once | the bell |
-| `virtue` | second month, or the first day it is at stake (the embargo window opens it) | the virtue bar, the reputation star at the end of the shorter bar, the sentence |
+| `virtue` | second month, or the first day it is at stake (the embargo window opens it) | the virtue bar, the reputation star in front of the two bars, the sentence |
 | `office` | second month, a debt or a negative balance | the office |
 | `crew` | the first crew point earned, or fourth month | the ship's Crew tab (a crew scene asks for a skill: the tab must be there) |
 | `rivals` | second ship, or fourth month | the ranking |
@@ -51,7 +51,7 @@ banners, pirates on the map. Only announcements of deals wait for their corner t
 bargain lots, auctions, yard deals, golden deals taken, emergency aid, an activity that closes (pirates around a port are always said), special jobs, the order's stages; new goods, the tech show.
 The order of the seas card (« Moral compass » on screen; owner's pick 2026-12-22) waits as long as it stays in Équilibre, where it changes nothing (`body.no-order`), and at the
 latest until the last card. The day it opens it appears whole for a few seconds, then folds into its small line.
-After the choice only its medal (and a rival's that gets close) stays on the control panel, until the last card too (`body[data-medal]`). A button or a medal that has not come yet leaves a screwed plate of steel in its place (`panel` in `ui/railart.js`).
+After the choice only its medal (and a rival's that gets close) stays on the control panel, until the last card too (`body[data-medal]`). A button or a medal that has not come yet leaves a screwed plate in its place (`panel` in `ui/bars.js`).
 
 ## The moments (`STEPS` in `ui/guide.js`)
 

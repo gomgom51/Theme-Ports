@@ -1,6 +1,6 @@
 // Les petites images du panneau « L'apparence du jeu » (web/js/ui/looks.js) et du menu ☰ → Scènes (film), prises dans le jeu : web/img/looks/*.webp.
 // À refaire quand un style de carte, une mer, les courants, les navires de la carte ou les portraits changent de dessin.
-// Usage : node tools/looks/pictures.mjs [map] [sea] [current] [view] [draw] [face] [look] [film]   (rien : tout ; une dizaine de minutes sans carte
+// Usage : node tools/looks/pictures.mjs [map] [sea] [current] [bar] [view] [draw] [face] [look] [film]   (rien : tout ; une dizaine de minutes sans carte
 // graphique ; Playwright : déjà là dans les sessions Claude Code). Une famille seule, ou une image : « look-owner ».
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -105,6 +105,12 @@ if (ids.sea.some((id) => wanted('sea', id))) {
 if (ids.current.some((id) => wanted('current', id))) {
   await bare(false); await scene(DEFAULTS, -66, 37.6, 14); // le Gulf Stream, au large de New York
   for (const id of ids.current) { if (!wanted('current', id)) continue; await look({ ...DEFAULTS, current: id }); await wait(4000); await keep(`current-${id}`, { w: 480, h: 270, to: 320 }); }
+}
+if (ids.bar.some((id) => wanted('bar', id))) { // l'angle des deux barres, avec l'interface autour
+  await look(DEFAULTS); await go(11, 42.6, 14.7); await wait(PAINT);
+  const only = await page.evaluate(() => { const css = document.querySelector('#only-map'), was = css.textContent; css.textContent = '.adv-box, .calm-card, #toasts, .badge { display: none !important; }'; return was; });
+  for (const id of ids.bar) { if (!wanted('bar', id)) continue; await look({ ...DEFAULTS, bar: id }); await page.evaluate(() => window.__app.refresh()); await wait(1500); await keep(`bar-${id}`, { w: 320, h: 180, dx: (W - 320) / 2, dy: (180 - H) / 2 }); }
+  await page.evaluate((was) => { document.querySelector('#only-map').textContent = was; }, only);
 }
 if (ids.view.some((id) => wanted('view', id))) {
   await scene(DEFAULTS, 4.4, 37.7, 22);

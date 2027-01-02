@@ -136,19 +136,23 @@ html.boss #map, html.boss #map * { visibility: visible !important; }
 html.boss, html.boss * { cursor: default !important; }
 
 /* ---------- Barre du haut ---------- */
-/* Un ruban blanc sur le temps qui passe (choix du propriétaire, 2026-12-24) : l'argent et la date sont sur des plaques qui
+/* La tôle du panneau de commande, couchée (choix du propriétaire, 2027-01-02 ; ui/rail.js la pose) : l'argent et la date sont sur des plaques qui
    basculent (ui/flap.js, son choix du 2026-12-29), les boîtes à mots sur des tambours derrière leur vitre (ui/drum.js, son choix du
    2026-12-27), ce qui ne change pas est imprimé sur le ruban ; la réputation garde son dessin. */
 :root { --drum-lip: #fffefa; --drum-rim: #c3b79c; }
 .hud {
+  --drum-lip: var(--bar-lo); --drum-rim: var(--bar-hi); /* le creux et l'arête d'une boîte dans la matière */
+  --ink-2: #2f3d46; --bad: #86130a; --good: #0f4727; --warn: #5e3200; /* plus foncés que sur le papier : lisibles sur l'acier et le teck */
   position: fixed; top: 0; left: 0; right: 0; z-index: 10;
   height: calc(var(--hud-h) + var(--safe-t));
   padding: var(--safe-t) calc(12px + var(--safe-r)) 0 calc(10px + var(--safe-l));
   display: none; align-items: center; gap: 11px;
-  background: linear-gradient(#fffefa, #f8f4ea);
-  border-bottom: 1px solid var(--line);
-  box-shadow: 0 2px 6px rgba(28, 42, 51, 0.25);
+  background: #a9b1b5; box-shadow: 0 3px 8px rgba(28, 42, 51, 0.35);
 }
+.hud-steel { position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: 100%; }
+/* Une matière foncée : ce qui est écrit dessus passe au clair ; les touches gardent leur encre. */
+.bars-deep .hud { --ink: #f4eee0; --ink-2: #dcd8cc; --bad: #ffa094; --good: #93dfae; --warn: #f5c76e; }
+.bars-deep .hud :is(.hud-key, .speed button) { --ink: #1c2a33; }
 .in-game .hud { display: flex; }
 /* Place comptée (un navire sélectionné) : la phrase sous la réputation se coupe d'abord, puis les nouvelles et le papier. */
 .hud-company { display: flex; align-items: center; gap: 10px; min-width: min-content; flex: 0 1000 auto; background: none; border: 0; padding: 0; }
@@ -206,35 +210,40 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 /* La première pastille montre d'où elle vient : la zone de la réputation, juste au-dessus. */
 .float-delta:not(.float-delta ~ .float-delta)::before { content: ''; position: absolute; left: calc(50% - 5px); top: -6px; width: 9px; height: 9px; background: inherit; border: inherit; border-right: 0; border-bottom: 0; border-radius: 2px 0 0; transform: rotate(45deg); }
 @keyframes float-delta { 0% { opacity: 0; transform: translate(-50%, -6px); } 6% { opacity: 1; transform: translate(-50%, 0); } 88% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 10px); } }
-/* La réputation (ui/respect.js, choix du propriétaire 2026-12-24), à côté de la trésorerie : une barre nommée par note, l'étoile
-   au bout de la plus courte, ce que l'autre a de plus en pâle, un trait doré au plafond, la variation du mois ; dessous, la phrase
+/* La réputation (ui/respect.js, choix du propriétaire 2026-12-24), à côté de la trésorerie : l'étoile et sa note, une barre
+   nommée par note, ce que la plus longue a de plus en veilleuse, un trait blanc au plafond, la variation du mois ; dessous, la phrase
    du milieu sur une ligne (coupée par « … », entière dans la carte du survol). Largeur fixe : les nouvelles ne bougent pas. */
 @property --rep-v { syntax: '<number>'; inherits: true; initial-value: 0; }
 @property --rep-low { syntax: '<number>'; inherits: true; initial-value: 0; }
-.hud-rep { display: flex; flex-direction: column; justify-content: flex-end; flex: none; height: 60px; padding-left: 10px; border-left: 1px solid var(--line); text-align: left; cursor: pointer; }
+.hud-rep { display: flex; flex-direction: column; justify-content: flex-end; flex: none; height: 60px; position: relative; padding-left: 19px; text-align: left; cursor: pointer; }
+.hud-rivets { position: absolute; left: 0; top: 1.5px; width: 12px; height: 57px; image-rendering: pixelated; }
 .star { color: var(--star); }
-/* Icône, nom, dix cases (12 px, 2 px d'écart), note, variation. De part et d'autre des cases, la place d'une demi-étoile. */
-.hud-lanes { position: relative; display: grid; grid-template-columns: 22px auto 138px 53px 30px; row-gap: 4px; margin-bottom: 1px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.hud-lane { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; transition: --rep-v 0.8s ease-in-out, --rep-low 0.8s ease-in-out; }
+/* L'étoile, puis par note : icône, nom, dix cases, chiffre, variation. Les cases sont des lampes d'émail
+   dans une fente noire, la même sur toutes les matières et la nuit (2027-01-02 : posées à même la barre, les vides disparaissaient) :
+   allumées jusqu'à la réputation, en veilleuse au-delà, puis éteintes. 12 px et 1,5 px d'écart : 16 et 2 pixels de l'écran en 2560 × 1440. */
+.hud-lanes { position: relative; display: grid; grid-template-columns: 54px 22px auto 138px 34px 30px; row-gap: 4px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hud-lane { grid-column: 2 / -1; display: grid; grid-template-columns: subgrid; align-items: center; transition: --rep-v 0.8s ease-in-out, --rep-low 0.8s ease-in-out; }
 .hud-ico { font-size: 15px; line-height: 1; }
-.hud-lane-name { padding-right: 26px; font-size: 13px; font-weight: 700; color: var(--ink); }
-.hud-lane b { grid-column: 4; text-align: right; font-size: 15px; font-weight: 800; color: var(--ink); }
-.hud-lane.low b { color: var(--bad); }
-#hud-trust { grid-row: 1; --seg: #2f6c90; --pale: #a9c6d6; }
-#hud-virtue { grid-row: 2; --seg: #3a9558; --pale: #acd6b4; }
-.hud-seg { grid-column: 3; position: relative; display: flex; gap: 2px; }
-.hud-seg i { width: 12px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(28, 42, 51, 0.17);
-  background: linear-gradient(90deg, var(--seg) calc((var(--rep-low) - var(--i)) * 10%), var(--pale) 0 calc((var(--rep-v) - var(--i)) * 10%), var(--paper-3) 0); }
-.hud-seg em { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; background: var(--star); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7); }
+.hud-lane-name { padding-right: 10px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.hud-lane > b { grid-column: 4; text-align: right; font-size: 15px; font-weight: 800; color: var(--ink); }
+.hud-lane.low > b { color: var(--bad); }
+#hud-trust { grid-row: 1; --seg: #4fa3da; --pale: #2a4f6b; }
+#hud-virtue { grid-row: 2; --seg: #4dbb70; --pale: #285339; }
+.hud-seg { grid-column: 3; justify-self: start; position: relative; display: flex; gap: 1.5px; padding: 2.25px 1.5px; margin-left: -1.5px; border-radius: 3px; background: #121b23; box-shadow: 0 0 0 0.75px #0b1218, 0 0 0 1.5px var(--drum-lip), 0 1.5px 0 1.5px var(--drum-rim); }
+.hud-seg i { width: 12px; height: 9px; border-radius: 1.5px; box-shadow: inset 0 1.5px rgba(255, 255, 255, 0.24), inset 0 -1.5px rgba(0, 0, 0, 0.26);
+  background: linear-gradient(90deg, var(--seg) calc((var(--rep-low) - var(--i)) * 10%), var(--pale) 0 calc((var(--rep-v) - var(--i)) * 10%), #2b3741 0); }
+.hud-seg em { position: absolute; top: 0; bottom: 0; width: 1.5px; background: #fffdf6; }
 .hud-delta { grid-column: 5; padding-left: 6px; font-size: 10.5px; font-weight: 700; }
 .hud-delta.up { color: var(--good); }
 .hud-delta.down { color: var(--bad); }
-.hud-star { grid-area: 1 / 3 / 3 / 4; align-self: center; justify-self: start; width: 0; height: 0; transition: transform 0.8s ease-in-out; }
-.hud-star svg { position: absolute; width: 54px; height: 54px; margin: -27.5px 0 0 -27px; pointer-events: none; }
-.hud-star text { font-weight: 800; }
-html.no-motion :is(.hud-lane, .hud-star) { transition: none; }
-.hud-quote { display: block; font-family: var(--serif); font-style: italic; font-size: 11.5px; line-height: 14px; color: var(--ink-2);
-  width: 0; min-width: 100%; margin-bottom: -1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-star { grid-area: 1 / 1 / 3 / 2; position: relative; }
+.hud-star > * { position: absolute; left: -3px; top: -11px; width: 54px; }
+.hud-star canvas { height: 54px; image-rendering: pixelated; filter: drop-shadow(0 1.5px 1px rgba(8, 14, 20, 0.45)); }
+.hud-star b { line-height: 54px; text-align: center; font-size: 17px; font-weight: 800; letter-spacing: 0; color: #2e1804; text-shadow: 0 1px rgba(255, 240, 180, 0.75); }
+.hud-star.full b { font-size: 12.5px; }
+html.no-motion .hud-lane { transition: none; }
+.hud-quote { display: block; font-family: var(--serif); font-style: italic; font-size: 11.5px; line-height: 13px; color: var(--ink);
+  width: 0; min-width: 100%; margin-bottom: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hud-quote:empty { display: none; }
 /* La carte du survol : une colonne par note, ce qu'elle change aujourd'hui, ses causes du mois. */
 .rep-tip { position: fixed; z-index: 200; width: 590px; max-width: calc(100 * var(--vw) - 16px); overflow: hidden; pointer-events: none; background: var(--paper); color: var(--ink); border: 1px solid #c3b79c; border-radius: 12px; box-shadow: var(--shadow); font-size: 15px; line-height: 1.3; }
@@ -251,7 +260,7 @@ html.no-motion :is(.hud-lane, .hud-star) { transition: none; }
 .rep-tip-head div span { font-weight: 700; }
 .rep-tip-head small { display: flex; align-items: center; gap: 5px; font-size: 13px; }
 .rep-tip-head small span { font-weight: 500; }
-.rep-tip-head em { width: 2px; height: 13px; background: var(--star); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7); }
+.rep-tip-head em { width: 2px; height: 13px; background: #fffdf6; box-shadow: 0 0 0 1px #1c2a33; }
 .rep-tip-col > p { display: grid; grid-template-columns: 20px 1fr; gap: 6px; margin: 0; padding: 4px 0; font-weight: 600; }
 .rep-tip-col > p > span { text-wrap: balance; }
 .rep-tip-col > p > i { font-style: normal; font-weight: 800; text-align: center; }
@@ -285,7 +294,7 @@ html.no-motion :is(.hud-lane, .hud-star) { transition: none; }
   width: 36px; height: 36px; padding: 0 0 3px; font-size: 16px; flex: none; /* son dessin de touche est avec les boutons (.btn) */
   display: inline-flex; align-items: center; justify-content: center;
 }
-/* ---------- Le panneau de commande (à droite, du côté des pages qu'il ouvre ; ui/rail.js, dessins dans ui/railart.js) ----------
+/* ---------- Le panneau de commande (à droite, du côté des pages qu'il ouvre ; ui/rail.js, dessins dans ui/railart.js et ui/railkeys.js) ----------
    Un objet peint, le même de jour et de nuit (OBJECTS dans ui/darkmode.js) : ses couleurs sont écrites en toutes lettres. Tout
    s'y place en points (--dot) ; --x et --y : la place de chacun. */
 .rail {
@@ -295,6 +304,8 @@ html.no-motion :is(.hud-lane, .hud-star) { transition: none; }
 .in-game .rail { display: block; }
 .rail canvas { position: absolute; left: 0; top: 0; display: block; pointer-events: none; }
 .rail-steel { width: 100%; height: 100%; }
+/* L'angle arrondi entre les deux barres (ui/bars.js) : par-dessus le bas de celle du haut et le coin de la page ouverte. */
+.rail .bar-corner { left: calc(-16 * var(--dot)); top: calc(-2 * var(--dot)); width: calc(82 * var(--dot)); height: calc(19 * var(--dot)); }
 .rail button {
   position: absolute; left: calc(var(--x) * var(--dot)); top: calc(var(--y) * var(--dot)); width: calc(46 * var(--dot)); height: calc(51 * var(--dot));
   padding: 0; border: 0; background: none; touch-action: manipulation;
@@ -311,6 +322,7 @@ html.no-motion :is(.hud-lane, .hud-star) { transition: none; }
   position: absolute; z-index: 1; left: calc(-6 * var(--dot)); right: calc(-6 * var(--dot)); top: calc(40 * var(--dot)); text-align: center;
   font-size: calc(8.35 * var(--dot)); line-height: calc(10 * var(--dot)); font-weight: 700; color: #1c2a33; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55); white-space: nowrap;
 }
+.bars-deep .rail-label { color: #f4eee0; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7); }
 .rail.tight .rail-label { display: none; }
 .rail.tight .rail-key { height: calc(39 * var(--dot)); }
 .rail.tight .vic-btn { transform: scale(0.46); transform-origin: 0 0; }
@@ -377,10 +389,18 @@ html.no-motion :is(.hud-lane, .hud-star) { transition: none; }
    La touche 📰 (le journal), un tambour par chose en vigueur (canal fermé, grève, crise, glaces, événement du monde), puis le
    papier de la plume quand il est allumé et que les nouvelles lui laissent la place. */
 .hud-news { flex: 1 1 560px; min-width: 0; height: 60px; display: flex; align-items: center; gap: 12px; }
-.hud-news-tag { width: 44px; font-size: 21px; }
+/* Dans le papier du journal (--sheet, .panel-press plus bas), la une imprimée dessus (ui/keyart.js frontPage) ; sa tranche est une pile de
+   feuilles. La nuit, du papier encore, un peu moins blanc, comme la page. */
+.hud-key.hud-news-tag { --sheet: #f5eedd; --fold: #e5dabf; --leaf: #f0e7d2; --cut: #a8976f; width: 44px; background: linear-gradient(var(--sheet), var(--fold));
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.6), 0 0 0 1px var(--cut), 0 1px 0 1px var(--leaf), 0 2px 0 1px var(--cut), 0 3px 0 1px var(--leaf), 0 4px 0 1px var(--cut); }
+.hud-key.hud-news-tag:hover { --sheet: #fdf9ef; --fold: #efe6d0; }
+.hud-key.hud-news-tag:active { box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2), 0 0 0 1px var(--cut), 0 1px 0 1px var(--cut); }
+.news-front { display: grid; justify-items: center; row-gap: 1px; }
+.news-front b { height: 10px; font: 400 12px/10px var(--gothic); letter-spacing: 0; white-space: nowrap; color: #1e1a18; }
+.news-front canvas { width: 34.5px; height: 21.75px; image-rendering: pixelated; }
 /* Une nouvelle paraît dans le journal : la touche luit un instant, en sarcelle comme le losange « nouveau ». */
 .hud-news-tag.glint { animation: news-glint 1.3s ease-out; }
-@keyframes news-glint { 0% { background-color: #1b9aa3; background-image: none; } 100% { background-color: #efe7d3; background-image: none; } }
+@keyframes news-glint { 0% { background-color: #1b9aa3; background-image: none; } 100% { background-color: #ede4ce; background-image: none; } }
 html.no-motion .hud-news-tag.glint { animation: none; }
 .now-row { flex: none; max-width: 100%; display: flex; align-items: center; gap: 7px; cursor: var(--cursor-click); }
 .now-row:empty { display: none; }
@@ -2150,7 +2170,7 @@ html.no-motion .slot .input.refused { animation: none; }
   .hud-company-name { max-width: 92px; }
   .hud-quote, .hud-lane-name { display: none; }
   .hud-rep { justify-content: center; }
-  .hud-lanes { grid-template-columns: 42px 0 138px 44px 24px; }
+  .hud-lanes { grid-template-columns: 54px 22px 0 138px 34px 24px; }
   .hud-delta { padding-left: 3px; }
 }
 @media (max-width: 520px) {
@@ -2162,13 +2182,16 @@ html.no-motion .slot .input.refused { animation: none; }
   .hud-company .badge-wrap { grid-row: 1 / span 2; }
   .hud-company .badge-wrap svg { width: 32px; height: 32px; }
   .hud-company-name { display: none; }
-  .hud-rep { grid-column: 2; height: auto; padding-left: 0; border-left: 0; }
+  .hud-rep { grid-column: 2; height: auto; padding-left: 0; }
+  .hud-rivets { display: none; }
   .hud-lanes { grid-template-columns: 24px 15px 0 20px; row-gap: 0; line-height: 12px; }
   .hud-lane :is(.hud-seg, .hud-delta) { display: none; }
-  .hud-lane b, .hud-ico { grid-column: 4; font-size: 10.5px; }
+  .hud-lane { grid-column: 1 / -1; }
+  .hud-lane > b, .hud-ico { grid-column: 4; font-size: 10.5px; }
   .hud-ico { grid-column: 2; }
-  .hud-star { grid-area: 1 / 1 / 3 / 2; transform: none !important; }
-  .hud-star svg { width: 24px; height: 24px; margin: -12px 0 0; }
+  .hud-star > * { left: 0; top: 0; width: 24px; }
+  .hud-star canvas { height: 24px; image-rendering: auto; }
+  .hud-star b, .hud-star.full b { line-height: 24px; font-size: 8px; }
   .hud-switch { grid-row: 1 / span 2; grid-column: 3; }
   .hud-time { gap: 5px; }
   .hud-date { display: none; }
@@ -2416,7 +2439,7 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .lk-page > h3:first-child { margin-top: 0; }
 .lk-grid { display: grid; gap: 9px; }
 .lk-grid.g-ready { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.lk-grid.g-map, .lk-grid.g-sea { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lk-grid.g-map, .lk-grid.g-sea, .lk-grid.g-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .lk-grid.g-view, .lk-grid.g-current { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lk-grid.g-film { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lk-grid.g-draw { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2429,6 +2452,7 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .lk-pic.p-map { height: 88px; } .lk-pic.p-view { height: 74px; }
 .lk-pic.p-sea { height: 74px; background-size: max(100%, 180px) auto; }
 .lk-pic.p-current { height: 74px; }
+.lk-pic.p-bar { height: auto; aspect-ratio: 16 / 9; background-size: cover; }
 .lk-pic.p-film { height: auto; aspect-ratio: 16 / 9; background-size: cover; }
 .lk-pic.p-draw { height: 74px; background-size: max(100%, 195px) auto; background-position: 0 60%; }
 .lk-pic.p-face { height: 100px; background-size: 120px auto; background-position: 50% 0; }
@@ -2466,13 +2490,14 @@ body.first:not(.o-office) #hud-pact { display: none !important; }
 /* Une zone de la barre du haut qui s'ouvre se déroule de gauche à droite (choix du propriétaire, 2026-12-24 : rien ne paraît d'un coup). */
 /* Avant la vertu : la barre de la confiance seule, pleine, au milieu du ruban. L'étoile grandit à sa place quand la vertu s'ouvre. */
 body.first:not(.o-virtue) .hud-rep { justify-content: center; }
+body.first:not(.o-virtue) .hud-lanes { grid-template-columns: 0 22px auto 138px 34px 30px; }
 body.first:not(.o-virtue) .rep-tip { width: 320px; }
 body.first:not(.o-virtue) #hud-trust { --rep-low: var(--rep-v) !important; }
-body.first #hud-star svg { animation: star-in 0.6s ease-in-out; }
+body.first #hud-star > * { animation: star-in 0.6s ease-in-out; }
 @keyframes star-in { from { transform: scale(0); } }
 body.first :is(#hud-news, #hud-virtue, #hud-quote) { animation: hud-draw 0.6s ease-in-out; }
 body.first :is(#hud-rep, #hud-pact) { animation: hud-push 0.6s ease-in-out; }
-html.no-motion body.first :is(#hud-news, #hud-star svg, #hud-virtue, #hud-quote, #hud-rep, #hud-pact) { animation: none; }
+html.no-motion body.first :is(#hud-news, #hud-star > *, #hud-virtue, #hud-quote, #hud-rep, #hud-pact) { animation: none; }
 @keyframes hud-draw { from { clip-path: inset(-6px 100% -6px -6px); } to { clip-path: inset(-6px); } }
 @keyframes hud-push { from { max-width: 0; min-width: 0; padding-left: 0; overflow: hidden; } to { max-width: 400px; overflow: hidden; } }
 body.first:not(.o-port) #panel .tabs:has([data-tab="contrats"], [data-tab="voyage"], [data-tab="attente"]):not(:has([data-tab="discret"].active)), body.first:not(.o-port) :is(.ship-gauges, .later), body.first:not(.o-trade) .ship-gear,

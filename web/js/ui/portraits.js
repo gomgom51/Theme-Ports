@@ -149,7 +149,7 @@ function pose(who, st, n) {
 // Dans son cadre de bois, ou nu pour qui a un autre cadre (le courtier et son laiton) ; side : le côté de la toile (fitFace).
 export const portraitImage = (id, st = {}, side = FRAMED) => framed((grain) => pixelsOf(id, st, grain), side);
 export function bareImage(id, st = {}, side = W) { const grain = side > W ? 2 : 1; return stretch(pixelsOf(id, st, grain), W * grain, side); }
-// La personne seule, sans son fond (`cut`), sur 80 × 80 pixels : le bouton « Conseil » du panneau de commande (ui/railart.js).
+// La personne seule, sans son fond (`cut`), sur 80 × 80 pixels : le bouton « Conseil » du panneau de commande (ui/railkeys.js).
 // `cut` n'existe qu'en 160 pour la bande dessinée, en 80 pour les deux autres styles.
 export function cutImage(id) {
   const set = loaded[setOf(shownStyle())], who = (set ? set.small : comic).PORTRAITS[id], n = set ? W : W * 2, px = pose(who, {}, n);

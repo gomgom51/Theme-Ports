@@ -16,6 +16,7 @@ import { FACE_STYLES, faceStyle, setFaceStyle } from './portraits.js';
 import { nightPicked, setNightShown } from './mapambient.js';
 import { countryNamesOn, setCountryNamesOn } from './mapnames.js';
 import { penOn, setPenOn } from './hudpen.js';
+import { BAR_LOOKS, barLook, setBarLook } from './bars.js';
 import { emblemGrid, colorGrid, moodGrid } from './identity.js';
 
 // La carte de nuit du mode sombre est une carte comme les autres ; en choisir une autre éteint le mode sombre.
@@ -29,6 +30,7 @@ const FAMILIES = {
   sea: { name: 'Mer', options: SEA_LOOKS, get: seaLook, set: setSeaLook },
   current: { name: 'Courants marins', options: CURRENT_LOOKS, get: currentLook, set: setCurrentLook, note: 'Ils ne changent pas la vitesse des navires. Quelques défis du Trident se jouent avec eux.' },
   view: { name: 'Navires sur la carte', options: [...MAP_SHIP_VIEWS].reverse(), get: mapShipView, set: setMapShipView },
+  bar: { name: 'Barres autour de la carte', options: BAR_LOOKS, get: barLook, set: setBarLook },
   draw: { name: 'Dessin des navires', options: SHIP_STYLES, get: shipStyle, set: setShipStyle },
   face: { name: 'Portraits', options: FACE_STYLES, get: faceStyle, set: setFaceStyle },
 };
@@ -45,7 +47,7 @@ const SETTINGS = { ...FAMILIES, ...TOUCHES };
 export const choices = () => Object.fromEntries(Object.entries(FAMILIES).map(([k, f]) => [k, f.options.map(([v]) => v)]));
 
 // Les aspects tout prêts : un clic pose tous leurs réglages. Le premier est le jeu tel qu'on l'ouvre la première fois ; owner : les
-// réglages du propriétaire (2026-12-24). Ce qu'un aspect ne nomme pas (courants, noms des pays, plume) reste au goût du joueur.
+// réglages du propriétaire (2026-12-24). Ce qu'un aspect ne nomme pas (courants, barres, noms des pays, plume) reste au goût du joueur.
 const DAY = { seasons: true, night: false, surf: true };
 export const LOOKS = [
   { id: 'chart', name: 'Carte marine', set: { map: 'seasons', sea: 'living', view: 'top', draw: 'fine', face: 'comic', ...DAY } },
@@ -89,7 +91,7 @@ const legend = () => h('div.lk-key', mapKey(mapStyle()).map(([color, label, hatc
 const gamePage = (app) => h('div.lk-page', [
   h('h3', 'Aspects tout prêts'), readyLooks(app),
   ...family(app, 'map'), legend(),
-  ...family(app, 'sea'), ...family(app, 'current'),
+  ...family(app, 'sea'), ...family(app, 'current'), ...family(app, 'bar'),
   h('div.lk-two', [h('div.lk-view', family(app, 'view')), h('div.lk-draw', family(app, 'draw'))]),
   h('div.lk-two', [h('div', family(app, 'face')), h('div.lk-touches', [h('h3', 'Petits détails'), ...Object.values(TOUCHES).map((t) => touch(app, t))])]),
 ]);

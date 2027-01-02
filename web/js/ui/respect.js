@@ -1,11 +1,13 @@
 // La réputation dans la barre du haut (choix du propriétaire, 2026-12-24 : « D », « could we have the star bigger? »). On doit
-// comprendre sans explication : deux barres nommées, Confiance et Vertu, et l'étoile ★ de la réputation arrêtée au bout de la
-// plus courte ; ce que l'autre a de plus est pâle, il ne compte pas. Dessous, la phrase du milieu.
+// comprendre sans explication : l'étoile et sa note, puis deux barres nommées, Confiance et Vertu, allumées jusqu'à la plus courte ; ce
+// que l'autre a de plus est en veilleuse, il ne compte pas. L'étoile ne roule plus sur les barres (2027-01-02) : elle en cachait le
+// bout, et toute la barre quand la note était basse. Dessous, la phrase du milieu.
 // Au survol (ou d'un appui long) : une carte, une colonne par note, avec ce que la note change aujourd'hui et ce qui l'a fait bouger
 // ce mois-ci. Ni animal ni personnage (essayés, refusés par le propriétaire le 2026-12-24).
 // Un clic ouvre Bureau → Réputation (main.js). Règles du dessin : docs/conventions.md « Top ribbon ».
 import { h, num, numMax1, pct } from './dom.js';
-import { localRect, viewport } from './scale.js';
+import { localRect, pixelRatio, viewport } from './scale.js';
+import { STAR, paintStar } from './repstar.js';
 import { longPress } from './tooltip.js';
 import { standingCauses } from './standing.js';
 import { repQuote, standingEffects } from './reputation.js';
@@ -13,7 +15,7 @@ import { standing, repLimit, trustCap, virtueCap } from '../sim/core.js';
 import { clientRefusal, trustedPay, trustedNext } from '../sim/clients.js';
 import { lowRespect } from '../sim/lowrespect.js';
 
-const CELL = 12, GAP = 2; // dix cases, une par dizaine (mêmes nombres dans style.css, .hud-seg)
+const CELL = 12, GAP = 1.5; // dix cases, une par dizaine (mêmes nombres dans style.css, .hud-seg) : 16 et 2 pixels de l'écran en 2560 × 1440
 const xOf = (v) => { const k = Math.min(9, Math.floor(v / 10)); return k * (CELL + GAP) + ((v - k * 10) / 10) * CELL; };
 const SIDES = {
   trust: { el: 'hud-trust', key: 'confidence', icon: '🤝', name: 'Confiance', cap: trustCap,
@@ -24,17 +26,6 @@ const SIDES = {
 const repOf = (c) => Math.floor(Math.min(c.confidence, c.virtue)); // la plus basse des deux, comme à l'écran
 const monthDelta = (c, key) => Object.values(c.standingMonth?.[key] || {}).reduce((a, b) => a + b, 0);
 
-// ---------- L'étoile ----------
-// Dessinée au trait (nette à toutes les tailles d'écran), dans l'or de la réputation, de jour comme de nuit : cinq pointes à deux pans.
-const R = 25.5, HOLLOW = 0.58; // rayon en px de l'interface : la plus grande qui tienne au-dessus de la phrase
-const at = (r, a) => `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
-function starSVG() {
-  const tips = Array.from({ length: 5 }, (_, i) => (i * 2 * Math.PI) / 5 - Math.PI / 2), half = Math.PI / 5;
-  const outline = `M${tips.map((a) => `${at(R, a)}L${at(R * HOLLOW, a + half)}`).join('L')}Z`;
-  const facets = tips.map((a) => `<path d="M0 0L${at(R, a)}L${at(R * HOLLOW, a + half)}Z" fill="${Math.cos(a + 0.3) > -0.2 && Math.sin(a + 0.3) > -0.9 ? '#c48f25' : '#f3d182'}"/>`).join('');
-  return `<svg viewBox="-27 -27 54 54" aria-hidden="true"><path d="${outline}" fill="#e6b23d"/>${facets}<circle r="${R * 0.6}" fill="#e6b23d"/><path d="${outline}" fill="none" stroke="#5a3f0c" stroke-width="1.1" stroke-linejoin="round"/><text text-anchor="middle" fill="#1c1408"></text></svg>`;
-}
-
 // ---------- La zone, à chaque image ----------
 let zone = null, painted = '';
 function build() {
@@ -44,14 +35,14 @@ function build() {
       h('span.hud-ico', { 'aria-hidden': 'true' }, S.icon), h('span.hud-lane-name', S.name),
       h('span.hud-seg', [...Array.from({ length: 10 }, (_, i) => h('i', { style: `--i:${i * 10}` })), h('em')]), h('b'), h('small.hud-delta'));
   }
-  document.getElementById('hud-star').innerHTML = starSVG();
+  document.getElementById('hud-star').append(h('canvas'), h('b'));
 }
 export function paintRespect(app, c) {
   if (!zone) { build(); initCard(app); }
   standing(c);
   const rep = repOf(c), lim = repLimit(c), quote = repQuote(c).main, rows = {};
   for (const [side, S] of Object.entries(SIDES)) rows[side] = [Math.floor(c[S.key]), Math.floor(S.cap(c)), Math.round(monthDelta(c, S.key))];
-  const key = `${c.id}|${rep}|${lim}|${rows.trust}|${rows.virtue}|${quote}`;
+  const key = `${c.id}|${rep}|${lim}|${rows.trust}|${rows.virtue}|${quote}|${pixelRatio()}`;
   if (key === painted) return;
   painted = key;
   for (const [side, S] of Object.entries(SIDES)) {
@@ -59,16 +50,15 @@ export function paintRespect(app, c) {
     lane.classList.toggle('low', lim === side);
     lane.style.setProperty('--rep-v', v);
     lane.style.setProperty('--rep-low', rep);
-    seg.lastChild.style.left = `${xOf(Math.min(100, cap)) - 1}px`; // « Mers propres » : plafond 110, le repère reste au bout
+    seg.lastChild.style.left = `${xOf(Math.min(100, cap))}px`; // « Mers propres » : plafond 110, le repère reste au bout
     value.textContent = v;
     delta.className = `hud-delta ${d > 0 ? 'up' : 'down'}`;
     delta.textContent = d ? `${d > 0 ? '▲' : '▼'}${Math.abs(d)}` : '';
   }
-  const star = document.getElementById('hud-star'), n = star.querySelector('text');
-  star.style.transform = `translateX(${xOf(rep)}px)`;
+  const star = document.getElementById('hud-star'), [pic, n] = star.children, side = Math.round(STAR * pixelRatio());
+  if (pic.width !== side) paintStar(pic, side);
+  star.classList.toggle('full', rep > 99);
   n.textContent = rep;
-  n.setAttribute('font-size', rep > 99 ? 17 : 21);
-  n.setAttribute('y', rep > 99 ? 6.6 : 7.8);
   const said = document.getElementById('hud-quote');
   if (said.dataset.key !== quote) { said.dataset.key = quote; said.textContent = quote; } // la clé évite de réécrire le texte une fois traduit
   const [T, V] = [rows.trust[0], rows.virtue[0]];
