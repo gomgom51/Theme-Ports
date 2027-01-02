@@ -23,6 +23,7 @@ import { portStormOf, stormThe } from '../sim/hurricanes.js';
 import { portStormText } from './hurricane.js';
 import { tr, tips, getLang } from '../i18n.js';
 import { drum, broken, faceWidth, drumEdition } from './drum.js';
+import { frontPage } from './keyart.js';
 
 // Une nouvelle digne du journal (ui/newspaper.js) : ni une opportunité (sa colonne), ni la date de glace d'un port (sa fiche).
 export const frontWorthy = (n) => n.topic !== 'opp' && n.topic !== 'ice';
@@ -197,7 +198,8 @@ export function initWorldNow(app) {
   root = document.getElementById('hud-news');
   if (!root) return;
   tag = h('button.hud-key.hud-news-tag', { type: 'button', 'aria-label': 'Le Perroquet bourré', title: 'En ce moment · clic : Le Perroquet bourré' },
-    [h('span.hud-news-ink', '📰'), h('i.news-new', { id: 'news-new', hidden: true })]); // le losange : une nouvelle pas encore lue
+    [h('span.news-front', { 'aria-hidden': 'true' }, [h('b', 'Perroquet'), h('canvas')]), h('i.news-new', { id: 'news-new', hidden: true })]); // le losange : une nouvelle pas encore lue
+  frontPage(tag.querySelector('canvas'));
   row = h('div.now-row', { 'data-no-tr': '', 'data-no-name': '' });
   root.prepend(tag, row);
   const news = () => { if (app.mode !== 'game') return; if (app.ui.panel?.type === 'news') app.close(); else app.open('news'); };

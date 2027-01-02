@@ -183,12 +183,13 @@ Icon: 🤝 is drawn as a handshake with blue sleeves (owner's pick 2026-12-22; t
 you know what it represents »; drawing `confiance` in `tools/icons/icons.mjs`). It means trust only: buyouts use 🚩.
 
 Top bar (`ui/respect.js` `paintRespect`, owner's pick 2026-12-24; his ask: « help players understand how respect works from the
-first sight, without explaining it. i also want those values to be understood »): two named bars, 🤝 Confiance and 💚 Vertu, ten
-cells each, and the gold ★ with the reputation at the end of the **shorter** one; what the other score has beyond the star is pale,
-it does not count. A white tick stands at each cap (`trustCap` / `virtueCap`), then the score (the limiting one in red) and this month's
+first sight, without explaining it. i also want those values to be understood »): the gold ★ with the reputation, then two named bars, 🤝 Confiance and 💚 Vertu, ten
+cells each, lit up to the end of the **shorter** one; what the other score has beyond it is dim, it does not count, and an empty cell is dark.
+The cells sit in a dark slot, the same on every material of the bar (2027-01-02, « they do not show up correctly »: on dark bars the part that does not count
+shone brighter than the part that does, and empty cells vanished on light ones). The star no longer rides on the bars: it hid up to three cells, and the whole
+shorter bar under about 15. A white tick stands at each cap (`trustCap` / `virtueCap`), then the score (the limiting one in red) and this month's
 change (sum of `company.standingMonth`, drift included). Under them, the reputation sentence (`repQuote`) on one line, cut with « … ».
-The star is as big as the sentence below allows (« could we have the star bigger? »: radius `R`, room for half a star kept on both
-sides of the cells so it never covers a name or a score from 0 to 100). The zone has a fixed width (318 px, 340 in French), so
+The star is as big as the sentence below allows (« could we have the star bigger? »: `STAR` in `ui/repstar.js`, painted at one dot per screen pixel). The zone has a fixed width in each language (its columns, `.hud-lanes`), so
 the news beside it never move. This part is printed, never on the black tiles of the rest of the bar.
 Hover (or long press): a card (`.rep-tip`), one column per score, with one word for it (`SIDES`), its cap, what it changes today (contracts closed for lack of trust, loan rate; freight of
 image-minded shippers, inspections), the two causes that weighed most this month, and a last line for the reputation itself

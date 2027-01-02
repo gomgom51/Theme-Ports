@@ -1,11 +1,14 @@
 // Les deux barres, en haut et à droite, taillées dans une même matière (choix du propriétaire, 2027-01-02 : « let some people choose
 // their material color and type »). L'acier brossé d'abord ; les autres se choisissent dans « L'apparence du jeu » (ui/looks.js).
-// Ici : les matières, la barre de droite (panel), celle du haut (strip), ses trois rivets (rivets) et l'angle qui les relie
-// (corner). On compte en points : 1 point = 2 pixels de l'écran en 2560 × 1440. ui/rail.js les pose ; rien ici ne lit la partie.
+// Ici : les matières, ce qui les tient (fixing), la barre de droite (panel), celle du haut (strip), ses trois rivets (rivets) et l'angle
+// qui les relie (corner). On compte en points : 1 point = 2 pixels de l'écran en 2560 × 1440 ; les rivets sont peints au demi-point.
+// ui/rail.js pose tout cela ; rien ici ne lit la partie.
 import { mix } from './advisorkit.js';
 import { canvas, PANEL_W } from './railart.js';
 import { noise } from './railoffice.js';
 import { KEYS, read, write } from './storage.js';
+import { disc, lit, relief } from './relief.js';
+import { rgb } from './pixmath.js';
 
 export const BAR_LOOKS = [['steel', 'Acier brossé'], ['slate', 'Gris marine'], ['green', 'Vert du port'], ['cream', 'Paquebot blanc'], ['rust', 'Vieille tôle'], ['teak', 'Pont de teck'], ['mahogany', 'Acajou verni']];
 let look = null;
@@ -14,15 +17,15 @@ export function setBarLook(v) { look = v; write(KEYS.barLook, v); }
 
 const INK = '#1c2a33', BRASS = ['#c39a4b', '#f3dc9f', '#7d5a22'];
 // base, hi, lo, dark : la couleur, l'arête au jour, l'arête à l'ombre, le joint ; deep : une matière foncée, les noms y sont écrits en
-// clair ; rivet : [milieu, lumière, ombre] ; grain : ce qui fait la matière.
+// clair ; rivet : [milieu, lumière, ombre] ; fix : ce qui tient la barre, un rivet d'office ; grain : ce qui fait la matière.
 export const BARS = {
   steel: { base: '#a9b1b5', hi: '#dfe5e7', lo: '#7d868b', dark: '#4b545a', rivet: ['#bcc4c7', '#ffffff', '#6d777c'], grain: brushed },
   slate: { base: '#4a636e', hi: '#7b95a0', lo: '#364953', dark: '#22323a', deep: true, rivet: ['#5b7682', '#a4b9c1', '#2a3c45'], grain: painted },
   green: { base: '#356f69', hi: '#6fa9a1', lo: '#26524e', dark: '#173532', deep: true, rivet: ['#43837c', '#8dc2ba', '#1f4844'], grain: painted },
   cream: { base: '#d6d8d4', hi: '#ffffff', lo: '#aeb3b1', dark: '#7b8385', rivet: BRASS, grain: painted },
   rust: { base: '#565f65', hi: '#8f979b', lo: '#3f474c', dark: '#262c30', deep: true, rivet: ['#6f767a', '#aab0b3', '#33393d'], grain: rusted },
-  teak: { base: '#c99a60', hi: '#e9c590', lo: '#9a6d3e', dark: '#5d3d20', rivet: BRASS, grain: planked },
-  mahogany: { base: '#6b3322', hi: '#a8624a', lo: '#4a2016', dark: '#2a110b', deep: true, rivet: BRASS, grain: varnished },
+  teak: { base: '#c99a60', hi: '#e9c590', lo: '#9a6d3e', dark: '#5d3d20', rivet: ['#b07b42', '#d6a768', '#80552b'], fix: 'plug', grain: planked },
+  mahogany: { base: '#6b3322', hi: '#a8624a', lo: '#4a2016', dark: '#2a110b', deep: true, rivet: BRASS, fix: 'screw', grain: varnished },
 };
 
 // ---------- Les matières ----------
@@ -72,11 +75,25 @@ function varnished(M, a, b) {
 }
 
 const pen = (c) => { const g = c.getContext('2d'); return (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); }; };
-function rivet(r, x, y, [mid, hi, lo]) {
-  const half = mix(mid, hi, 0.5);
-  r(x + 1, y + 5, 4, 1, 'rgba(10,16,20,.45)'); r(x + 5, y + 1, 1, 4, 'rgba(10,16,20,.3)');
-  r(x + 1, y, 3, 5, mid); r(x, y + 1, 5, 3, mid); r(x + 1, y + 1, 2, 2, hi); r(x + 1, y, 2, 1, half); r(x, y + 1, 1, 2, half);
-  r(x + 2, y + 4, 2, 1, lo); r(x + 4, y + 2, 1, 2, lo); r(x + 3, y + 3, 1, 1, lo);
+// Ce qui tient la barre, en pixels fins, dans un carré de FIX. La tôle est rivetée ; le bois ne l'est jamais (réponse à
+// sa question du 2027-01-02, « poincons should still appear on wood? ») : le teck d'un pont cache ses vis sous des bouchons du même bois, posés fil en
+// travers, et l'acajou porte des vis de laiton à tête plate, chacune arrêtée où la main l'a laissée. i : son rang ; up : la barre est debout.
+const FIX = 14, MID = FIX / 2, kept = new Map();
+function fixing(id, i, up) {
+  const { rivet: [mid, hi, lo], fix = 'rivet', dark } = BARS[id], n = fix === 'rivet' ? 0 : i % 5, key = `${id}${n}${up}`;
+  if (kept.has(key)) return kept.get(key);
+  const c = canvas(FIX, FIX), g = c.getContext('2d'), turn = [0.5, 2.1, 1.2, 2.8, 0.1][n], across = (x, y) => -x * Math.sin(turn) + y * Math.cos(turn); // across : l'écart à la fente d'une vis
+  const ramp = [mix(lo, '#000000', 0.35), lo, mix(mid, lo, 0.35), mid, mix(mid, hi, 0.55), hi].map(rgb), parts = {
+    rivet: [{ sd: disc(0, 0, 4.7), edge: 0.7, v: (x, y) => { const k = Math.hypot(x, y) / 4.7, z = Math.sqrt(Math.max(0.05, 1 - k * k * 0.9)), l = lit([x / 4.7, y / 4.7, z]); return 0.1 + 0.78 * l + 0.5 * l ** 18 - (k > 0.82 && x + y > 0 ? 0.14 : 0); } }],
+    plug: [{ sd: disc(0, 0, 4.9), edge: 0.9, v: (x, y) => { const [a, b] = up ? [y, x] : [x, y]; return [0.5, 0.64, 0.56, 0.44, 0.6][n] + 0.17 * Math.sin(a * 2.1 + n * 2 + 0.7 * Math.sin(b * 0.45 + n)); } }],
+    screw: [{ sd: disc(0, 0, 4.9), edge: 0.8, v: (x, y) => { const t = across(x, y), k = Math.hypot(x, y); return Math.abs(t) < 0.75 ? 0 : t > 0.75 && t < 1.6 ? 1 : 0.62 + 0.26 * (-x - y) / 5 - (k > 4 && x + y > 0 ? 0.2 : 0) + (k > 4 && x + y < -2 ? 0.2 : 0); } }],
+  }[fix];
+  relief(g, parts.map((p) => ({ ...p, ramp })), { ox: -MID, oy: -MID, ink: rgb(mix(dark, '#000000', fix === 'rivet' ? 0.2 : 0)) });
+  const out = canvas(FIX + 2, FIX + 2), o = out.getContext('2d');
+  if (fix === 'rivet') { o.fillStyle = 'rgba(8, 14, 18, 0.34)'; o.beginPath(); o.arc(MID + 1.5, MID + 2, 5.4, 0, 7); o.fill(); } // seul un rivet dépasse : il fait de l'ombre
+  o.drawImage(c, 0, 0);
+  kept.set(key, out);
+  return out;
 }
 
 // La matière d'une barre, debout (à droite) ou couchée (en haut), peinte une fois pour la plus grande longueur vue : la fenêtre change
@@ -93,13 +110,14 @@ function plate(id, way, long, wide) {
 
 // ---------- La barre de droite ----------
 // seams : les joints ; blanks : [x, y, w, h] des emplacements des boutons, chacun fermé d'une plaque vissée (on ne la voit que si le
-// bouton n'est pas encore là : première partie, pas de conseiller) ; rounds : [x, y, d], pareil pour les médailles.
+// bouton n'est pas encore là : première partie, pas de conseiller) ; rounds : [x, y, d], pareil pour les médailles. Au demi-point.
 export function panel(id, h, { seams, blanks, rounds }) {
-  const M = BARS[id], w = PANEL_W, c = canvas(w, h), r = pen(c), hole = mix(M.base, M.lo, 0.25);
-  c.getContext('2d').drawImage(plate(id, 'up', h, PANEL_W), 0, 0);
+  const M = BARS[id], w = PANEL_W, c = canvas(w * 2, h * 2), g = c.getContext('2d'), r = pen(c), hole = mix(M.base, M.lo, 0.25);
+  g.scale(2, 2); g.imageSmoothingEnabled = false;
+  g.drawImage(plate(id, 'up', h, PANEL_W), 0, 0);
   r(0, 0, 1, h, INK); r(1, 0, 1, h, M.hi); r(2, 0, 1, h, mix(M.base, M.hi, 0.45)); r(w - 1, 0, 1, h, M.lo); r(0, 0, w, 1, M.dark); r(1, 1, w - 1, 1, M.hi);
   for (const y of seams) { r(1, y, w - 1, 1, M.dark); r(1, y + 1, w - 1, 1, M.hi); }
-  for (let y = 8; y < h - 6; y += 13) rivet(r, 4, y, M.rivet);
+  for (let y = 8, i = 0; y < h - 6; y += 13, i++) g.drawImage(fixing(id, i, true), 3, y - 1, FIX / 2 + 1, FIX / 2 + 1);
   const screw = (x, y) => { r(x, y, 3, 3, M.lo); r(x, y, 2, 2, M.hi); r(x + 1, y + 1, 1, 1, M.dark); };
   for (const [x, y, a, b] of blanks) {
     r(x, y, a, b, M.lo); r(x, y, a, 1, M.dark); r(x, y, 1, b, M.dark); r(x + 1, y + b - 1, a - 1, 1, M.hi); r(x + a - 1, y + 1, 1, b - 1, M.hi);
@@ -136,10 +154,10 @@ export function strip(id, w, h, k) {
   r(0, 0, W, 1, M.hi); r(0, H - 2, W, 1, M.lo); r(0, H - 1, W, 1, INK);
   return c;
 }
-// Une colonne de trois rivets, entre l'argent et la réputation (« one line of poincons », 2027-01-02) ; h : sa hauteur, en points.
+// Une colonne de trois rivets, entre l'argent et la réputation (« one line of poincons », 2027-01-02) ; h : sa hauteur, en points. Au demi-point.
 export function rivets(id, h) {
-  const c = canvas(6, h), r = pen(c), from = Math.round((h - 32) / 2);
-  for (let i = 0; i < 3; i++) rivet(r, 0, from + i * 13, BARS[id].rivet);
+  const c = canvas(16, h * 2), g = c.getContext('2d');
+  for (let i = 0; i < 3; i++) g.drawImage(fixing(id, i + 1, false), 0, h - 34 + i * 26);
   return c;
 }
 // L'angle arrondi entre les deux barres : celle de droite s'évase sous celle du haut, le long d'un quart de cercle. R : son rayon. Le

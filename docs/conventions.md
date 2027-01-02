@@ -154,7 +154,7 @@ Read the bullet for what you are changing before you start; a change to one of t
   medal button on the control panel (🚩 🌟 🏆 🗡, own colour, texture and outline: domination red flag cloth with black iron, reputation white marble with gold, legend blue waves with greyed verdigris (owner's pick 2026-12-21, replacing the lemon yellow: every ring is a metal), shadow purple shadows with silver, owner's picks 2026-12-07, tiles in `web/css/vic/`; the ★ score stays gold; eight progress lamps around it) (`.vic-rail`, `data-victory`) opening panel `victory`, one page
   each: the race, then domination → the companies (ranking, one line to buy or break each rival); reputation → deeds; legend →
   records; shadow → the shadow road and misdeeds.
-  The reputation star ★ is always gold (`--star` / `.star` in `style.css`), except the big one of the top ribbon, in the menus' cream (`starSVG` in `ui/respect.js`).
+  The reputation star ★ is always gold (`--star` / `.star` in `style.css`), the big one of the top ribbon included: a faceted star in the metal of the victory medals (`ui/repstar.js`).
 - Buttons (owner's pick 2026-12-24, « Buttons » in `style.css`): raised = press me, flat and filled = chosen, flat and pale = not possible. A
   `.btn` is a key with a rim and a lit top edge, like those of the control panel: cream, `.primary` navy, `.danger` red words; bright gold on the Mafia's dark ground, the show's own brass and navy on the ship show's, never one for
   the other; a wooden plank with its hatch (`.btn.stow`, 2026-12-24) only for « Cacher à bord » in the discreet offers. The small ✕ ✎ ❮ ❯ ← (`.icon-btn`, `.dialog-close`) are the same keys. The relief is drawn inside the button's box, so no frame
@@ -198,15 +198,18 @@ Read the bullet for what you are changing before you start; a change to one of t
   tiles and news boxes never change with the material. **Nothing in a material may cross the words** (2027-01-02: the white liner's red line was
   « colliding with everything », the teak's joints were « unbalancing the top ribbon »): no line, no joint; the teak is one wide board, the rust eats in
   from the edges and runs down. The status colours printed on the bar are darker than on paper (`.hud` in `style.css`): readable on steel and teak.
+  What holds the material fits it (`fix` in `BARS`): domed rivets on the metals, teak plugs on the deck, flat slotted brass screws on the mahogany (2027-01-02,
+  after his question « poincons should still appear on wood? »: a rivet holds steel plates, wood is plugged or screwed).
 - Control panel (right of the map, `ui/rail.js`, `ui/railkeys.js`, `ui/railart.js`, owner's picks 2026-12-23 and 2027-01-02): part of the ship's machinery, never an
   object standing on the map (a lighthouse, a crane remote: « it's a world map level, it doesn't work if we itemize »), and no brass on the default steel
   (« the brass is loading the interface »). Seven white keys like the speed buttons, the name under the key, never on it (readability). **The picture is
   drawn in ink with one very small part in colour**, the colour of the key's light (« only one part on the button is with a bit of color from the light of
-  the button, the rest is drawn in black »): Alertes the bell's clapper in red, and two red waves while an alert waits, never the whole key (« red is contrast
-  enough to work »); Flotte the funnel in light blue; Courtier the price tag of the ship in a bottle (2026-12-30); Bureau the flag, sign or door of the company's
+  the button, the rest is drawn in black »): Alertes two red waves while an alert waits, nothing red on a calm bell (« the bell shouldn't have the clapper red: it looks
+  weird », and never the whole key: « red is contrast enough to work »); Flotte the sea in blue (« the SEA should be blue, not the chimney »); Courtier the price tag of the ship in a bottle (2026-12-30); Bureau the flag, sign or door of the company's
   own building, in its colour, one building per office level (`ui/railoffice.js`, owner's pick 2026-12-30: « representing the building is a good idea »);
-  Marchés a small green arrow; Ports one purple container; Conseil a small blue speech bubble beside the advisor's face. An open page's key lights in that colour
-  (`HALO`). Medals and music switch keep their own look (« except the victory buttons music switch »): a pressed medal is lit from inside, eight
+  Marchés a small green arrow; Ports the setting sun in purple (« the sun should have been kept purple »); Conseil a small blue speech bubble beside the advisor's face. An open page's key lights in that colour
+  (`HALO`), its coloured part lighter so it stands out from its own glow. All are painted in fine pixels, one per screen pixel, lit from the top left like the victory
+  medals (`ui/keyart.js`, painter `ui/relief.js`; 2027-01-02: « these adjustments feel rushed »). Medals and music switch keep their own look (« except the victory buttons music switch »): a pressed medal is lit from inside, eight
   big lamps each rather than many small ones. The speed buttons stay in the top bar (an engine telegraph was tried: « too messy »).
 - Top ribbon (`ui/ribbon.js`, `ui/drum.js`, `ui/flap.js`, owner's picks 2026-12-23, 24, 27, 29 and 2027-01-02): about time, in the control panel's material.
   Everything that moves or changes is on white paper in a frame; names that never change are printed on
@@ -224,9 +227,11 @@ Read the bullet for what you are changing before you start; a change to one of t
   piece of information = one drum: icon, words, arrows and days turn together, so they are never split. The money is the biggest thing on
   the left, the debt under the name is plain print, with a thin bar up to the credit limit and what is left to
   borrow (his pick 2026-12-29). The reputation zone is not on drums: it is printed, set apart from the money by three rivets in a
-  column (« one line of poincons », 2027-01-01), two named bars and the star at the end of the shorter one (his pick 2026-12-24, [13](mechanics/13-reputation.md)),
-  gold like every ★ of the game, with an ink outline (2027-01-02, after trying white and cream: « it needs to be golden »); its width is fixed and it may not push the news. What you
-  press (📰, the four time keys, ☰) is a raised white key, its picture in ink; the speed in use is a navy key pressed in, the default speed has a red line at its foot.
+  column (« one line of poincons », 2027-01-01), the star, then two named bars (his pick 2026-12-24, [13](mechanics/13-reputation.md)). The star is gold, like every ★ of the game,
+  faceted with a polished medallion under its number (2027-01-02, after trying white and cream: « it needs to be golden », « less goofy but still golden »). The
+  blocks are lamps in one dark slot, the same on every material, by day and in dark mode: lit = it counts, dim = it does not, dark = empty; its width is fixed and it may not push the news. What you
+  press (📰, the four time keys, ☰) is a raised white key, its picture in ink, except 📰: the front page of the newspaper, in the newspaper's own
+  paper, with its title (2027-01-02: « make the journal's button of the color of the journal »); the speed in use is a navy key pressed in, the default speed has a red line at its foot.
   Nothing appears or disappears out of thin air: a drum turns, a tile flips, a box opens or closes pushing its neighbours (`drum`, `unroll`), and changes in place
   with animations off. A sound only for a big sum and for each day, at every speed (owner, 2026-12-30), softer at speed 3; never on top of another sound: what brings the money is heard first
   (cash register, purchase ding, pump), then the tiles flip (owner, 2026-12-25). Space is said in the pause button's hover bubble and nowhere else

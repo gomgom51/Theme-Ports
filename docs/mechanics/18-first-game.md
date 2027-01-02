@@ -29,7 +29,7 @@ the moments follow the company at the helm.
 | `trust` | first delivery | the trust bar in the top bar, alone and full-coloured (its column alone in the hover card) |
 | `port` | first delivery, or no contract here for the ship | the ship sheet's tabs: Contracts, Shipyard, Set sail, Ship (selling included) |
 | `alerts` | first delivery, or an urgent alert at once | the bell |
-| `virtue` | second month, or the first day it is at stake (the embargo window opens it) | the virtue bar, the reputation star at the end of the shorter bar, the sentence |
+| `virtue` | second month, or the first day it is at stake (the embargo window opens it) | the virtue bar, the reputation star in front of the two bars, the sentence |
 | `office` | second month, a debt or a negative balance | the office |
 | `crew` | the first crew point earned, or fourth month | the ship's Crew tab (a crew scene asks for a skill: the tab must be there) |
 | `rivals` | second ship, or fourth month | the ranking |

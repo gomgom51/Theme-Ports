@@ -4960,6 +4960,7 @@ export default {
   "Pour vous :": "For you:",
   "Pour vous": "For you",
   "N° {0}": "No. {0}",
+  "Perroquet": "Parrot", // the newspaper's key in the top bar (ui/worldnow.js)
   "Le Perroquet": "The Drunken", // the title is cut in two around the parrot (ui/newspaper.js): « Le Perroquet | bourré », "The Drunken | Parrot"
   "bourré": "Parrot",
   "En bref": "In brief",

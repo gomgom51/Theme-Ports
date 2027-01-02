@@ -63,7 +63,7 @@ function place(rail) {
     seams: [music - 5, music + SWITCH + 3],
     blanks: keys.map((_, i) => [KEY_X + 2, 8 + i * step + 2, KEY.w - 4, KEY.h - 4]),
     rounds: tight ? [] : medals.map((_, i) => [RING_X + 11, vic + i * MEDAL + 7, RING - 22]),
-  }), px);
+  }), px / 2);
   steel.className = 'rail-steel'; steel.setAttribute('aria-hidden', 'true');
   if (old) old.replaceWith(steel); else rail.prepend(steel);
   rail.querySelector('.bar-corner')?.remove();
@@ -79,7 +79,7 @@ function placeBar(hud) {
   bar = sig;
   document.documentElement.classList.toggle('bars-deep', !!M.deep);
   hud.style.setProperty('--bar-lo', M.lo); hud.style.setProperty('--bar-hi', M.hi);
-  for (const [home, cls, c] of [[hud, 'hud-steel', strip(id, Math.round(width * pr), Math.round(height * pr), DOT * pr)], [$('#hud-rep'), 'hud-rivets', fitted(rivets(id, 38), DOT * pr)]]) {
+  for (const [home, cls, c] of [[hud, 'hud-steel', strip(id, Math.round(width * pr), Math.round(height * pr), DOT * pr)], [$('#hud-rep'), 'hud-rivets', fitted(rivets(id, 38), DOT * pr / 2)]]) {
     c.className = cls; c.setAttribute('aria-hidden', 'true');
     home.querySelector(`:scope > .${cls}`)?.remove();
     home.prepend(c);
