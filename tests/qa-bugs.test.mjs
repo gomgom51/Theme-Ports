@@ -167,6 +167,17 @@ const CHECKS = {
     }
     throw new Error('aucun achat possible');
   },
+  // Un prêt pris à un port sous embargo comptait dans l'amende en plus des marchandises qu'il payait : la carte ⚖ disait trop peu.
+  'l\'amende d\'embargo compte les marchandises, pas le prêt'() {
+    const st = load(), me = st.companies.find((c) => c.human); Object.assign(me, { cash: 1e9, debt: 0, confidence: 90 });
+    for (const s of core.shipsOf(st, me.id)) for (const from of ['novorossiysk', 'bandar_abbas', 'vladivostok']) for (const good of Object.keys(st.ports[from])) {
+      Object.assign(s, { status: 'port', port: from, voyage: null, busyWhat: null, busyUntil: 0, plan: null, cargo: null, dark: null, contraband: null, taint: null, papers: null });
+      if (!eco.exportsGood(from, good) || !actions.buyCargo(st, ctx, s.id, good, 2000, { source: 'origin' }).ok) continue;
+      if (!(s.cargo.loan.amount > 0)) throw new Error('achat sans prêt');
+      return same(s.taint.value, Math.round(s.cargo.cost), 'valeur marquée');
+    }
+    throw new Error('aucun achat à crédit possible');
+  },
   // L'été des appels au secours écrivait « true » au journal : la page ne s'ouvrait plus, et le jeu s'arrêtait avec elle.
   'chaque nouvelle de l\'été des appels est une phrase'() {
     const st = inMay(), odd = (s) => s.news.filter((n) => typeof n.text !== 'string').length;

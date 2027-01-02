@@ -9,7 +9,7 @@ Quantity: one slider per good (`tradeSlider`), 100 t to a full hold (or the stoc
 a cargo loan (best of this port's merchants and the best destination's buyers) and the bank go, grey beyond
 (Buy disabled, and one 🔒 line says the sum missing and the most the means allow). The card is a clear tile (owner's pick
 2026-12-22): route and arrival, how much dearer it sells there, what the price may do (`trendReason` in `ui/intel.js` when the
-crew or the record feels the trend, else « le prix peut bouger »), an embargo risk always, the estimated profit in large; stock and
+crew or the record feels the trend, else « le prix peut bouger »), an embargo risk always, at the purchase as at the sale (the fine on hover, for the quantity chosen, [11](11-grey-black-trade.md)), the estimated profit in large; stock and
 world price on hover of the price, and pirates on the route (`pirateReason`, ☠, owner's pick 2026-12-22: trading only, contract
 cards say nothing). All follow the slider; when the quantity only fits with a cargo loan, the profit shown has its interest and
 short-loan fee taken off (« prêt payé », `loanPay`); shortcuts « Max, voyage payé », Max with a loan, Full hold; the last quantity per ship
@@ -92,8 +92,8 @@ first, at the lot's fixed price and outside the market (no price impact, no stoc
 `quoteTrade(buy)` (market impact included) × (1 − family discount 5 % at a family home); plus handling cost.
 A grade-A home good ([03](03-home-ports.md)) is marked `cargo.grade` and sells for that much more anywhere.
 Effects: `applyTrade` on the market part (price up, stock down), `takeLot` on the lot part, cash out
-(`achats`), cargo `{good, qty, hold, cost, boughtAt, loan}`, embargo taint (port, and lender port if
-embargoed), loading time.
+(`achats`), cargo `{good, qty, hold, cost, boughtAt, loan}`, embargo taint (the port of purchase, never the
+lender's), loading time.
 
 ## Selling (`quoteSale` → `sellCargo`)
 
@@ -347,7 +347,7 @@ owed(t) = amount + amount × rate × max(1, days)/365              (simple inter
 
 - Term 60 days. Unsold at term → becomes bank debt + 5 % fee (`loansDaily`, warned 7 days before).
 - Ship lost (sunk, seized, abandoned) → the loan becomes bank debt (`removeShip`).
-- Borrowing from an embargoed port's lenders taints the ship.
+- Borrowing from an embargoed port's lenders does not mark the ship: only the goods count (owner's pick 2027-01-02, [11](11-grey-black-trade.md)).
 - Cargo loans subtract from net worth and from net cash (takeovers).
 - AI weighs financed plans with `AI_CAPITAL_COST` (40 %/yr opportunity cost on locked cash).
 
@@ -407,7 +407,7 @@ the same good, origin, grade and hold merge). The computer never builds one (its
 - **Use**: buy straight into it at the home market (`buyIntoDepot`: exported goods, market stock only, family discount
   and grade-A kept, cash only); unload a ship's trade cargo into it (`storeCargo`: not financed, not dubious, not dark,
   damaged part thrown away, partial if it does not fit); load an empty ship from a lot (`loadFromDepot`, embargo stamp
-  as a purchase there); sell a lot at the home market (`sellFromDepot`). Handling is paid each way (book `entrepot`).
+  as a purchase there, said in front of the key, [11](11-grey-black-trade.md)); sell a lot at the home market (`sellFromDepot`). Handling is paid each way (book `entrepot`).
   Perishables (fruit, vaccines) are refused.
 - **Guards**: a lot bought at the home port and sold there (from the warehouse, or reloaded on a ship: `cargo.boughtAt`
   keeps its origin) only gets its cost back, as for any cargo; stock never serves a tender of its own port (a ship

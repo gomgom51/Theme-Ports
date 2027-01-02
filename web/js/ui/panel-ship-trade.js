@@ -27,7 +27,7 @@ import { maxBlock, maxCall } from './maxcall.js';
 import { respectLine, respectReason } from './lowrespect.js';
 import { gangCutLine, partnerLine, partnerReason, partnerTag } from './mafia.js';
 import { stat } from './panel-kit.js';
-import { EMBARGO_TAG, embargoFilter, embargoOk, embargoRisk, pirateReason, pressRoute, shakenOk, shakenRisk, shortCash, tripCash, tripEstimate } from './panel-ship-kit.js';
+import { EMBARGO_TAG, embargoFilter, embargoLine, embargoOk, embargoRisk, pirateReason, pressRoute, shakenOk, shakenRisk, shortCash, tripCash, tripEstimate } from './panel-ship-kit.js';
 import { gradeTag, virtueSign } from './panel-ship-tags.js';
 import { piracyLine } from './piracy.js';
 import { routeChip } from './route.js';
@@ -72,7 +72,7 @@ export function tradeTab(app, ship) {
     const G = GOODS[ship.cargo.good];
     const q = act.quoteSale(state, ship);
     const dub = q.dubious; // marchandise louche (lot louche) : où la vendre, et le risque ici
-    const loan = ship.cargo.loan;
+    const loan = ship.cargo.loan, mark = q.possible ? q.net + (q.gang?.taken || 0) : 0; // mark : la vente entière, ce qu'elle ajoute à la valeur marquée
     box.append(h('div.card.highlight', [
       h('div.card-main', [
         h('div.card-title', [h('span.good-icon', G.icon), `${G.name} — ${tonnes(ship.cargo.qty)} à bord`, ship.cargo.grade ? gradeTag(G, ship.cargo.grade) : null]),
@@ -84,6 +84,7 @@ export function tradeTab(app, ship) {
           q.possible ? stat('Vente ici', `${money(q.net / ship.cargo.qty)}/t`, h('div.stat-sub', `${money(q.net)} net, manutention déduite`)) : null,
           q.possible ? stat('Résultat', h('span', { class: q.profit >= 0 ? 'pos' : 'neg' }, `${money(q.profit, true)}`), h('div.stat-sub', q.profit >= 0 ? `bénéfice de ${pct(q.profit / ship.cargo.cost * 100)}` : `perte de ${pct(-q.profit / ship.cargo.cost * 100)}`)) : null,
         ]),
+        q.possible && dub?.sellable !== false ? embargoLine(state, ship, mark) : null,
         q.possible && q.tender ? h('div.card-sub', [h('span.tag.good', '📣 appel d\'offres'), ` ${tonnes(q.tender.qty)} payées ${money(q.tender.tender.unit)}/t ici, le reste au cours.`]) : null,
         q.possible && q.fixed ? h('div.card-sub', [grainTag(state, here, ship.cargo.good), ' ', h('span', grainPaid(q))]) : null,
         q.possible && q.cut ? respectLine(company, ship.cargo.boughtAt, here, { lost: q.lost }) : null, // mauvaise réputation (ui/lowrespect.js)
@@ -107,7 +108,7 @@ export function tradeTab(app, ship) {
       ]),
       h('div.card-side', [q.possible && dub?.sellable !== false ? h(`button.btn.small.${q.profit >= 0 ? 'primary' : 'danger'}`, { title: receivedTip(q), onclick: async () => {
         // Déjà dit et accepté à l'achat de cette cargaison, pour cette ville (buyDialog) : pas deux fois.
-        if (app.form.embargoSaid?.get(ship.cargo) !== here && !(await embargoOk(app, ship, here, q.net, q.profit, 'une fois la cargaison payée'))) return;
+        if (app.form.embargoSaid?.get(ship.cargo) !== here && !(await embargoOk(app, ship, here, mark, q.profit, 'une fois la cargaison payée'))) return;
         // Bilan du négoce (ui/salereceipt.js) : la fenêtre remplace la confirmation de vente à perte, et la caisse
         // sonne avec « Vendre » dans la fenêtre. Papiers réécrits face à la douane : la fenêtre de la douane d'abord.
         const verdict = dub?.risk > 0 || !saleReceiptOn() ? null : tradeVerdict(state, ship, q);
@@ -242,6 +243,7 @@ function dubiousBuyCard(app, ship, l, hold) {
         risk('–', 'Tel quel : ne se revend que dans un port louche'),
         risk('–', `Papiers réécrits (+${pct(DUBIOUS.papers * 100)}) : se vend partout, risque à la douane ${riskWords(DUBIOUS.check * 0.08, crewLv)} à ${riskWords(DUBIOUS.check * 0.35, crewLv)}`, 'Hors des ports louches, la douane peut découvrir la fraude à la vente : du plus laxiste au plus strict.'),
         risk('⚠', `Pris : marchandise saisie, amende de la moitié de sa valeur, 🤝 −${DUBIOUS.trust}, 💚 −${DUBIOUS.virtue}`),
+        isEmbargoed(l.port) ? embargoRisk(state, ship, price(false), true) : null,
       ]),
       h('div.card-facts', { title: `À ${portName(l.port)}, ${dubiousStory(l)}.` }, `${tonnes(l.left)} à vendre · jusqu'au ${date(l.until, true)}`),
       price(false) > cash ? lockEl(`Il manque ${money(price(false) - cash)} (payé comptant)`) : null,
@@ -315,7 +317,8 @@ function tradeSlider(app, ship, g, full, dests) {
     const totalDays = d.est.seaDays + portH / 24, voyage = d.est.fuelCost + d.est.fees + fixedDay * totalDays;
     const fq = quoteSellNow(state, d.p, g, q, totalDays, ship.id, undefined, act.grainDeal(state, ctx, ship, d.p, { good: g, qty: q, hold, cost: cost(q) }));
     const sell = fq.total - q * eco.HANDLING_COST[hold], gang = partnerCut(state, company, d.p, sell - cost(q)); // la part du gang (sim/mafia.js PARTNER)
-    return { ...d, qty: q, unit: fq.avg, tender: fq.tender, covered: fq.tenderQty, fixed: fq.fixed, net: Math.round(sell - cost(q) - voyage - gang), est: { ...d.est, totalDays, cost: voyage } };
+    const mark = (isEmbargoed(ship.port) ? cost(q) : 0) + (isEmbargoed(d.p) ? sell : 0); // ce que l'affaire ajoute à la valeur marquée par l'embargo
+    return { ...d, mark, qty: q, unit: fq.avg, tender: fq.tender, covered: fq.tenderQty, fixed: fq.fixed, net: Math.round(sell - cost(q) - voyage - gang), est: { ...d.est, totalDays, cost: voyage } };
   };
   const best = (q) => dests.slice(0, 5).map((d) => { const x = atQty(d, q); return { ...x, after: x.net - loanPay(q, x.est.totalDays) }; }).sort((a, b) => b.after - a.after)[0];
   // Comptant, voyage compris : la meilleure destination peut changer avec la quantité, on compte la plus chère des deux.
@@ -349,7 +352,7 @@ function tradeSlider(app, ship, g, full, dests) {
       d.tender ? pro('Une partie au prix promis de l\'appel d\'offres') : null,
       trendReason(state, ship, d.p, g, q, d.est.totalDays) || (d.tender || d.fixed != null || unsteady ? null : but(sea > 1 ? `Le prix peut bouger pendant ces ${sea} jours` : 'Le prix peut bouger d\'ici là')),
       unsteady ? shakenRisk(state, g, d.est.totalDays) : null, // un prix instable (une crise du monde) : dit à la place, et jamais écarté
-      isEmbargoed(d.p) ? embargoRisk(state, ship) : null,
+      d.mark ? embargoRisk(state, ship, d.mark, !isEmbargoed(d.p)) : null, // à l'achat comme à la vente
       pirateReason(app, ship, d.est),
       short ? risk('⛽', short) : null,
       respectReason(company, ship.port, d.p),
@@ -428,7 +431,8 @@ async function buyDialog(app, ship, g, q, dests, to = dests[0].p) {
   const company = state.companies[ship.owner];
   const G = GOODS[g];
   const quote = act.quoteBuy(state, ship, g, q);
-  if (!(await embargoOk(app, ship, ship.port, quote.total, dests.find((x) => x.p === to).net))) return;
+  const first = dests.find((x) => x.p === to);
+  if (!(await embargoOk(app, ship, ship.port, first.mark, first.net))) return;
   const est = (p) => {
     const d = dests.find((x) => x.p === p);
     const fq = quoteSellNow(state, p, g, q, d.est.totalDays, ship.id, undefined, d.fixed), sell = fq.total - q * eco.HANDLING_COST[quote.hold];

@@ -23,13 +23,14 @@ import { SHIP_TYPES } from '../data/ships.js';
 import { TRIDENT } from '../data/trident.js';
 import { confirmBox, days, dialog, duration, h, money, num, num1, pct, pctOf, tips, tonnes, capital, date } from './dom.js';
 import { toggle } from './choice.js';
+import { contractMark, embargoFine } from './embargofine.js';
 import { openGate } from './firstgame.js';
 import { defectLoss, sailWords } from './gauge.js';
 import { justWarn } from './risk.js';
 import { maxBlock, maxCall, maxRange } from './maxcall.js';
 import { routeChip } from './route.js';
 import { speedStrip } from './speedstrip.js';
-import { risk, signBad } from './tile.js';
+import { reasonsEl, risk, signBad } from './tile.js';
 import { longPress } from './tooltip.js';
 
 // Commercer avec un pays sous embargo marque le navire un an : on demande avant, si le
@@ -196,11 +197,20 @@ export function tripEstimate(app, ship, to, speed, qty = 0, hold = null) {
 // caisse ne paie pas).
 export const slowButton = (app, ship, v, attrs = {}) => h('button.btn.small.primary', { ...attrs, title: 'Plus lentement, il brûle moins de carburant et le voyage dure plus longtemps.', onclick: () => { app.form.speed[ship.id] = ship.pace = v; app.refresh(); } }, `Ralentir à ${num1(v)} nœuds`);
 
-export const embargoRisk = (state, ship) => risk('⚖', taintActive(state, ship) ? 'Pays sous embargo : le navire reste marqué un an de plus' : 'Pays sous embargo : une amende est possible pendant un an', 'Fret bien payé, mais le navire sera marqué un an : amendes possibles dans les pays qui appliquent les sanctions.');
+// value : ce que l'affaire ajoute à la valeur marquée ; l'amende se lit au survol (ui/embargofine.js). bought : seul l'achat est sous
+// embargo, pas la destination que la carte nomme (ajouté le 2027-01-02, propriétaire).
+export function embargoRisk(state, ship, value, bought = false) {
+  const { title, card } = embargoFine(state, ship, value), marked = taintActive(state, ship);
+  const text = bought ? (marked ? 'Achat sous embargo : le navire reste marqué un an de plus' : 'Achat sous embargo : une amende est possible pendant un an')
+    : marked ? 'Pays sous embargo : le navire reste marqué un an de plus' : 'Pays sous embargo : une amende est possible pendant un an';
+  return { ...risk('⚖', text, title), card };
+}
+// La même ligne, seule, pour une affaire faite dans ce port même (vendre, charger depuis l'entrepôt) ; rien hors embargo.
+export const embargoLine = (state, ship, value) => (isEmbargoed(ship.port) ? reasonsEl([embargoRisk(state, ship, value)]) : null);
 // Le même, en signe, sur un contrat : l'amende reste écrite (règle n° 1).
-export function embargoSign(state, ship) {
-  const r = embargoRisk(state, ship);
-  return signBad('⚖', taintActive(state, ship) ? 'embargo : amende possible, un an de plus' : 'embargo : amende possible pendant un an', r.text, r.title);
+export function embargoSign(state, ship, c) {
+  const { title, card } = embargoFine(state, ship, contractMark(c));
+  return { ...signBad('⚖', taintActive(state, ship) ? 'embargo : amende possible, un an de plus' : 'embargo : amende possible pendant un an', title), card };
 }
 // La cargaison confidentielle du Conseil maritime (sim/trident/mandate.js) : son nom et son poids passés au noir, comme sur un papier officiel.
 const blackout = (em) => h('span.blackout', { style: { width: `${em}em` } });

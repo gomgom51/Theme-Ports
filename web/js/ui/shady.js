@@ -11,6 +11,7 @@ import { contractById, portName, pickShipName, assetWorth } from '../sim/core.js
 import { PARCEL_HOLD, detectionChance, seizureFine, sanctionRisk, sanctionPreview, taintActive, isEmbargoed, acceptOffer, resolveCase, caseDays, caseVirtue, firstCatch, seizureVirtue, SEIZURE, taintEnd, markDays, cargoSteps, cargoCustomsK, gangPay, FINE_SHARE, proposeParcel, acceptProposal, PAPERS, papersActive, papersRisk, papersQuote, papersRate, buyPapers } from '../sim/shady.js';
 import { Rng } from '../sim/util.js';
 import { h, money, date, dialog, toast, dec, pctOf, numMax1 } from './dom.js';
+import { embargoFine } from './embargofine.js';
 import { flagEl } from './flags.js';
 import { crewPic } from './intel.js';
 import { showScene, scenesOn, nextOffer } from './scenes.js';
@@ -21,6 +22,7 @@ import { parcelLook, parcelScene, parcelMini, STREETS } from './parcelart.js';
 import { animationsOn } from './motion.js';
 import { deadCard } from './deadship.js';
 import { pro, but, reasonsEl, lockEl } from './tile.js';
+import { tipCard } from './tooltip.js';
 import { crewHint, justWarn, darkAboardLine } from './risk.js';
 import { sealedTransponder } from '../sim/tech.js';
 import { orderOf } from '../sim/order.js';
@@ -41,8 +43,7 @@ export const customsWord = (flag) => { const c = customsLevel(flag); return c >=
 // Papiers réécrits : le même tampon, une bande de papier collée par-dessus, « Totalement réglo ! » écrit à la main
 // (clin d'œil de l'auteur) ; le risque restant au survol (règle n° 1).
 export function embargoStamp(state, ship) {
-  const taint = taintActive(state, ship);
-  if (taint) return h('span.embargo-stamp', { title: `Marqué par l'embargo jusqu'au ${date(taintEnd(taint), true)} : risque d'amende à chaque escale dans un pays qui applique les sanctions.` }, 'Embargo');
+  if (taintActive(state, ship)) { const { title, card } = embargoFine(state, ship); return tipCard(h('span.embargo-stamp', { title }, 'Embargo'), card); }
   return papersActive(state, ship) ? h('span.embargo-stamp.papered', { title: papersText(state, ship) }, ['Embargo', h('span.papers-strip', h('span', 'Totalement réglo !'))]) : null;
 }
 // Papiers réécrits : la piste, ce qu'elle coûte si on la remonte, et quand elle s'éteint.

@@ -20,6 +20,7 @@ import { SHIP_TYPES } from '../data/ships.js';
 import { boardCard } from './dark.js';
 import { date, days, fold, h, money, num, num1, pct, pctOf, tips } from './dom.js';
 import { tr } from '../i18n.js';
+import { contractMark } from './embargofine.js';
 import { adviceRibbon, adviseContract } from './firstgame.js';
 import { flagEl } from './flags.js';
 import { briscardCard } from './intel.js';
@@ -197,7 +198,7 @@ function contractSigns(state, ship, c, { eta = null, late = 0 } = {}) {
   } else if (gap != null && gap < 1) out.push(signBad('⏰', 'juste à temps', 'Moins d\'un jour de marge avant la date limite.', spoil));
   out.push(c.council || (OIL_GOODS.includes(c.good) && dirtyGood(c.good)) ? null : virtueSign(c)); // le pétrole : sur son étiquette « polluant »
   if (c.future) out.push(sign('🤝', '▲', 'Livré à l\'heure, il relève votre confiance.', `Contrat d'avenir : réservé aux navires neufs de ${c.minGen} ou plus récents, fret mieux payé.`));
-  if (c.embargo) out.push(embargoSign(state, ship));
+  if (c.embargo) out.push(embargoSign(state, ship, c));
   out.push(aidEmbargoSign(c));
   out.push(fragileSign(c), c.client ? unpaidSign(state, company, c.client, c.pay) : null);
   const row = signsEl(c.council ? [...councilSigns(company, c), ...out] : out), who = c.council ? councilChip() : c.charity ? associationChip(c.charity.name) : shipperChip(state, company, c.client, ship);
@@ -256,7 +257,7 @@ function contractCard(app, ship, { c, why, est, slow, worth, profit, perDay, lat
       why ? null : h('div.keep', { class: profit >= 0 ? 'pos' : 'neg', title: sums }, [h('span', profit >= 0 ? 'Marge ≈' : 'Perte ≈'), ' ', h('b', money(Math.abs(profit)))]),
       why ? null : h('div.keep-day', { title: sums }, `${money(perDay)}/j`),
       fuelNote ? slowButton(app, ship, slow, { 'data-guide': worth ? 'slow' : null }) : h('button.btn.small', { class: wary ? '' : 'primary', 'data-guide': 'accept', onclick: async () => {
-        if (c.embargo && !(await embargoOk(app, ship, isEmbargoed(c.from) ? c.from : c.to, c.pay, profit))) return;
+        if (c.embargo && !(await embargoOk(app, ship, isEmbargoed(c.from) ? c.from : c.to, contractMark(c), profit))) return;
         const r = app.act(() => act.acceptContract(state, ctx, ship.id, c.id, { speed, autoRefuel: true }), { sound: c.sealed ? null : 'crates' });
         if (r?.ok) {
           if (c.sealed) { // le téléphone sonne d'abord (ui/elsewhere.js), les caisses quand on sait où elles vont

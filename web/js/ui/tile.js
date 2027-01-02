@@ -3,8 +3,12 @@
 // trois raisons en mots simples, un seul bouton. Les chiffres exacts se lisent au survol. Une offre fermée dit en une ligne
 // ce qui manque, et combien ; si ça s'obtient en jouant (la confiance), une jauge montre le chemin qui reste.
 import { h, date } from './dom.js';
+import { tipCard } from './tooltip.js';
 import { tr } from '../i18n.js';
 import { HOURS_PER_DAY } from '../sim/util.js';
+
+// card, sur une raison ou un signe : une carte dessinée au survol, à la place du texte (ui/tooltip.js tipCard).
+const carded = (r, el) => (r.card ? tipCard(el, r.card) : el);
 
 // Une raison : [texte, survol], sous un drapeau vert (pour) ou brique (à savoir) ; un risque ou un coût y ajoute son icône
 // (choix du propriétaire, 2026-12-27 : plus de ✔ bleu ni de – jaune).
@@ -19,7 +23,7 @@ export function reasonsEl(list, max = 3) {
   const rest = all.filter((r) => !r.keep), pros = rest.filter((r) => !r.warn), cons = rest.filter((r) => r.warn);
   const n = Math.min(pros.length, Math.max(1, room - cons.length));
   const shown = [...pros.slice(0, n), ...cons.slice(0, Math.max(0, room - n)), ...kept];
-  return shown.length ? h('div.why-list', shown.map((r) => h('div.why-row', { class: r.warn ? 'why-con' : 'why-pro', title: r.title }, [r.s ? h('span.why-sign', { 'aria-hidden': 'true' }, r.s) : null, h('span', r.text)]))) : null;
+  return shown.length ? h('div.why-list', shown.map((r) => carded(r, h('div.why-row', { class: r.warn ? 'why-con' : 'why-pro', title: r.title }, [r.s ? h('span.why-sign', { 'aria-hidden': 'true' }, r.s) : null, h('span', r.text)])))) : null;
 }
 
 // Un signe : une icône et une valeur très courte (une flèche, un nombre, un nom) au lieu d'une phrase (choix du propriétaire,
@@ -30,7 +34,7 @@ export const sign = (icon, v, text, title = null) => ({ s: icon, v, text, title 
 export const signBad = (icon, v, text, title = null) => ({ ...sign(icon, v, text, title), warn: true });
 export function signsEl(list) {
   const shown = list.filter(Boolean);
-  return shown.length ? h('div.signs', shown.map((r) => h('span.sg', { class: r.warn ? 'sg-con' : '', title: [r.text, r.title].filter(Boolean).map((x) => tr(x)).join('\n') }, [h('span.sg-i', r.s), r.v === null ? null : h('span.sg-v', r.v ?? r.text)]))) : null;
+  return shown.length ? h('div.signs', shown.map((r) => carded(r, h('span.sg', { class: r.warn ? 'sg-con' : '', title: [r.text, r.title].filter(Boolean).map((x) => tr(x)).join('\n') }, [h('span.sg-i', r.s), r.v === null ? null : h('span.sg-v', r.v ?? r.text)])))) : null;
 }
 
 // Une carte de la colonne : ses signes sur une ligne, puis ses mises en garde écrites (but, risk), sans en écarter aucune.

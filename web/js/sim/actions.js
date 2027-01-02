@@ -708,11 +708,8 @@ export function buyCargo(state, ctx, shipId, good, qty, finance = null) {
   const grade = gb && (!onboard || ship.cargo.grade) ? gb : null;
   const hurt = ((ship.cargo?.damage || 0) * onboard) / (onboard + qty); // une cale avariée complétée garde ses tonnes perdues
   ship.cargo = { good, qty: onboard + qty, hold, cost: (ship.cargo?.cost || 0) + q.total, boughtAt: ship.port, loan: ship.cargo?.loan || null, dubious: ship.cargo?.dubious || null, rawT: ship.cargo?.rawT ?? 0, grade, passed: [], aim: null, ...(hurt > 0 ? { damage: hurt } : {}) }; // passed : ports où l'IA ou le capitaine ne l'a pas vendue (ai.bestOutlet)
-  if (terms) {
-    ship.cargo.loan = openLoan(state, company, ship, terms, q.total);
-    if (isEmbargoed(terms.port)) taintShip(state, ship, terms.port, ship.cargo.loan.amount); // argent d'un pays sous embargo
-  }
-  taintShip(state, ship, ship.port, q.total);
+  if (terms) ship.cargo.loan = openLoan(state, company, ship, terms, q.total);
+  taintShip(state, ship, ship.port, q.total); // les marchandises seules : un prêt d'un pays sous embargo ne compte pas (propriétaire, 2027-01-02)
   startBusy(state, ship, 'chargement', eco.handlingHours(ship.port, hold, qty, ship.type));
   shipLog(state, ship, `Achat de ${num(qty)} t de ${GOODS[good].name.toLowerCase()} à ${portName(ship.port)} (${money(q.total)})`);
   onPortDeal(state, companyOf(state, ship), ship.port, ship); // « Toutes les escales » : une cargaison achetée ici

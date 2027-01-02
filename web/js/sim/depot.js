@@ -258,7 +258,7 @@ export function loadQuote(state, ship, i) {
   const l = depotOf(companyOf(state, ship)).lots[i];
   const hold = eco.holdFor(ship.type, l.good);
   const qty = l.qty <= shipDwt(ship) ? l.qty : round100(shipDwt(ship));
-  return { qty, hold, handling: qty * (eco.HANDLING_COST[hold] || 0) };
+  return { qty, hold, handling: qty * (eco.HANDLING_COST[hold] || 0), cost: l.cost * (l.qty > 0 ? Math.min(1, qty / l.qty) : 1) };
 }
 export function loadFromDepot(state, ctx, shipId, i) {
   const ship = shipById(state, shipId);

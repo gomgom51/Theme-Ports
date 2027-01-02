@@ -12,6 +12,7 @@ import { crisisTitle } from '../sim/events.js';
 import { h, money, tonnes, pctOf, chance, num, bar, confirmBox, payText, date } from './dom.js';
 import { gradeEl } from './grade.js';
 import { RESPECT_TIP } from './lowrespect.js';
+import { embargoLine } from './panel-ship-kit.js';
 
 // Chance par mois → cran de l'échelle à barres (1 à 5) et « environ une fois tous les N ans ».
 const level = (monthly) => Math.max(1, Math.min(5, Math.ceil(dep.yearlyChance(monthly) * 10)));
@@ -36,11 +37,14 @@ function riskRows(state, d) {
   ]);
 }
 
-// La touche qui charge un lot sur un navire, sa manutention dessus ; named : le nom du navire aussi (page du port).
+// La touche qui charge un lot sur un navire, sa manutention dessus ; named : le nom du navire aussi (page du port). Chez vous sous
+// embargo, charger marque le navire : la ligne ⚖ des autres affaires, devant la touche (propriétaire, 2027-01-02).
 function loadKey(app, ship, i, named = false) {
   const { state, ctx } = app, q = dep.loadQuote(state, ship, i);
-  return h('button.btn.pay.small', { title: `Manutention ${money(q.handling)} · cale ${HOLDS[q.hold].toLowerCase()}`, onclick: () => app.act(() => dep.loadFromDepot(state, ctx, ship.id, i)) },
+  const key = h('button.btn.pay.small', { title: `Manutention ${money(q.handling)} · cale ${HOLDS[q.hold].toLowerCase()}`, onclick: () => app.act(() => dep.loadFromDepot(state, ctx, ship.id, i)) },
     payText(named ? `Charger ${tonnes(q.qty)} sur ${ship.name} · ${money(q.handling)}` : `Charger ${tonnes(q.qty)} · ${money(q.handling)}`));
+  const line = embargoLine(state, ship, q.cost);
+  return line ? h('div.depot-mark', [line, key]) : key;
 }
 // Navires à quai chez eux, cales vides, qui attendent vos ordres : ceux que la page du port peut charger.
 const emptyShips = (state, c, d) => shipsOf(state, c.id).filter((s) => s.port === d.port && s.status === 'port' && !s.busyWhat && !s.cargo && !s.dark && !onOrders(s));
@@ -159,7 +163,7 @@ export function depotShipBox(app, ship) {
       h('div.card-title', 'Charger depuis l\'entrepôt'),
       h('div.list.compact', d.lots.map((l, i) => {
         const why = dep.loadWhy(state, ship, i);
-        return h('div.row', [
+        return h('div.row.depot-lot', [
           h('span.goods-icon', GOODS[l.good].icon),
           h('span.grow', [h('b', GOODS[l.good].name), h('span.muted.small', ` ${tonnes(l.qty)}`)]),
           why ? h('span.muted.small', why) : loadKey(app, ship, i),
