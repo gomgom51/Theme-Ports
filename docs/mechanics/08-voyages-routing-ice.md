@@ -39,9 +39,10 @@ canal tolls paid, escort-out paid, `voyage` object created, trip record, tender 
 
 The speed a player sets on a ship's slider stays hers, also after loading the game (`ship.pace`; computer ships and captains choose their own).
 
-**No money for the fuel** (owner's pick 2026-12-22): a slower ship burns less, so the way out is often the speed slider. When the cash
-can't pay the fuel that is missing (`fuelTooDear`; with nothing to buy, a cash below zero never holds a ship), the « Cap sur… » card says so and offers « Ralentir à N nœuds » (`topSpeed(…, paid)`: the
-fastest slider step the cash can pay); if even the slowest is too dear, it says so and « Appareiller » is off for a ship that is ready, unless the automatic refuel is unticked (the card is redrawn at once). A queued departure that fails for
+**No money for the fuel** (owner's pick 2026-12-22): a slower ship burns less, so the way out is often the speed slider. A player's fuel is paid by the
+cash, then by the free credit (`fuelPurse`, since 2027-01-02: [12](12-finance-bank.md)); the card shows the loan and its interest a day before sailing (`fuelLoan`). When neither
+can pay the fuel that is missing (`fuelTooDear`; with nothing to buy, a cash below zero never holds a ship), the « Cap sur… » card says so and offers « Ralentir à N nœuds » (`topSpeed(…, paid)`: the
+fastest slider step they can pay); if even the slowest is too dear, it says so and « Appareiller » is off for a ship that is ready, unless the automatic refuel is unticked (the card is redrawn at once). A queued departure that fails for
 that reason sends the same button in its message (`slow` on the note, `ui/notes.js`), one click and the ship sails.
 
 ## Routing
@@ -233,8 +234,8 @@ the goods name and fill share on hover, owner's pick), so the cargo shows on eve
 - **Captain** (`setCaptain`, window with limits, remembered in `ship.captainLimits`): pirates / embargo /
   polluting cargo / oil, each « jamais » or « permis », longest voyage (`MAX_DAYS_CHOICES`), cash trade budget without loans
   (`TRADE_CHOICES`, up to « sans limite », `NO_LIMIT`: owner's pick 2026-12-31, at 10 M$ ten of the 22 models could never fill the 40 % of the hold
-  `jobOptions` asks for; whatever the limit he spends at most `tradeShare` 80 % of the cash left once a full tank, `keepDays` 30 days of
-  the ship's costs and `keepCash` 300 k$ are set aside, and never borrows), repair threshold (`REPAIR_CHOICES`), « Chercher du travail autour » (`search`, `SEARCH_CHOICES` 0 / 3 / 7 / 15 / 30 days at
+  `jobOptions` asks for; he may sail on credit for the fuel like any ship; whatever the limit he spends at most `tradeShare` 80 % of the cash left once a full tank, `keepDays` 30 days of
+  the ship's costs and `keepCash` 300 k$ are set aside, and never borrows to trade), repair threshold (`REPAIR_CHOICES`), « Chercher du travail autour » (`search`, `SEARCH_CHOICES` 0 / 3 / 7 / 15 / 30 days at
   sea empty, default 15, 7 before v0.116) and « Marchandise préférée » (`favour`, a good the ship can carry today, `favourChoices`; none by
   default). `captainStep` scores options with the AI's own `jobOptions` and `bestOutlet`
   (see [16](16-ai.md)) with no estimation noise and no cargo loan, filtered by the limits, hostile ports, paid pirates

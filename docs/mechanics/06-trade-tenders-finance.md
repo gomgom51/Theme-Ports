@@ -17,7 +17,7 @@ and good is remembered for the session (`app.form.tradeQty`).
 **The voyage is paid first** (owner's pick 2026-12-22): fuel, canals, crew and fixed costs until the sale are taken from the cash
 before the goods (`tripCash`). The slider starts at the most that still leaves them (`paidMax`), and so does « Max, voyage payé »
 (it replaced « Max comptant », which could leave a ship at the quay with no money for fuel). Past that, a ⛽ line says how much is missing
-(`shortCash`) and « Acheter » is no longer the main button: a warning, not a lock.
+(`shortCash`; « the ship couldn't leave » only when the credit left can't pay the fuel either) and « Acheter » is no longer the main button: a warning, not a lock.
 « ⛽ Plein + max comptant » (owner's pick 2026-12-21, one chip per good, after « Max, voyage payé »; `refuelChip`): the fuel bought
 at departure is paid in cash too (`actions.launch`).
 One click fills the tank (or battery, 🔋) here in cash at this port's price (`act.buyFuel`, pump sound), then sets that
@@ -223,7 +223,9 @@ were left at 6 days then; since 2026-12-04 they stay 21–35 days like lots ([10
 - Closed tenders stay visible 5 days. When one closes (full or expired) it counts for the "L'ami des villes" record
   of the company that delivered the most into it (`tender.by`, at least 25 % of the quantity; [15](15-victories-honours.md)).
 - **A reason** (owner's design): each tender carries `why` and `thanks` drawn from `TENDER_WHY` per good (a mill
-  restocking, a bridge being built…), said in the announcement and on the card ("Pourquoi : …"). A few reasons are a
+  restocking, a bridge being built…), said in the announcement and on the card ("Pourquoi : …"). A seasonal reason (`season`: the
+  holidays, the coal and gas stocks before winter) is only drawn when the tender opens and closes within its months (`TENDER_SEASON`, by the port's
+  latitude: no winter in the tropics); another reason covers the rest of the year, and a second call (`thanksAgain`) drops a past season's thanks. A few reasons are a
   city in need (`need`: flour reserves at their lowest, flooded districts, empty markets after a storm; clean goods
   only). Serving one brings the city's thanks once per company and tender (`t.thanked`): news "X remercie Y : …" and a
   `thanks` note (toast; for a city in need, the aid quay scene titled "X vous remercie"), and a city in need adds

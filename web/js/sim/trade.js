@@ -16,7 +16,7 @@ import { GOODS, OIL_GOODS, isCleanGood } from '../data/goods.js';
 import { embargoOn, SHADY_PORTS, customsLevel, gangName } from '../data/sanctions.js';
 import { traderNameFor } from '../data/names.js';
 import { sequelWarn } from '../data/sequels.js';
-import { HOURS_PER_DAY, clamp, formatDate } from './util.js';
+import { HOURS_PER_DAY, clamp, dateOf, formatDate } from './util.js';
 import * as eco from './economy.js';
 import { news, portName, companyOf, shipLog, book, loanOwedAt, loanFeeAt, loanInterestAt, LOAN_FEE, creditRoom, earnTrust, earnVirtue, VIRTUE_SOURCES, repeatShare, standing } from './core.js';
 import { isSeasonal } from './ice.js';
@@ -72,27 +72,42 @@ export const TENDER = {
 };
 // Pourquoi une ville lance un appel d'offres (dit sur la carte et dans les nouvelles), et le remerciement qui
 // suit chaque livraison. need : la ville est dans le besoin, la servir rapporte aussi un peu de vertu
-// (VIRTUE_SOURCES.tenderNeed) ; jamais pour une marchandise fossile ou polluante.
+// (VIRTUE_SOURCES.tenderNeed) ; jamais pour une marchandise fossile ou polluante. season : cette raison et son merci ne se disent que
+// si l'appel s'ouvre et se ferme dans les mois de TENDER_SEASON ; sa voisine sans saison prend le relais le reste de l'année.
 const TENDER_WHY = {
   cereales: [{ why: 'les réserves de farine sont au plus bas', thanks: 'les boulangeries ont de nouveau de la farine', need: true }, { why: 'les minoteries refont leurs stocks', thanks: 'les minoteries tournent à plein' }],
   minerai: [{ why: 'une nouvelle aciérie démarre', thanks: 'les hauts-fourneaux sont allumés' }],
-  charbon: [{ why: 'la centrale électrique veut ses réserves avant l\'hiver', thanks: 'la centrale passera l\'hiver' }],
+  charbon: [{ why: 'la centrale électrique veut ses réserves avant l\'hiver', thanks: 'la centrale passera l\'hiver', season: 'winter' }, { why: 'la centrale électrique n\'a plus que quelques jours de charbon', thanks: 'la centrale tourne à plein' }],
   engrais: [{ why: 'les agriculteurs attendent l\'engrais avant les semis', thanks: 'les semis se feront à temps' }],
   brut: [{ why: 'la raffinerie tourne à vide', thanks: 'la raffinerie redémarre' }],
   raffines: [{ why: 'les stations-service sont à sec', thanks: 'les pompes sont de nouveau pleines' }],
-  manufactures: [{ why: 'les magasins se préparent pour les fêtes', thanks: 'les rayons sont pleins pour les fêtes' }],
+  manufactures: [{ why: 'les magasins se préparent pour les fêtes', thanks: 'les rayons sont pleins pour les fêtes', season: 'holidays' }, { why: 'les rayons des magasins se vident', thanks: 'les rayons sont de nouveau pleins' }],
   machines: [{ why: 'une usine s\'équipe', thanks: 'la nouvelle usine démarre' }],
   acier: [{ why: 'un grand pont est en chantier', thanks: 'le chantier du pont avance' }],
   cafe_cacao: [{ why: 'les torréfacteurs sont à court', thanks: 'les cafés de la ville sont servis' }],
   bois: [{ why: 'des quartiers inondés sont à reconstruire', thanks: 'la reconstruction avance', need: true }, { why: 'le bâtiment manque de bois', thanks: 'les chantiers reprennent' }],
   chimie: [{ why: 'les usines chimiques manquent de matière', thanks: 'les usines chimiques tournent' }],
   gpl: [{ why: 'les foyers manquent de bouteilles de gaz', thanks: 'les foyers ont de quoi cuisiner' }],
-  gnl: [{ why: 'le réseau de gaz est bas avant l\'hiver', thanks: 'le réseau de gaz est plein pour l\'hiver' }],
+  gnl: [{ why: 'le réseau de gaz est bas avant l\'hiver', thanks: 'le réseau de gaz est plein pour l\'hiver', season: 'winter' }, { why: 'le réseau de gaz manque de pression', thanks: 'la pression est revenue dans le réseau de gaz' }],
   vehicules: [{ why: 'un grand concessionnaire ouvre', thanks: 'le concessionnaire a ses voitures' }],
   camions: [{ why: 'la ville renouvelle ses bus', thanks: 'les nouveaux bus roulent' }, { why: 'un grand chantier attend ses engins', thanks: 'les engins sont au travail' }],
   fruits: [{ why: 'les marchés sont vides après une tempête', thanks: 'les étals sont de nouveau pleins', need: true }],
   colis: [{ why: 'une centrale électrique est en construction', thanks: 'la centrale sort de terre' }],
 };
+
+// Du premier au dernier mois (1 à 12) où une raison de saison se dit, selon la latitude du port ; null : jamais (pas d'hiver sous les
+// tropiques). Essai du 2027-01-01 : « les magasins se préparent pour les fêtes », un 9 janvier.
+const TENDER_SEASON = { holidays: () => [9, 12], winter: (lat) => (Math.abs(lat) < 23.5 ? null : lat > 0 ? [8, 12] : [2, 6]) };
+function inSeason(r, port, from, until) {
+  const S = !r.season || TENDER_SEASON[r.season](PORTS[port].lat), a = dateOf(from), b = dateOf(until);
+  return S === true || (!!S && a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() + 1 >= S[0] && b.getUTCMonth() + 1 <= S[1]);
+}
+export const tenderWhys = (port, good, from, until) => (TENDER_WHY[good] || [{ why: null, thanks: null }]).filter((r) => inSeason(r, port, from, until));
+// Le merci d'un second appel (sim/sequels.js) : celui du premier, sauf si sa saison est passée.
+export function thanksAgain(port, good, thanks, from, until) {
+  const was = (TENDER_WHY[good] || []).find((r) => r.thanks === thanks);
+  return was && !inSeason(was, port, from, until) ? tenderWhys(port, good, from, until)[0].thanks : thanks;
+}
 
 // L'oreille des villes (port d'attache, home.js) : un nouvel appel d'offres n'est public qu'à t.pub ; avant, seule la
 // compagnie qui a cet avantage le voit (tenderLead jours d'avance). company null : ce que voit tout le monde.
@@ -218,11 +233,11 @@ function newTender(state, rng, forced = null) {
     const unit = tenderUnit(state, port, good, rng.range(TENDER.premium[0], TENDER.premium[1]));
     const qty = clamp(Math.round((G.lot * rng.range(TENDER.lots[0], TENDER.lots[1])) / 1000) * 1000, TENDER.minQty, TENDER.maxQty);
     const days = rng.int(TENDER.days[0], TENDER.days[1]);
-    const r = forced || rng.pick(TENDER_WHY[good] || [{ why: null, thanks: null }]);
+    const until = Math.round(state.t + days * D), r = forced || rng.pick(tenderWhys(port, good, state.t, until));
     // L'oreille des villes, « L'ami des villes » : public seulement après l'avance de la compagnie qui en a (la plus
     // grande s'il y en a plusieurs). told : les compagnies déjà prévenues en privé.
     const lead = Math.max(0, ...state.companies.map((co) => (co.bankrupt ? 0 : tenderAhead(state, co))));
-    return makeTender(state, { port, good, unit, qty, pub: Math.round(state.t + lead * D), until: Math.round(state.t + days * D), why: r.why, thanks: r.thanks, need: !!r.need && isCleanGood(good) });
+    return makeTender(state, { port, good, unit, qty, pub: Math.round(state.t + lead * D), until, why: r.why, thanks: r.thanks, need: !!r.need && isCleanGood(good) });
   }
   return null;
 }

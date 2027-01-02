@@ -19,7 +19,7 @@ import { HOURS_PER_DAY, clamp, formatDate } from './util.js';
 import { news, portName } from './core.js';
 import * as eco from './economy.js';
 import { HONOURS } from './honours.js';
-import { TENDER, addTender, addLot, tenderUnit, oppsFull } from './trade.js';
+import { TENDER, addTender, addLot, tenderUnit, oppsFull, thanksAgain } from './trade.js';
 import { openAid, openRelief, aidCall } from './dark.js';
 import { regionZone } from './piracy.js';
 import { syncWorks } from './works.js';
@@ -139,8 +139,9 @@ function again(state, ctx, rng, notes, w) {
   }
   if (!canClose(state, w.port, w.good) || openAt(state, state.tenders, w.port, w.good) || !ships.some((s) => serves(s, w.port, w.good))) return false;
   const qty = clamp(Math.round((w.qty * SEQUEL.share) / 1000) * 1000, TENDER.minQty, TENDER.maxQty);
-  addTender(state, { port: w.port, good: w.good, qty, asked: w.qty, unit: tenderUnit(state, w.port, w.good, TENDER.premium[1]), until: Math.round(state.t + rng.int(...TENDER.days) * D),
-    why: SEQUELS[w.good].still, thanks: w.thanks, need: w.need, step: 'again' }, notes);
+  const until = Math.round(state.t + rng.int(...TENDER.days) * D);
+  addTender(state, { port: w.port, good: w.good, qty, asked: w.qty, unit: tenderUnit(state, w.port, w.good, TENDER.premium[1]), until,
+    why: SEQUELS[w.good].still, thanks: thanksAgain(w.port, w.good, w.thanks, state.t, until), need: w.need, step: 'again' }, notes);
   return true;
 }
 // La suite d'une affaire réussie : la première que ce port permet et qu'un navire de la compagnie peut porter.

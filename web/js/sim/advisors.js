@@ -17,11 +17,11 @@ import { HOURS_PER_DAY, dateOf, formatDate, monthIndex } from './util.js';
 import { ADVISOR_LINES, SHARED } from '../data/advisorlines.js';
 import { WARN } from '../data/advisorwatch.js';
 import { SUBJECTS } from '../data/advisorbook.js';
-import { WATCHES, watchDaily, watchAnew, warned, freightFalls, loadedRun, oneWay, rankOf } from './advisorwatch.js';
+import { WATCHES, watchDaily, watchAnew, warned, freightFalls, loadedRun, paidReturn, rankOf } from './advisorwatch.js';
 import { nearDeed, nearRecord, nearHonour, assetsLeft, landsLeft, bonusFades, stuckOn, lagFacts } from './advisorfacts.js';
 import { nextLesson, setWheels, wheelsDue, wheelsOf, wheelsOn, withoutWheels, yearsDone } from './wheels.js';
 import { cheersDaily, passCheers, cheered, praiseLine, CHEER, monthsLeft, heldMonths } from './advisorcheer.js';
-import { netWorth, assetWorth, shipsOf, ownShips, activityOf, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit, loanRate, dry, repCap, TRUST, activeCompanies } from './core.js';
+import { netWorth, assetWorth, shipsOf, ownShips, STANDING_DRIFT, BACK_TO_TARGET, levelOf, portName, infamyTotal, REP_BASE_CAP, FLEET, SHADOW_BANK, BANK, creditLimit, loanRate, dry, repCap, TRUST, activeCompanies } from './core.js';
 import { VICTORY, VICTORY_INFO, VICTORY_KINDS, victoryOn, victoryProgress, shadowLead, shadowReady, legendFrozen, dominationRivals, navyWon, navyLeft } from './victory.js';
 import { OFFICE_TIERS } from '../data/offices.js';
 import { ORDER, COUNCIL, orderOf, pullOf, familyOn } from './order.js';
@@ -1100,8 +1100,8 @@ export function advisorsDaily(state, notes) {
       A.done[s.key] = true;
       speak(state, notes, c, s.say(), s.label, s.go ? { go: s.go } : {});
     }
-    // Un navire « aller simple » part à vide pour la première fois : ce n'est pas une bêtise, dit une fois par partie.
-    if (fresh(A, 'oneWay') && shipsOf(state, c.id).some((s) => oneWay(s) && activityOf(s) === 'lest')) speak(state, notes, c, sayOf(A.id, 'oneWay'), 'Retour à vide');
+    // Un navire « aller simple » rentre à vide d'un contrat pour la première fois : ce n'est pas une bêtise, dit une fois par partie.
+    if (fresh(A, 'oneWay') && shipsOf(state, c.id).some(paidReturn)) speak(state, notes, c, sayOf(A.id, 'oneWay'), 'Retour à vide');
     // Leo : un record perdu (la nouvelle officielle part de sim/honours.js) ; le conseil pour le reprendre.
     const held = recordsHeld(state, c.id);
     if (A.id === 'leo') for (const rid of A.recs.filter((r) => !held.includes(r))) {

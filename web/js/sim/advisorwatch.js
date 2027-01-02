@@ -10,7 +10,7 @@
 import { HOURS_PER_DAY, dateOf } from './util.js';
 import { WARN } from '../data/advisorwatch.js';
 import { SHIP_TYPES } from '../data/ships.js';
-import { netWorth, shipsOf, ownShips, shipYield, levelOf, portName, infamyTotal, creditLimit, repCap, dry, STANDING_DRIFT, BACK_TO_TARGET, standing, fleetFree, fleetOverhead, activeCompanies, rivalsOf } from './core.js';
+import { activityOf, netWorth, shipsOf, ownShips, shipYield, levelOf, portName, infamyTotal, creditLimit, repCap, dry, STANDING_DRIFT, BACK_TO_TARGET, standing, fleetFree, fleetOverhead, activeCompanies, rivalsOf } from './core.js';
 import { BALLAST_HOLD, fixedDayCost } from './economy.js';
 import { VICTORY, VICTORY_INFO, victoryOn, victoryProgress } from './victory.js';
 import { hon, recordsHeld, recordHolder, RECORDS } from './honours.js';
@@ -87,7 +87,13 @@ export function worstShip(state, c) {
   return xs[0].f.result < 0 || xs[0].f.annual < WATCH.weak.share * mid ? { ...xs[0], mid } : null;
 }
 // Un navire dont toutes les cales sont payées pour le retour à vide (WATCH.oneWay).
-export const oneWay = (s) => SHIP_TYPES[s.type].holds.every((h) => (BALLAST_HOLD[h] || 1) >= WATCH.oneWay);
+const oneWay = (s) => SHIP_TYPES[s.type].holds.every((h) => (BALLAST_HOLD[h] || 1) >= WATCH.oneWay);
+// Le retour à vide que son contrat a payé : ce navire est en mer sans cargaison, juste après un contrat livré. Un navire qu'on vient d'acheter, ou
+// qui a vendu son pétrole au négoce, rentre à vide à vos frais (essai du 2027-01-01 : « son contrat couvrait le retour », d'un pétrolier tout neuf).
+export function paidReturn(s) {
+  const [before, now] = (s.st?.trips || []).slice(-2);
+  return oneWay(s) && activityOf(s) === 'lest' && now?.kind === 'lest' && before.kind === 'contrat' && before.rev > 0;
+}
 // Les voyages de la flotte, sans les retours à vide des navires « aller simple » : leur contrat les a déjà payés.
 const fleetTrips = (state, c) => shipsOf(state, c.id).flatMap((s) => (s.st?.trips || []).filter((tr) => !(tr.kind === 'lest' && oneWay(s))));
 const isEmpty = (tr) => tr.kind === 'lest' && !tr.colis; // un colis caché à bord, c'est un voyage qui paie

@@ -88,7 +88,14 @@ export function startBusy(state, ship, what, hours) {
 }
 
 // ---------- Carburant ----------
-export function buyFuel(state, shipId, tonnes) {
+// Ce que la banque prêterait encore : elle prête par tranches de 10 000.
+export const bankLends = (state, company) => Math.floor(creditRoom(state, company) / 10000) * 10000;
+// Ce qui peut payer du carburant : la caisse et, chez un joueur, son crédit libre, comme pour les péages et les équipages : la caisse
+// passe sous zéro et loan.coverCash emprunte ce qui manque le soir même. Avant le 2027-01-02, la caisse seule : « votre crédit libre paie
+// la suite », puis le navire restait à quai, « pas assez d'argent pour faire le plein ». L'ordinateur emprunte lui-même.
+export const fuelPurse = (state, company) => company.cash + (company.human ? bankLends(state, company) : 0);
+// cashOnly : un plein que personne n'a demandé (navires de 2030, mécaniciens experts) ne s'achète pas à crédit.
+export function buyFuel(state, shipId, tonnes, { cashOnly = false } = {}) {
   const ship = shipById(state, shipId);
   if (!ship || ship.status !== 'port') return fail('Le navire doit être au port pour faire le plein.');
   const company = companyOf(state, ship);
@@ -97,7 +104,7 @@ export function buyFuel(state, shipId, tonnes) {
   if (qty < 1) return fail(electric ? 'La batterie est déjà chargée.' : 'Les soutes sont déjà pleines.');
   const price = eco.fuelPrice(state, ship.port, ship);
   const cost = qty * price;
-  if (cost > company.cash) return fail(`Il faut ${money(cost)} pour ce plein.`, 'carburant-fonds');
+  if (cost > (cashOnly ? company.cash : fuelPurse(state, company))) return fail(`Il faut ${money(cost)} pour ce plein.`, 'carburant-fonds');
   book(state, company, -cost, 'carburant', ship);
   ship.fuel += qty;
   return { ok: true, qty, cost };
@@ -118,7 +125,7 @@ export function setAutoFuel(state, companyId, electric, cap) {
 export function autoRefuel(state, ship) {
   const cap = autoFuelCap(companyOf(state, ship), ship), price = eco.fuelPrice(state, ship.port, ship);
   const tooMuch = cap === 'borne' ? !canCharge(ship.port) : cap != null && price > cap;
-  if (!tooMuch) return buyFuel(state, ship.id, tankOf(ship));
+  if (!tooMuch) return buyFuel(state, ship.id, tankOf(ship), { cashOnly: true });
   if (cap && tankOf(ship) - ship.fuel >= 1) {
     shipLog(state, ship, cap === 'borne' ? `Pas de recharge à ${portName(ship.port)} : pas de borne ici.` : `Pas de plein à ${portName(ship.port)} : ${money(price)} la tonne, votre limite est à ${money(cap)}.`);
   }
@@ -329,10 +336,10 @@ function electricLimits(ship, to, res) {
 // et sa facture au port où il est.
 export const fuelToBuy = (ship, need) => (need > ship.fuel ? Math.min(tankOf(ship), need * 1.12) - ship.fuel : 0);
 export const fuelBill = (state, ship, need) => fuelToBuy(ship, need) * eco.fuelPrice(state, ship.port, ship);
-// La caisse ne paie pas ce carburant. Rien à acheter : même une caisse dans le rouge ne retient pas le navire.
-export const fuelTooDear = (state, ship, need) => { const bill = fuelBill(state, ship, need); return bill > 0 && bill > companyOf(state, ship).cash; };
+// Ni la caisse ni le crédit (fuelPurse) ne paient ce carburant. Rien à acheter : même une caisse dans le rouge ne retient pas le navire.
+export const fuelTooDear = (state, ship, need) => { const bill = fuelBill(state, ship, need); return bill > 0 && bill > fuelPurse(state, companyOf(state, ship)); };
 // Le plus lent de la réglette, et l'allure la plus haute (pas de 0,5 nœud) à laquelle le navire rejoint `to` d'une traite,
-// sous `speed` ; null si même la plus lente ne suffit pas. paid : et que la caisse paie le carburant qui manque. La
+// sous `speed` ; null si même la plus lente ne suffit pas. paid : et que la caisse ou le crédit paient le carburant qui manque. La
 // consommation du trajet croît avec la vitesse : on monte jusqu'à l'échec.
 export const speedMin = (T) => Math.max(6, Math.round(T.speed * 0.6));
 export function topSpeed(state, ctx, ship, to, speed, paid = false) {
@@ -359,7 +366,7 @@ function launch(state, ctx, ship, plan) {
   // sans assez d'argent, le plein automatique ordinaire prend le relais.
   if (fuelDealOn(ship) && !isElectric(ship) && ship.fuel < tankOf(ship) - 1
     && eco.fuelGap(state, ship.port, eco.fuelPriceAt(state, plan.to, p.seaDays)) >= eco.FUEL_STEPS[0]) {
-    const r = buyFuel(state, ship.id, tankOf(ship) - ship.fuel);
+    const r = buyFuel(state, ship.id, tankOf(ship) - ship.fuel, { cashOnly: true });
     if (r.ok) shipLog(state, ship, `Plein complet à ${portName(ship.port)}, une bonne affaire selon vos mécaniciens : ${money(r.cost)}`);
   }
   if (ship.fuel < p.needFuel) {
@@ -1109,7 +1116,7 @@ export function buyingPower(state, company, price) {
   const miss = Math.ceil(Math.max(0, price - company.cash) / 10000) * 10000; // la banque prête par tranches de 10 000
   // interestDay : ce que l'emprunt ajoute aux intérêts d'un jour ; heavy : il fait passer la dette dans la zone chère (core.loanRate).
   const heavy = miss > 0 && heavyDebt(state, company, company.debt + miss) && !heavyDebt(state, company);
-  return { room, miss, short: Math.max(0, miss - Math.floor(room / 10000) * 10000), interestDay: borrowCost(state, company)(miss) / 365, heavy };
+  return { room, miss, short: Math.max(0, miss - bankLends(state, company)), interestDay: borrowCost(state, company)(miss) / 365, heavy };
 }
 // Emprunter juste ce qu'il manque pour un achat (bouton « Emprunter X et acheter »).
 export function borrowFor(state, companyId, price) {

@@ -629,11 +629,11 @@ about how many new defects the voyage adds. Ships that lost a knot or more to en
 (`SOOT_KNOTS` in `ui/mapships.js`). Fuel is a graduated
 vertical tank: the blue line and arrow are what the current leg needs (at sea: `fuelToFinish`; in port with a planned
 departure: `planVoyage`), a red hatch shows the shortfall, and the caption reads "arrivée +N t", "manque N t" or "N j de
-mer". In port, when the planned departure will buy the missing fuel by itself and the cash covers it (`topUp`), nothing is red:
+mer". In port, when the planned departure will buy the missing fuel by itself and the cash or the free credit covers it (`topUp`), nothing is red:
 the caption reads "plein au départ". « Ravitaillement automatique » is only the name of the 2030 technology. Hovering gives the details (thresholds, condition on arrival, repair price here, the speed that is enough when
 short). Used in the ship sheet header (beside the picture, tonnes and capacity only), every fleet row (there the captions show only when something is wrong), and the Port call pump, where the tank
 replaces the old dial, fills with an animation, and a chip "Assez pour <port>" buys the leg's need + 12 % (the
-automatic refuel's margin, `fuelForLeg`).
+automatic refuel's margin, `fuelForLeg`). When a fill costs more than the cash, the pump says so with the loan it takes (`fuelLoan`).
 
 ## Crew levels (`CREW_LEVELS`)
 

@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-567 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+568 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -985,6 +985,7 @@ Négoce : appels d'offres des villes et financement des cargaisons
 | `OPPS` | Appels d'offres, lots soldés, lots louches, vente aux enchères, commande annulée, appels à l'aide d'urgence, récifs à replanter (sim/reefs.js) et missions spéciales de l'ordre des mers (sim/seajobs.js) : au… | `max` |
 | `TENDER` | Appels d'offres | `chance`, `max`, `premium`, `premiumMin`, `premiumMax`, `days`, `lots`, `minQty`, `maxQty` |
 | `TENDER_WHY` (inside this file only) | Pourquoi une ville lance un appel d'offres (dit sur la carte et dans les nouvelles), et le remerciement qui suit chaque livraison | `cereales`, `minerai`, `charbon`, `engrais`, `brut`, `raffines`, `manufactures`, `machines`, `acier`, `cafe_cacao`, `bois`, `chimie`, `gpl`, `gnl`… (18) |
+| `TENDER_SEASON` (inside this file only) | Du premier au dernier mois (1 à 12) où une raison de saison se dit, selon la latitude du port ; null : jamais (pas d'hiver sous les tropiques) | `holidays`, `winter` |
 | `TREND_STEP` | Tendance du cours d'ici l'arrivée, sentie par les vieux briscards (spécialité au niveau 3) : 'fixed' si l'appel d'offres prend toute la cargaison, sinon 'up' / 'flat' / 'down' selon l'écart entre le cours… |  |
 | `VERDICT` | Au départ d'une cargaison de négoce (joueur humain), le cours que les écrans montraient pour le port visé (quoteSellNow, par tonne saine, appel d'offres compris) est gardé sur la cargaison (cargo.aim) | `cuts`, `names` |
 | `LOT` | L'inverse d'un appel d'offres, à moindre enjeu : un négociant d'un port exportateur solde un petit lot à prix fixe sous le cours (surplus, commande annulée, entrepôt qui ferme) | `chance`, `max`, `discount`, `discountMin`, `discountMax`, `days`, `lots`, `minQty`, `maxQty`, `trust`, `never` |

@@ -904,7 +904,8 @@ Empty trips, the ship that earns too little and the worn ship were tips until 20
 - a voyage with a hidden parcel counts as laden (trip flag `colis`), also for the stage « Plein à l'aller et au retour » (owner's ask 2026-12-13);
 - the empty returns of one-way ships are left out of both, since their contracts already pay the way back: tankers, chemical tankers, gas carriers, reefers and car carriers, every hold at `BALLAST_HOLD` ≥
   `WATCH.oneWay` (1.3), `oneWay`; their laden trips still count. Owner, the same day: « make sure the player understands he's not doing something stupid: depending on your ship mix, it can be normal »: the
-  stage's « Comment ça marche » says which ships come back empty and why, and the first time a one-way ship sails empty (`activityOf` 'lest') the advisor says once per game why that is fine (title « Retour à vide »);
+  stage's « Comment ça marche » says which ships come back empty and why, and the first time a one-way ship sails empty right after a delivered contract (`paidReturn`; not a ship just bought, nor after oil
+  sold by trading, whose way back nobody paid) the advisor says once per game why that is fine (title « Retour à vide »);
 - « Rentabilité » (owner's ask 2026-12-09, a 6-month loss accused ships on long routes just before their freight was booked) = result since purchase, trade cargo on board at cost, per year, against the price paid
   (`shipYield` in `sim/core.js`, the same figure as Office › Results › By ship). The monthly letter has its own line for a ship that loses money, once too.
 

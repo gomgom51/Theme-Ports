@@ -329,6 +329,47 @@ const CHECKS = {
     if (late > slow * 0.15) throw new Error(`lent à la fin seulement : +${late} contre +${slow}`);
     if (hurried < slow * 0.7) throw new Error(`lent, puis pressé à la fin : +${hurried} contre +${slow}`);
   },
+  // Essai des paroles sur la v0.116 : « Ce navire rentre à vide, et c'est déjà payé ! Son contrat couvrait le retour ! », d'un pétrolier acheté la veille.
+  async '« son contrat a payé le retour » ne se dit qu\'après un contrat livré'() {
+    const said = (trips) => {
+      const st = load(), me = st.companies.find((c) => c.human), ship = st.ships.find((s) => s.status === 'sea' && !s.cargo && !s.dark) || st.ships.find((s) => s.status === 'sea' && !s.dark);
+      Object.assign(me, { bankrupt: false, cash: 1e8 }); Object.assign(me.advisor, { id: 'max', picked: true });
+      Object.assign(ship, { owner: me.id, type: 'petrolier_vlcc', cargo: null, hijacked: null, seized: null }); ship.st = { ...ship.st, trips };
+      st.ships = st.ships.filter((s) => s.owner !== me.id || s === ship);
+      const notes = []; advisors.advisorsDaily(st, notes);
+      return [...notes, ...(st.queuedNotes || [])].some((n) => /contrat couvrait le retour/.test(n.text || ''));
+    };
+    const empty = { kind: 'lest', d0: 1, rev: null };
+    same(said([empty]), false, 'dit d\'un navire sans contrat');
+    same(said([{ kind: 'negoce', d0: 0, rev: 1e6 }, empty]), false, 'dit après du négoce');
+    same(said([{ kind: 'contrat', d0: 0, rev: 1e6 }, empty]), true, 'dit après un contrat livré');
+  },
+  // Même essai : « les magasins se préparent pour les fêtes », un 9 janvier.
+  async 'les fêtes et l\'hiver d\'un appel d\'offres ne se disent qu\'en leur saison'() {
+    const { tenderWhys } = await js('sim/trade.js'), at = (m, d, y = 2027) => (Date.UTC(y, m - 1, d) - util.dateOf(0)) / 3600e3;
+    const says = (port, good, from, until) => tenderWhys(port, good, from, until).map((r) => r.why).join(' / ');
+    for (let m = 1; m <= 12; m++) for (const [port, good] of [['rotterdam', 'manufactures'], ['santos', 'charbon'], ['singapour', 'gnl']]) if (!says(port, good, at(m, 9), at(m, 9) + 60 * D)) throw new Error(`aucune raison : ${port}, ${good}, mois ${m}`);
+    same(/fêtes/.test(says('rotterdam', 'manufactures', at(1, 9), at(3, 12))), false, 'les fêtes en janvier');
+    same(/fêtes/.test(says('rotterdam', 'manufactures', at(10, 9), at(12, 12))), true, 'les fêtes en octobre');
+    same(/fêtes/.test(says('rotterdam', 'manufactures', at(12, 9), at(2, 12, 2028))), false, 'les fêtes jusqu\'en février');
+    same(/hiver/.test(says('rotterdam', 'charbon', at(3, 9), at(5, 12))), false, 'l\'hiver du Nord en mars');
+    same(/hiver/.test(says('singapour', 'gnl', at(10, 9), at(12, 12))), false, 'l\'hiver sous les tropiques');
+  },
+  // Même essai : « votre crédit libre paie la suite », puis « pas assez d'argent pour faire le plein » le même jour, 3,19 M$ de crédit libre.
+  'le crédit libre paie aussi le carburant du départ'() {
+    const go = (credit) => {
+      const st = load(), ship = st.ships.find((s) => s.status === 'port' && !s.cargo && !s.dark && !s.busyWhat && !s.plan && !s.seized), c = st.companies[ship.owner];
+      Object.assign(c, { human: true, ai: null, bankrupt: false, cash: 0 }); ship.fuel = 1; ship.orders = null;
+      c.debt = Math.max(0, core.creditLimit(st, c) - core.cargoLoans(st, c.id) - (credit ? 5e6 : 0));
+      const to = PORT_IDS.find((p) => p !== ship.port && !actions.planVoyage(st, ctx, ship, p, 12).error), debt = c.debt, r = actions.depart(st, ctx, ship.id, to, 12, true);
+      const paid = -c.cash; tick(st, ctx, D);
+      return { r, c, paid, more: c.debt - debt };
+    };
+    const a = go(true);
+    if (!a.r.ok) throw new Error(`resté à quai : ${a.r.msg}`);
+    if (!(a.paid > 0 && a.more >= a.paid - 1e4 && a.c.cash >= 0)) throw new Error(`payé ${a.paid}, emprunté ${a.more}, caisse ${a.c.cash}`);
+    same(go(false).r.why, 'carburant-fonds', 'sans crédit, le départ');
+  },
 };
 
 let failed = 0;

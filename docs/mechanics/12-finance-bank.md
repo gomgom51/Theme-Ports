@@ -99,6 +99,9 @@ largest acceptable embargo fine, the money a war room move costs (`warPrice`, 2 
   2026-12-29): a player's cash below zero is brought back by borrowing, rounded up to 10 k$, at the loan's rate, while there is room. Note `bankDraw`
   the first day, then silent until the cash has been back above `BANK.lowCash` (`company.creditOn`). Before: 20 % at once, and the bank only drew on the
   credit past `seizureLimit`, so « Repay all » cost an overdraft the next day while millions of credit stayed free. Computers borrow by themselves.
+- **Fuel too** (`fuelPurse` in `sim/actions.js`, 2027-01-02, asked by the owner after the comments test): a departure, the pump and a captain's ship may spend the cash plus
+  what the bank still lends (`bankLends`); the loan is taken that evening by `coverCash`. Before, « your free credit pays from here » was followed by a ship stuck at the quay for lack of
+  money. A full tank nobody asked for (2030 ships on arrival, expert engineers) stays in cash only (`cashOnly`). Repairs, purchases and training still need cash.
 - **The loan that repays itself** (`company.autoRepay`: 0 = off, the default, or 1, 2, 3 months; `loansMonthly`, `LOAN` in `sim/loan.js`; owner's pick
   2026-12-29): on the 1st, after the tax and the shareholders' cut, the cash above the kept part repays the loan (note `loanPaid`, a line that does not stop
   time). Kept: that many months of costs (`monthCosts`: 30 × `dayCosts`, last month's books, at least `LOAN.floor` 200 k$) **plus** what was promised to the

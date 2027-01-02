@@ -15,6 +15,7 @@ import { isEmbargoed } from '../sim/shady.js';
 import { h, money, tonnes, date, days, pctOf, payText } from './dom.js';
 import { gradeEl } from './grade.js';
 import { pro, but } from './tile.js';
+import { fuelLoan } from './shipbuy.js';
 
 // Même tampon que l'onglet Négoce : commercer avec un pays sous embargo marque le navire (règle n° 1).
 const embargoTag = (...ports) => (ports.some((p) => p && isEmbargoed(p)) ? h('span.tag.warn', { title: 'Pays sous embargo : y commercer marque le navire un an (amendes possibles dans les pays qui appliquent les sanctions).' }, '⚖ embargo') : null);
@@ -237,5 +238,5 @@ export function fuelTipLine(app, ship, a) {
   if (fuelDealOn(ship)) return h('div.card-sub', [head, ' ', h('span', 'Plein complet automatique au départ.')]);
   const want = tankOf(ship) - ship.fuel;
   return h('div.card-sub', [head, ' ', h('button.btn.pay.small', { onclick: () => app.act(() => buyFuel(app.state, ship.id, want), { sound: 'fuel' }) },
-    payText(`Faire le plein · ${tonnes(want)} · ${money(want * fuelPrice(app.state, ship.port, ship))}`, advisedTag()))]);
+    payText(`Faire le plein · ${tonnes(want)} · ${money(want * fuelPrice(app.state, ship.port, ship))}`, advisedTag())), fuelLoan(app.state, app.state.companies[ship.owner], want * fuelPrice(app.state, ship.port, ship))]);
 }

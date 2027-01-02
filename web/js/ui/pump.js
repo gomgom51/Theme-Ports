@@ -11,6 +11,7 @@ import { fuelAdvice } from '../sim/advice.js';
 import { h, money, num, pctOf, dialog, payText } from './dom.js';
 import { gaugeInfo, tankEl, animateTank, fuelForLeg } from './gauge.js';
 import { fuelTipCard, fuelPick, advisedTag } from './intel.js';
+import { fuelLoan } from './shipbuy.js';
 
 // Navires de 2030 et après : le prix au plus de leur plein automatique, le même pour toute la flotte (actions.autoRefuel).
 function autoLine(app, ship) {
@@ -75,8 +76,11 @@ function pumpEl(app, ship, { tip = null, onDone = null } = {}) {
     payText(electric && !x.leg ? `${x.label} · ${money(x.want * price)}` : `${x.label} · ${qty(x.want)} · ${money(x.want * price)}`, i === advised ? advisedTag() : null)));
   btns.forEach((b, i) => b.addEventListener('click', () => fill(fills[i].want, btns)));
   const chips = fills.length ? h('div.chips', btns) : h('p.muted', electric ? 'Batterie chargée.' : 'Soutes pleines.');
+  // Un plein plus cher que la caisse : le crédit paie le reste (act.fuelPurse). Le prêt du plus gros que la banque permet.
+  const company = state.companies[ship.owner], onLoan = fills.map((x) => x.want * price).filter((bill) => bill > company.cash && bill <= act.fuelPurse(state, company));
+  const credit = onLoan.length ? h('div.small', [`Votre caisse : ${money(company.cash)}. Pour ${money(Math.max(...onLoan))} de carburant :`, fuelLoan(state, company, Math.max(...onLoan))]) : null;
   // Soutes pleines : la carte ne reste que pour la case du plein automatique (niveau 3).
-  return h('div', [h('div.pump', [gauge, screen]), tip ? fuelTipCard(app, ship, tip) : null, chips, autoLine(app, ship)]);
+  return h('div', [h('div.pump', [gauge, screen]), tip ? fuelTipCard(app, ship, tip) : null, chips, credit, autoLine(app, ship)]);
 }
 
 // La pompe en fenêtre, depuis la cuve de l'en-tête (au port).
