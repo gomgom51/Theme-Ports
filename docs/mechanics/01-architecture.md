@@ -37,6 +37,7 @@ tools/                   generators: build_world, build_distances, build_countri
                          code-check (guard: storage, formats, dead code; code-shape: sizes, imports, styles; rules in docs/code-health.md),
                          qa/ (the QA robots Marathon, Gremlin, Saboteur; docs/testing/qa.md),
                          speed (how fast the game runs, one version against another; docs/code-health.md),
+                         approvals (at release: which PRs carry the owner's yes, and which stay out; CLAUDE.md),
                          save-fixture (makes a test save from any version of the game),
                          map/textures.py (the map style textures in web/cartes/: sources and commands at its top)
 docs/mechanics/          this reference
