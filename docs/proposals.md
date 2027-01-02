@@ -19,7 +19,8 @@ node tools/propose/propose.mjs build <folder>            # checks, assembles <fo
    an earlier version gone) and prints two pictures of the page. Look at them, and at the pictures in `shots/`, before anything else.
 3. **Publish** the files of `<folder>/publish.json` with `publish_files` (title = the page's title, icon `picture`), then `declare_capabilities`:
    `{"comments":{},"db":{"rules":[{"path":"answers","read":"view","write":"admin"},{"path":"replies","read":"view","write":"admin"}]}}`.
-   Write the link in your topic note. One subject keeps **one link** from the first drawing to the release: always republish, never a second page.
+   Then `node tools/propose/propose.mjs published <folder> <link>`, each time: the tool remembers what the owner has seen. Write the link in your
+   topic note. One subject keeps **one link** from the first drawing to the release: always republish, never a second page.
 4. **Answers** reach the thread that published the page, as a comment, so the thread that owns the subject publishes it. They are saved in the page's
    database (below). The page asks the question itself: no decision card on top, one short message with the link. Write what you do about a note in `replies/<item>`.
 5. **When you redo it**, run `round` first, then shoot only the new version (`--version new`), build and republish. `round` moves what was shown to

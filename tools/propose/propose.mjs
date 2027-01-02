@@ -3,6 +3,7 @@
 //   node tools/propose/propose.mjs new <dossier> "Titre"      un dossier prêt à remplir : proposal.json (les mots) et shots.json (les photos)
 //   node tools/camera/shoot.mjs <dossier>/shots.json          les photos du vrai jeu, aujourd'hui et nouveau
 //   node tools/propose/propose.mjs build <dossier>            vérifie, assemble <dossier>/site, photographie la page, dit quoi publier
+//   node tools/propose/propose.mjs published <dossier> <lien>  après chaque publication : retient ce que Clement a sous les yeux, et le lien
 //   node tools/propose/propose.mjs round <dossier> [sujet] [--picked <option>] [--built]
 //        avant de refaire : la version montrée passe dans « 1st », « 2nd »… (Clement peut toujours y revenir), le sujet redemande un oui.
 //        --picked : l'option choisie reste seule, les autres passent aussi dans les anciennes. --built : c'est construit, la page demande l'accord final.
@@ -14,7 +15,7 @@ import { playwright } from '../qa/browser.mjs';
 
 const PAGE = fileURLToPath(new URL('page/', import.meta.url)), [cmd, folder, ...rest] = process.argv.slice(2), dir = folder && resolve(folder);
 const die = (...m) => { console.error(m.join('\n')); process.exit(1); };
-if (!['new', 'build', 'round'].includes(cmd) || !dir) die('Usage : node tools/propose/propose.mjs new|build|round <dossier> (voir l\'en-tête du fichier et docs/proposals.md)');
+if (!['new', 'build', 'published', 'round'].includes(cmd) || !dir) die('Usage : node tools/propose/propose.mjs new|build|published|round <dossier> (voir l\'en-tête du fichier et docs/proposals.md)');
 const FILE = join(dir, 'proposal.json'), BOOK = join(dir, 'shots/shots.json'), json = (f) => JSON.parse(readFileSync(f, 'utf8')), save = (f, x) => writeFileSync(f, `${JSON.stringify(x, null, 2)}\n`);
 const nth = (n) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`, optionsOf = (item) => (item.options?.length ? item.options : [{ id: 'new', name: 'New' }]);
 
@@ -31,6 +32,12 @@ if (cmd === 'new') {
 }
 if (!existsSync(FILE)) die(`${FILE} n'existe pas : commencer par « new ».`);
 const P = json(FILE), book = existsSync(BOOK) ? json(BOOK) : {};
+
+const SEEN = join(dir, 'published.json'), seen = existsSync(SEEN) ? json(SEEN) : null;
+if (cmd === 'published') {
+  const url = rest[0] || seen?.url; if (!/^https:\/\//.test(url || '')) die('Le lien de la page publiée manque.'); if (!existsSync(join(dir, 'site/proposal.json'))) die('Rien à retenir : faire « build » d\'abord.');
+  save(SEEN, { url, at: new Date().toISOString(), ...json(join(dir, 'site/proposal.json')) }); console.log(`Retenu : ${url}`); process.exit();
+}
 
 if (cmd === 'round') {
   const only = rest[0] && !rest[0].startsWith('--') ? rest[0] : null, at = rest.indexOf('--picked'), picked = at >= 0 ? rest[at + 1] : null, built = rest.includes('--built');
@@ -98,10 +105,11 @@ function fact(shots, nothing) {
   return [nothing ? 'Nothing like it in the game today.' : `Today is the game as it is now${/^v[\d.]+/.test(today) ? `, ${today.split(' ')[0]}` : ''}.`, /prototype/.test(next) ? 'New is a prototype running in the real game.' : next && 'New is the finished work, running in the real game.',
     `${seen.join(' and ')}, ${shots[0].size.replace('x', ' × ')}${shots[0].look === 'owner' ? ', your own look' : ''}${far ? ', with small differences between the two browsers' : ''}.`].filter(Boolean).join(' ');
 }
-// Rien de ce qui a été montré ne disparaît (« I cannot come back and see the previous one »).
-if (existsSync(join(site, 'proposal.json'))) for (const old of json(join(site, 'proposal.json')).items) {
+// Rien de ce qui a été montré ne disparaît (« I cannot come back and see the previous one ») : comparé à la dernière page publiée.
+for (const old of seen?.items || []) {
   const now = items.find((i) => i.id === old.id); if (!now) { warn.push(`« ${old.name} » était sur la page d'avant et n'y est plus.`); continue; }
-  for (const c of old.columns) if (!now.columns.some((x) => x.id === c.id)) bad.push(`${now.id} : « ${c.name} » a été montré et a disparu. Utiliser « round », qui garde l'ancienne version.`);
+  const due = old.columns.map((c) => (now.round > old.round && !c.old && c.id !== 'today' ? { ...c, id: `${c.id}-r${old.round}` } : c)); // ce qui était nouveau est devenu « 1st »
+  for (const c of due) if (!now.columns.some((x) => x.id === c.id)) bad.push(`${now.id} : « ${c.name} » a été montré et a disparu. Utiliser « round », qui garde l'ancienne version.`);
   if (now.round > old.round && old.sum === sum(now)) warn.push(`${now.id} : nouvelle version, mais les mêmes images que la précédente.`);
   if (now.round === old.round && now.stage === old.stage && old.sum !== undefined && old.sum !== sum(now)) warn.push(`${now.id} : les images ont changé sans « round » : Clement ne saura pas que c'est refait.`);
 }
@@ -122,11 +130,11 @@ const TY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
 const srv = createServer((q, r) => { const f = join(site, decodeURIComponent(new URL(q.url, 'http://x').pathname)); try { const b = readFileSync(f.endsWith('/') ? `${f}index.html` : f); r.writeHead(200, { 'content-type': TY[extname(f)] || (f.endsWith('/') ? 'text/html' : 'application/octet-stream') }); r.end(b); } catch { r.writeHead(404); r.end(); } });
 await new Promise((ok) => srv.listen(0, '127.0.0.1', ok)); const b = await playwright().chromium.launch(), looks = [];
 for (const w of [1400, 2560]) {
-  const p = await b.newPage({ viewport: { width: w, height: 1200 } }); p.on('pageerror', (e) => bad.push(`La page a planté : ${e.message}`)); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForTimeout(600);
+  const p = await b.newPage({ viewport: { width: w, height: 1200 } }); p.on('pageerror', (e) => bad.push(`La page a planté : ${e.message}`)); await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.addStyleTag({ content: '.say, .bar { position: static !important; }' }); await p.waitForTimeout(600); // photo d'une page entière : rien ne flotte
   for (let y = 0, h = await p.evaluate(() => document.body.scrollHeight); y < h; y += 1000) { await p.evaluate((v) => scrollTo(0, v), y); await p.waitForTimeout(60); } await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300);
   const broken = await p.evaluate(() => [...document.images].filter((i) => !i.complete || !i.naturalWidth).map((i) => i.src.split('/').pop())); if (broken.length) bad.push(`Images illisibles : ${broken.join(', ')}`);
   const f = `/tmp/pda-proposal-${basename(dir)}-${w}.png`; await p.screenshot({ path: f, fullPage: true }); looks.push(f); await p.close();
 }
 await b.close(); srv.close(); if (bad.length) die(...bad.map((x) => `✕ ${x}`));
 if (all.length > 256 || heavy > 64) warn.push(`${all.length} fichiers, ${Math.round(heavy)} Mo : publier en plusieurs fois (256 fichiers et 64 Mo par appel).`);
-console.log([...warn.map((w) => `! ${w}`), `Page prête : ${site} (${all.length} fichiers, ${heavy.toFixed(1)} Mo)`, `À regarder avant de publier : ${looks.join(' ')}`, `Fichiers à publier : ${join(dir, 'publish.json')}`, 'Première publication : publish_files, puis declare_capabilities {"comments":{},"db":{"rules":[{"path":"answers","read":"view","write":"admin"},{"path":"replies","read":"view","write":"admin"}]}}'].join('\n'));
+console.log([...warn.map((w) => `! ${w}`), `Page prête : ${site} (${all.length} fichiers, ${heavy.toFixed(1)} Mo)`, `À regarder avant de publier : ${looks.join(' ')}`, `Fichiers à publier : ${join(dir, 'publish.json')}${seen ? ` (même page : ${seen.url})` : ''}`, ...(seen ? [] : ['Première publication : publish_files, puis declare_capabilities {"comments":{},"db":{"rules":[{"path":"answers","read":"view","write":"admin"},{"path":"replies","read":"view","write":"admin"}]}}']), `Ensuite : node tools/propose/propose.mjs published ${folder} ${seen ? '' : '<lien>'}`].join('\n'));
