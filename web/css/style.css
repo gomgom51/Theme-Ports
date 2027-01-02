@@ -141,7 +141,8 @@ html.boss, html.boss * { cursor: default !important; }
    2026-12-27), ce qui ne change pas est imprimé sur le ruban ; la réputation garde son dessin. */
 :root { --drum-lip: #fffefa; --drum-rim: #c3b79c; }
 .hud {
-  --drum-lip: var(--bar-lo); --drum-rim: var(--bar-hi); --bad: #98190f; /* le creux et l'arête d'une boîte dans l'acier ; un rouge plus foncé, lisible dessus */
+  --drum-lip: var(--bar-lo); --drum-rim: var(--bar-hi); /* le creux et l'arête d'une boîte dans la matière */
+  --ink-2: #2f3d46; --bad: #86130a; --good: #0f4727; --warn: #5e3200; /* plus foncés que sur le papier : lisibles sur l'acier et le teck */
   position: fixed; top: 0; left: 0; right: 0; z-index: 10;
   height: calc(var(--hud-h) + var(--safe-t));
   padding: var(--safe-t) calc(12px + var(--safe-r)) 0 calc(10px + var(--safe-l));

@@ -109,7 +109,7 @@ export function trackText(t) {
 export const trackTag = (t) => TRACK_TAGS[t.tone];
 // Dans la barre du haut, avant la date (propriétaire 2026-12-21, « what did i chose? and how far from it I am » ; 2026-12-24,
 // « profit promise should have his own encapsulation ») : la promesse en cours sur son tambour (ui/drum.js). En haut, ce que vous avez
-// promis ; dessous, où vous en êtes, et une bande qui se remplit de la couleur de ce qui s'annonce. Il tourne quand la promesse
+// promis ; dessous, où vous en êtes, et une fine jauge de la couleur de ce qui s'annonce. Il tourne quand la promesse
 // change ou qu'elle avance d'un vrai pas (STRIDE de l'objectif) ; de jour en jour, le chiffre change sur place. Sans promesse, il
 // se referme. Clic : Bureau → Actionnaires.
 const HUD_NAMES = { profit: 'Promesse de bénéfice', respect: 'Promesse de respect', dividend: 'Promesse de dividende', honours: 'Promesse d\'honneurs' };

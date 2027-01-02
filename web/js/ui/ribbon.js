@@ -148,7 +148,7 @@ function paintContext(app, fresh) {
   el.title = [sea ? tr(`Arrivée le ${formatDate(eta)}`) : '', sea && !sail ? tr('Carburant à bord / nécessaire pour finir le voyage') : ''].filter(Boolean).join('\n');
   el.setAttribute('aria-label', [ship.name, sea ? fuel.t : '', port, when].filter(Boolean).join(', '));
   plate.show({
-    key, turn: `${ship.id}|${sea}|${at}`, paper: 'sea', pad: 12,
+    key, turn: `${ship.id}|${sea}|${at}`, paper: 'sea', icon: '🚢',
     lines: [[[{ t: ship.name, s: true }], sea ? [fuel] : []], [[{ t: `${sea ? '→' : '⚓'} ${port}`, w: 600 }, { flag: PORTS[at].flag }], when ? [{ t: when, w: 600 }] : []]],
   }, fresh);
 }

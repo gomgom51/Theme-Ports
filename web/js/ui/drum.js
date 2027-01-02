@@ -202,7 +202,7 @@ export function counter(el, px = 28) {
 //   key : dit tout ce qu'elle montre ; turn : il tourne quand celui-ci change, sinon la face est réimprimée sur place ;
 //   icon : à gauche, en grand ; lines : une ou deux, chacune une liste de morceaux, ou [morceaux, morceaux à droite] ;
 //   morceau : { t : texte, c : couleur (TONES), w : graisse, s : au pochoir, tiles : chaque chiffre sur sa plaque }, { dir, c } : flèche, ou { flag } ;
-//   fill : [part, couleur] sous la deuxième ligne ; fresh : le losange sarcelle ; pad : px avant et après (sinon 8).
+//   fill : [part, couleur], une fine jauge sous les mots ; fresh : le losange sarcelle ; pad : px avant et après (sinon 8).
 const sizeOf = (tall) => (tall < 16 ? 11.2 : tall < DRUM.tall ? 13 : 13.5);
 const fontOf = (p, px) => (p.s ? stencil(px * 1.26) : sans(px, p.w || 700));
 const gapOf = (px) => px * 0.36;
@@ -261,9 +261,9 @@ function print(g, f, w, tall, flat) {
   paper(g, w, tall);
   if (flat) leaf(g, w, tall); else { g.fillStyle = tab; g.fillRect(0, 0, w, 1); } // l'arête, vue quand il tourne
   if (f.fill) {
-    const [part, color] = f.fill, y = tall * 0.53, x = w * clamp(part, 0, 1);
-    g.fillStyle = color; g.globalAlpha = 0.42; g.fillRect(0, y, x, tall); g.globalAlpha = 1;
-    if (part > 0 && part < 1) g.fillRect(x - 1.5, y, 1.5, tall);
+    const [part, color] = f.fill, y = tall - 6.5, track = w - 2 * pad;
+    g.fillStyle = 'rgba(28, 42, 51, 0.16)'; g.fillRect(pad, y, track, 3.5);
+    g.fillStyle = color; g.fillRect(pad, y, track * clamp(part, 0, 1), 3.5);
   }
   g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   let x = pad;

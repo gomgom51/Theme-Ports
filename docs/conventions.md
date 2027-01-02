@@ -195,7 +195,9 @@ Read the bullet for what you are changing before you start; a change to one of t
   buttons »): cut from the same material (`ui/bars.js`), brushed steel unless the player picks another in the look panel (« let some people
   choose their material color and type »: navy grey, harbour green, white liner, rusty plate, teak deck, varnished mahogany). They meet in a rounded corner.
   On both, white and raised = you press it, pressed in and navy = it is open. On a dark material (`deep`) what is printed on the bar turns pale; the keys,
-  tiles and news boxes never change with the material.
+  tiles and news boxes never change with the material. **Nothing in a material may cross the words** (2027-01-02: the white liner's red line was
+  « colliding with everything », the teak's joints were « unbalancing the top ribbon »): no line, no joint; the teak is one wide board, the rust eats in
+  from the edges and runs down. The status colours printed on the bar are darker than on paper (`.hud` in `style.css`): readable on steel and teak.
 - Control panel (right of the map, `ui/rail.js`, `ui/railkeys.js`, `ui/railart.js`, owner's picks 2026-12-23 and 2027-01-02): part of the ship's machinery, never an
   object standing on the map (a lighthouse, a crane remote: « it's a world map level, it doesn't work if we itemize »), and no brass on the default steel
   (« the brass is loading the interface »). Seven white keys like the speed buttons, the name under the key, never on it (readability). **The picture is
@@ -217,12 +219,13 @@ Read the bullet for what you are changing before you start; a change to one of t
   roll**: one drum of one or two lines behind its glass for a news item, the promise, the selected ship (owner, 2026-12-27: « B's is
   perfect »; 2026-12-29: « the news can stay as drums »). The
   paper is always white; one solid tab on its left, the icon in white on it, says what it means for the player: green pays, red costs, grey good to know,
-  navy your own ship (2027-01-02, after « the green, blue and white mixes are not really helping »); without an icon, a narrow band. One
+  navy your own ship, with a 🚢 (2027-01-02, after « the green, blue and white mixes are not really helping »); without an icon, a narrow band. The promise
+  fills a thin gauge under its words, never the box itself: half a green box read as a green tab. One
   piece of information = one drum: icon, words, arrows and days turn together, so they are never split. The money is the biggest thing on
   the left, the debt under the name is plain print, with a thin bar up to the credit limit and what is left to
   borrow (his pick 2026-12-29). The reputation zone is not on drums: it is printed, set apart from the money by three rivets in a
-  column (« one line of poincons », 2027-01-01), two named bars and the star at the end of the shorter one (his pick 2026-12-24, [13](mechanics/13-reputation.md)), in the
-  cream of the menus with an ink outline (2027-01-02: white « doesnt seem to work »); its width is fixed and it may not push the news. What you
+  column (« one line of poincons », 2027-01-01), two named bars and the star at the end of the shorter one (his pick 2026-12-24, [13](mechanics/13-reputation.md)),
+  gold like every ★ of the game, with an ink outline (2027-01-02, after trying white and cream: « it needs to be golden »); its width is fixed and it may not push the news. What you
   press (📰, the four time keys, ☰) is a raised white key, its picture in ink; the speed in use is a navy key pressed in, the default speed has a red line at its foot.
   Nothing appears or disappears out of thin air: a drum turns, a tile flips, a box opens or closes pushing its neighbours (`drum`, `unroll`), and changes in place
   with animations off. A sound only for a big sum and for each day, at every speed (owner, 2026-12-30), softer at speed 3; never on top of another sound: what brings the money is heard first

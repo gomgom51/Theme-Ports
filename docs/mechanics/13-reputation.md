@@ -184,7 +184,7 @@ you know what it represents »; drawing `confiance` in `tools/icons/icons.mjs`).
 
 Top bar (`ui/respect.js` `paintRespect`, owner's pick 2026-12-24; his ask: « help players understand how respect works from the
 first sight, without explaining it. i also want those values to be understood »): two named bars, 🤝 Confiance and 💚 Vertu, ten
-cells each, and the cream ★ (gold until 2027-01-02) with the reputation at the end of the **shorter** one; what the other score has beyond the star is pale,
+cells each, and the gold ★ with the reputation at the end of the **shorter** one; what the other score has beyond the star is pale,
 it does not count. A white tick stands at each cap (`trustCap` / `virtueCap`), then the score (the limiting one in red) and this month's
 change (sum of `company.standingMonth`, drift included). Under them, the reputation sentence (`repQuote`) on one line, cut with « … ».
 The star is as big as the sentence below allows (« could we have the star bigger? »: radius `R`, room for half a star kept on both

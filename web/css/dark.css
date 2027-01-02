@@ -48,7 +48,7 @@
 /* Barre du haut : sa tôle s'éteint, comme celle du panneau de commande ; ses tambours et le papier de la plume, sous une lampe,
    sont moins blancs. */
 :root, .hud { --drum-lip: #2c4159; --drum-rim: #48617b; }
-.hud { --bad: #f3857a; }
+.hud { --ink-2: #cbd4dc; --bad: #f3857a; --good: #66c78d; --warn: #e8b04f; }
 .bars-deep .hud :is(.hud-key, .speed button) { --ink: #f1ebdc; }
 .bars-deep .hud-seg i { --paper-3: #29415b; }
 .drum canvas, .hud-paper { filter: brightness(0.82); }
