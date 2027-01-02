@@ -15,7 +15,7 @@ tender ban, auction ban or sanctioned cargo for them. The base list keeps the ga
 their perks, the shadow lender and the shadow victory's four countries. A contract keeps the embargo status it was
 signed with (`c.embargo`: a mark only if it was signed under embargo, rule 1).
 
-- Trading with an embargoed country (buy, sell, contract from/to, cargo loan from its lenders) calls
+- Trading with an embargoed country (buy, sell, contract from/to; not a cargo loan from its lenders since 2027-01-02) calls
   `taintShip`: `ship.taint = {t, port, value, days}` (value accumulates) for `TAINT_DAYS` 365; the length is stored on
   the mark (`days`, `taintEnd`; until 2026-12-20 the holder of « Briseur d'embargo » got 182 days, its advantage is now
   the blacklist pass below, [15](15-victories-honours.md)). Also counts
@@ -32,7 +32,8 @@ signed with (`c.embargo`: a mark only if it was signed under embargo, rule 1).
   ship already marked), and so does a dubious lot sold there (`dubiousBuyCard`), whose purchase marks the ship without the window below.
   Two more since his next yes (2027-01-02), `embargoLine` in `ui/panel-ship-kit.js`: the card of the goods on board when they can be sold in an embargoed
   port, and each « Charger » key of a warehouse in an embargoed home port (ship's tabs and port page), which marks the ship without the window below.
-  Not in the card: a cargo loan from the lenders of an embargoed port adds its amount to the marked value on top of the goods (`buyCargo`).
+  A cargo loan from the lenders of an embargoed port no longer adds its amount on top of the goods it pays for (owner's pick 2027-01-02): the card is
+  always the whole count. The « Briseur d'embargo » misdeed counts the same value, so it no longer counts the loan either.
 - Why do it: embargoed ports pay imports ×1.08, sell exports ×0.95 (thin markets move fast),
   freight ×1.25, generous cargo loans (LTV 0.9 at 30 %), dark jobs, oil contracts during the refinery crisis. Selling
   there again and again with a profit brings in the city's gang (« The partnership » below, 2026-12-21).

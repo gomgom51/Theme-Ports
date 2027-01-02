@@ -92,8 +92,8 @@ first, at the lot's fixed price and outside the market (no price impact, no stoc
 `quoteTrade(buy)` (market impact included) × (1 − family discount 5 % at a family home); plus handling cost.
 A grade-A home good ([03](03-home-ports.md)) is marked `cargo.grade` and sells for that much more anywhere.
 Effects: `applyTrade` on the market part (price up, stock down), `takeLot` on the lot part, cash out
-(`achats`), cargo `{good, qty, hold, cost, boughtAt, loan}`, embargo taint (port, and lender port if
-embargoed), loading time.
+(`achats`), cargo `{good, qty, hold, cost, boughtAt, loan}`, embargo taint (the port of purchase, never the
+lender's), loading time.
 
 ## Selling (`quoteSale` → `sellCargo`)
 
@@ -347,7 +347,7 @@ owed(t) = amount + amount × rate × max(1, days)/365              (simple inter
 
 - Term 60 days. Unsold at term → becomes bank debt + 5 % fee (`loansDaily`, warned 7 days before).
 - Ship lost (sunk, seized, abandoned) → the loan becomes bank debt (`removeShip`).
-- Borrowing from an embargoed port's lenders taints the ship.
+- Borrowing from an embargoed port's lenders does not mark the ship: only the goods count (owner's pick 2027-01-02, [11](11-grey-black-trade.md)).
 - Cargo loans subtract from net worth and from net cash (takeovers).
 - AI weighs financed plans with `AI_CAPITAL_COST` (40 %/yr opportunity cost on locked cash).
 
