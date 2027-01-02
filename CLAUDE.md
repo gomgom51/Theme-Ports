@@ -8,6 +8,9 @@ UI (a button, tab or panel that moves), or adds a code file updates the matching
 same PR, or says in the PR body why none is needed (PR template checkbox). At release, the bundle thread checks
 every included PR for this and fixes small gaps in the bundle.
 
+**Showing something to the owner** (an idea, a drawing, a finished screen, a film, a sound, a text): always with the shared proposal page and the
+camera that photographs the real game, `docs/proposals.md`. Never write another review page, and never take « build it » for an approval.
+
 **Changelog (owner's rule):** every release bundle adds its entry to `docs/changelog.md`: what is new and every bug
 fix (symptom for the player, cause, guard against a repeat). A screen whose words changed says how many it had before
 and after, in one short line (owner's pick 2026-12-29, `docs/conventions.md`).
