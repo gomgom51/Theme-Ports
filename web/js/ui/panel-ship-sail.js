@@ -51,6 +51,7 @@ import { reefDetour } from './reefs.js';
 import { isStrict, riskLines } from './risk.js';
 import { routeChip } from './route.js';
 import { shadyLines } from './shady.js';
+import { fuelLoan } from './shipbuy.js';
 import { stopFromMap } from './stoprow.js';
 import { errandTick, grainCity, grainCityLine, voteCity } from './summerkit.js';
 import { briefWarning } from './summersea.js';
@@ -138,9 +139,9 @@ export function departTab(app, ship) {
     const est = tripEstimate(app, ship, dest, speed, 0, null);
     app.setPreview(est.route || null);
     const toBuy = est.needFuel ? act.fuelToBuy(ship, est.needFuel) : 0, fuelPrice = eco.fuelPrice(state, ship.port, ship);
-    // Pas de quoi payer ce carburant (ou plus loin que les soutes à cette allure) : l'allure qui passe, en un bouton. Occupé, il
+    // Ni la caisse ni le crédit ne paient ce carburant (ou plus loin que les soutes à cette allure) : l'allure qui passe, en un bouton. Occupé, il
     // ne part que plus tard : la caisse peut se remplir d'ici là.
-    const cash = company.cash, broke = !est.error && autoRefuel && act.fuelTooDear(state, ship, est.needFuel);
+    const purse = Math.max(0, act.fuelPurse(state, company)), broke = !est.error && autoRefuel && act.fuelTooDear(state, ship, est.needFuel);
     const slow = broke || (est.error && est.needFuel != null) ? act.topSpeed(state, ctx, ship, dest, speed, true) : null;
     const charge = (t) => pctOf(t / tankOf(ship)); // batterie d'un navire électrique
     sailCard = h('div.card.highlight.sail-card', { 'data-search': inList ? searchText(dest) : null }, [
@@ -161,8 +162,9 @@ export function departTab(app, ship) {
           contract ? h('br') : null,
           contract ? h('span', { class: est.eta > contract.deadline ? 'neg' : 'pos' }, est.eta > contract.deadline ? `Attention : arrivée après le délai du ${date(contract.deadline, true)}` : `Dans les délais (avant le ${date(contract.deadline, true)})`) : null,
         ]),
-        broke ? h('div.card-why', slow != null ? `Votre caisse (${money(cash)}) ne paie pas ce carburant : ralentissez à ${num1(slow)} nœuds, il en brûlera moins.`
-          : ship.cargo && !contract ? `Votre caisse (${money(cash)}) ne paie pas ce carburant, même au plus lent : revendez la cargaison ici (Négoce), ou empruntez au Bureau.` : `Votre caisse (${money(cash)}) ne paie pas ce carburant, même au plus lent : empruntez au Bureau.`) : null,
+        est.error || !autoRefuel ? null : fuelLoan(state, company, toBuy * fuelPrice), // ce que le crédit en paiera, dit avant le départ (règle n° 1)
+        broke ? h('div.card-why', slow != null ? `Caisse et crédit (${money(purse)}) ne paient pas ce carburant : ralentissez à ${num1(slow)} nœuds, il en brûlera moins.`
+          : ship.cargo && !contract ? `Caisse et crédit (${money(purse)}) ne paient pas ce carburant, même au plus lent : revendez la cargaison ici (Négoce).` : `Caisse et crédit (${money(purse)}) ne paient pas ce carburant, même au plus lent : attendez un paiement, ou vendez un navire.`) : null,
         est.error ? null : h('div.risk-box.compact', [reefDetour(state, ctx, ship, dest), ...darkLines(state, ship, dest), ...iceLines(state, ship, dest, est), ...riskLines(state, ship, { seaDays: est.seaDays, to: dest, route: est.route }).slice(ship.condition >= 40 ? 1 : 0), piracyLine(ship, est.route, speed, state.companies[ship.owner], orderK(state, 'pirates'), piracyNow(state, ship), app), patrolLine(ship, est.route, speed), ...shadyLines(state, ship, dest, { general: false }), portStormText(state, dest) ? h('div.risk-line.warn', portStormText(state, dest)) : null]),
         est.error || onOrders(ship) ? null : viktorBlock(app, ship, dest, { route: est.route, speed, seaDays: est.seaDays }), // ce que Viktor Grom sait de ce voyage (ui/viktorcall.js)
         T.sail ? null : h('label.check', [

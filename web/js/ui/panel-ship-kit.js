@@ -219,12 +219,12 @@ export function tripCash(state, ship, est) {
   const fuel = act.fuelBill(state, ship, est.needFuel);
   return { fuel, total: est.cost - est.fuelCost + fuel + (est.escortOut || 0) };
 }
-// Caisse trop courte une fois la cargaison payée (left : ce qu'il en reste) : le navire resterait à quai, faute de carburant,
+// Caisse trop courte une fois la cargaison payée (left : ce qu'il en reste ; credit : ce que la banque prêterait encore, qui paie le carburant) : le navire resterait à quai, faute de carburant,
 // ou le voyage finirait à découvert. null : tout est payé. Dit avant l'achat (règle n° 1 ; essai de la première heure,
 // 2026-12-22 : « Max comptant » laissait le navire chargé à quai, sans un sou pour partir).
-export function shortCash(left, trip) {
+export function shortCash(left, trip, credit) {
   if (left == null || left >= trip.total) return null;
-  return trip.fuel > 0 && left < trip.fuel ? `Il vous resterait ${money(left)}, et le carburant du voyage coûte ${money(trip.fuel)} : le navire ne pourrait pas partir`
+  return trip.fuel > 0 && left + credit < trip.fuel ? `Il vous resterait ${money(left)}, et le carburant du voyage coûte ${money(trip.fuel)} : le navire ne pourrait pas partir`
     : `Il vous resterait ${money(left)}, et le voyage coûte ${money(trip.total)} avant la vente : vous passeriez sous zéro`;
 }
 // Les pirates de la route d'une destination du négoce, en une raison ; l'attaque se chiffre au survol et dans la fenêtre d'achat.

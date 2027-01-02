@@ -88,6 +88,13 @@ export function compareSets(app, typeId, used) {
 }
 
 // Un emprunt qui fait passer la dette dans la zone chère (core.loanRate) : dit avant de signer (règle n° 1).
+// Ce que la banque prête pour cette somme (act.buyingPower), et ce que ça coûte par jour : un navire, du carburant (ui/panel-ship-sail.js, ui/pump.js).
+export const loanLine = (p) => h('div', ['💳 Prêt de ', h('b', money(p.miss)), ` · ≈ ${money(p.interestDay)} d'intérêts par jour`]);
+// Du carburant que la caisse ne paie pas en entier : la ligne du prêt, et celle de la dette lourde s'il y fait entrer ; null si la caisse suffit, ou si le crédit ne suffit pas.
+export function fuelLoan(state, company, bill) {
+  const p = act.buyingPower(state, company, bill);
+  return bill > 0 && p.miss && !p.short ? h('div.card-sub', [loanLine(p), p.heavy ? heavyLine() : null]) : null;
+}
 export const heavyLine = () => h('div.warn-text', `Vous devrez plus de ${pctOf(BANK.near)} de votre plafond : tout votre prêt coûtera ${num(BANK.dear * 100)} points de plus par an.`);
 
 // Bouton d'achat du courtier : comptant ; avec un prêt de la banque (« Emprunter X et acheter ») ;
@@ -106,7 +113,7 @@ export function purchase(app, price, order = false) {
   if (!p.miss) return out({ ok: true, loan: false, label: verb, dialogLabel: `${verb} · ${money(price)}`, why: h('div.card-sub.buy-why', left) });
   if (!p.short) {
     const label = order ? `Emprunter ${money(p.miss)} et commander` : `Emprunter ${money(p.miss)} et acheter`;
-    return out({ ok: true, loan: true, label, dialogLabel: label, why: h('div.card-sub.buy-why.loan', [h('div', ['💳 Prêt de ', h('b', money(p.miss)), ` · ≈ ${money(p.interestDay)} d'intérêts par jour`]), left]) });
+    return out({ ok: true, loan: true, label, dialogLabel: label, why: h('div.card-sub.buy-why.loan', [loanLine(p), left]) });
   }
   const profit = bookTotal(company.lastMonth), months = profit > 0 ? Math.ceil(p.short / profit) : 0;
   return out({ ok: false, label: verb, why: h('div.card-sub.buy-why', ['🔒 Il manque ', h('b', money(p.short)), ' même avec le crédit', months ? h('span.muted', ` · ≈ ${months} mois de bénéfices`) : null]) });

@@ -203,7 +203,7 @@ function sail(state, ctx, ship, to, speed, call) {
   const p = act.planVoyage(state, ctx, ship, to, speed);
   if (p.error) { call(p.error.replace(/\.$/, '').toLowerCase()); return false; }
   const fuel = Math.max(0, Math.min(tankOf(ship), p.needFuel * 1.12) - ship.fuel) * eco.fuelPrice(state, ship.port, ship);
-  if (fuel > company.cash) { call('pas de quoi payer le plein'); return false; }
+  if (fuel > act.fuelPurse(state, company)) { call('pas de quoi payer le plein'); return false; }
   const r = act.depart(state, ctx, ship.id, to, speed, true);
   if (!r.ok) { call(r.msg.replace(/\.$/, '').toLowerCase()); return false; }
   return true;
@@ -306,7 +306,7 @@ function lineStep(state, ctx, ship, o, call) {
     if (best.kind === 'contract') {
       const p = act.planVoyage(state, ctx, ship, other, o.speed);
       const fuel = p.error ? 0 : Math.max(0, Math.min(tankOf(ship), p.needFuel * 1.12) - ship.fuel) * eco.fuelPrice(state, here, ship);
-      if (fuel > company.cash) { call('pas de quoi payer le plein'); return; }
+      if (fuel > act.fuelPurse(state, company)) { call('pas de quoi payer le plein'); return; }
       const r = act.acceptContract(state, ctx, ship.id, best.c.id, { speed: o.speed, autoRefuel: true });
       if (!r.ok) call(r.msg.replace(/\.$/, '').toLowerCase());
     } else {
@@ -510,7 +510,7 @@ function captainStep(state, ctx, ship, o, call, again) {
     if (best.kind === 'contract') {
       const p = act.planVoyage(state, ctx, ship, best.c.to, T.speed);
       const fuel = p.error ? 0 : Math.max(0, Math.min(tankOf(ship), p.needFuel * 1.12) - ship.fuel) * eco.fuelPrice(state, here, ship);
-      if (fuel > company.cash) { call('pas de quoi payer le plein'); return; }
+      if (fuel > act.fuelPurse(state, company)) { call('pas de quoi payer le plein'); return; }
       const r = act.acceptContract(state, ctx, ship.id, best.c.id, { speed: T.speed, autoRefuel: true });
       if (!r.ok) call(r.msg.replace(/\.$/, '').toLowerCase());
     } else {

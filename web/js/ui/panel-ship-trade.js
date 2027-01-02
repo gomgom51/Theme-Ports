@@ -303,7 +303,7 @@ function tradeSlider(app, ship, g, full, dests) {
     const costs = q <= cashMax ? [] : loansFor(q).map((x) => { const l = loanQuote(x.amount, x.t.rate, nDays); return l.interest + l.short; });
     return costs.length ? Math.min(...costs) : 0;
   };
-  const room = purse != null ? -1 : creditRoom(state, company);
+  const lends = act.bankLends(state, company), room = purse != null ? -1 : creditRoom(state, company);
   const bankNeed = (q) => Math.max(0, Math.ceil((cost(q) * 1.01 - company.cash) / 10000) * 10000);
   const bankMax = Math.max(loanMax, maxWhere((q) => bankNeed(q) <= room));
   // Ce qui reste en caisse après l'achat, au paiement le plus simple que permet cette quantité ; null : hors de portée.
@@ -339,7 +339,7 @@ function tradeSlider(app, ship, g, full, dests) {
   const grainRow = grain.length ? h('div.tri-ports', [grainTag(state, grain[0].p, g), ...grainBtns, h('span.small.muted', 'Prix fixe : il couvre l\'achat et le voyage, rien de plus.')]) : null;
   const show = () => {
     const c0 = cost(q), d = best(q), up = Math.round((d.unit / (c0 / q) - 1) * 100), sea = Math.round(d.est.totalDays);
-    const short = shortCash(leftAfter(q), tripCash(state, ship, d.est));
+    const short = shortCash(leftAfter(q), tripCash(state, ship, d.est), lends - (leftAfter(q) - company.cash + cost(q)));
     const unsteady = d.fixed == null && !(d.covered >= q) && eco.shakenOf(state, g); // tout au prix fixe d'un appel d'offres : rien ne bouge
     qtyOut.textContent = tonnes(q); costOut.textContent = money(c0);
     route.replaceChildren(routeChip(d.p, { from: ship.port, eta: state.t + d.est.totalDays * 24, estimate: true }));
@@ -498,7 +498,7 @@ async function buyDialog(app, ship, g, q, dests, to = dests[0].p) {
     const trip = tripCash(state, ship, e.d.est);
     const more = mode === 'origin' ? lent(origin) : mode === 'dest' ? lent(buyer) : mode === 'bank' ? bankNeed : 0; // ce que ce paiement ajoute à ce qu'on doit
     const heavier = company.debt + (mode === 'bank' ? more : 0) > 0 && !heavyDebt(state, company) && heavyDebt(state, company, company.debt + more);
-    short = shortCash(left, trip);
+    short = shortCash(left, trip, act.bankLends(state, company) - more);
     sync();
     // Le même résultat une fois payé le prêt choisi : ses intérêts et ses frais de prêt court.
     const L = mode === 'origin' ? finCost(origin) : mode === 'dest' ? finCost(buyer) : null, fin = L ? L.interest + L.short : 0;
