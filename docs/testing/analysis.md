@@ -96,7 +96,7 @@ The first step not cleared, each month:
 
 - Sole master: office level 3 first; then the most advanced gate among the rivals left: can act (bid or claim
   possible), cash short, no board attempt, waiting after a refusal or reprieve, rival in debt but not its top
-  attacker, shareholders would refuse / never sell, no rival small enough (with the size ratio).
+  attacker, shareholders would refuse, no rival small enough (with the size ratio).
 - The other paths: the weakest part of the closeness scale (reputation to 100, deeds k of 5, office level; records k
   of 5 held; infamy to the blacklist, gang stars, the order of the seas down to its line, the pull), then the countdown
   once every part is done.

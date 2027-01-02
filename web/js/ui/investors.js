@@ -20,14 +20,14 @@ function rowOf(state, me, c) {
   return withInvestors(state, me.id, () => {
     const chk = TK.canTakeover(state, me.id, c.id), top = chk.ok ? TK.maxOffer(state, me.id, c.id) : null;
     const p = top == null ? 0 : TK.takeoverOdds(state, me, c, top).p;
-    return { c, now, then: TK.sizeRatio(state, me, c), chk, top, p, able: p > 0 };
+    return { c, now, then: TK.sizeRatio(state, me, c), chk, top, p, able: top != null };
   });
 }
 // Ce qui empêche encore l'offre, assez court pour le bout de la ligne.
 function shortWhy(chk) {
   const until = chk.wait || chk.reprieve?.until;
-  return chk.small ? 'encore trop grosse' : chk.noBuys ? 'aucune tentative de rachat' : chk.never ? 'ils ne vendraient pas' : until ? `pas avant le ${date(until, true)}` : chk.over ? 'trop de dettes après'
-    : chk.ok || chk.cash < chk.price + chk.fee + (chk.embargo?.fine || 0) ? 'encore trop chère' : 'pas aujourd\'hui'; // ok : payable, mais à un prix qu'ils refuseraient
+  return chk.small ? 'encore trop grosse' : chk.noBuys ? 'aucune tentative de rachat' : until ? `pas avant le ${date(until, true)}` : chk.over ? 'trop de dettes après'
+    : chk.ok || chk.cash < chk.price + chk.fee + (chk.embargo?.fine || 0) ? 'encore trop chère' : 'pas aujourd\'hui'; // ok : permise, mais aucun prix ne se paie
 }
 const toMarket = (app) => app.open('victory', 'domination', 'classement');
 /** fire(texte, prêt, action) : le bouton « Lancer » du QG stratégique. */
@@ -48,7 +48,7 @@ export function investorsOrder(app, fire) {
     why ? h('div.small.warn-text', why) : null,
     I ? h('button.war-chip', { type: 'button', onclick: () => toMarket(app) }, 'Voir les compagnies à vendre') : null,
     fire(why || I ? 'Lancer' : `Lancer · ${money(price)}`, !why && !I, () => ask(app, price, sum)),
-  ], 'Une fois par an. Le vote des actionnaires et vos tentatives ne changent pas.');
+  ], `Une fois par an. Votre niveau fait leur part : ${INVEST.share.map((k) => pctOf(k)).join(', ')} de votre valeur aux niveaux ${INVEST.share.map((_, i) => TK.TAKEOVER.minLevel + 1 + i).join(', ')}.`);
 }
 async function ask(app, price, sum) {
   const { state } = app, cid = app.ui.activeCompany, until = date(state.t + INVEST.days * 24, true);

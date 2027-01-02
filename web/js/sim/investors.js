@@ -4,7 +4,9 @@
 // taille arrêtait deux rachats sur trois, la trésorerie le reste ; le vote, presque jamais.
 //  Prix : OWN.share de la valeur de la compagnie, une fois par an, au niveau des rachats, jamais depuis la liste noire, à partir de la
 //    troisième année. Il se compte avec les rachats, hors du bénéfice (l'impôt, la promesse aux actionnaires).
-//  Ce qu'ils apportent : INVEST.share de votre valeur ce jour-là, pendant INVEST.days jours. Cet argent compte dans votre taille quand
+//  Ce qu'ils apportent : une part de votre valeur ce jour-là, qui grandit avec le niveau de la compagnie (INVEST.share, choix du
+//    propriétaire 2027-01-02 : « It should be less on the first years, and bigger and bigger for the later years. Probably should
+//    scale with the level » ; la moitié à tous les niveaux dans la 0.117), pendant INVEST.days jours. Cet argent compte dans votre taille quand
 //    vous visez quelqu'un, et paie ce qui vous manque pour un rachat, un seul (sim/raidmoney.js) ; ni ses frais, ni une créance.
 //    Il n'est jamais dans votre caisse : il ne compte ni au classement, ni à la banque, ni pour une promesse, et ne vous protège pas.
 //  Le rachat fait, ils repartent le jour même, remboursés avec les liquidités de la cible et ses navires que vous vendez ; ce qui manque
@@ -25,13 +27,15 @@ import { money, dec, oddsText, pctOf } from './format.js';
 const D = HOURS_PER_DAY, TOOL = 'investisseurs';
 export const INVEST = {
   name: 'Appeler des investisseurs',
-  share: 0.5,   // ils mettent la moitié de ce que vaut votre compagnie…
+  share: [0.3, 0.6, 1], // ils mettent cette part de ce que vaut votre compagnie, au niveau des rachats (TAKEOVER.minLevel), au suivant, au dernier…
   days: 90,     // …pendant trois mois
   from: 2,      // à partir de la troisième année (indice 2), comme le trésor de guerre
   aiCash: 2,    // l'ordinateur les appelle s'il a deux fois leur prix en caisse, et un rachat à faire avec eux le jour même
 };
 // Ce qu'ils mettraient aujourd'hui : compté avant de payer leur prix, le même chiffre avant et après l'appel.
-export const investMoney = (state, c) => Math.max(0, Math.round((INVEST.share * netWorth(state, c.id)) / 10000) * 10000);
+export const investMoney = (state, c) => Math.max(0, Math.round((investShare(c) * netWorth(state, c.id)) / 10000) * 10000);
+// La part de sa valeur qu'ils mettent à son niveau (sous le niveau des rachats : celle du premier, pour la feuille d'ordre).
+export const investShare = (c) => INVEST.share[Math.max(0, Math.min(INVEST.share.length - 1, levelOf(c) - TAKEOVER.minLevel))];
 const yearOf = (t) => dateOf(t).getUTCFullYear() - dateOf(0).getUTCFullYear();
 
 // Pourquoi cette compagnie ne peut pas les appeler aujourd'hui (null : elle peut).

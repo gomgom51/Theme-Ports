@@ -3,7 +3,7 @@
 **Written by `node tools/knobs.mjs`: do not edit by hand.** To improve a line, write the comment above the setting in the code (French), then run the
 tool again. `node tools/code-check.mjs` fails when a setting of the code is missing here, or when this page names one that is gone.
 
-567 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
+568 settings of the simulation (`web/js/sim`) and of its data (`web/js/data`). To find a setting from what you want to change, start with « Where do I
 change…? » in [README.md](README.md); the owner's picks behind the numbers are in each mechanic's page. Settings of the screens and of the
 drawings (`web/js/ui`) are in that same table when they are worth changing.
 
@@ -218,6 +218,8 @@ Les quatre routes des nouveaux experts (sim/brains/planner.js), une par victoire
 | `SOON` (inside this file only) | un rachat « en vue » : payable en moins de cette part d'une année de bénéfice (un mois) |  |
 | `AHEAD` (inside this file only) | il épargne pour un rachat qu'il paiera en moins de ces mois |  |
 | `WAIT` (inside this file only) | ce que garde un rachat remis d'un mois : la cible grandit, la partie avance |  |
+| `TRIES` (inside this file only) | les tentatives qu'un rachat demande (64 parties de la 0.117 : 86 offres votées, 41 acceptées) |  |
+| `DEEP` (inside this file only) | les offres d'affilée à la même compagnie qu'il prévoit, au plus |  |
 | `FLEET` (inside this file only) | il ne vend pas sa flotte pour une chance plus petite |  |
 | `FLOOR` (inside this file only) | sous cette chance, il garde sa tentative |  |
 | `LAST` (inside this file only) | …sauf pour le dernier concurrent : une tentative gardée n'y sert plus à rien |  |
@@ -757,8 +759,7 @@ Pacte des actionnaires (choix du propriétaire 2026-12-19, doc 12 « Shareholder
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `PACT` | Les réglages du pacte (doc 12, choix du propriétaire 2026-12-19 ; chiffres proposés, non mesurés) : charter / floor : la charte de l'an 1 (navires, part de la flotte que prête la banque), plancher du plafond… | `charter`, `floor`, `tiers`, `goal`, `hold`, `holdFrom`, `holdShort`, `short`, `repHigh`, `repLow`, `repKept`, `missShips`, `brokenShips`, `missBank`… (23) |
-| `REWARDS` | ce qu'une promesse tenue rapporte : des navires de plus, ou des tentatives de rachat |  |
+| `PACT` | Les réglages du pacte (doc 12, choix du propriétaire 2026-12-19 ; chiffres proposés, non mesurés) : charter / floor : la charte de l'an 1 (navires, part de la flotte que prête la banque), plancher du plafond… | `charter`, `floor`, `tiers`, `goal`, `hold`, `holdFrom`, `holdShort`, `short`, `repHigh`, `repLow`, `repKept`, `missShips`, `brokenShips`, `missBank`… (22) |
 | `PACT_KINDS` | les quatre promesses |  |
 | `KIND_NAMES` | — | `profit`, `respect`, `dividend`, `honours` |
 | `GRADE_NAMES` | « à la limite », pas « à la limite » (propriétaire 2026-12-21) | `kept`, `short`, `broken` |

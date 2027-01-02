@@ -786,16 +786,17 @@ export class Expert {
     // laquelle la promesse se chiffre (le même bénéfice pèse moins dans une compagnie qui a grandi), et porté à douze mois
     // à la première réunion (an 1, six mois).
     const stats = P.open.stats;
-    // Navires ou rachats (sim/pact.js, 2026-12-20) : le cerveau qui veut racheter (brain.reward) promet des rachats, au palier
-    // le plus haut que l'exercice clos aurait tenu ; sinon, ou s'il n'en tiendrait aucun, la promesse à navires.
-    const o = pactOutcome(c, v, pay), buys = this.brain.reward?.(this) === 'buys' ? this.buysPromise(stats, o) : null;
-    const pick = buys || { ...this.promise(stats, o, P.open.start.worth), reward: 'ships' };
+    // Navires et tentatives de rachat (sim/pact.js, 2027-01-02) : le cerveau qui veut racheter dit combien de places il change en
+    // tentatives (brain.tries), au palier le plus haut que l'exercice clos aurait tenu ; sinon, ou s'il n'en tiendrait aucun, la
+    // promesse à navires.
+    const o = pactOutcome(c, v, pay), tries = this.brain.tries?.(this) || 0, buys = tries > 0 ? this.buysPromise(stats, o, tries) : null;
+    const pick = buys || this.promise(stats, o, P.open.start.worth);
     // Promesse rompue avec une flotte au-delà de la limite où elle retombe (sim/pact.js saleDue, choix du propriétaire
     // 2026-12-23) : le conseil vend un navire et garde le prix ; il lui désigne celui qui lui rapporte le moins (cede).
     const gone = saleDue(o, meetingShips(st, c)) ? this.cede() : null;
-    if (pickPact(st, this.cid, { kind: pick.kind, tier: pick.tier, makeGood: pay, reward: pick.reward, ship: gone?.id ?? null }).ok) {
+    if (pickPact(st, this.cid, { kind: pick.kind, tier: pick.tier, makeGood: pay, tries: pick.tries, ship: gone?.id ?? null }).ok) {
       const was = v ? `promesse ${v.grade}${pay ? ' (dédommagée)' : ''}, ` : '';
-      this.note(`réunion des actionnaires : ${was}${pick.kind ? `promet ${pick.kind} (${PACT.tiers[pick.tier].id}, ${pick.reward === 'buys' ? 'rachats' : 'navires'})` : 'aucune promesse'} : limite ${c.pact.limit} navires, ${c.pact.buys} tentative(s) de rachat${c.pact.sale ? `, le conseil vend le ${c.pact.sale.name}` : ''}`);
+      this.note(`réunion des actionnaires : ${was}${pick.kind ? `promet ${pick.kind} (${PACT.tiers[pick.tier].id}, ${c.pact.tries ? `${c.pact.tries} place(s) en rachats` : 'navires'})` : 'aucune promesse'} : limite ${c.pact.limit} navires, ${c.pact.buys} tentative(s) de rachat${c.pact.sale ? `, le conseil vend le ${c.pact.sale.name}` : ''}`);
     }
   }
   // Le navire désigné au conseil quand il en vend un : celui qui a le moins rapporté depuis son achat (shipAverage, comme
@@ -842,12 +843,13 @@ export class Expert {
     }
     return { kind: null, tier: null };
   }
-  // Une promesse « rachats » : le palier le plus haut que l'exercice clos aurait tenu, dans le genre où il l'aurait tenu
+  // Une promesse qui demande des tentatives de rachat : le palier le plus haut que l'exercice clos aurait tenu, dans le genre où il l'aurait tenu
   // avec le plus de marge (ordre du plan à égalité) ; null s'il n'en tiendrait aucune.
-  buysPromise(stats, o) {
+  buysPromise(stats, o, tries) {
     const order = this.brain.promise || ['profit', 'respect', 'honours'];
     for (let tier = o.watch ? 0 : PACT.tiers.length - 1; tier >= 0; tier--) {
-      const best = order.map((kind) => ({ kind, tier, reward: 'buys', h: this.headroom(kind, tier, stats) })).filter((x) => x.h >= 1).sort((a, b) => b.h - a.h)[0];
+      if (!tierGives(this.c, tier, o, tries).buys) continue;
+      const best = order.map((kind) => ({ kind, tier, tries, h: this.headroom(kind, tier, stats) })).filter((x) => x.h >= 1).sort((a, b) => b.h - a.h)[0];
       if (best) return best;
     }
     return null;

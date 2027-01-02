@@ -66,7 +66,7 @@ const NEXT_RIVAL = {
   list: () => 'Sur la liste noire, une compagnie ne rachète ni ne brise personne.',
   pacifist: () => 'Cette compagnie ne rachète pas ses concurrents.',
   size: (n, x) => `Doit encore distancer ${n} : ${dec(x.ratio, 1)} fois sa taille, il en faut ${numMax1(TAKEOVER.size)}.`,
-  never: (n) => `${n} : ses actionnaires refuseraient même la plus forte offre.`,
+  never: (n) => `${n} : ses actionnaires refuseraient aujourd'hui même la plus forte offre.`,
   board: (n) => `Doit obtenir de son conseil une tentative de rachat pour viser ${n}.`,
   wait: (n, x) => `Nouvelle offre possible sur ${n} le ${date(x.until, true)}.`,
   cash: (n) => `Doit mettre de côté de quoi racheter ${n}.`,
@@ -107,7 +107,7 @@ const RULES = {
 };
 // Ce qui se compte sur ce chemin : [nom, nombre, survol], sur la console.
 const COUNT = {
-  domination: (state, c) => (Number.isFinite(buysLeft(c)) ? ['Tentatives de rachat', num(buysLeft(c)), 'Chaque offre ou créance use une tentative, qu\'elle aboutisse ou non. Vos actionnaires en accordent à leur réunion si vous avez tenu une promesse « rachats » ; elles restent à vous tant qu\'elles ne servent pas.'] : null),
+  domination: (state, c) => (Number.isFinite(buysLeft(c)) ? ['Tentatives de rachat', num(buysLeft(c)), 'Chaque offre ou créance use une tentative, qu\'elle aboutisse ou non. Vos actionnaires en accordent à leur réunion si vous avez tenu une promesse qui en demandait ; elles restent à vous tant qu\'elles ne servent pas.'] : null),
   reputation: (state, c) => ['Hauts faits', `${deedCount(c)} / ${VICTORY.repDeeds}`],
   legend: (state, c) => ['Records', `${legendCount(state, c)} / ${VICTORY.legendRecords}`],
   shadow: (state, c) => ['Pays acquis', `${familyIn(c).length} / ${DARK_FLAGS.length}`, 'Les pays sous embargo où un gang vous compte de la famille (✮4) : il les faut tous.'],

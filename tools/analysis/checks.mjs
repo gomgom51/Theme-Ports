@@ -40,6 +40,7 @@ export const CHECKS = {
 const AREAS = ['role', 'decisions', 'opportunities'];
 export const TIERS = ['prudent', 'ambitious', 'bold']; // les paliers du pacte (sim/pact.js PACT.tiers), dans l'ordre
 const tierName = (t) => TIERS[t] ?? t;
+const paidIn = (p) => (p.reward ?? (p.tries ? 'buys' : 'ships')); // des places changées en tentatives de rachat (reward : avant le 2027-01-02)
 // Pourquoi un navire est parti, d'après les notes du cerveau (« remplacera le X », « vendra le X : au-delà de la limite… »,
 // « vend le X pour couvrir un découvert ») : la dernière note qui le nomme avant son départ.
 const SALE_NOTES = [
@@ -126,16 +127,16 @@ export function checkCompany(data, cid) {
     if (r.len >= K.months) {
       const m = months[r.i1], P = data.pacts.filter((p) => p.cid === cid && p.promise && p.y >= months[r.i0].y - 1 && p.y <= m.y);
       const rewards = {};
-      for (const p of P) rewards[p.promise.reward] = (rewards[p.promise.reward] || 0) + 1;
+      for (const p of P) rewards[paidIn(p.promise)] = (rewards[paidIn(p.promise)] || 0) + 1;
       add('capped', 'decisions', r.len >= K.months * 2, 'Rich, but held at the shareholders\' limit', `${plural(r.len, 'month')} at its ship limit (${m.pact}) with ${m.cash - m.debt} M$ of net cash (${m.purse ?? 0} M$ saved for the plan) at the end; promises picked meanwhile: ${Object.entries(rewards).map(([k, v]) => `${v} rewarded in ${k}`).join(', ') || 'none'}.`, run(months, r));
     }
   }
   {
-    const K = CHECKS.unusedBuys, dead = ['no rival small enough', 'shareholders would refuse', 'shareholders would never sell'];
+    const K = CHECKS.unusedBuys, dead = ['no rival small enough', 'shareholders would refuse'];
     const r = longest(months, (m) => m.buys > 0 && dead.includes(m.stuck?.step));
     if (r.len >= K.months) {
       const m = months[r.i1];
-      add('unusedBuys', 'role', r.len >= K.months * 2, 'Buy attempts it could not use', `${plural(r.len, 'month')} holding ${m.buys} buy attempts from the shareholders while « ${m.stuck.step} » (${m.stuck.why}); a promise rewarded in ships would have raised its limit instead.`, run(months, r));
+      add('unusedBuys', 'role', r.len >= K.months * 2, 'Buy attempts it could not use', `${plural(r.len, 'month')} holding ${m.buys} buy attempts from the shareholders while « ${m.stuck.step} » (${m.stuck.why}); places kept as ships would have raised its limit instead.`, run(months, r));
     }
   }
   {
@@ -166,7 +167,7 @@ export function checkCompany(data, cid) {
     const K = CHECKS.promises, P = data.pacts.filter((p) => p.cid === cid && p.verdict);
     let row = 0, worst = 0, at = null;
     for (const p of P) { row = p.verdict.grade === 'kept' ? 0 : row + 1; if (row > worst) { worst = row; at = p; } }
-    if (worst >= K.row) add('promises', 'decisions', worst >= K.row + 1, 'Promises not kept in a row', `${worst} shareholders' promises in a row not kept (last: ${at.verdict.kind} ${tierName(at.verdict.tier)}, rewarded in ${at.verdict.reward}, ${at.verdict.grade}, ${at.year}).`, { y0: at.y, y1: at.y });
+    if (worst >= K.row) add('promises', 'decisions', worst >= K.row + 1, 'Promises not kept in a row', `${worst} shareholders' promises in a row not kept (last: ${at.verdict.kind} ${tierName(at.verdict.tier)}, rewarded in ${paidIn(at.verdict)}, ${at.verdict.grade}, ${at.year}).`, { y0: at.y, y1: at.y });
   }
   {
     const K = CHECKS.empty, r = longest(months, (m) => fleet(m) === 0);

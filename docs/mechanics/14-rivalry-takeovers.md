@@ -164,7 +164,8 @@ Sole Master's tool (`investisseurs`, « Appeler des investisseurs »), owner's �
 v0.116). Not balance-measured. Price, yearly limit and blacklist are those of the row (`OWN`, above).
 
 ```
-brings : half your company's worth that day (INVEST.share 0.5, investMoney, counted before the price is paid), for 90 days (days)
+brings : 30 / 60 / 100 % of your company's worth that day at office level 3 / 4 / 5 (INVEST.share, investShare; half at every level until
+         2027-01-02), counted before the price is paid (investMoney), for 90 days (days)
 when   : from January of the third year (from 2), office level 3, a takeover attempt in hand, no offer of yours waiting for its vote (`investWhy`)
 size   : their money counts in `sizeRatio` when you go after a rival, like the war chest
 pays   : only what you lack for ONE takeover's price: your war chest first, then your net cash, then them (`lentFor`, `payRaid`).
@@ -364,7 +365,8 @@ offer  : k from +20 % to +100 % above net worth, steps of 10 % (offerMin, offerM
 price  : max(1 M$, netWorth(target)) × (1 + k) × (1 − hub discount), never below net worth   (takeoverPrice)
          paid in cash only if the shareholders accept
 fee    : 3 % × max(1 M$, netWorth(target)) per try, paid at once, lost either way (fee, takeoverFee; books 'rachats')
-odds   : clamp(0.8 k − shield(rep(target)) − shield(infamy(target)) + 0.2 (rep(buyer)/100 − 0.5) − 0.005 infamy(buyer), 0, 0.9)
+odds   : clamp(0.8 k − shield(rep(target)) − shield(infamy(target)) + 0.2 (rep(buyer)/100 − 0.5) − 0.005 infamy(buyer) + 0.1 refused, 0, 0.9)
+         refused = this buyer's offers these shareholders already turned down (odds.worn, refusedBy, company.swayed), for the whole game
          both infamies count up to 100 (odds.infamyMax, 2026-12-24)
          target on the blacklist: infamy(target) − max(0, rep(buyer) − 50) goes through the shield (odds.cleanFrom,
          clearedInfamy, 2026-12-25). Target ★10 at infamy 100 or more, +100 %: 17 % at buyer ★50 or less (minus its own
@@ -374,7 +376,7 @@ odds   : clamp(0.8 k − shield(rep(target)) − shield(infamy(target)) + 0.2 (r
          on the same scale since 2026-12-20, owner: « Like trust », −1 point per point before). Examples: target ★80,
          buyer ★90: +50 % → 24 %, +100 % → 64 %; target infamy 50 and ★40: +50 % → 21 %, +100 % → 61 %; a blacklisted
          target (infamy 80, ★20): +100 % → 70 %; the same at infamy 100 or more: 64 % (58 and 22 % before 2026-12-25)
-wait   : after a refusal, no new offer from that buyer to those shareholders for 90 days (waitDays; company.bidWait)
+wait   : after a refusal, no new offer from that buyer to those shareholders for 90 days (waitDays; company.bidWait), then 10 points more
 gauge  : (sizeRatio − 1) / (size − 1), 0…1 (sizeGauge): the ten tiles of the buyout box
 ```
 
@@ -383,7 +385,7 @@ conqueror (`mayBuy`); buyer at office level 3 (`minLevel` 2, « Le siège de la 
 2026-12-20); size reached; a buyout attempt left from the shareholders (`buysLeft(buyer)`, `pact.buys`, below; it
 replaced « one successful buyout a year », `lastBuyout` is still written but no longer read); no reprieve running; no
 other pending bid or claim on the target, and none of the buyer's own elsewhere (one deal at a time); no refusal from those shareholders in the last 90 days (`bidWait`, `bidWaitOf`);
-odds above 0 at least at +100 % (`never`: no try lost in advance); **net cash** ≥ price + fee (+ embargo fine for a hub
+**net cash** ≥ price + fee (+ embargo fine for a hub
 buying an embargoed company, see [03](03-home-ports.md)), your investors' money counted for the price if they are here, and then a debt the day after under
 your credit limit (« Calling the investors » above; `canTakeover(…, { sell })` = the ships you would sell on). `canTakeover` takes `{ offer }` (default +20 %) and
 `{ feePaid }` (the vote of a bid, a sale accepted: the fee is already paid); `maxOffer` = the highest offer the net cash
@@ -400,11 +402,17 @@ follows its cash. A hub expelled to an embargoed country closes its own warehous
 - **Attempts from the shareholders** (owner's idea 2026-12-20: « The right to try a buy out is earned during the share
   holder meeting… The board will give you either boat slots, or buying attempts for next year. Not both. »; the
   shareholders' pact, [12](12-finance-bank.md)): every offer (`makeBid`, won or lost) and every claim (`fileBreak`)
-  uses one attempt (`pact.buys`). Attempts come from a « rachats » promise kept at the end-of-June meeting (1 / 2 / 3 by
-  tier, one less if short, none if broken) and stay until used (lost at the next meeting until 2026-12-24). A company without a pact has no limit
+  uses one attempt (`pact.buys`). Attempts are the places of a promise the player changed into attempts (1 / 2 / 3 by tier, shared with
+  ships since 2027-01-02), granted at the end-of-June meeting when it is kept (one less if short, none if broken), and stay until used (lost at the next meeting until 2026-12-24). A company without a pact has no limit
   (`buysLeft` = Infinity). A blocked try says why (`noBuysWhy`). Earned but the next promise not signed yet: the companies page
   says how many are waiting and where to sign (`grantedNext` in `sim/pact.js`). In the buyout window, the warning about a finance
   hub's fine follows the offer on the slider.
+- **A refusal wears the shareholders down** (owner 2027-01-02: « either try to make one big buy by burning cash, or erode the shareholder's
+  willingness to keep by sending multiple offers over time »; « every refused offer adds 10% »): each offer they turn down at the vote adds
+  `odds.worn` (10 points) to that buyer's next offers to that company, for the whole game (`refuse` writes `company.swayed[target]`; `bid.worn` keeps the count on the
+  offer). Nobody else's offers move. It counts under the sum before the clamp, so the first refusal of a very respected company can still leave 0 %: an offer
+  at 0 % is allowed since then, as a first step. The fee, the attempt, the price in cash and the 90 days stay. An offer that falls (size or cash lost before the vote) and six months granted to the boss are
+  not refusals. Computer buyers wear down players too: the victim's window says how many points its past offers give (rule 1).
 - **The vote comes a week later** (owner's pick 2026-12-17, "could it take 7 days for them to actually gather and vote
   (so the player has to wait a bit)"). `makeBid(state, buyer, target, notes, { offer, sell })` books the fee and lays a
   pending bid with the offer, the fee and the odds frozen on it (`bid.offer`, `bid.fee`, `bid.odds`, rule 1); the news
@@ -468,9 +476,9 @@ keeps its quay with the buyer's flag on the mast and says how it went. When your
 
 **The offer window** (`offerWindow` in `ui/companyoffer.js`, 2027-01-01) is the same company, larger. The price tag slides along a rail from +20 % to +100 %, coloured by the
 chance at each price; a price above your means stays in sight, struck out, with what you have. It starts on +50 % (the most you can pay if that is less, the first price they could
-accept if +50 % gives 0 %). The chance is in large type (its parts in points on hover, `partsTip`), and your flag climbs their mast with it. Then its ships
-(above), « Après le rachat », and at the bottom what must hold until the vote, what is lost whatever they answer (fee and attempt) and the wait after a refusal. The button « Faire
-l'offre · fee » is off at 0 %. A blacklisted target shows what dismantling it would give today instead of its ships (`dismantleLine`). The offer must
+accept if +50 % gives 0 %). Offers already refused are one of the parts on the hover. The chance is in large type (its parts in points on hover, `partsTip`), and your flag climbs their mast with it. Then its ships
+(above), « Après le rachat », and at the bottom what must hold until the vote, what is lost whatever they answer (fee and attempt) and the wait after a refusal, then the 10 points it adds. The button « Faire
+l'offre · fee » works at 0 % too (2027-01-02). A blacklisted target shows what dismantling it would give today instead of its ships (`dismantleLine`). The offer must
 still hold that day. A toast gives the vote date and odds; the verdict comes on that day (film, or toast with the next
 possible offer after a refusal). The
 victim's window (`bidDialog`) and the pink banner show the offer, the vote date and its odds. Reputation card
@@ -491,7 +499,7 @@ the buyer saved, and nobody won domination (0 of 16); with slices, each buyout r
 and the shadow fleet needed special rules that made the other paths bounce. A size test moves with the same net worth
 as the ranking, so growing is progress. The level-5 gate and one buyout a year kept the first eight years to the other
 paths until 2026-12-20; since then the gate is level 3 and the attempts come from the shareholders, so a company that
-wants to buy gives up the extra ships of its promise (owner: « A player that will take buying attempts will sacrifice
+wants to buy gives up some or all of the extra ships of its promise (owner: « A player that will take buying attempts will sacrifice
 his growth »).
 
 ## The war chest: a company in trouble for sale (`sim/chest.js`, `CHEST`)
@@ -728,6 +736,16 @@ above say how the code does it). Keep them up to date with the code like the res
   limit and the limit if June is missed. Their money never counts in a promise, and the board adds no punishment of its own. It bends « never on
   credit » for this one tool. Decided while building, not by him: they pay only what you lack, the offer starts with the ships to sell on, the computer
   calls them only for an offer made the same day.
+- Three changes for Sole Master (owner 2027-01-02, after the 64 games of v0.117, where it won twice: « right now, Sole Master has no tool to outgrow anyone, and finish the
+  game »). NOT balance-tested.
+  - **The places of June are split** ([12](12-finance-bank.md)): « First thing we need to give : modular approach. »
+  - **Investors grow with the level**: « This needs to scale over time. It should be less on the first years, and bigger and bigger for the later years. Probably should scale
+    with the level. » 30 / 60 / 100 % of your worth at level 3 / 4 / 5; price, yearly limit and 90 days unchanged.
+  - **Each refused offer adds 10 points**: « The takeover costs too much money to improve the success stat. I would actually rather build up a mechanic that will
+    increase substancially your base success rate for each attempt. This way, you can either try to make one big buy by burning cash, or erode the shareholder's
+    willingness to keep by sending multiple offers over time. » Twenty points were proposed; his answer: « Let's try to not make it too strong : every refused offer adds 10%.
+    we'll adjust more if we see it having little effect ». Worked out on the 86 offers voted in those games, not played: the typical +50 % offer goes from 15 % to 25, 35 and 45 % after one, two and three refusals.
+  - **Refused the same day** (« No. »): ships of a bought company left out of the shareholders' limit. Don't propose it again.
 - Forcing a sale (v0.107 to v0.116, replaced by the investors; owner's idea and picks 2026-12-25): « We should be able as the sole master to buy a boat to another player at a very
   high price (like 5x). While the selling player only receives 50% of it (most of the money goes into the crew) this would
   impact reputation, as its a grey move. This force buying would allow to weaken the position of players, when sole master is

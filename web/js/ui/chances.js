@@ -208,7 +208,7 @@ const votes = rivals((state, c, r, k) => {
   return { sub: [h('span', `${oddsText(takeoverOdds(state, c, r, ask).p)} de chances à +${pctOf(ask)}`)], gain: money(takeoverPrice(state, r, c, ask)) };
 });
 const debts = rivals((state, c, r, k) => ({ sub: [h('span', `Sa dette : ${pctOf((r.debt || 0) / Math.max(1, creditLimit(state, r)))} de sa limite`)], gain: `× ${dec(Math.max(0, k), 1)}` }));
-// Plus une tentative : aucune offre, aucune créance avant la prochaine promesse « rachats » tenue.
+// Plus une tentative : aucune offre, aucune créance avant la prochaine promesse tenue qui en demande.
 const attempts = (app) => {
   const c = app.company(), when = buysFrom(app.state, c);
   return buysLeft(c) > 0 ? [] : [{ key: 'buys', icon: '💼', title: 'Aucune tentative de rachat', gain: '', go: () => app.open('office', null, 'actionnaires'),

@@ -9,6 +9,7 @@
   const CO_COLOR = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)'];
   const AREA_NAME = { role: 'Role', decisions: 'Decisions', opportunities: 'Opportunities' };
   const TIERS = ['prudent', 'ambitious', 'bold']; // (tools/analysis/checks.mjs TIERS)
+  const paid = (p) => p.reward ?? (p.tries ? `${p.tries} places in attempts` : 'ships'); // reward : les parties d'avant le 2027-01-02
   const r1 = (v) => (v == null ? '—' : Math.round(v * 10) / 10);
   const yrs = (y) => `year ${r1(y)}`;
 
@@ -251,9 +252,9 @@
     const pacts = D.pacts.filter((p) => p.cid === c.id);
     el.append(h('details', {}, h('summary', {}, `Shareholders' promises (${pacts.filter((p) => p.verdict?.grade === 'kept').length} kept of ${pacts.filter((p) => p.verdict).length})`),
       table(['Meeting', 'Last year\'s promise', 'Verdict', 'Have / need', 'New promise', 'Ship limit', 'Buy attempts', 'Bank ceiling'], pacts.map((p) => [
-        p.year, p.verdict ? `${p.verdict.kind} ${TIERS[p.verdict.tier] ?? p.verdict.tier} (${p.verdict.reward})` : '—', p.verdict ? p.verdict.grade : '—',
+        p.year, p.verdict ? `${p.verdict.kind} ${TIERS[p.verdict.tier] ?? p.verdict.tier} (${paid(p.verdict)})` : '—', p.verdict ? p.verdict.grade : '—',
         p.verdict ? `${fmt(p.verdict.have)} / ${fmt(p.verdict.need)}${p.verdict.money ? ' M$' : ''}` : '—',
-        p.promise ? `${p.promise.kind} ${TIERS[p.promise.tier] ?? p.promise.tier} (${p.promise.reward})` : 'none', p.limit ?? '—', p.buys, `${p.bank} %`]))));
+        p.promise ? `${p.promise.kind} ${TIERS[p.promise.tier] ?? p.promise.tier} (${paid(p.promise)})` : 'none', p.limit ?? '—', p.buys, `${p.bank} %`]))));
     el.append(h('details', {}, h('summary', {}, `Ships bought and how they paid (${bought.length})`),
       table(['Type', 'How', 'Why', 'Year in', 'Year out', 'Price M$', 'Expected M$/y', 'Got M$/y', 'Total M$'], D.ships.filter((x) => x.cid === c.id).map((x) => [
         x.type, x.how, x.why || '', r1(x.t0), x.t1 != null ? `${r1(x.t1)} (${x.sale || x.left})` : '', x.price || '', x.expected ?? '', x.perYear ?? '', x.result]))));

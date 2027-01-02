@@ -13,13 +13,14 @@
 //    d'une compagnie respectée ; le dossier secret ne compte qu'une fois sorti) ; la réputation de l'acheteur l'ajuste un
 //    peu, son infamie publique la baisse. Face à une compagnie de la liste noire, une bonne réputation fait plus : au-dessus
 //    de odds.cleanFrom, chaque point de l'acheteur efface un point de l'infamie de la cible (clearedInfamy). Après un refus,
-//    plus d'offre à ces actionnaires avant trois mois.
+//    plus d'offre à ces actionnaires avant trois mois, mais chaque refus les use : les offres suivantes de cet acheteur-là partent avec
+//    odds.worn de chances de plus (refusedBy). Un gros prix d'un coup, ou plusieurs essais : une offre à 0 % est donc permise.
 //    Ils se réunissent et votent une semaine après l'offre (TAKEOVER.voteDays ; choix du propriétaire, 2026-12-17 : « so
 //    the player has to wait a bit »), à la chance affichée ce jour-là, si l'offre tient toujours (taille, trésorerie) ;
 //    un acheteur n'a qu'une offre en attente à la fois, et un joueur est prévenu dès que la sienne ne tient plus.
 //    Le verdict a son film (ui/bigboard.js) pour le joueur acheteur ou visé.
 //  Rythme : les rachats s'ouvrent au niveau TAKEOVER.minLevel + 1, et chacun demande une tentative accordée par le conseil
-//    des actionnaires (sim/pact.js : une promesse « rachats » tenue en donne pour l'année qui suit ; choix du propriétaire
+//    des actionnaires (sim/pact.js : des places de la promesse de juin, tenue, changées en tentatives ; choix du propriétaire
 //    2026-12-20, à la place d'« un rachat réussi par an »). Une offre en use une, acceptée ou non ; une créance aussi.
 //  Liste noire : une compagnie de la liste noire n'achète personne (les autorités bloqueraient la vente). Elle s'achète,
 //    avec la même règle (son infamie publique retient ses actionnaires comme avant), mais elle est démantelée au lieu
@@ -62,7 +63,7 @@ import { crossesLine } from './shadow.js';
 import { chestOf, investorsOf, alone, raidCash, lentFor, payRaid, repay } from './raidmoney.js';
 export { chestOf, investorsOf, alone, raidCash };
 import { OFFICE_TIERS } from '../data/offices.js';
-import { money, dec, numMax1, pctOf, oddsText } from './format.js';
+import { money, dec, num, numMax1, pctOf, oddsText } from './format.js';
 import { styleOf } from '../data/aistyles.js';
 import { closeDepot } from './depot.js';
 import { leaderSay } from './leadersay.js';
@@ -88,6 +89,10 @@ export const TAKEOVER = {
     cleanFrom: 50,       //   face à la liste noire, chaque point de sa réputation au-dessus de 50 efface un point de l'infamie
                          //   de la cible (choix du propriétaire 2026-12-25) : à +100 %, 17 % de chances à 50, 57 % à 70
     buyerInfamy: 0.005,  //   −0,5 point par point d'infamie publique de l'acheteur
+    worn: 0.1,           //   +10 points par offre que ces actionnaires lui ont déjà refusée, pour toute la partie (choix du
+                         //   propriétaire 2027-01-02 : « either try to make one big buy by burning cash, or erode the shareholder's
+                         //   willingness to keep by sending multiple offers over time » ; « let's try to not make it too strong :
+                         //   every refused offer adds 10% »)
     max: 0.9,            //   jamais plus de 90 %
   },
   waitDays: 90,          // après un refus : trois mois avant de refaire une offre à ces actionnaires
@@ -108,6 +113,8 @@ export const TAKEOVER = {
   aiOddsMin: 0.3,        // …sinon le plus qu'elle peut, si cela fait au moins 30 % ; en dessous, elle ne tente pas
 };
 
+// Les offres de cet acheteur que les actionnaires de cette compagnie ont déjà refusées : chacune les a usés un peu (odds.worn).
+export const refusedBy = (buyer, targetId) => buyer.swayed?.[targetId] || 0;
 // « Vous en avez … », à la fin des refus faute d'argent.
 const haveText = (buyer, cash) => (investorsOf(buyer) > 0 ? `Avec vos investisseurs, vous en avez ${money(Math.max(0, cash))}.` : chestOf(buyer) > 0 ? `Avec votre trésor de guerre, vous en avez ${money(Math.max(0, cash))}.` : `Vous en avez ${money(Math.max(0, cash))}.`);
 const worthOf = (state, c) => Math.max(TAKEOVER.minWorth, netWorth(state, c.id));
@@ -144,6 +151,7 @@ export function takeoverOdds(state, buyer, target, offer = TAKEOVER.offerMin) {
     { key: 'infamy', v: -repShield(infamyOf(target) - clearedInfamy(buyer, target)) },
     { key: 'buyerRep', v: (repOf(buyer) / 100 - 0.5) * O.buyerRep },
     { key: 'buyerInfamy', v: -infamyOf(buyer) * O.buyerInfamy },
+    { key: 'worn', v: refusedBy(buyer, target.id) * O.worn },
     // « Barrer ses rachats » (QG stratégique, sim/warroom.js) : des points en moins au prochain vote de l'acheteur.
     { key: 'barred', v: buyer.voteMalus && buyer.voteMalus.until > state.t ? -buyer.voteMalus.pts / 100 : 0 },
   ];
@@ -154,8 +162,8 @@ export function takeoverOdds(state, buyer, target, offer = TAKEOVER.offerMin) {
 export const sizeRatio = (state, buyer, target) => (netWorth(state, buyer.id) + chestOf(buyer) + investorsOf(buyer)) / worthOf(state, target);
 export const sizeGauge = (state, buyer, target) => Math.max(0, Math.min(1, (sizeRatio(state, buyer, target) - 1) / (TAKEOVER.size - 1)));
 // Plus de tentative accordée par le conseil (sim/pact.js) : la raison, une phrase entière.
-export const NO_BUYS = 'Il ne vous reste aucune tentative de rachat : promettez des rachats à votre conseil en juin, et tenez la promesse.';
-// Un concurrent en vue (k de la taille requise) : l'ordinateur sans dirigeant promet alors des rachats (sim/pact.js aiPick).
+export const NO_BUYS = 'Il ne vous reste aucune tentative de rachat : demandez-en à votre conseil en juin, et tenez la promesse.';
+// Un concurrent en vue (k de la taille requise) : l'ordinateur sans dirigeant demande alors des tentatives (sim/pact.js aiPick).
 setBuySight((state, c, k) => state.companies.some((r) => r !== c && !r.bankrupt && sizeRatio(state, alone(c), r) >= TAKEOVER.size * k));
 // Hors du jeu des rachats comme acheteur : la liste noire (les autorités bloqueraient la vente).
 export const outOfTakeovers = (c) => !!c.blacklisted;
@@ -202,10 +210,6 @@ export function canTakeover(state, buyerId, targetId, { ignoreBid = null, offer 
   if (mine) return { ...base, why: `Votre créance sur ${state.companies[mine.target].name} attend son échéance, le ${formatDate(mine.until, true)} : une affaire à la fois.` };
   const wait = !feePaid && bidWaitOf(state, buyer, targetId);
   if (wait) return { ...base, wait, why: `Ses actionnaires ont refusé votre dernière offre : pas de nouvelle offre avant le ${formatDate(wait, true)}.` };
-  // Même à l'offre la plus haute, ses actionnaires ne vendraient pas : pas de tentative perdue d'avance (règle n° 4).
-  if (!feePaid && takeoverOdds(state, buyer, target, TAKEOVER.offerMax).p <= 0) return { ...base, never: true, why: target.blacklisted
-    ? `Même à +100 %, ses actionnaires refuseraient : son infamie les retient. Au-dessus de ${TAKEOVER.odds.cleanFrom}, votre réputation en efface une partie.`
-    : 'Même à +100 %, ses actionnaires refuseraient : sa réputation et son infamie les retiennent.' };
   const need = price + fee + (embargo?.fine || 0);
   if (cash < need) {
     return { ...base, why: embargo
@@ -463,15 +467,19 @@ export function executeTakeover(state, buyerId, targetId, notes = null, { sell =
   return { ok: true, price: chk.price, ships: pv.ships, sold, proceeds };
 }
 
-// Un refus des actionnaires : les frais sont perdus, et plus d'offre de cet acheteur avant TAKEOVER.waitDays.
+// Un refus des actionnaires : les frais sont perdus, et plus d'offre de cet acheteur avant TAKEOVER.waitDays ; mais ce refus les a
+// usés : ses prochaines offres partent avec TAKEOVER.odds.worn de plus (pas quand ils donnent six mois à leur dirigeant, askReprieve).
 // vote : le verdict (takeoverDaily), joint aux notes des joueurs pour son film.
 function refuse(state, buyer, target, offer, fee, notes, vote) {
   const until = state.t + TAKEOVER.waitDays * D;
   (buyer.bidWait ??= {})[target.id] = until;
+  (buyer.swayed ??= {})[target.id] = refusedBy(buyer, target.id) + 1;
+  const more = num(TAKEOVER.odds.worn * 100);
   chron(state, target, 'bid', { by: buyer.id });
   news(state, `Les actionnaires de ${target.name} refusent l'offre de ${buyer.name} (valeur nette + ${pctOf(offer)}).`, { company: target.id, kind: 'event' });
-  if (notes && buyer.human) notes.push({ kind: 'info', company: buyer.id, vote, text: `Les actionnaires de ${target.name} refusent votre offre : les frais (${money(fee)}) sont perdus, et pas de nouvelle offre à ces actionnaires avant le ${formatDate(until, true)}.` });
-  if (notes && target.human) notes.push({ kind: 'info', company: target.id, vote, text: `Vos actionnaires refusent l'offre de ${buyer.name} : ${target.name} reste à vous. Pas de nouvelle offre de sa part avant le ${formatDate(until, true)}.` });
+  if (notes && buyer.human) notes.push({ kind: 'info', company: buyer.id, vote, text: `Les actionnaires de ${target.name} refusent votre offre : les frais (${money(fee)}) sont perdus, et pas de nouvelle offre à ces actionnaires avant le ${formatDate(until, true)}. Ce refus ajoute ${more} points à vos prochaines offres.` });
+  if (notes && target.human) notes.push({ kind: 'info', company: target.id, vote,
+    text: `Vos actionnaires refusent l'offre de ${buyer.name} : ${target.name} reste à vous. Pas de nouvelle offre de sa part avant le ${formatDate(until, true)}, mais ce refus ajoute ${more} points à ses prochaines offres.` });
   return { ok: true, refused: true, until, fee };
 }
 
@@ -481,13 +489,12 @@ function refuse(state, buyer, target, offer, fee, notes, vote) {
 export function makeBid(state, buyerId, targetId, notes = null, { sell = [], offer = TAKEOVER.offerMin } = {}) {
   const chk = canTakeover(state, buyerId, targetId, { offer, sell });
   if (!chk.ok) return { ok: false, msg: chk.why };
-  if (chk.odds.p <= 0) return { ok: false, msg: 'À cette offre, ses actionnaires refuseraient à coup sûr : montez-la.' };
   const target = state.companies[targetId], buyer = state.companies[buyerId];
   payRaid(state, buyer, chk.fee); // banquiers et avocats : payés quoi qu'il arrive
   if (buyer.pact) buyer.pact.buys = Math.max(0, (buyer.pact.buys || 0) - 1); // une tentative du conseil, acceptée ou non
   if (buyer.voteMalus && chk.odds.parts.some((x) => x.key === 'barred' && x.v)) buyer.voteMalus = null; // « Barrer ses rachats » : ce vote-là
   const days = target.human ? TAKEOVER.bidDays : TAKEOVER.voteDays;
-  const bid = { id: state.nextId++, by: buyerId, target: targetId, offer: chk.offer, price: chk.price, fee: chk.fee, odds: chk.odds.p, t: state.t, until: state.t + days * D, status: 'pending', asked: false, sell };
+  const bid = { id: state.nextId++, by: buyerId, target: targetId, offer: chk.offer, price: chk.price, fee: chk.fee, odds: chk.odds.p, worn: refusedBy(buyer, targetId), t: state.t, until: state.t + days * D, status: 'pending', asked: false, sell };
   (state.bids ??= []).push(bid);
   news(state, `${buyer.name} fait une offre de rachat sur ${target.name} : ${money(chk.price)} (valeur nette + ${pctOf(chk.offer)}). Ses actionnaires voteront dans ${days} jours.`, { company: buyer.id, kind: 'event' });
   leaderSay(state, target, buyer, 'bidOn'); // un dirigeant de l'ordinateur répond à votre offre (sim/leadersay.js)

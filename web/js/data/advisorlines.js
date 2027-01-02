@@ -84,7 +84,7 @@ export const ADVISOR_LINES = {
     timeOk: 'À l\'heure, à chaque fois, capitaine ! La confiance 🤝, c\'est du crédit pas cher. Les champions sont payés d\'abord !',
     loaded: 'Regardez ce qui attend à l\'arrivée avant de signer, capitaine ! Mes capitaines ne transportent jamais du vent !',
     places: (x) => `Remplissez vos ${x.n} places, capitaine, un banc vide ne gagne rien ! Mais gardez de quoi réparer et naviguer !`,
-    june: (x) => `Choisissez en juin, capitaine : des rachats, offres dès ${x.soon}, ou des navires, offres dès ${x.late} !`,
+    june: (x) => `Partagez vos places en juin, capitaine : des navires pour grandir, des rachats pour attaquer dès ${x.soon} !`,
     wheels1: 'Premier round terminé, capitaine ! On garde les petites roues, ou vous roulez sans les mains ?',
     wheels2: 'Encore un round, capitaine ! Les petites roues grincent, et les concurrents ricanent ! On les garde quand même ?',
     wheels3: 'Janvier, capitaine ! Même question, même ring ! Les petites roues, on les garde ?',

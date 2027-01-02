@@ -309,7 +309,7 @@ function basicsOf(state, c, id) {
       () => `Navires : ${n} / ${limit}`,
       () => n >= limit, { wait: ADVISE.wait.basic, count: () => [n, limit] }),
     june: stage('june', 'La promesse de juin', 'Signer une première promesse', 'pact',
-      () => (id === 'max' ? 'Chaque fin juin, vous promettez un résultat pour l\'année, et vous choisissez ce qu\'il rapporte : des places de navires le jour même, ou des tentatives de rachat un an après, si la promesse est tenue. Rompue, elle retire des places.'
+      () => (id === 'max' ? 'Chaque fin juin, vous promettez un résultat pour l\'année, et vous partagez les places qu\'il rapporte : des navires le jour même, des tentatives de rachat un an après, si la promesse est tenue. Rompue, elle retire des places.'
         : 'Chaque fin juin, vous promettez un résultat pour l\'année : bénéfice, respect, dividende ou honneurs. Plus haute, elle ouvre plus de places. Rompue, elle en retire, et au-delà de la limite, le conseil vend un de vos navires.'),
       () => sayOf(id, 'june', { n: PACT.repHigh, soon: buysFrom(state, c), late: buysFrom(state, c, 1) }),
       () => (c.pact?.open ? 'La réunion est ouverte' : 'Prochaine réunion : fin juin'),
@@ -352,7 +352,7 @@ function routeOf(state, c, id) {
   if (path === 'domination') {
     // « Seul maître à bord » : racheter ou briser tout le monde (choix du propriétaire 2026-12-20, à la place des mers).
     // L'ordre (choix du propriétaire 2026-12-24) : grossir, choisir sa proie, voir si ses actionnaires vendraient et mettre le
-    // prix de côté, promettre des rachats une fois quelqu'un à portée, offrir. Les tentatives s'accordent à la réunion de juin
+    // prix de côté, demander des tentatives une fois quelqu'un à portée, offrir. Les tentatives s'accordent à la réunion de juin
     // qui suit une promesse tenue : « à portée » se juge un an à l'avance (PACT.aiSight). Promises trop tôt, elles
     // attendent sans servir, et la promesse n'a pas donné de place de navire.
     const R = dominationRivals(state, c), min = TAKEOVER.minLevel, n = R.counted.length, tries = buysLeft(c), size = TAKEOVER.size;
@@ -404,7 +404,7 @@ function routeOf(state, c, id) {
         () => (prey ? `${prey.name} : ${oddsText(takeoverOdds(state, c, prey, ask).p)} de chances à +${pctOf(ask)} · en caisse, dettes déduites : ${money(Math.max(0, cash))} / ${money(price)}` : `Concurrents éliminés : ${R.out} / ${n}`),
         () => R.out > 0 || (!!prey && !vote()), { wait: ADVISE.wait.grow, earned: () => !!prey && !vote() }),
       stage('promise', 'Promettre des rachats', near ? 'Une promesse de rachats aux actionnaires' : 'Une proie presque à portée, puis une promesse de rachats', 'pact',
-        () => `À la réunion de fin juin, une promesse tenue rapporte des places de navires, ou ${PACT.buys[0]} à ${PACT.buys[PACT.buys.length - 1]} tentatives de rachat, gardées tant qu'elles ne servent pas. Prenez les rachats quand une proie est presque à portée, les navires avant. Chaque offre ou créance use une tentative.`,
+        () => `À la réunion de fin juin, une promesse rapporte ${PACT.tiers[0].ships} à ${PACT.tiers[PACT.tiers.length - 1].ships} places. Partagez-les : des navires pour grandir, des rachats quand une proie est presque à portée, un an après si la promesse est tenue. Chaque offre ou créance use une tentative.`,
         () => sayOf(id, near ? 'promise' : 'promiseShips', ships),
         () => (promised ? 'Promesse de rachats en cours' : `Tentatives de rachat : ${tries}`),
         () => tries > 0 || promised || R.out > 0, { wait: ADVISE.wait.luck, earned: () => tries > 0 || promised, early: true, moment: () => !!c.advisor.steps.june && juneNear(state, ADVISE.juneFrom) }),

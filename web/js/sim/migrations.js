@@ -398,7 +398,10 @@ function fillDefaults(state) {
     if (i >= 0) P.bank = ceilings[i];
     P.ceilings = 2;
   }
-  for (const c of state.companies) { c.pact.reward ??= 'ships'; c.pact.buys ??= 0; c.pact.lent ??= 0; c.pirateHunt ??= null; } // places de navire cédées au QG stratégique jusqu'à la réunion (sim/warroom.js) ; rachats promis au conseil (sim/pact.js, 0.055) : une partie d'avant n'en a aucun jusqu'à la réunion qui juge une promesse « rachats » ; la chasse des pirates d'une compagnie démantelée (sim/takeover.js)
+  // Les places de juin se partagent entre navires et tentatives de rachat (sim/pact.js P.tries, v0.118) ; avant, une promesse était tout l'un ou
+  // tout l'autre (reward), et « rachats » en valait 1, 2 ou 3 selon le palier : une promesse déjà signée ou jugée garde les siennes.
+  for (const c of state.companies) for (const x of [c.pact, c.pact.open?.verdict, c.pact.last]) { if (x) { x.tries ??= x.reward === 'buys' ? (x.tier ?? -1) + 1 : 0; delete x.reward; } }
+  for (const c of state.companies) { c.swayed ??= {}; c.pact.buys ??= 0; c.pact.lent ??= 0; c.pirateHunt ??= null; } // places de navire cédées au QG stratégique jusqu'à la réunion (sim/warroom.js) ; rachats promis au conseil (sim/pact.js, 0.055) : une partie d'avant n'en a aucun jusqu'à la réunion qui juge une promesse qui en demande ; les offres que les actionnaires de chaque concurrent lui ont déjà refusées (sim/takeover.js, v0.118) ; la chasse des pirates d'une compagnie démantelée (sim/takeover.js)
   // Marchandise pas encore vendue comptée à son prix d'achat dans tous les comptes (core.closeStock, v0.105). Avant, seule la
   // promesse la comptait : P.stock était cette marchandise au dernier 1er du mois, P.start.stock celle du début de
   // l'exercice. Les mois déjà clos l'avaient comptée comme une perte : le total, l'exercice et les pertes à déduire de

@@ -726,24 +726,21 @@ export class Planner extends Expert {
   // ---------- Les actionnaires ----------
   // La promesse de l'année : chaque genre et chaque palier pesés, la chance de les tenir (l'année qui vient au rythme des
   // derniers mois) × ce que rapportent leurs navires et leur crédit, moins ce que coûte une promesse rompue. Des tentatives de
-  // rachat à la place des navires quand le chemin en veut (road.reward).
+  // rachat à la place de navires, autant que le chemin en veut (road.tries).
   pact() {
     const { st, c } = this, P = c.pact;
     if (!P?.open) return;
     const v = P.open.verdict, pay = this.makeGood(v), o = pactOutcome(c, v, pay), stats = P.open.stats, worth = P.open.start.worth;
     // Une promesse rompue rend ses prévisions plus prudentes, une promesse tenue leur rend confiance.
     if (v) this.mind.sure = Math.max(0.5, Math.min(1, (this.mind.sure ?? 1) * (v.grade === 'broken' ? 0.75 : v.grade === 'short' ? 0.9 : 1.1)));
-    const reward = this.brain.reward?.(this) === 'buys' ? 'buys' : 'ships';
-    let rows = [];
-    for (const rw of reward === 'buys' ? ['buys', 'ships'] : ['ships']) {
-      rows = this.promises(stats, o, worth, rw);
-      if (rows.length) break;
-    }
-    const pick = rows.length > 1 && this.slip() ? rows[1] : rows[0] || { kind: null, tier: null, reward: 'ships' };
+    const tries = this.brain.tries?.(this) || 0;
+    let rows = tries > 0 ? this.promises(stats, o, worth, tries) : [];
+    if (!rows.length) rows = this.promises(stats, o, worth);
+    const pick = rows.length > 1 && this.slip() ? rows[1] : rows[0] || { kind: null, tier: null };
     const gone = saleDue(o, meetingShips(st, c)) ? this.cede() : null;
-    if (pickPact(st, this.cid, { kind: pick.kind, tier: pick.tier, makeGood: pay, reward: pick.reward, ship: gone?.id ?? null }).ok) {
+    if (pickPact(st, this.cid, { kind: pick.kind, tier: pick.tier, makeGood: pay, tries: pick.tries, ship: gone?.id ?? null }).ok) {
       this.mind.fleetT = null;
-      this.note(`réunion des actionnaires : ${v ? `promesse ${v.grade}${pay ? ' (dédommagée)' : ''}, ` : ''}${pick.kind ? `promet ${pick.kind} (${PACT.tiers[pick.tier].id}, ${pick.reward === 'buys' ? 'rachats' : 'navires'}, tenue ${Math.round(pick.p * 100)} %)` : 'aucune promesse'} : limite ${c.pact.limit} navires, ${c.pact.buys} tentative(s) de rachat${c.pact.sale ? `, le conseil vend le ${c.pact.sale.name}` : ''}`);
+      this.note(`réunion des actionnaires : ${v ? `promesse ${v.grade}${pay ? ' (dédommagée)' : ''}, ` : ''}${pick.kind ? `promet ${pick.kind} (${PACT.tiers[pick.tier].id}, ${c.pact.tries ? `${c.pact.tries} place(s) en rachats` : 'navires'}, tenue ${Math.round(pick.p * 100)} %)` : 'aucune promesse'} : limite ${c.pact.limit} navires, ${c.pact.buys} tentative(s) de rachat${c.pact.sale ? `, le conseil vend le ${c.pact.sale.name}` : ''}`);
     }
   }
   // L'année qui vient, rapportée à ce que demande une promesse : 1 = juste tenue.
@@ -757,7 +754,7 @@ export class Planner extends Expert {
     const ahead = Math.min((95 - s.rep) * 0.35, (this.brain.respectAhead?.(this) ?? Math.max(0, s.repGain) * 0.4)); // les points se gagnent de moins en moins vite
     return ahead / PACT.goal.respect[tier];
   }
-  promises(s, o, worth, reward) {
+  promises(s, o, worth, tries = 0) {
     const { st, c } = this, rows = [], top = o.watch ? 0 : PACT.tiers.length - 1;
     const slot = Math.max(0, this.mind.slot || 0), fleetV = fleetValue(st, this.cid), best = this.nextShipPrice();
     const can = Math.max(0, Math.min(this.fleetTarget() - o.base, this.fleetCount() - o.base + Math.floor((Math.max(0, this.freeCash()) + this.room() + this.yearProfit() * 0.7) / Math.max(1e6, best))));
@@ -767,15 +764,15 @@ export class Planner extends Expert {
     for (const kind of ['profit', 'respect', 'honours', 'dividend']) for (let tier = 0; tier <= top; tier++) {
       const h = this.forecast(kind, tier, s, worth) * Math.min(1.1, this.R.promise) * (this.mind.sure ?? 1);
       const p = Math.max(0, Math.min(0.97, h >= 1.3 ? 0.95 : h >= 1 ? 0.6 + (h - 1) * 1.15 : h >= 0.75 ? 0.15 + (h - 0.75) * 1.8 : h * 0.2));
-      const g = tierGives(c, tier, o, reward), ships = Math.min(Math.max(0, g.ships), can);
+      const g = tierGives(c, tier, o, tries), ships = Math.min(Math.max(0, g.ships), can);
       const unit = Math.max(slot, best * 0.25), loan = Math.max(0, g.bank - PACT.floor) * fleetV * backYear;
       const cost = kind === 'dividend' ? PACT.goal.dividend[tier] * worth : 0;
       const broken = (1 - p) * (PACT.brokenShips[tier] * unit * 1.5 + worth * 0.02);
       let v = ships * unit + loan + over(PACT.floor) - over(g.bank) - cost - broken;
-      if (reward === 'buys') { if (p < 0.55) continue; v = g.buys * p * worth + loan - cost * 0.5; }
-      if (v > 0 && p >= 0.4) rows.push({ kind, tier, reward, v, p });
+      if (tries > 0) { if (p < 0.55 || !g.buys) continue; v = g.buys * p * worth + ships * unit + loan - cost * 0.5; }
+      if (v > 0 && p >= 0.4) rows.push({ kind, tier, tries, v, p });
     }
-    if (!rows.length && o.watch) { const k = ['profit', 'dividend', 'respect', 'honours'].map((kind) => ({ kind, tier: 0, reward: 'ships', h: this.forecast(kind, 0, s, worth) })).sort((a, b) => b.h - a.h)[0]; if (k.h >= PACT.short) rows.push({ ...k, v: 0, p: 0.6 }); }
+    if (!rows.length && o.watch) { const k = ['profit', 'dividend', 'respect', 'honours'].map((kind) => ({ kind, tier: 0, h: this.forecast(kind, 0, s, worth) })).sort((a, b) => b.h - a.h)[0]; if (k.h >= PACT.short) rows.push({ ...k, v: 0, p: 0.6 }); }
     return rows.sort((a, b) => b.v - a.v);
   }
   nextShipPrice() {

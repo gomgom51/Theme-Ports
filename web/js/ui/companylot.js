@@ -27,7 +27,7 @@ export function purse(state, me) {
   const left = buysLeft(me), cash = TK.raidCash(state, TK.alone(me)), I = me.investors;
   return h('div.lot-lamps', [
     levelOf(me) >= TK.TAKEOVER.minLevel ? null : lamp(false, `bureau de niveau ${TK.TAKEOVER.minLevel + 1}`),
-    lamp(left > 0, left === Infinity ? 'tentatives libres' : left > 0 ? attempts(left) : `tentative de rachat : dès ${buysFrom(state, me)}`, left > 0 ? null : 'Aucune tentative de rachat : promettez des rachats à vos actionnaires (Bureau → Actionnaires), et tenez la promesse.'),
+    lamp(left > 0, left === Infinity ? 'tentatives libres' : left > 0 ? attempts(left) : `tentative de rachat : dès ${buysFrom(state, me)}`, left > 0 ? null : 'Aucune tentative de rachat : demandez-en à vos actionnaires en juin (Bureau → Actionnaires), et tenez la promesse.'),
     lamp(cash > 0, ['liquidités moins dettes : ', h('b', money(cash))]),
     I ? lamp(true, [h('span', 'investisseurs : '), h('b', money(I.money)), h('span', ` jusqu'au ${date(I.until, true)}`)], 'Leur argent compte dans votre taille et paie un rachat, un seul. Personne de racheté d\'ici là : ils repartent.') : null, // sim/investors.js
   ]);
