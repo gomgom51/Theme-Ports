@@ -20,13 +20,15 @@ node tools/propose/propose.mjs build <folder>            # checks, assembles <fo
 3. **Publish** the files of `<folder>/publish.json` with `publish_files` (title = the page's title, icon `picture`), then `declare_capabilities`:
    `{"comments":{},"db":{"rules":[{"path":"answers","read":"view","write":"admin"},{"path":"replies","read":"view","write":"admin"}]}}`.
    Write the link in your topic note. One subject keeps **one link** from the first drawing to the release: always republish, never a second page.
-4. **Answers** reach your thread as a comment; they are saved in the page's database (below). Write what you do about a note in `replies/<item>`.
+4. **Answers** reach the thread that published the page, as a comment, so the thread that owns the subject publishes it. They are saved in the page's
+   database (below). The page asks the question itself: no decision card on top, one short message with the link. Write what you do about a note in `replies/<item>`.
 5. **When you redo it**, run `round` first, then shoot only the new version (`--version new`), build and republish. `round` moves what was shown to
    « 1st », « 2nd »…, one click away for ever, and the page asks again.
 
 **Two different yeses.** `"stage": "idea"` (a drawing, a prototype) shows « Build it »: the owner wants it built, nothing more. When it is built in your
 branch, `round <folder> --built` (with `--picked <option>` if there were several) turns the page to « Approve »: only that one means the result is
-validated and may go in a release. A pick, a request or a note is never an approval.
+validated and may go in a release. A pick, a request or a note is never an approval. That yes goes, with its words and date, in the PR's section
+« Clement's yes » (project memory, note `approval-record`); the question itself gets its row on the page « Waiting for you » (note `waiting-page`).
 
 ## proposal.json
 
@@ -60,7 +62,7 @@ hour, with the living water a player with a graphics card sees. Firefox gives th
 | --- | --- |
 | `save` | A file, or a name from `tests/saves/` |
 | `versions` | `{}` = the released game (`origin/main`). `{ "over": "folder" }` = files laid over `web/`. `{ "ref": "origin/branch" }`, `{ "web": "path/web" }`. `first`: code run before the game loads (a switch between two options) |
-| `shots[]` | `name`; `open` (`"fleet"`, `"port,rotterdam"`, `["ship", 12, "escale"]`); `do` (code run before the picture: `app`, `state`, `co` = your company, `imp('ui/x.js')`); `click`, `hover` (selectors); `then` (code run last); `dark`; `look`; `size`; `view` (`[lon, lat, zoom]`); `keep` (leave windows and bubbles open); `wait` (ms) |
+| `shots[]` | `name`; `open` (`"fleet"`, `"port,rotterdam"`, `["ship", 12, "escale"]`); `do` (code run on the save, before the map is painted: `app`, `state`, `co` = your company, `imp('ui/x.js')`); `click`, `hover` (selectors); `then` (code run last, 0.6 s before the picture: what blinks or pops up); `dark`; `look`; `size`; `view` (`[lon, lat, zoom]`); `keep` (leave windows and bubbles open); `wait` (ms) |
 | `shots[].focus` | The part that changes: a selector or `[x, y, width, height]`. Shown under the large picture at its real size, without loss |
 
 `--only <shot>` and `--version <name>` retake one picture. For a script of your own, import `openGame` from `tools/camera/game.mjs` instead of writing

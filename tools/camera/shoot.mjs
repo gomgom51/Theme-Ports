@@ -40,8 +40,8 @@ async function round(browser, [id, v], shots) {
       const wear = s.look || (s.dark ? 'night' : look), own = s.dark && look === 'owner' ? { map: 'dark', sea: 'living', view: 'top', draw: 'fine', face: 'fine', surf: true } : wear;
       await g.load(s.save ? readSave(s.save, from) : state);
       if (s.view) await g.js('app.map.setView(a[0], -a[1], app.map.minScale * a[2]);', ...s.view);
+      if (s.do) await g.js(`${s.do}\n;app.refresh?.();`); // avant la carte : ce que le changement fait clignoter s'est tu quand la photo se prend
       await g.paint(own);
-      if (s.do) await g.js(s.do);
       const p = panel(s.open); await g.js('if (a[0]) app.open(...a[0]); else if (!a[1]) app.close(); app.refresh?.();', p || null, !!s.keep);
       await sleep(s.wait ?? 1500); if (!s.keep) await g.clear();
       const at = async (sel) => { const b = await g.box(sel); if (!b) throw new Error(`${s.name}, ${id} : rien à l'écran pour « ${sel} »`); return [b[0] + b[2] / 2, b[1] + b[3] / 2]; };
@@ -57,16 +57,16 @@ async function round(browser, [id, v], shots) {
   return done;
 }
 
-// Trois navigateurs à la fois (chacun peint sa carte avec le processeur) ; une seule version, et ses photos se partagent entre eux.
-const pairs = versions.flatMap((v) => browsers.map((b) => [b, v])), share = Math.max(1, Math.min(shots.length, Math.floor(3 / pairs.length))), all = [];
+// Trois navigateurs à la fois (chacun peint sa carte avec le processeur), quatre photos au plus par navigateur ouvert : aucun n'attend les autres.
+const pairs = versions.flatMap((v) => browsers.map((b) => [b, v])), share = Math.min(shots.length, Math.max(Math.ceil(shots.length / 4), Math.floor(3 / pairs.length))), all = [];
 const jobs = pairs.flatMap((p) => Array.from({ length: share }, (_, k) => [...p, shots.filter((s, i) => i % share === k)]));
 await Promise.all([0, 1, 2].map(async () => { while (jobs.length) all.push(...await round(...jobs.shift())); }));
 
 // ---------- Les images ----------
 // <photo>-<version>.webp : l'écran entier ; …-close.webp : la partie qui change, sans aucune perte, le même rectangle pour toutes les versions.
 // Le premier navigateur demandé donne les images montrées ; l'autre va dans check/, et l'écart entre les deux est mesuré.
-const dark = await playwright().chromium.launch(), lab = await dark.newPage();
-const work = (png, clip, q, other) => lab.evaluate(async ([png, clip, q, other]) => {
+const room = await playwright().chromium.launch(), benches = await Promise.all([0, 1, 2, 3].map(() => room.newPage())); let turn = 0;
+const work = (png, clip, q, other) => benches[turn++ % benches.length].evaluate(async ([png, clip, q, other]) => {
   const read = async (b) => { const im = new Image(); im.src = `data:image/png;base64,${b}`; await im.decode(); return im; }, im = await read(png), [x, y, w, h] = clip || [0, 0, im.width, im.height];
   const cut = (i, k = 1) => { const c = document.createElement('canvas'); c.width = Math.round(w / k); c.height = Math.round(h / k); const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(i, x, y, w, h, 0, 0, c.width, c.height); return c; };
   let apart = null;
@@ -74,8 +74,8 @@ const work = (png, clip, q, other) => lab.evaluate(async ([png, clip, q, other])
   return { url: cut(im).toDataURL('image/webp', q).split(',')[1], w, h, apart };
 }, [png.toString('base64'), clip, q, other?.toString('base64')]);
 const union = (r) => { const x = Math.min(...r.map((q) => q[0])), y = Math.min(...r.map((q) => q[1])); return [x, y, Math.max(...r.map((q) => q[0] + q[2])) - x, Math.max(...r.map((q) => q[1] + q[3])) - y]; };
-for (const s of shots) { // une photo ratée dans une version : rien n'est gardé, les autres photos continuent
-  if (versions.some(([id]) => all.filter((d) => d.shot === s && d.id === id).length < browsers.length)) continue;
+await Promise.all(shots.map(async (s) => { // une photo ratée dans une version : rien n'est gardé, les autres photos continuent
+  if (versions.some(([id]) => all.filter((d) => d.shot === s && d.id === id).length < browsers.length)) return;
   const mine = all.filter((d) => d.shot === s), was = book[s.name], boxes = mine.map((d) => d.focus).filter(Boolean);
   // Une seule version reprise : le rectangle des autres reste, pour que les gros plans se comparent toujours.
   const clip = boxes.length ? union(opt.version && was?.focus ? [...boxes, was.focus] : boxes) : null;
@@ -83,15 +83,15 @@ for (const s of shots) { // une photo ratée dans une version : rien n'est gard�
   if (opt.version && was?.focus && String(was.focus) !== String(clip)) console.log(`${s.name} : le rectangle a grandi, reprendre aussi les autres versions (sans --version)`);
   for (const [id] of versions) {
     const [main, other] = browsers.map((b) => mine.find((d) => d.id === id && d.browser === b)), name = `${s.name}-${id}`;
-    const big = await work(main.png, null, 0.94), close = clip && await work(main.png, clip, 1, other?.png);
+    const [big, close, twin] = await Promise.all([work(main.png, null, 0.94), clip && work(main.png, clip, 1, other?.png), other && work(other.png, null, 0.9)]);
     writeFileSync(join(out, `${name}.webp`), Buffer.from(big.url, 'base64')); if (close) writeFileSync(join(out, `${name}-close.webp`), Buffer.from(close.url, 'base64'));
-    if (other) writeFileSync(join(out, 'check', `${name}-${other.browser}.webp`), Buffer.from((await work(other.png, null, 0.9)).url, 'base64'));
+    if (other) writeFileSync(join(out, 'check', `${name}-${other.browser}.webp`), Buffer.from(twin.url, 'base64'));
     const apart = close ? close.apart : null;
     entry.pictures[id] = { file: `${name}.webp`, ...(close ? { close: `${name}-close.webp` } : {}), w: big.w, h: big.h, from: main.from, seen: [main, other].filter(Boolean).map((d) => d.seen), ...(apart === null ? {} : { apart: Math.round(apart * 1000) / 1000 }), bad: [...new Set([main, other].filter(Boolean).flatMap((d) => d.bad))], at: new Date().toISOString().slice(0, 16) };
     if (apart > 0.06) console.log(`${name} : ${Math.round(apart * 100)} % de la partie qui change diffère entre les deux navigateurs : regarder check/`);
   }
-}
-await dark.close(); writeFileSync(BOOK, `${JSON.stringify(book, null, 1)}\n`);
+}));
+await room.close(); writeFileSync(BOOK, `${JSON.stringify(book, null, 1)}\n`);
 if (failed.length) console.log(`${failed.length} photo(s) ratée(s) :\n${failed.join('\n')}`);
 console.log(`${out.replace(ROOT, '')}/ : ${shots.length} photo(s), ${versions.length} version(s), ${browsers.join(' + ')}`);
 process.exit(failed.length || Object.values(book).some((b) => Object.values(b.pictures).some((p) => p.bad.length)) ? 1 : 0);

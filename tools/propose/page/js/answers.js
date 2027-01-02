@@ -25,7 +25,7 @@ export function answers(cards, bar, el) {
     c.clear = () => { c.box.value = ''; keep(draft, ''); }; c.grow = () => { c.box.style.height = 'auto'; c.box.style.height = `${c.box.scrollHeight + 2}px`; c.send.disabled = !ready || c.busy || !c.box.value.trim(); };
     c.box.addEventListener('input', () => { keep(draft, c.box.value); c.said.textContent = ''; c.grow(); });
     c.box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !c.send.disabled) { e.preventDefault(); c.send.click(); } });
-    card.append(el('.say', {}, c.log, el('.keys', {}, c.yes), el('.note', {}, c.box, c.send), c.said));
+    card.append(c.log, el('.say', {}, el('.keys', {}, c.yes), el('.note', {}, c.box, c.send), c.said));
   }
   // Un oui, un oui repris, des mots ; les mots encore dans la case partent avec le oui.
   async function write(c, x, withText) {
