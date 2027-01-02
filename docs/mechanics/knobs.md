@@ -171,7 +171,7 @@ Les nouveaux experts : les rivaux des niveaux Difficile (80 % de bonnes décisio
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `PLAN` | the subject of the file, just above | `floor`, `floorMonth`, `cushion`, `hurdle`, `stake`, `visits`, `keepEmpty`, `exact`, `share`, `price`, `near`, `years`, `regain`, `grow`… (19) |
+| `PLAN` | the subject of the file, just above | `floor`, `floorMonth`, `cushion`, `hurdle`, `stake`, `visits`, `keepEmpty`, `exact`, `share`, `price`, `near`, `years`, `regain`, `grow`… (20) |
 
 ### `sim/brains/records.js`
 
@@ -258,7 +258,7 @@ Les exploits de « Compagnie légendaire » (sim/stunts.js), côté ordinateur :
 
 | Setting | What it does (the comment in the code) | Parts |
 |---|---|---|
-| `AIM` (inside this file only) | — | `week`, `far`, `late`, `slack`, `spare`, `step`, `worth`, `tired` |
+| `AIM` (inside this file only) | — | `week`, `far`, `late`, `slack`, `spare`, `hurry`, `worth`, `load`, `port`, `sure`, `near`, `tired` |
 
 ### `sim/brawl.js`
 

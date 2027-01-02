@@ -562,3 +562,9 @@ tools: [README.md](README.md); full reports: [reports/](reports/).
   - **Estimates from the same records, not played** (rivals would have reacted): with the trip round the world finished within a year, first wins would be about Respect 29, Legend 19, Shadow 12;
     with the fight too, Legend 30, Respect 23, Shadow 9. Dropping the Shadow's compass number, with two supplies to the pirates instead: Shadow 31, Respect 21, Legend 7. Giving the
     Shadow's countdown Respect's thirty days of grace changes nothing.
+  - **Two computer mistakes corrected** (owner's yes 2027-01-02: « ok for your 2 adjusted fixes then »), no rule changed, no new balance games:
+    - The trip round the world. The ship was not waiting for a better price: in 37 of 39 yearly saves where she lay empty, the port had no cargo that led on (27 had none at all for her). Tankers and reefers were
+      sent, which never find a cargo in every port. She now plans the whole way first. Checked by playing on from saved games: on the finished version 12 trips of 12 ended, in 46 to 108 days.
+    - The old tanker as first ship. The ship is good: 144 bought in year one and still owned after two years earned 6.9 M$ a year in the middle (price 3.1), 6 lost money. Alone and with its repairs unpaid it ruined
+      5 starts of 22. Repairs now fit in the cash and their money waits. First four months of 12 of these starts played again: 4 of the 5 lost ones stand at 5.7 to 6.5 M$ instead of 0.8 to 3.2; the fifth (game 131)
+      goes the same way as before, its trouble came later; of the seven others four unchanged, two higher, one slightly lower.

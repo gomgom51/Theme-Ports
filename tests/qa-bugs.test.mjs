@@ -329,6 +329,19 @@ const CHECKS = {
     if (late > slow * 0.15) throw new Error(`lent à la fin seulement : +${late} contre +${slow}`);
     if (hurried < slow * 0.7) throw new Error(`lent, puis pressé à la fin : +${hurried} contre +${slow}`);
   },
+  // Les 64 parties de la v0.117 : la légende de l'ordinateur envoyait autour du monde un navire qui se retrouvait dans un port sans rien pour
+  // lui ; aucun tour fini dans les 17 parties où il fallait le faire.
+  async 'une légende de l\'ordinateur envoie autour du monde un navire qui peut finir'() {
+    const { stuntsDay, stuntMove } = await js('sim/brains/stunts.js'), st = load(), c = st.companies.find((x) => !x.human && !x.bankrupt), mine = st.ships.filter((s) => s.owner === c.id);
+    const base = { status: 'port', port: 'shanghai', voyage: null, cargo: null, busyUntil: 0, tour: null, aiRetire: null, dark: null, lent: null };
+    Object.assign(mine[0], base, { type: 'frigorifique' }); Object.assign(mine[1], base, { type: 'polyvalent' });
+    st.ships = st.ships.filter((s) => s.owner !== c.id || mine.indexOf(s) < 2); st.t = Math.ceil(st.t / (7 * D)) * 7 * D;
+    c.legendHold = { since: st.t }; c.stunts = { t: st.t, list: ['tour', 'quai', 'photo'], done: {} };
+    stuntsDay(st, ctx, c);
+    same(c.stunts.world?.ship, mine[1].id, 'navire du tour');
+    c.stunts.world = { ship: mine[0].id, since: st.t };
+    same(stuntMove(st, ctx, c, mine[0], { jobs: () => [], take: () => false, sail: () => false, pause() {} }), false, 'un navire sans chemin attend une cargaison');
+  },
 };
 
 let failed = 0;

@@ -72,6 +72,7 @@ export const PLAN = {
   grow: 0.6,           // le rendement d'un dollar de plus (par an) à partir duquel la compagnie ne pense qu'à grandir (growth)
   steps: [2e6, 4e6, 8e6, 30e6], // les sommes par navire où son gain se calcule, entre rien et un plein (curve)
   opening: 1.4e6,      // le premier navire, travaux compris, au plus autant au-dessus de la caisse (192 débuts d'experts : 5 ruinés sur 19 au-delà de 1,5 M$, aucun des 173 autres)
+  lone: { petrolier_ancien: 0 }, // … sauf pour ces modèles : travaux compris, ce premier navire tient dans la caisse, et l'argent de ses travaux attend avant le deuxième (64 parties de v0.117 : 5 débuts perdus sur 22 avec un vieux pétrolier seul, 7 sur 234 autrement)
   chest: 0.2,          // une enquête contre la légende : au plus cette part des actifs
   stuntDays: 30,       // une légende à qui il reste des exploits (sim/stunts.js), une respectée à qui il reste des opérations de la marine : au moins tant de jours chacun avant sa victoire
   every: { share: 2, full: 8, bare: 8 }, // jours entre deux calculs des tables
@@ -632,7 +633,7 @@ export class Planner extends Expert {
     if (M.fleetT === wk || this.retire.keys().length) return;
     M.fleetT = wk;
     if (!this.fleetCount()) { this.startOver(); return; }
-    const keep = this.shipMoney(), P = this.purse(), budget = Math.min(keep, Math.max(0, this.freeCash() + this.room())), free = this.shipTarget() - this.fleetCount();
+    const keep = this.shipMoney(), P = this.purse(), works = this.loneWorks(), budget = Math.min(keep, Math.max(0, this.freeCash() + (works > 0 ? -works : this.room()))), free = this.shipTarget() - this.fleetCount();
     if ((keep < Infinity || this.reserved() > 0) && budget <= 0) return;
     if (free > 0) {
       const rows = this.market(budget, { have: P.have });
@@ -647,13 +648,18 @@ export class Planner extends Expert {
     this.swap(P, budget);
   }
   // Plus un seul navire (le début de la partie, ou le premier perdu en mer) : toute la caisse va au prochain, sans coussin.
-  // D'abord ceux dont les travaux de suite (upfront) ne la mettent pas à plus de PLAN.opening sous zéro ; sinon, tout ce qu'elle
+  // D'abord ceux dont les travaux de suite (upfront) ne la mettent pas à plus de PLAN.opening (PLAN.lone) sous zéro ; sinon, tout ce qu'elle
   // peut acheter (sans cela, une compagnie qui perdait son premier navire gardait 3 M$ et ne rachetait rien pendant quatre ans).
   startOver() {
     const { st } = this, budget = this.c.cash - 150000, open = st.used.filter((u) => act.listingOpen(st, u, this.cid) && u.price <= budget && u.condition >= 35);
-    const sound = open.filter((u) => u.price + this.upfront(u) <= this.c.cash + PLAN.opening), l = sound.length ? sound : open;
+    const sound = open.filter((u) => u.price + this.upfront(u) <= this.c.cash + (PLAN.lone[u.type] ?? PLAN.opening)), l = sound.length ? sound : open;
     const rows = l.map((u) => ({ l: u, price: u.price, gain: this.sight(this.asShip(u.type, u.age, Math.max(80, u.condition), u.gen || 0), 'bare').rate * 365 - Math.max(0, this.upfront(u)) * 0.5 })).sort((a, b) => b.gain - a.gain);
     if (rows[0]) this.buy(rows[0]);
+  }
+  // Son seul navire est un modèle de PLAN.lone : tant que ses travaux sont à faire, leur argent reste en caisse et le deuxième ne s'achète pas à crédit.
+  loneWorks() {
+    const s = this.ships.length === 1 ? this.ships[0] : null;
+    return s && PLAN.lone[s.type] != null ? this.upfront({ type: s.type, age: eco.ageYears(this.st, s), condition: s.condition }) : 0;
   }
   // Une place prise l'est pour deux ans (K.swapDays). Quand le bénéfice de l'année paierait plus de navires qu'il n'y a de places,
   // un petit navire aujourd'hui coûte la place d'un grand demain : il attend s'il gagnerait plus sur ces deux ans.
