@@ -65,10 +65,10 @@ after something of its town, never after a real one, and « Latinos will rarely 
 
 **How each of them receives you** (the Shadow page, 2027-01-01). Until you are family he stands with his back to you, looking out of his window: « make them face you only when they are family » [O]. Once you are
 family he is seated, the chair across the table is yours, and he greets a partner the way his country does: « there's a huge difference of culture in the way that you greet someone as a partner in these 4
-countries » [O]. Lose the fourth star and he is back at his window. All four stay « really powerfull head mafia men » [O]: none of them has to threaten anybody. The character column ⏳ was written for the
-pictures; the owner saw it and has not commented on it.
+countries » [O]. Lose the fourth star and he is back at his window. All four stay « really powerfull head mafia men » [O]: none of them has to threaten anybody. The characters were written for the
+pictures, and the owner kept them: « i think they match the rest » [O], 2027-01-02.
 
-| Country | Character ⏳ | From behind [S] | His greeting [S] | The emblem of his rite, on him or near him |
+| Country | Character [O] | From behind [S] | His greeting [S] | The emblem of his rite, on him or near him |
 |---|---|---|---|---|
 | Iran | The perfect host, who never says no | A falcon on his glove, the amber beads behind his back | Right hand on his heart, a gentle smile, tea poured for you | The ship with the sabre sail, on his wall [S] |
 | Venezuela | The charmer, who calls you brother | On the telephone, a cigar in his hand | Arms wide open, a big smile, eyes that weigh you up, coffee | The jaguar in the sun, on his gold chain [S] |
