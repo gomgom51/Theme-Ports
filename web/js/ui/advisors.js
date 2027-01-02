@@ -442,7 +442,7 @@ export function updateAdvisorRail(app) {
   if (!b) return;
   b.hidden = !A;
   if (!A) return;
-  if (b.dataset.id !== A.id) { // son visage : ui/railart.js
+  if (b.dataset.id !== A.id) { // son visage : ui/railkeys.js
     b.dataset.id = A.id;
     const path = ADVISOR_PATH[A.id];
     b.querySelector('.rail-goal')?.remove();

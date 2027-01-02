@@ -51,7 +51,7 @@ banners, pirates on the map. Only announcements of deals wait for their corner t
 bargain lots, auctions, yard deals, golden deals taken, emergency aid, an activity that closes (pirates around a port are always said), special jobs, the order's stages; new goods, the tech show.
 The order of the seas card (« Moral compass » on screen; owner's pick 2026-12-22) waits as long as it stays in Équilibre, where it changes nothing (`body.no-order`), and at the
 latest until the last card. The day it opens it appears whole for a few seconds, then folds into its small line.
-After the choice only its medal (and a rival's that gets close) stays on the control panel, until the last card too (`body[data-medal]`). A button or a medal that has not come yet leaves a screwed plate of steel in its place (`panel` in `ui/railart.js`).
+After the choice only its medal (and a rival's that gets close) stays on the control panel, until the last card too (`body[data-medal]`). A button or a medal that has not come yet leaves a screwed plate in its place (`panel` in `ui/bars.js`).
 
 ## The moments (`STEPS` in `ui/guide.js`)
 

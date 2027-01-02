@@ -25,14 +25,15 @@ const repOf = (c) => Math.floor(Math.min(c.confidence, c.virtue)); // la plus ba
 const monthDelta = (c, key) => Object.values(c.standingMonth?.[key] || {}).reduce((a, b) => a + b, 0);
 
 // ---------- L'étoile ----------
-// Dessinée au trait (nette à toutes les tailles d'écran), dans l'or de la réputation, de jour comme de nuit : cinq pointes à deux pans.
+// Dessinée au trait (nette à toutes les tailles d'écran), dans la crème des menus, de jour comme de nuit (choix du propriétaire,
+// 2027-01-02 ; dorée avant) : cinq pointes à deux pans, cernées d'encre.
 const R = 25.5, HOLLOW = 0.58; // rayon en px de l'interface : la plus grande qui tienne au-dessus de la phrase
 const at = (r, a) => `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
 function starSVG() {
   const tips = Array.from({ length: 5 }, (_, i) => (i * 2 * Math.PI) / 5 - Math.PI / 2), half = Math.PI / 5;
   const outline = `M${tips.map((a) => `${at(R, a)}L${at(R * HOLLOW, a + half)}`).join('L')}Z`;
-  const facets = tips.map((a) => `<path d="M0 0L${at(R, a)}L${at(R * HOLLOW, a + half)}Z" fill="${Math.cos(a + 0.3) > -0.2 && Math.sin(a + 0.3) > -0.9 ? '#c48f25' : '#f3d182'}"/>`).join('');
-  return `<svg viewBox="-27 -27 54 54" aria-hidden="true"><path d="${outline}" fill="#e6b23d"/>${facets}<circle r="${R * 0.6}" fill="#e6b23d"/><path d="${outline}" fill="none" stroke="#5a3f0c" stroke-width="1.1" stroke-linejoin="round"/><text text-anchor="middle" fill="#1c1408"></text></svg>`;
+  const facets = tips.map((a) => `<path d="M0 0L${at(R, a)}L${at(R * HOLLOW, a + half)}Z" fill="${Math.cos(a + 0.3) > -0.2 && Math.sin(a + 0.3) > -0.9 ? '#c3b79c' : '#fbf8f1'}"/>`).join('');
+  return `<svg viewBox="-27 -27 54 54" aria-hidden="true"><path d="${outline}" fill="#e8e0cd"/>${facets}<circle r="${R * 0.6}" fill="#e8e0cd"/><path d="${outline}" fill="none" stroke="#1c2a33" stroke-width="1.6" stroke-linejoin="round"/><text text-anchor="middle" fill="#1c2a33"></text></svg>`;
 }
 
 // ---------- La zone, à chaque image ----------

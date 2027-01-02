@@ -136,19 +136,25 @@ html.boss #map, html.boss #map * { visibility: visible !important; }
 html.boss, html.boss * { cursor: default !important; }
 
 /* ---------- Barre du haut ---------- */
-/* Un ruban blanc sur le temps qui passe (choix du propriétaire, 2026-12-24) : l'argent et la date sont sur des plaques qui
+/* La tôle du panneau de commande, couchée (choix du propriétaire, 2027-01-02 ; ui/rail.js la pose) : l'argent et la date sont sur des plaques qui
    basculent (ui/flap.js, son choix du 2026-12-29), les boîtes à mots sur des tambours derrière leur vitre (ui/drum.js, son choix du
    2026-12-27), ce qui ne change pas est imprimé sur le ruban ; la réputation garde son dessin. */
 :root { --drum-lip: #fffefa; --drum-rim: #c3b79c; }
 .hud {
+  --drum-lip: var(--bar-lo); --drum-rim: var(--bar-hi); --bad: #98190f; /* le creux et l'arête d'une boîte dans l'acier ; un rouge plus foncé, lisible dessus */
   position: fixed; top: 0; left: 0; right: 0; z-index: 10;
   height: calc(var(--hud-h) + var(--safe-t));
   padding: var(--safe-t) calc(12px + var(--safe-r)) 0 calc(10px + var(--safe-l));
   display: none; align-items: center; gap: 11px;
-  background: linear-gradient(#fffefa, #f8f4ea);
-  border-bottom: 1px solid var(--line);
-  box-shadow: 0 2px 6px rgba(28, 42, 51, 0.25);
+  background: #a9b1b5; box-shadow: 0 3px 8px rgba(28, 42, 51, 0.35);
 }
+.hud-steel { position: absolute; z-index: -1; left: 0; top: 0; width: 100%; height: 100%; }
+/* Une matière foncée : ce qui est écrit dessus passe au clair ; les touches gardent leur encre. */
+.bars-deep .hud { --ink: #f4eee0; --ink-2: #dcd8cc; --bad: #ffa094; --good: #93dfae; --warn: #f5c76e; }
+.bars-deep .hud :is(.hud-key, .speed button) { --ink: #1c2a33; }
+.bars-deep .hud-seg i { --paper-3: rgba(0, 0, 0, 0.34); }
+.bars-deep #hud-trust { --seg: #5ba3cf; --pale: #b9d6e6; }
+.bars-deep #hud-virtue { --seg: #55bb77; --pale: #bfe3c6; }
 .in-game .hud { display: flex; }
 /* Place comptée (un navire sélectionné) : la phrase sous la réputation se coupe d'abord, puis les nouvelles et le papier. */
 .hud-company { display: flex; align-items: center; gap: 10px; min-width: min-content; flex: 0 1000 auto; background: none; border: 0; padding: 0; }
@@ -207,14 +213,15 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 .float-delta:not(.float-delta ~ .float-delta)::before { content: ''; position: absolute; left: calc(50% - 5px); top: -6px; width: 9px; height: 9px; background: inherit; border: inherit; border-right: 0; border-bottom: 0; border-radius: 2px 0 0; transform: rotate(45deg); }
 @keyframes float-delta { 0% { opacity: 0; transform: translate(-50%, -6px); } 6% { opacity: 1; transform: translate(-50%, 0); } 88% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 10px); } }
 /* La réputation (ui/respect.js, choix du propriétaire 2026-12-24), à côté de la trésorerie : une barre nommée par note, l'étoile
-   au bout de la plus courte, ce que l'autre a de plus en pâle, un trait doré au plafond, la variation du mois ; dessous, la phrase
+   au bout de la plus courte, ce que l'autre a de plus en pâle, un trait blanc au plafond, la variation du mois ; dessous, la phrase
    du milieu sur une ligne (coupée par « … », entière dans la carte du survol). Largeur fixe : les nouvelles ne bougent pas. */
 @property --rep-v { syntax: '<number>'; inherits: true; initial-value: 0; }
 @property --rep-low { syntax: '<number>'; inherits: true; initial-value: 0; }
-.hud-rep { display: flex; flex-direction: column; justify-content: flex-end; flex: none; height: 60px; padding-left: 10px; border-left: 1px solid var(--line); text-align: left; cursor: pointer; }
+.hud-rep { display: flex; flex-direction: column; justify-content: flex-end; flex: none; height: 60px; position: relative; padding-left: 19px; text-align: left; cursor: pointer; }
+.hud-rivets { position: absolute; left: 1px; top: 1.5px; width: 9px; height: 57px; image-rendering: pixelated; }
 .star { color: var(--star); }
 /* Icône, nom, dix cases (12 px, 2 px d'écart), note, variation. De part et d'autre des cases, la place d'une demi-étoile. */
-.hud-lanes { position: relative; display: grid; grid-template-columns: 22px auto 138px 53px 30px; row-gap: 4px; margin-bottom: 1px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hud-lanes { position: relative; display: grid; grid-template-columns: 22px auto 138px 53px 30px; row-gap: 4px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hud-lane { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; transition: --rep-v 0.8s ease-in-out, --rep-low 0.8s ease-in-out; }
 .hud-ico { font-size: 15px; line-height: 1; }
 .hud-lane-name { padding-right: 26px; font-size: 13px; font-weight: 700; color: var(--ink); }
@@ -225,7 +232,8 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 .hud-seg { grid-column: 3; position: relative; display: flex; gap: 2px; }
 .hud-seg i { width: 12px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(28, 42, 51, 0.17);
   background: linear-gradient(90deg, var(--seg) calc((var(--rep-low) - var(--i)) * 10%), var(--pale) 0 calc((var(--rep-v) - var(--i)) * 10%), var(--paper-3) 0); }
-.hud-seg em { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; background: var(--star); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7); }
+.hud-seg em { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; }
+:is(.hud-seg, .rep-tip-head) em { background: #fffdf6; box-shadow: 0 0 0 1px #1c2a33; }
 .hud-delta { grid-column: 5; padding-left: 6px; font-size: 10.5px; font-weight: 700; }
 .hud-delta.up { color: var(--good); }
 .hud-delta.down { color: var(--bad); }
@@ -233,8 +241,8 @@ b.nm, .panel-sub.nm { font-weight: 700; }
 .hud-star svg { position: absolute; width: 54px; height: 54px; margin: -27.5px 0 0 -27px; pointer-events: none; }
 .hud-star text { font-weight: 800; }
 html.no-motion :is(.hud-lane, .hud-star) { transition: none; }
-.hud-quote { display: block; font-family: var(--serif); font-style: italic; font-size: 11.5px; line-height: 14px; color: var(--ink-2);
-  width: 0; min-width: 100%; margin-bottom: -1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-quote { display: block; font-family: var(--serif); font-style: italic; font-size: 11.5px; line-height: 13px; color: var(--ink);
+  width: 0; min-width: 100%; margin-bottom: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hud-quote:empty { display: none; }
 /* La carte du survol : une colonne par note, ce qu'elle change aujourd'hui, ses causes du mois. */
 .rep-tip { position: fixed; z-index: 200; width: 590px; max-width: calc(100 * var(--vw) - 16px); overflow: hidden; pointer-events: none; background: var(--paper); color: var(--ink); border: 1px solid #c3b79c; border-radius: 12px; box-shadow: var(--shadow); font-size: 15px; line-height: 1.3; }
@@ -251,7 +259,7 @@ html.no-motion :is(.hud-lane, .hud-star) { transition: none; }
 .rep-tip-head div span { font-weight: 700; }
 .rep-tip-head small { display: flex; align-items: center; gap: 5px; font-size: 13px; }
 .rep-tip-head small span { font-weight: 500; }
-.rep-tip-head em { width: 2px; height: 13px; background: var(--star); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7); }
+.rep-tip-head em { width: 2px; height: 13px; }
 .rep-tip-col > p { display: grid; grid-template-columns: 20px 1fr; gap: 6px; margin: 0; padding: 4px 0; font-weight: 600; }
 .rep-tip-col > p > span { text-wrap: balance; }
 .rep-tip-col > p > i { font-style: normal; font-weight: 800; text-align: center; }
@@ -285,7 +293,7 @@ html.no-motion :is(.hud-lane, .hud-star) { transition: none; }
   width: 36px; height: 36px; padding: 0 0 3px; font-size: 16px; flex: none; /* son dessin de touche est avec les boutons (.btn) */
   display: inline-flex; align-items: center; justify-content: center;
 }
-/* ---------- Le panneau de commande (à droite, du côté des pages qu'il ouvre ; ui/rail.js, dessins dans ui/railart.js) ----------
+/* ---------- Le panneau de commande (à droite, du côté des pages qu'il ouvre ; ui/rail.js, dessins dans ui/railart.js et ui/railkeys.js) ----------
    Un objet peint, le même de jour et de nuit (OBJECTS dans ui/darkmode.js) : ses couleurs sont écrites en toutes lettres. Tout
    s'y place en points (--dot) ; --x et --y : la place de chacun. */
 .rail {
@@ -295,6 +303,8 @@ html.no-motion :is(.hud-lane, .hud-star) { transition: none; }
 .in-game .rail { display: block; }
 .rail canvas { position: absolute; left: 0; top: 0; display: block; pointer-events: none; }
 .rail-steel { width: 100%; height: 100%; }
+/* L'angle arrondi entre les deux barres (ui/bars.js) : par-dessus le bas de celle du haut et le coin de la page ouverte. */
+.rail .bar-corner { left: calc(-16 * var(--dot)); top: calc(-2 * var(--dot)); width: calc(82 * var(--dot)); height: calc(19 * var(--dot)); }
 .rail button {
   position: absolute; left: calc(var(--x) * var(--dot)); top: calc(var(--y) * var(--dot)); width: calc(46 * var(--dot)); height: calc(51 * var(--dot));
   padding: 0; border: 0; background: none; touch-action: manipulation;
@@ -311,6 +321,7 @@ html.no-motion :is(.hud-lane, .hud-star) { transition: none; }
   position: absolute; z-index: 1; left: calc(-6 * var(--dot)); right: calc(-6 * var(--dot)); top: calc(40 * var(--dot)); text-align: center;
   font-size: calc(8.35 * var(--dot)); line-height: calc(10 * var(--dot)); font-weight: 700; color: #1c2a33; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55); white-space: nowrap;
 }
+.bars-deep .rail-label { color: #f4eee0; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7); }
 .rail.tight .rail-label { display: none; }
 .rail.tight .rail-key { height: calc(39 * var(--dot)); }
 .rail.tight .vic-btn { transform: scale(0.46); transform-origin: 0 0; }
@@ -378,6 +389,7 @@ html.no-motion :is(.hud-lane, .hud-star) { transition: none; }
    papier de la plume quand il est allumé et que les nouvelles lui laissent la place. */
 .hud-news { flex: 1 1 560px; min-width: 0; height: 60px; display: flex; align-items: center; gap: 12px; }
 .hud-news-tag { width: 44px; font-size: 21px; }
+.hud-news-ink { filter: grayscale(1) contrast(1.2); } /* à l'encre, comme les dessins du panneau de commande */
 /* Une nouvelle paraît dans le journal : la touche luit un instant, en sarcelle comme le losange « nouveau ». */
 .hud-news-tag.glint { animation: news-glint 1.3s ease-out; }
 @keyframes news-glint { 0% { background-color: #1b9aa3; background-image: none; } 100% { background-color: #efe7d3; background-image: none; } }
@@ -2162,7 +2174,8 @@ html.no-motion .slot .input.refused { animation: none; }
   .hud-company .badge-wrap { grid-row: 1 / span 2; }
   .hud-company .badge-wrap svg { width: 32px; height: 32px; }
   .hud-company-name { display: none; }
-  .hud-rep { grid-column: 2; height: auto; padding-left: 0; border-left: 0; }
+  .hud-rep { grid-column: 2; height: auto; padding-left: 0; }
+  .hud-rivets { display: none; }
   .hud-lanes { grid-template-columns: 24px 15px 0 20px; row-gap: 0; line-height: 12px; }
   .hud-lane :is(.hud-seg, .hud-delta) { display: none; }
   .hud-lane b, .hud-ico { grid-column: 4; font-size: 10.5px; }
@@ -2416,7 +2429,7 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .lk-page > h3:first-child { margin-top: 0; }
 .lk-grid { display: grid; gap: 9px; }
 .lk-grid.g-ready { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.lk-grid.g-map, .lk-grid.g-sea { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lk-grid.g-map, .lk-grid.g-sea, .lk-grid.g-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .lk-grid.g-view, .lk-grid.g-current { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lk-grid.g-film { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lk-grid.g-draw { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2429,6 +2442,7 @@ button.alert-row.lv1:hover { border-left-color: var(--warn); }
 .lk-pic.p-map { height: 88px; } .lk-pic.p-view { height: 74px; }
 .lk-pic.p-sea { height: 74px; background-size: max(100%, 180px) auto; }
 .lk-pic.p-current { height: 74px; }
+.lk-pic.p-bar { height: auto; aspect-ratio: 16 / 9; background-size: cover; }
 .lk-pic.p-film { height: auto; aspect-ratio: 16 / 9; background-size: cover; }
 .lk-pic.p-draw { height: 74px; background-size: max(100%, 195px) auto; background-position: 0 60%; }
 .lk-pic.p-face { height: 100px; background-size: 120px auto; background-position: 50% 0; }

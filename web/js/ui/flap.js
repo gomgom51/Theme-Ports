@@ -17,7 +17,7 @@ const SHADE = [[0, 0], [0.36, 0], [0.5, 0.11], [0.5, 0.03], [0.6, 0], [0.86, 0],
 export function leaf(g, w, tall) {
   const G = g.createLinearGradient(0, 0, 0, tall), k = tall < 30 ? 0.6 : 1; // une petite plaque, moins d'ombre
   g.fillStyle = 'rgba(255, 255, 255, 0.55)'; g.fillRect(0, 0, w, 1); g.fillRect(0, tall / 2 + 0.6, w, k);
-  for (const [at, a] of SHADE) G.addColorStop(at, `rgba(70, 54, 26, ${a * k})`);
+  for (const [at, a] of SHADE) G.addColorStop(at, `rgba(60, 54, 42, ${a * k * 0.8})`);
   g.fillStyle = G; g.fillRect(0, 0, w, tall);
 }
 // La charnière, devant ce qui est écrit.
