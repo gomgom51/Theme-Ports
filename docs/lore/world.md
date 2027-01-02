@@ -68,12 +68,16 @@ family he is seated, the chair across the table is yours, and he greets a partne
 countries » [O]. Lose the fourth star and he is back at his window. All four stay « really powerfull head mafia men » [O]: none of them has to threaten anybody. The characters were written for the
 pictures, and the owner kept them: « i think they match the rest » [O], 2027-01-02.
 
-| Country | Character [O] | From behind [S] | His greeting [S] | The emblem of his rite, on him or near him |
-|---|---|---|---|---|
-| Iran | The perfect host, who never says no | A falcon on his glove, the amber beads behind his back | Right hand on his heart, a gentle smile, tea poured for you | The ship with the sabre sail, on his wall [S] |
-| Venezuela | The charmer, who calls you brother | On the telephone, a cigar in his hand | Arms wide open, a big smile, eyes that weigh you up, coffee | The jaguar in the sun, on his gold chain [S] |
-| Russia | Few words, trusts almost nobody | A glass of tea, one hand on the curtain, snow outside | Raises his tea in its silver holder, half a smile; a second glass is yours | The silver ring with the wolf's head: you kissed his, and he put one like it on your finger [S] |
-| North Korea | The careful official | Watching the port through binoculars | Cap off, eyes lowered, no smile, the cup held out with both hands | The snake, tattooed on his forearm: only its head shows at the cuff [O]. In the film of the rite he opens his shirt and wears it on his chest too [S] |
+| Country | What people call him | Character [O] | From behind [S] | His greeting [S] | The emblem of his rite, on him or near him |
+|---|---|---|---|---|---|
+| Iran | **Agha Sohrab** | The perfect host, who never says no | A falcon on his glove, the amber beads behind his back | Right hand on his heart, a gentle smile, tea poured for you | The ship with the sabre sail, on his wall [S] |
+| Venezuela | **Don Celestino** | The charmer, who calls you brother | On the telephone, a cigar in his hand | Arms wide open, a big smile, eyes that weigh you up, coffee | The jaguar in the sun, on his gold chain [S] |
+| Russia | **Gleb Arkadievich** | Few words, trusts almost nobody | A glass of tea, one hand on the curtain, snow outside | Raises his tea in its silver holder, half a smile; a second glass is yours | The silver ring with the wolf's head: you kissed his, and he put one like it on your finger [S] |
+| North Korea | **Director Ryang** | The careful official | Watching the port through binoculars | Cap off, eyes lowered, no smile, the cup held out with both hands | The snake, tattooed on his forearm: only its head shows at the cuff [O]. In the film of the rite he opens his shirt and wears it on his chest too [S] |
+
+**Their names** are the owner's choice too [O], 2027-01-02: « it's just to make the lore more consistent ». Each is what people call him to his face, the polite way of his country: a title and a first name in
+Iran and Venezuela, a first name and the father's name in Russia, a rank and a surname in North Korea. Nobody says more, so there is no full name to give. The game never shows them: in its texts he stays
+the boss. In French: Agha Sohrab, Don Celestino, Gleb Arkadievitch, le directeur Ryang. The man in the fedora and the hooded go-between have no name, on purpose.
 
 **The ladder of trust** [G], gang by gang: Coursier, Homme de confiance, Associé, De la famille. He hands you a phone, then he takes you to his own boss, then comes the rite, different in each
 country and built around the gang's emblem [O]:

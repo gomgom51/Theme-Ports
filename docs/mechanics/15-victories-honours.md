@@ -846,7 +846,8 @@ the next right move comes first, flavour is added on top. So for every line:
   `sim/advisorfacts.js` (`nearHonour`, `assetsLeft`, `landsLeft`, `stuckOn`, `lagFacts`). A number that would not be true today is null, and the line is said without it. Refusing to say more
   counts too (« Je n'ai rien à ajouter »);
 - whole sentences with a verb, tied to what was just said, no two-word punchline (owner, 2027-01-01, on a first try: « the syntax is super weird. nominal sentences without context sound reall yAI »).
-  A line he rewrites in one language is matched in the other (« pleae try as well to adjust the french version to the ones i modify in english and vice versa »);
+  A line he rewrites in one language is matched in the other (« pleae try as well to adjust the french version to the ones i modify in english and vice versa »).
+  Leo's older lines were the first read again with this rule (2027-01-02: 53 shown, 49 changed, four of them in his own words past the 18-word limit, kept in `HIS`, `tools/advisor-lines.mjs`);
 - never the name of the ship to sell, nor « votre plus petit navire »: « un petit navire », the player picks;
 - they are the stars of the game and the player's coaches (owner, 2026-12-28: « these guys are supposed to be the super stars of the game in the lore, and coaches »): each knows he is famous and talks to a champion in
   training. Big moments get room, `PRAISE_WORDS` (25): how you win (`win`), a cheer, what he thinks of a subject;

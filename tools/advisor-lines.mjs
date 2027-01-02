@@ -37,9 +37,9 @@ const LAGS = {
 };
 // Les paroles que le propriétaire a écrites lui-même (2026-12-30) : ses mots passent avant la limite, au nombre de mots qu'elles ont.
 const HIS = { 'max loin Concurrents éliminés': 19, 'petruta oneWay': 22, 'petruta garde weak (première fois)': 20 };
-// Ceux de Leo (2027-01-01) : la fin d'un coup reçu s'ajoute à la limite ; un compte à rebours arrêté est un grand moment.
+// Ceux de Leo (2027-01-01 et 2027-01-02) : la fin d'un coup reçu s'ajoute à la limite ; un compte à rebours arrêté est un grand moment.
 const HIS_TAIL = { leo: ADVISOR_LINES.leo.hit.split(' ').length };
-Object.assign(HIS, { 'leo fall pétrole': 27, 'leo chase': 19 });
+Object.assign(HIS, { 'leo fall pétrole': 27, 'leo chase': 19, 'leo gap': 20, 'leo gap (autre forme)': 21, 'leo brokeSea': 24, 'leo brokeLoaded': 28 });
 const say = (v, x = {}) => (typeof v === 'function' ? v({ ...X, ...x }) : v);
 
 // Toutes les paroles d'un conseiller : [clé, texte].
