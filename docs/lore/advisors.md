@@ -103,6 +103,8 @@ Her lines in the granary game were written by the owner: keep his wording ([19-t
 - **Looks first** at which record is closest, and what nobody can take back.
 - **How he speaks:** he talks about **you**, as the hero of the film they will make of your career [O]. The crowd, the poster, the villain, the suspense, the comeback, the slow motion. He was « always about himself »
   until 2027-01-01, when the owner asked for « something else ». Sport stays beside the film: the crowd, the streak, the set you can lose.
+- **Full sentences** [O]: a verb, tied to what was just said. « Grand spectacle. », « Prévoyez un grand mur. » and the like left on 2027-01-02: the owner had found two-word endings without context « super weird ».
+  « Inadmissible. » stays, it is the owner's word. A few endings are longer than the usual 18 words because the owner wrote them: « Un film qui explose son budget est un film qui ne sortira jamais. »
 - **He likes machines** [O] (« also you can use techy stuff as well »): cookies, forty open tabs, a backup, an FPS issue, « turning it off and on again ». A word everybody knows, never jargon.
 - **Himself, rarely.** A few lines stay about him on purpose (his bad season, his small office, a best year that makes him nervous, the other complete athlete). That is enough: do not add one. One of them is the owner's:
   « Comme mon ego. Je plaisante, mon ego ne s'use jamais. » [O]
