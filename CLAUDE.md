@@ -8,6 +8,12 @@ UI (a button, tab or panel that moves), or adds a code file updates the matching
 same PR, or says in the PR body why none is needed (PR template checkbox). At release, the bundle thread checks
 every included PR for this and fixes small gaps in the bundle.
 
+**Clement's yes, in the PR (owner's pick, 2027-01-02):** a PR that changes the game carries the owner's exact words of approval, their date
+and the message id, in the « Clement's yes » section of the PR template. A yes covers what the owner had seen when saying it, not a later,
+different version. An ask is a yes to what was asked, not to a rule, a number or a look you added; silence is never a yes. Ask, and keep the
+line « Still needs a yes » until the answer comes. At release, `node tools/approvals.mjs` says which PRs stay out; the bundle thread opens
+each message it lists, compares the words, and tells Clement the « Told, not answered » lines before the merge.
+
 **Changelog (owner's rule):** every release bundle adds its entry to `docs/changelog.md`: what is new and every bug
 fix (symptom for the player, cause, guard against a repeat). A screen whose words changed says how many it had before
 and after, in one short line (owner's pick 2026-12-29, `docs/conventions.md`).

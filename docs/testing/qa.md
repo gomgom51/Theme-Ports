@@ -17,6 +17,7 @@ Three robots (scripts, no tokens), two AI testers, one safety net in the game it
 
 ## When
 
+- **At each release, first: `node tools/approvals.mjs`** (a few seconds), before merging any branch: a PR without Clement's yes stays out (`CLAUDE.md`).
 - **At each release: the robot round, 15 minutes**, once the bundle is merged locally and before its full `npm test`:
 
   ```sh
